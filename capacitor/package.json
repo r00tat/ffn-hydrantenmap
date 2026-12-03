@@ -26,6 +26,8 @@
     "typescript": "^6.0.3"
   },
   "overrides": {
-    "@grpc/grpc-js": "^1.14.6"
+    "@grpc/grpc-js": "^1.14.6",
+    "tar": "^8.1.1",
+    "glob": "14.0.7"
   }
 }
