@@ -165,7 +165,7 @@
     "fast-xml-parser": "5.12.1",
     "uuid": "14.0.0",
     "@xmldom/xmldom": "^0.9.12",
-    "minimatch": "11.0.4",
+    "minimatch": "11.0.10",
     "http-proxy-agent": "^7.0.0",
     "node-domexception": "npm:noop-package",
     "typescript-eslint": "8.72.1",
@@ -177,6 +177,7 @@
     "@simplewebauthn/server": "$@simplewebauthn/server",
     "@grpc/grpc-js": "^1.14.6",
     "zod": "$zod",
-    "glob": "14.0.3"
+    "glob": "14.0.7",
+    "cross-spawn": "^7.1.2"
   }
 }
