@@ -13,7 +13,7 @@
  * - Die Standard-Denkstufe ist `HIGH` (bei 3.8 Flash `MEDIUM`). Wo die
  *   Antwortzeit zählt, ist sie ausdrücklich gesetzt (Sprach-Assistent: `LOW`).
  * - Die Live-API kann Hydrogen nicht — `GEMINI_LIVE_MODEL` bleibt deshalb
- *   ein eigenes Modell.
+ *   ein eigenes Modell (`gemini-4-live`).
  */
 export const GEMINI_MODEL = 'gemini-4-hydrogen';
 
@@ -21,31 +21,49 @@ export const GEMINI_MODEL = 'gemini-4-hydrogen';
  * Modell der Live-Sitzung des Sprach-Assistenten.
  *
  * Nicht dasselbe Modell und nicht derselbe Dienst wie oben: Die Live-API führt
- * eigene Modellnamen, und für Gemini 3 gibt es sie nur über die Gemini
+ * eigene Modellnamen, und für Gemini 3 und 4 gibt es sie nur über die Gemini
  * Developer API — angesprochen wird sie direkt, mit einem kurzlebigen Token
  * statt eines API-Keys.
  *
  * Der Name geht ausschließlich serverseitig in das Token ein; der Browser kann
  * ihn nicht überschreiben.
  *
- * Warum `gemini-3.8-live` und nicht `gemini-3.1-flash-live-preview`: Das ist
- * seit 2026-09-15 das neue Live-Modell der Developer API, „built for scale and
- * cost efficiency". Der ältere Name stammt noch aus der Modelltabelle von
- * Firebase AI Logic, über die diese Sitzung nicht mehr läuft, und trägt
- * `preview` — Preview-Namen werden planmäßig abgeschaltet.
+ * Warum `gemini-4-live` (Preview seit 2026-12): Nachfolger von
+ * `gemini-3.8-live`, laut Google gut dreimal so schnell bis zum ersten Ton
+ * (0,39 s) und deutlich besser bei Werkzeugaufrufen im Gespräch (Tau Voice
+ * v2: 79,6 % statt 65,1 %) — beides genau das, worauf es bei einem
+ * Sprachbefehl auf der Karte ankommt. Der Ablauf eines Sprecherwechsels
+ * (`turnComplete`) ist laut Migrationsanleitung unverändert, solange die
+ * Denkstufe `MINIMAL` bleibt (siehe `GEMINI_LIVE_THINKING_LEVEL`).
  *
- * Nicht irritieren lassen: `GET /v1beta/models` meldet für beide dieselbe
- * `version` (`3.1-flash-live-03-2026`). Das ist veraltete Metadatenpflege am
- * neuen Eintrag, kein Beleg, dass es derselbe Build ist.
- *
- * `gemini-3.8-live-extended-thinking` gibt es auch — es denkt und spricht
- * gleichzeitig und führt den Speech-to-Speech-Index an. Für einen Sprachbefehl
- * auf der Karte ist mehrstufiges Nachdenken der falsche Tausch: hier zählt die
- * Antwortzeit, und die Aufgabe ist ein Satz und ein Werkzeugaufruf.
+ * Es ist ein Preview-Name, 3.8 Live war GA. Vertretbar, weil der
+ * Einzelaufruf als Rückfall bleibt, wenn die Live-Sitzung scheitert.
  *
  * Siehe [docs/ai-sprachassistent.md](../../docs/ai-sprachassistent.md).
  */
-export const GEMINI_LIVE_MODEL = 'gemini-3.8-live';
+export const GEMINI_LIVE_MODEL = 'gemini-4-live';
+
+/**
+ * Denkstufe der Live-Sitzung — ausdrücklich `MINIMAL`, der schnelle Modus.
+ *
+ * `gemini-4-live` vereint, was bei 3.8 zwei Modelle waren (`gemini-3.8-live`
+ * und `-extended-thinking`): Ab `LOW` denkt es im Hintergrund und spricht
+ * dabei Zwischenmeldungen. Das ist hier der falsche Tausch, und es wäre
+ * kein reiner Konfigurationswechsel:
+ *
+ * - Ab `LOW` müssen alle Werkzeuge `behavior: NON_BLOCKING` tragen, sonst
+ *   lehnt der Server sie ab. Unsere sind blockierend — das Ergebnis eines
+ *   Kartenwerkzeugs soll in der Antwort stehen, nicht nachgereicht werden.
+ * - Ein Beitrag ist dann nicht mehr mit `turnComplete` fertig, sondern erst
+ *   mit `interactionStatus: IDLE`; die Gesprächsführung müsste umgebaut werden.
+ * - Die Aufgabe ist ein Satz und ein Werkzeugaufruf; hier zählt die Antwortzeit.
+ *
+ * Gesetzt statt weggelassen, obwohl beides heute dasselbe bedeutet: Bei
+ * `gemini-4-hydrogen` hat Google die Vorgabe auf `HIGH` gelegt. Ändert sich
+ * die Vorgabe hier ebenso, würde die Sitzung sonst unbemerkt langsamer und
+ * der Server lehnte die blockierenden Werkzeuge ab.
+ */
+export const GEMINI_LIVE_THINKING_LEVEL = 'MINIMAL';
 
 /**
  * Der Satz, der den gesprochenen Beitrag abschließt — in beiden Wegen

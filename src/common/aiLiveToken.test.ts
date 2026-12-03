@@ -44,14 +44,14 @@ const toolDeclarations: TestDeclaration[] = [
 
 describe('liveModelPath', () => {
   it('stellt den Sammelnamen voran', () => {
-    expect(liveModelPath('gemini-3.8-live')).toBe(
-      'models/gemini-3.8-live',
+    expect(liveModelPath('gemini-4-live')).toBe(
+      'models/gemini-4-live',
     );
   });
 
   it('laesst einen bereits vollstaendigen Pfad unveraendert', () => {
-    expect(liveModelPath('models/gemini-3.8-live')).toBe(
-      'models/gemini-3.8-live',
+    expect(liveModelPath('models/gemini-4-live')).toBe(
+      'models/gemini-4-live',
     );
   });
 });
@@ -81,7 +81,7 @@ describe('normalizeSchemaTypes', () => {
 
 describe('buildLiveTokenRequest', () => {
   const request = buildLiveTokenRequest({
-    model: 'gemini-3.8-live',
+    model: 'gemini-4-live',
     systemInstruction: 'Du bist ein Einsatz-Assistent.',
     toolDeclarations,
     now: NOW,
@@ -102,7 +102,7 @@ describe('buildLiveTokenRequest', () => {
 
   it('nagelt Modell, Systemanweisung und Werkzeuge im Token fest', () => {
     const setup = request.bidiGenerateContentSetup;
-    expect(setup.model).toBe('models/gemini-3.8-live');
+    expect(setup.model).toBe('models/gemini-4-live');
     expect(setup.systemInstruction).toEqual({
       role: 'system',
       parts: [{ text: 'Du bist ein Einsatz-Assistent.' }],
@@ -114,11 +114,21 @@ describe('buildLiveTokenRequest', () => {
 
   it('bestellt Ton und beide Abschriften', () => {
     const setup = request.bidiGenerateContentSetup;
-    expect(setup.generationConfig).toEqual({ responseModalities: ['AUDIO'] });
+    expect(setup.generationConfig).toMatchObject({ responseModalities: ['AUDIO'] });
     // Die Abschriften gehoeren in das Setup, nicht in die generationConfig —
     // sonst wirft der Server sie weg.
     expect(setup.inputAudioTranscription).toEqual({});
     expect(setup.outputAudioTranscription).toEqual({});
+  });
+
+  it('bleibt im schnellen Modus ohne Hintergrund-Denken', () => {
+    // Ab LOW verlangt gemini-4-live NON_BLOCKING-Werkzeuge und beendet einen
+    // Beitrag erst mit interactionStatus IDLE — beides kann die Sitzung nicht.
+    const setup = request.bidiGenerateContentSetup;
+    expect(setup.generationConfig).toEqual({
+      responseModalities: ['AUDIO'],
+      thinkingConfig: { thinkingLevel: 'MINIMAL' },
+    });
   });
 
   it('schickt keine fieldMask', () => {

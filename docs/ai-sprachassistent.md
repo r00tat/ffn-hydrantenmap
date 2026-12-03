@@ -278,8 +278,16 @@ an der Einsatzstelle das robustere Verfahren.
   [Gedächtnis](#gedächtnis-notizen-und-das-vorige-gespräch) steht — Notizen und
   ein gekürztes Protokoll, keine Historie. Die Rückfrage-Optionen des Toasts
   laufen deshalb weiterhin über den Einzelaufruf (`processText`).
-- **Denkaufwand steuern.** `ThinkingLevel.LOW` gibt es nur beim Einzelaufruf;
-  die Live-API nimmt derzeit keine Konfiguration dafür entgegen.
+- **Mitdenken.** Der Einzelaufruf läuft mit `ThinkingLevel.LOW`. Die
+  Live-Sitzung mit `gemini-4-live` könnte das auch, bleibt aber bewusst bei
+  `MINIMAL` (`GEMINI_LIVE_THINKING_LEVEL`): Ab `LOW` denkt das Modell im
+  Hintergrund und spricht Zwischenmeldungen, verlangt dafür aber, dass jedes
+  Werkzeug `behavior: NON_BLOCKING` trägt, und meldet das Ende eines Beitrags
+  erst mit `interactionStatus: IDLE` statt mit `turnComplete`. Unsere
+  Werkzeuge sind blockierend, und die Gesprächsführung hängt an
+  `turnComplete` — das umzubauen lohnt für „Ein Satz, ein Werkzeug" nicht.
+  `MINIMAL` steht ausdrücklich im Token und wird nicht weggelassen, damit eine
+  geänderte Vorgabe von Google die Sitzung nicht unbemerkt umstellt.
 
 ## Abschrift
 

@@ -15,6 +15,8 @@
  * Hintergrund: [docs/ai-sprachassistent.md](../../docs/ai-sprachassistent.md)
  */
 
+import { GEMINI_LIVE_THINKING_LEVEL } from './ai';
+
 /**
  * Frist zum **Eröffnen** der Sitzung. Der Browser holt das Token beim
  * Tastendruck und verbindet unmittelbar danach; eine Minute ist bereits
@@ -70,7 +72,7 @@ export function normalizeSchemaTypes<T>(value: T): T {
   return value;
 }
 
-/** Aus `gemini-3.8-live` wird `models/gemini-3.8-live`. */
+/** Aus `gemini-4-live` wird `models/gemini-4-live`. */
 export function liveModelPath(model: string): string {
   return model.startsWith('models/') ? model : `models/${model}`;
 }
@@ -116,7 +118,11 @@ export function buildLiveTokenRequest({
     ).toISOString(),
     bidiGenerateContentSetup: {
       model: liveModelPath(model),
-      generationConfig: { responseModalities: ['AUDIO'] },
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        // Schneller Modus; warum ausdrücklich: GEMINI_LIVE_THINKING_LEVEL.
+        thinkingConfig: { thinkingLevel: GEMINI_LIVE_THINKING_LEVEL },
+      },
       systemInstruction: { role: 'system', parts: [{ text: systemInstruction }] },
       tools: [{ functionDeclarations: normalizeSchemaTypes(toolDeclarations) }],
       // Die Abschriften stehen im Setup und nicht in der `generationConfig`:
