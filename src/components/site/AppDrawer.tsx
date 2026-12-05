@@ -1,125 +1,47 @@
-import { mdiBiohazard } from '@mdi/js';
-import Icon from '@mdi/react';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
-import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
-import AirIcon from '@mui/icons-material/Air';
-import ApartmentIcon from '@mui/icons-material/Apartment';
-import ApiIcon from '@mui/icons-material/Api';
-import BadgeIcon from '@mui/icons-material/Badge';
-import SmartToyIcon from '@mui/icons-material/SmartToy';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import BiotechIcon from '@mui/icons-material/Biotech';
-import BugReportIcon from '@mui/icons-material/BugReport';
-import BuildIcon from '@mui/icons-material/Build';
-import CarCrashIcon from '@mui/icons-material/CarCrash';
-import ChatIcon from '@mui/icons-material/Chat';
-import CheckroomIcon from '@mui/icons-material/Checkroom';
-import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import DeleteIcon from '@mui/icons-material/Delete';
-import DescriptionIcon from '@mui/icons-material/Description';
-import FeedbackIcon from '@mui/icons-material/Feedback';
-import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
-import EditRoadIcon from '@mui/icons-material/EditRoad';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-import FolderSharedIcon from '@mui/icons-material/FolderShared';
-import FoundationIcon from '@mui/icons-material/Foundation';
-import FloodIcon from '@mui/icons-material/Flood';
-import GroupIcon from '@mui/icons-material/Group';
-import HandymanIcon from '@mui/icons-material/Handyman';
-import HelpCenterIcon from '@mui/icons-material/HelpCenter';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutlined';
-import HistoryIcon from '@mui/icons-material/History';
-import HubIcon from '@mui/icons-material/Hub';
-import InfoIcon from '@mui/icons-material/Info';
-import KeyboardIcon from '@mui/icons-material/Keyboard';
-import Inventory2Icon from '@mui/icons-material/Inventory2';
-import LayersIcon from '@mui/icons-material/Layers';
-import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
-import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
-import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import LoginIcon from '@mui/icons-material/Login';
-import MapIcon from '@mui/icons-material/Map';
-import MenuBookIcon from '@mui/icons-material/MenuBook';
-import MyLocationIcon from '@mui/icons-material/MyLocation';
-import UserIcon from '@mui/icons-material/Person';
-import PinIcon from '@mui/icons-material/Pin';
-import PlaceIcon from '@mui/icons-material/Place';
-import PrintIcon from '@mui/icons-material/Print';
-import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
-import PropaneTankIcon from '@mui/icons-material/PropaneTank';
-import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
-import SensorsIcon from '@mui/icons-material/Sensors';
-import ShowChartIcon from '@mui/icons-material/ShowChart';
-import SmsIcon from '@mui/icons-material/Sms';
-import StorageIcon from '@mui/icons-material/Storage';
-import TimerIcon from '@mui/icons-material/Timer';
-import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
-import WarningIcon from '@mui/icons-material/Warning';
-import WaterDropIcon from '@mui/icons-material/WaterDrop';
-import WavesIcon from '@mui/icons-material/Waves';
+import StarIcon from '@mui/icons-material/Star';
+import StarBorderIcon from '@mui/icons-material/StarBorder';
 import Box from '@mui/material/Box';
 import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
+import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
+import ListSubheader from '@mui/material/ListSubheader';
 import { useTranslations } from 'next-intl';
 import FirecallLink from './FirecallLink';
 import { usePathname } from 'next/navigation';
 import React, { useCallback, useEffect, useState } from 'react';
-import useFirebaseLogin from '../../hooks/useFirebaseLogin';
-import { useFirecall, useFirecallId } from '../../hooks/useFirecall';
+import { useFirecallId } from '../../hooks/useFirecall';
+import useMenuFavorites from '../../hooks/useMenuFavorites';
 import { buildDocumentTitle } from '../../common/documentTitle';
-import { can, memberGroupIds } from '../../common/permissions';
-import { useCan, useCanAny } from '../../hooks/usePermissions';
-import { useBugReport } from '../bugReport/BugReportProvider';
-
-/** Ein anklickbarer Menüpunkt — Link oder Aktion. */
-interface DrawerLink {
-  text: string;
-  icon: React.ReactNode;
-  href: string;
-  admin?: boolean;
-  /**
-   * Sichtbar mit `fahrtenbuch.manage` in irgendeiner Gruppe. Nicht über
-   * `admin` abbildbar, weil dieses Flag ein Dutzend anderer Einträge steuert.
-   */
-  fahrtenbuchAdmin?: boolean;
-  /** Sichtbar mit `personal.manage` in irgendeiner Gruppe. */
-  personalAdmin?: boolean;
-  /**
-   * Sichtbar mit `gruppe.manage` oder `kostenersatz.use` in irgendeiner
-   * Gruppe — Letzteres für den Reiter „Verrechnung" der Atemschutz-Verwaltung.
-   */
-  atemschutzAdmin?: boolean;
-  /** Sichtbar mit `bekleidung.read` in irgendeiner Gruppe. */
-  bekleidung?: boolean;
-  /** Sichtbar mit `kennzeichen.query` in irgendeiner Gruppe. */
-  kennzeichen?: boolean;
-  /**
-   * Sichtbar mit `kostenersatz.use` in der Gruppe des geladenen Einsatzes —
-   * die Berechnungen hängen am Einsatz, und nur dessen Gruppe zählt.
-   */
-  kostenersatz?: boolean;
-  signedInOnly?: boolean;
-  /** When set, the link points to /einsatz/[firecallId]/[einsatzSection] */
-  einsatzSection?: string;
-  /** When set, render as a non-link clickable that invokes this handler. */
-  onClick?: () => void;
-}
+import { resolveFavorites } from '../../common/menuFavorites';
+import {
+  favoritableItemsById,
+  type DrawerGroup,
+  type DrawerLink,
+  useDrawerItems,
+} from './drawerItems';
 
 /**
- * Eine Gruppe ist ein reiner Aufklapper ohne eigenes Ziel. Die Übersichtsseiten
- * mancher Gruppen (etwa /schadstoff) bleiben über die URL erreichbar.
+ * Stern am Menüpunkt: am Desktop nur bei Hover oder Fokus, auf Touch-Geräten
+ * dezent immer sichtbar. Ein gesetzter Favorit bleibt immer sichtbar.
  */
-interface DrawerGroup {
-  text: string;
-  icon: React.ReactNode;
-  children: DrawerLink[];
-}
+const FAVORITE_TOGGLE_SX = {
+  '& .favorite-toggle': { opacity: 0.5 },
+  '& .favorite-toggle.is-favorite': { opacity: 1 },
+  '@media (hover: hover)': {
+    '& .favorite-toggle:not(.is-favorite)': { opacity: 0 },
+    '&:hover .favorite-toggle, & .favorite-toggle:focus-visible': {
+      opacity: 1,
+    },
+  },
+};
 
 function resolveHref(item: DrawerLink, firecallId: string | undefined): string {
   if (item.einsatzSection != null && firecallId && firecallId !== 'unknown') {
@@ -204,443 +126,16 @@ export default function AppDrawer({
     },
     [setIsOpen],
   );
-  const { isAdmin, isSignedIn, groupRoles } = useFirebaseLogin();
+  const { directItems, groups, isVisible } = useDrawerItems();
   const firecallId = useFirecallId();
-  // Menüpunkte öffnen nur die Oberfläche; die Entscheidung treffen Server
-  // Actions und Firestore-Regeln.
-  const canFahrtenbuchAdmin = useCanAny('fahrtenbuch.manage');
-  const canPersonalAdmin = useCanAny('personal.manage');
-  const canGroupAdmin = useCanAny('gruppe.manage');
-  const canBillAnyGroup = useCanAny('kostenersatz.use');
-  const canBekleidung = useCanAny('bekleidung.read');
-  const canKennzeichen = useCanAny('kennzeichen.query');
-  const canKostenersatz = useCan(useFirecall().group, 'kostenersatz.use');
-  // „Mitglieder und Rollen" liegt je Gruppe; der Eintrag führt in die erste
-  // eigene Gruppe mit `rollen.assign`, dort schaltet die Seite selbst um. Ein
-  // Admin ohne Mitgliedschaft erreicht die Ansicht über „Gruppen".
-  const rolesGroupId = memberGroupIds({ groupRoles }).find((groupId) =>
-    can({ isAdmin, groupRoles }, groupId, 'rollen.assign'),
-  );
   const pathname = usePathname();
   const t = useTranslations('drawer');
-  const tGeraete = useTranslations('geraete');
-  const tGeraetEinsatz = useTranslations('geraetEinsatz');
-  const tBekleidung = useTranslations('bekleidung');
-  const bugReport = useBugReport();
-
-  /** Immer ohne Aufklappen erreichbar. */
-  const directItems: DrawerLink[] = [
-    { text: t('map'), icon: <MapIcon />, href: '/', einsatzSection: '' },
-    {
-      text: t('details'),
-      icon: <InfoIcon />,
-      href: '/',
-      einsatzSection: 'details',
-    },
-    {
-      text: t('firecalls'),
-      icon: <LocalFireDepartmentIcon />,
-      href: '/einsaetze',
-      // Im Einsatz als Abschnitt: Die Wahl eines anderen Einsatzes wechselt
-      // dann ohne Neuladen (siehe common/firecallNavigation.ts).
-      einsatzSection: 'einsaetze',
-    },
-  ];
-
-  const groups: DrawerGroup[] = [
-    {
-      text: t('groupSituation'),
-      icon: <MyLocationIcon />,
-      children: [
-        {
-          text: t('layers'),
-          icon: <LayersIcon />,
-          href: '/ebenen',
-          einsatzSection: 'ebenen',
-        },
-        {
-          text: t('units'),
-          icon: <DirectionsCarIcon />,
-          href: '/einsatzmittel',
-          einsatzSection: 'einsatzmittel',
-        },
-        {
-          text: t('locations'),
-          icon: <PlaceIcon />,
-          href: '/einsatzorte',
-          einsatzSection: 'einsatzorte',
-        },
-        {
-          // Vor dem Sammelplatz, weil die Zeitkontrolle vor ihm da ist: Sie
-          // beginnt mit dem ersten Atemschutztrupp, der Sammelplatz erst bei
-          // umfangreicheren Einsätzen (FH-06 5.3.3/5.3.4).
-          text: t('atemschutzueberwachung'),
-          icon: <TimerIcon />,
-          href: '/atemschutzueberwachung',
-          einsatzSection: 'atemschutzueberwachung',
-        },
-        {
-          text: t('atemschutz'),
-          icon: <AirIcon />,
-          href: '/atemschutz',
-          einsatzSection: 'atemschutz',
-        },
-        {
-          // Neben der Karte und nicht darin: Die Frage „Leitung legen oder
-          // pendeln?" kommt vor dem Zeichnen. Die Seite bringt ihre eigene
-          // schmale Karte mit.
-          text: t('loeschwasserversorgung'),
-          icon: <WaterDropIcon />,
-          href: '/loeschwasserversorgung',
-          einsatzSection: 'loeschwasserversorgung',
-        },
-        {
-          // Aus demselben Grund neben der Karte: „Reichen Säcke und Kräfte für
-          // diese Strecke?" kommt vor dem Zeichnen der Dammlinie.
-          text: t('dammbau'),
-          icon: <FoundationIcon />,
-          href: '/dammbau',
-          einsatzSection: 'dammbau',
-        },
-        {
-          // Die Frage nach der überfluteten Fläche steht vor dem Dammbau: sie
-          // sagt erst, wo überhaupt ein Damm gebraucht wird.
-          text: t('hochwasser'),
-          icon: <FloodIcon />,
-          href: '/hochwasser',
-          einsatzSection: 'hochwasser',
-        },
-      ],
-    },
-    {
-      text: t('groupOperationDocs'),
-      icon: <DescriptionIcon />,
-      children: [
-        {
-          text: t('diary'),
-          icon: <LibraryBooksIcon />,
-          href: '/tagebuch',
-          einsatzSection: 'tagebuch',
-        },
-        {
-          text: t('geschaeftsbuch'),
-          icon: <MenuBookIcon />,
-          href: '/geschaeftsbuch',
-          einsatzSection: 'geschaeftsbuch',
-        },
-        {
-          text: t('kostenersatz'),
-          icon: <ReceiptLongIcon />,
-          href: '/kostenersatz',
-          einsatzSection: 'kostenersatz',
-          kostenersatz: true,
-        },
-        {
-          // Neben dem Kostenersatz: Was im Einsatz verwendet und verbraucht
-          // wurde, gehört zur Dokumentation des Einsatzes. Ohne Einsatz führt
-          // der Punkt zur Einsatzwahl — der Lagerbestand hat einen eigenen
-          // Punkt unter „Fahrzeuge".
-          text: tGeraetEinsatz('menuTitle'),
-          icon: <Inventory2Icon />,
-          href: '/einsaetze',
-          einsatzSection: 'geraete',
-        },
-        {
-          text: t('chat'),
-          icon: <ChatIcon />,
-          href: '/chat',
-          einsatzSection: 'chat',
-        },
-        {
-          text: t('print'),
-          icon: <PrintIcon />,
-          href: '/print',
-          einsatzSection: 'print',
-        },
-        {
-          // Neben „Drucken": dieselbe Gesamtsicht auf den Einsatz, aber als
-          // Felder zum Abschreiben in die Einsatzdokumentation von Sybos.
-          text: t('sybos'),
-          icon: <AssignmentTurnedInIcon />,
-          href: '/sybos',
-          einsatzSection: 'sybos',
-        },
-      ],
-    },
-    {
-      text: t('groupVehicles'),
-      icon: <LocalShippingIcon />,
-      children: [
-        {
-          // Ohne `einsatzSection`: das Fahrtenbuch ist keine Einsatz-Ansicht, es
-          // wird auch ohne laufenden Einsatz geführt. Der Weg in die
-          // Einsatz-Sammelerfassung führt über den Button auf der
-          // Fahrtenbuch-Seite.
-          text: t('fahrtenbuch'),
-          icon: <EditRoadIcon />,
-          href: '/fahrtenbuch',
-        },
-        {
-          // Eigener Menüpunkt und nicht nur ein Button im Fahrtenbuch: Die
-          // Mängelliste ist die Arbeitsliste des Fahrzeugverantwortlichen und
-          // wird unabhängig vom Erfassen einer Fahrt geöffnet.
-          text: t('maengel'),
-          icon: <BuildIcon />,
-          href: '/fahrtenbuch/maengel',
-        },
-        {
-          // Unter „Fahrzeuge" und nicht unter „Lage": Das Füllprotokoll ist
-          // Gerätearbeit und hängt an keinem Einsatz. Der Sammelplatz bleibt
-          // als eigener Punkt unter „Lage".
-          //
-          // Bewusst ohne `einsatzSection` — sonst leitete `resolveHref` bei
-          // aktivem Einsatz auf die Einsatzseite um.
-          text: t('fuellprotokoll'),
-          icon: <PropaneTankIcon />,
-          href: '/atemschutz/fuellprotokoll',
-        },
-        {
-          // Neben dem Füllprotokoll: Lager und Bestand sind Gerätearbeit wie
-          // dieses und hängen an keinem Einsatz. Für alle Gruppenmitglieder —
-          // lesen dürfen alle, pflegen nur Gruppen-Admin und Gerätemeister.
-          // Bewusst ohne `einsatzSection`: Die Zuordnung im Einsatz ist ein
-          // eigener Abschnitt der Einsatzseite.
-          text: tGeraete('title'),
-          icon: <Inventory2Icon />,
-          href: '/geraete',
-        },
-        {
-          // Neben den Geräten: Bekleidung ist ebenfalls Lagerarbeit ohne
-          // Einsatzbezug. Nur für Bekleidungswart, Gruppen-Admin und Admin —
-          // anders als die Geräte lesen einfache Mitglieder hier nichts.
-          text: tBekleidung('title'),
-          icon: <CheckroomIcon />,
-          href: '/bekleidung',
-          bekleidung: true,
-        },
-      ],
-    },
-    {
-      text: t('groupTools'),
-      icon: <HandymanIcon />,
-      children: [
-        { text: t('blaulichtSms'), icon: <SmsIcon />, href: '/blaulicht-sms' },
-        {
-          text: t('kennzeichen'),
-          icon: <PinIcon />,
-          href: '/kennzeichen',
-          kennzeichen: true,
-        },
-        {
-          // Eigener Menüpunkt: die Rettungskarte wird auch ohne vorherige
-          // Kennzeichenabfrage gebraucht, etwa wenn nur das Fahrzeug vor
-          // Augen ist.
-          text: t('rettungskarten'),
-          icon: <CarCrashIcon />,
-          href: '/rettungskarten',
-        },
-        {
-          // Die Pläne eines Objekts auch ohne Suche auf der Karte — zur
-          // Vorbereitung und für Objekte außerhalb des Kartenausschnitts.
-          text: t('risikoobjekte'),
-          icon: <ApartmentIcon />,
-          href: '/risikoobjekte',
-        },
-        { text: t('ai'), icon: <AutoAwesomeIcon />, href: '/ai' },
-      ],
-    },
-    {
-      text: t('hazmat'),
-      icon: <Icon path={mdiBiohazard} size={1} />,
-      children: [
-        {
-          // Schadstoffdatenbank ist einsatzunabhängig — immer globaler Link.
-          // Die einsatz-skopierte URL bleibt direkt erreichbar.
-          text: t('hazmatDatabase'),
-          icon: <BiotechIcon />,
-          href: '/schadstoff/datenbank',
-        },
-        {
-          // Strahlenschutzberechnung ist einsatzunabhängig — immer globaler Link.
-          // Die einsatz-skopierte URL bleibt direkt erreichbar.
-          text: t('radiationCalculator'),
-          icon: <WarningIcon />,
-          href: '/schadstoff/strahlenschutz',
-        },
-        {
-          text: t('radiationMeasurement'),
-          icon: <SensorsIcon />,
-          href: '/schadstoff/dosimetrie',
-          einsatzSection: 'schadstoff/dosimetrie',
-        },
-        {
-          text: t('nuclideIdentification'),
-          icon: <ShowChartIcon />,
-          href: '/schadstoff/energiespektrum',
-          einsatzSection: 'schadstoff/energiespektrum',
-        },
-      ],
-    },
-    {
-      text: t('admin'),
-      icon: <AdminPanelSettingsIcon />,
-      children: [
-        // Tokens sind kein Admin-Recht: die Gruppe erscheint daher auch für
-        // Nicht-Admins, dann mit diesem einen Eintrag.
-        { text: t('tokens'), icon: <ApiIcon />, href: '/tokens' },
-        // Wie die Tokens kein Admin-Recht: Jeder autorisierte Benutzer kann
-        // eigene Anwendungen verbinden und muss sie auch wieder loswerden.
-        {
-          text: t('connectedApps'),
-          icon: <SmartToyIcon />,
-          href: '/verbundene-anwendungen',
-          signedInOnly: true,
-        },
-        {
-          text: t('adminMcp'),
-          icon: <HubIcon />,
-          href: '/admin/mcp',
-          admin: true,
-        },
-        { text: t('users'), icon: <UserIcon />, href: '/users', admin: true },
-        { text: t('groups'), icon: <GroupIcon />, href: '/groups', admin: true },
-        ...(rolesGroupId
-          ? [
-              {
-                text: t('memberRoles'),
-                icon: <ManageAccountsIcon />,
-                href: `/groups/${rolesGroupId}`,
-              },
-            ]
-          : []),
-        {
-          text: t('adminPermissions'),
-          icon: <AdminPanelSettingsIcon />,
-          href: '/admin/berechtigungen',
-          admin: true,
-        },
-        {
-          text: t('auditLog'),
-          icon: <HistoryIcon />,
-          href: '/auditlog',
-          admin: true,
-        },
-        {
-          text: t('adminActions'),
-          icon: <BuildIcon />,
-          href: '/admin/actions',
-          admin: true,
-        },
-        {
-          text: t('gisDataPipeline'),
-          icon: <StorageIcon />,
-          href: '/admin/gis-data',
-          admin: true,
-        },
-        {
-          text: t('hydrantClusters'),
-          icon: <HubIcon />,
-          href: '/admin/hydrant-clusters',
-          admin: true,
-        },
-        {
-          text: t('adminKostenersatz'),
-          icon: <ReceiptLongIcon />,
-          href: '/admin/kostenersatz',
-          admin: true,
-        },
-        {
-          text: t('adminFahrtenbuch'),
-          icon: <EditRoadIcon />,
-          href: '/admin/fahrtenbuch',
-          fahrtenbuchAdmin: true,
-        },
-        // Eigenes Recht statt der Fahrtenbuch-Verwaltung: Die Seite prüft
-        // `personal.manage` (siehe docs/personal.md).
-        {
-          text: t('personal'),
-          icon: <BadgeIcon />,
-          href: '/personal',
-          personalAdmin: true,
-        },
-        {
-          text: t('adminAtemschutz'),
-          icon: <AirIcon />,
-          href: '/admin/atemschutz',
-          atemschutzAdmin: true,
-        },
-        {
-          text: t('adminDrive'),
-          icon: <FolderSharedIcon />,
-          href: '/admin/drive',
-          admin: true,
-        },
-        {
-          text: t('pegelstaende'),
-          icon: <WavesIcon />,
-          href: '/admin/pegelstaende',
-          admin: true,
-        },
-        {
-          text: t('deletedItems'),
-          icon: <DeleteIcon />,
-          href: '/admin/deleted-items',
-          admin: true,
-        },
-        {
-          text: t('hydrantCsvImport'),
-          icon: <CloudUploadIcon />,
-          href: '/admin/hydranten-csv-import',
-          admin: true,
-        },
-        {
-          text: t('bugReports'),
-          icon: <BugReportIcon />,
-          href: '/admin/bug-reports',
-          admin: true,
-        },
-      ],
-    },
-    {
-      text: t('groupHelpAccount'),
-      icon: <HelpCenterIcon />,
-      children: [
-        {
-          text: t('documentation'),
-          icon: <HelpOutlineIcon />,
-          href: '/docs',
-        },
-        {
-          text: t('feedbackBugReport'),
-          icon: <BugReportIcon />,
-          href: '#',
-          onClick: () => bugReport.open(),
-        },
-        {
-          // Die eigenen Bug-Reports samt Bearbeitungsstand.
-          text: t('myBugReports'),
-          icon: <FeedbackIcon />,
-          href: '/meine-meldungen',
-          signedInOnly: true,
-        },
-        {
-          text: t('profile'),
-          icon: <AccountCircleIcon />,
-          href: '/profile',
-          signedInOnly: true,
-        },
-        {
-          // Gilt je Gerät (localStorage), deshalb neben dem Profil und nicht
-          // darin — das Profil liegt am Benutzer.
-          text: t('hotkeys'),
-          icon: <KeyboardIcon />,
-          href: '/tastenkuerzel',
-        },
-        { text: t('about'), icon: <InfoIcon />, href: '/about' },
-        { text: t('login'), icon: <LoginIcon />, href: '/login' },
-      ],
-    },
-  ];
+  const menuFavorites = useMenuFavorites();
+  const favoriteItems = resolveFavorites(
+    menuFavorites.favorites,
+    favoritableItemsById(groups),
+    isVisible,
+  );
 
   const active = findActive(directItems, groups, firecallId, pathname ?? '');
   const activeGroup = active.group;
@@ -685,63 +180,87 @@ export default function AppDrawer({
     });
   };
 
-  const isVisible = useCallback(
-    (item: DrawerLink) =>
-      (isAdmin || !item.admin) &&
-      (!item.fahrtenbuchAdmin || canFahrtenbuchAdmin) &&
-      (!item.personalAdmin || canPersonalAdmin) &&
-      (!item.atemschutzAdmin || canGroupAdmin || canBillAnyGroup) &&
-      (!item.bekleidung || canBekleidung) &&
-      (!item.kennzeichen || canKennzeichen) &&
-      (!item.kostenersatz || canKostenersatz) &&
-      (isSignedIn || !item.signedInOnly),
-    [
-      isAdmin,
-      isSignedIn,
-      canFahrtenbuchAdmin,
-      canPersonalAdmin,
-      canGroupAdmin,
-      canBillAnyGroup,
-      canBekleidung,
-      canKennzeichen,
-      canKostenersatz,
-    ],
-  );
-
-  const renderLink = (item: DrawerLink, groupText?: string) => {
+  /**
+   * `groupText` gesetzt: Punkt innerhalb einer Gruppe, eingerückt und mit
+   * Stern. `favorite`: Eintrag im Favoritenblock — mit Stern, aber ohne
+   * Markierung der aktiven Seite, die bleibt bei der Gruppe.
+   */
+  const renderLink = (
+    item: DrawerLink,
+    { groupText, favorite }: { groupText?: string; favorite?: boolean } = {},
+  ) => {
     const sx = groupText ? { pl: 4 } : undefined;
+    const key = favorite ? `favorite|${item.id}` : item.text;
 
-    if (item.onClick) {
-      return (
-        <ListItemButton
-          key={item.text}
-          sx={sx}
-          onClick={() => {
-            item.onClick!();
-            setIsOpen(false);
-          }}
-        >
-          <ListItemIcon>{item.icon}</ListItemIcon>
-          <ListItemText primary={item.text} />
-        </ListItemButton>
-      );
+    const button = item.onClick ? (
+      <ListItemButton
+        sx={sx}
+        onClick={() => {
+          item.onClick!();
+          setIsOpen(false);
+        }}
+      >
+        <ListItemIcon>{item.icon}</ListItemIcon>
+        <ListItemText primary={item.text} />
+      </ListItemButton>
+    ) : (
+      (() => {
+        const selected =
+          !favorite && active.key === itemKey(item.text, groupText);
+        return (
+          <FirecallLink href={resolveHref(item, firecallId)} passHref>
+            <ListItemButton
+              sx={sx}
+              selected={selected}
+              aria-current={selected ? 'page' : undefined}
+              onClick={toggleDrawer}
+            >
+              <ListItemIcon>{item.icon}</ListItemIcon>
+              <ListItemText primary={item.text} />
+            </ListItemButton>
+          </FirecallLink>
+        );
+      })()
+    );
+
+    const withStar = menuFavorites.enabled && (favorite || !!groupText);
+    if (!withStar) {
+      return <React.Fragment key={key}>{button}</React.Fragment>;
     }
 
-    const resolvedHref = resolveHref(item, firecallId);
-    const selected = active.key === itemKey(item.text, groupText);
-
+    const isFavorite = menuFavorites.isFavorite(item.id);
+    const label = t(isFavorite ? 'removeFavorite' : 'addFavorite', {
+      name: item.text,
+    });
     return (
-      <FirecallLink href={resolvedHref} passHref key={item.text}>
-        <ListItemButton
-          sx={sx}
-          selected={selected}
-          aria-current={selected ? 'page' : undefined}
-          onClick={toggleDrawer}
-        >
-          <ListItemIcon>{item.icon}</ListItemIcon>
-          <ListItemText primary={item.text} />
-        </ListItemButton>
-      </FirecallLink>
+      <ListItem
+        key={key}
+        component="div"
+        disablePadding
+        sx={FAVORITE_TOGGLE_SX}
+        secondaryAction={
+          <IconButton
+            edge="end"
+            size="small"
+            className={`favorite-toggle${isFavorite ? ' is-favorite' : ''}`}
+            aria-label={label}
+            aria-pressed={isFavorite}
+            title={label}
+            onClick={() => menuFavorites.toggle(item.id)}
+            // Die Box schließt das Menü bei jedem Tastendruck; Enter und
+            // Leertaste auf dem Stern sollen nur umschalten.
+            onKeyDown={(event) => event.stopPropagation()}
+          >
+            {isFavorite ? (
+              <StarIcon fontSize="small" color="warning" />
+            ) : (
+              <StarBorderIcon fontSize="small" />
+            )}
+          </IconButton>
+        }
+      >
+        {button}
+      </ListItem>
     );
   };
 
@@ -750,6 +269,16 @@ export default function AppDrawer({
       <Drawer anchor="left" open={isOpen} onClose={toggleDrawer}>
         <Box sx={{ width: 250 }} role="presentation" onKeyDown={toggleDrawer}>
           <List>
+            {favoriteItems.length > 0 && (
+              <>
+                <ListSubheader disableSticky>{t('favorites')}</ListSubheader>
+                {favoriteItems.map((item) =>
+                  renderLink(item, { favorite: true }),
+                )}
+                <Divider sx={{ my: 1 }} />
+              </>
+            )}
+
             {directItems.filter(isVisible).map((item) => renderLink(item))}
 
             <Divider sx={{ my: 1 }} />
@@ -776,7 +305,9 @@ export default function AppDrawer({
                   </ListItemButton>
                   <Collapse in={open} timeout="auto" unmountOnExit>
                     <List component="div" disablePadding>
-                      {children.map((child) => renderLink(child, group.text))}
+                      {children.map((child) =>
+                        renderLink(child, { groupText: group.text }),
+                      )}
                     </List>
                   </Collapse>
                 </React.Fragment>

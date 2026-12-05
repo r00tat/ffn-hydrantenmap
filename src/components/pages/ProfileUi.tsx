@@ -13,6 +13,7 @@ import LanguageSelector from '../i18n/LanguageSelector';
 import DebugLoggingSwitch from '../logging/DebugLoggingSwitch';
 import HoehenmodellOffline from './HoehenmodellOffline';
 import HomeGroupSelector from './HomeGroupSelector';
+import MenuFavoritesSettings from './MenuFavoritesSettings';
 import OfflineMapPreparation from '../Map/OfflineMapPreparation';
 
 const CONTACT_EMAIL = 'hydrantenmap@ff-neusiedlamsee.at';
@@ -130,6 +131,8 @@ export default function ProfileUi() {
       )}
 
       <LanguageSelector />
+
+      {isAuthorized && <MenuFavoritesSettings />}
 
       <Box sx={{ mt: 2 }}>
         <DebugLoggingSwitch />

@@ -30,6 +30,10 @@ Im Bearbeitungsmodus kannst du Fahrzeuge zur Karte hinzufügen. Wähle den Fahrz
 
 ![Tagebucheintrag in der Seitenleiste](/docs-assets/screenshots/quickstart-diary-entry.png)
 
+## Menü-Favoriten
+
+Seiten, die du oft brauchst, kannst du als Favoriten ganz oben im Menü anheften. Klappe dazu im Menü eine Gruppe auf und tippe auf den Stern neben dem Menüpunkt. Ein zweiter Tipp entfernt den Favoriten wieder. Die Reihenfolge legst du im **Profil** unter „Menü-Favoriten“ mit den Pfeilen fest; dort kannst du Favoriten auch hinzufügen und entfernen. Die Favoriten gelten auf allen Geräten, auf denen du angemeldet bist.
+
 ## Nächste Schritte
 
 Jetzt hast du die Grundlagen kennengelernt. Erkunde die weiteren Funktionen in den anderen Dokumentationsseiten oder probiere die App einfach aus!
