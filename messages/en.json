@@ -1251,7 +1251,10 @@
     "personal": "Personnel",
     "risikoobjekte": "High-risk sites",
     "hotkeys": "Keyboard shortcuts",
-    "myBugReports": "My reports"
+    "myBugReports": "My reports",
+    "favorites": "Favorites",
+    "addFavorite": "Add {name} to favorites",
+    "removeFavorite": "Remove {name} from favorites"
   },
   "fahrtenbuch": {
     "title": "Trip log",
@@ -1902,6 +1905,15 @@
       "error": "Could not save the language",
       "optionDe": "Deutsch",
       "optionEn": "English"
+    },
+    "menuFavorites": {
+      "title": "Menu favorites",
+      "description": "Favorites appear at the top of the menu. Mark a menu entry with the star in the menu or here, and set the order with the arrows. Favorites apply on every device you are signed in on.",
+      "empty": "No favorites yet. Tap the star next to a menu entry in the menu.",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "remove": "Remove {name}",
+      "addHeading": "Add favorites"
     }
   },
   "auth": {

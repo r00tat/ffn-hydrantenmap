@@ -33,6 +33,20 @@ vi.mock('../bugReport/BugReportProvider', () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+const favoritesMock = vi.fn<() => string[]>(() => []);
+const favoritesEnabledMock = vi.fn<() => boolean>(() => true);
+const toggleFavoriteMock = vi.fn();
+vi.mock('../../hooks/useMenuFavorites', () => ({
+  // Wie der echte Hook: ohne Anmeldung keine Favoriten.
+  default: () => ({
+    favorites: favoritesEnabledMock() ? favoritesMock() : [],
+    enabled: favoritesEnabledMock(),
+    isFavorite: (id: string) => favoritesMock().includes(id),
+    toggle: toggleFavoriteMock,
+    move: vi.fn(),
+  }),
+}));
+
 import AppDrawer from './AppDrawer';
 
 function renderDrawer() {
@@ -413,5 +427,88 @@ describe('AppDrawer Einsatz-Links', () => {
     expect(
       screen.getByRole('link', { name: 'Einsatz Tagebuch' }),
     ).toHaveAttribute('href', '/einsatz/f1/tagebuch');
+  });
+});
+
+describe('AppDrawer Favoriten', () => {
+  function reset(favorites: string[], enabled = true) {
+    pathnameMock.mockReturnValue('/');
+    firecallIdMock.mockReturnValue('unknown');
+    firebaseLoginMock.mockReturnValue({ isAdmin: true, isSignedIn: true });
+    favoritesMock.mockReturnValue(favorites);
+    favoritesEnabledMock.mockReturnValue(enabled);
+    toggleFavoriteMock.mockClear();
+  }
+
+  it('zeigt ohne Favoriten keinen Favoritenblock', () => {
+    reset([]);
+    renderDrawer();
+    expect(screen.queryByText('Favoriten')).toBeNull();
+  });
+
+  it('zeigt Favoriten ganz oben in der gespeicherten Reihenfolge', () => {
+    reset(['maengel', 'diary']);
+    renderDrawer();
+
+    const links = screen.getAllByRole('link').map((l) => l.textContent);
+    expect(links.slice(0, 3)).toEqual(['Mängel', 'Einsatz Tagebuch', 'Karte']);
+    expect(screen.getByText('Favoriten')).toBeInTheDocument();
+  });
+
+  it('überspringt unbekannte und nicht sichtbare Favoriten', () => {
+    reset(['gibtsNicht', 'users', 'diary']);
+    firebaseLoginMock.mockReturnValue({ isAdmin: false, isSignedIn: true });
+    renderDrawer();
+
+    const links = screen.getAllByRole('link').map((l) => l.textContent);
+    expect(links[0]).toBe('Einsatz Tagebuch');
+    expect(screen.queryByText('Users')).toBeNull();
+  });
+
+  it('schaltet den Favoriten per Stern um, ohne zu navigieren oder zu schließen', async () => {
+    reset([]);
+    const user = userEvent.setup();
+    const { setIsOpen } = renderDrawer();
+
+    await user.click(screen.getByText('Lageführung'));
+    await user.click(
+      screen.getByRole('button', { name: 'Ebenen zu den Favoriten hinzufügen' }),
+    );
+
+    expect(toggleFavoriteMock).toHaveBeenCalledWith('layers');
+    expect(setIsOpen).not.toHaveBeenCalled();
+  });
+
+  it('entfernt einen Favoriten direkt im Favoritenblock', async () => {
+    reset(['diary']);
+    const user = userEvent.setup();
+    renderDrawer();
+
+    const button = screen.getByRole('button', {
+      name: 'Einsatz Tagebuch aus den Favoriten entfernen',
+    });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    await user.click(button);
+    expect(toggleFavoriteMock).toHaveBeenCalledWith('diary');
+  });
+
+  it('zeigt keine Sterne an Karte, Details und Einsätze', () => {
+    reset([]);
+    renderDrawer();
+    expect(
+      screen.queryByRole('button', { name: /Karte zu den Favoriten/ }),
+    ).toBeNull();
+  });
+
+  it('zeigt ohne Anmeldung weder Sterne noch Favoriten', async () => {
+    reset(['diary'], false);
+    const user = userEvent.setup();
+    renderDrawer();
+
+    expect(screen.queryByText('Favoriten')).toBeNull();
+    await user.click(screen.getByText('Lageführung'));
+    expect(
+      screen.queryByRole('button', { name: /zu den Favoriten/ }),
+    ).toBeNull();
   });
 });

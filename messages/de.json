@@ -1251,7 +1251,10 @@
     "personal": "Personal",
     "risikoobjekte": "Risikoobjekte",
     "hotkeys": "Tastenkürzel",
-    "myBugReports": "Meine Meldungen"
+    "myBugReports": "Meine Meldungen",
+    "favorites": "Favoriten",
+    "addFavorite": "{name} zu den Favoriten hinzufügen",
+    "removeFavorite": "{name} aus den Favoriten entfernen"
   },
   "fahrtenbuch": {
     "title": "Fahrtenbuch",
@@ -1902,6 +1905,15 @@
       "error": "Sprache konnte nicht gespeichert werden",
       "optionDe": "Deutsch",
       "optionEn": "English"
+    },
+    "menuFavorites": {
+      "title": "Menü-Favoriten",
+      "description": "Favoriten stehen ganz oben im Menü. Markiere einen Menüpunkt mit dem Stern im Menü oder hier, und lege die Reihenfolge mit den Pfeilen fest. Die Favoriten gelten auf allen Geräten, auf denen du angemeldet bist.",
+      "empty": "Noch keine Favoriten. Tippe im Menü auf den Stern neben einem Menüpunkt.",
+      "moveUp": "{name} nach oben",
+      "moveDown": "{name} nach unten",
+      "remove": "{name} entfernen",
+      "addHeading": "Favoriten hinzufügen"
     }
   },
   "auth": {
