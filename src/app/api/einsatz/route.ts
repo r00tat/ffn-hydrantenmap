@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiException } from '../errors';
 import { authorizeTokenForGroup } from '../../../server/auth/authorizeTokenForGroup';
-import {
-  fetchBlaulichtSmsAlarms,
-  fetchBlaulichtSmsAlarmById,
-} from '../../../server/blaulichtsms/fetchAlarms';
+import { fetchBlaulichtSmsAlarms } from '../../../server/blaulichtsms/fetchAlarms';
 import { createFirecallFromAlarm } from '../../../server/blaulichtsms/createFirecallFromAlarm';
 import type { BlaulichtSmsAlarm } from '../../../common/blaulichtsms';
 import { requestOrigin } from '../../../server/auth/baseUrl';
@@ -46,9 +43,13 @@ export async function POST(req: NextRequest) {
 
     const auth = await authorizeTokenForGroup(req, group);
 
-    let alarm: BlaulichtSmsAlarm | null;
+    // Die Liste wird einmal geladen: Sie liefert den auslösenden Alarm und die
+    // zugehörigen Alarme desselben Einsatzes (siehe docs/blaulicht-sms.md).
+    const alarms = await fetchBlaulichtSmsAlarms(group);
+
+    let alarm: BlaulichtSmsAlarm | undefined;
     if (hasAlarmId) {
-      alarm = await fetchBlaulichtSmsAlarmById(group, alarmId as string);
+      alarm = alarms.find((a) => a.alarmId === alarmId);
       if (!alarm) {
         throw new ApiException(
           `alarm ${alarmId} not found for group ${group}`,
@@ -56,7 +57,6 @@ export async function POST(req: NextRequest) {
         );
       }
     } else {
-      const alarms = await fetchBlaulichtSmsAlarms(group);
       if (alarms.length === 0) {
         throw new ApiException(`no alarms available for group ${group}`, {
           status: 404,
@@ -64,14 +64,18 @@ export async function POST(req: NextRequest) {
       }
       // Don't trust the fetch order — pick the most recent alarm by date,
       // matching the defensive sorting used in the UI (EinsatzDialog, page.tsx).
-      const [latestAlarm] = [...alarms].sort(
+      [alarm] = [...alarms].sort(
         (a, b) =>
           new Date(b.alarmDate).getTime() - new Date(a.alarmDate).getTime(),
       );
-      alarm = latestAlarm;
     }
 
-    const result = await createFirecallFromAlarm(alarm, group, auth.owner);
+    const result = await createFirecallFromAlarm(
+      alarm,
+      group,
+      auth.owner,
+      alarms,
+    );
 
     // Die öffentliche URL kommt aus den Forwarded-Headern des Requests —
     // Cloud Run kennt seine Custom Domain nicht als Umgebungsvariable, reicht

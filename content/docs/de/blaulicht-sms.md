@@ -35,6 +35,12 @@ Die Alarm-SMS-Integration zeigt eingehende Alarmierungen der Feuerwehr an. Du si
 
 1. Beim Anlegen eines neuen Einsatzes: wenn die Gruppe Alarm-SMS-Zugangsdaten hat, erscheint ein Dropdown mit aktuellen Alarmen
 2. Alarm auswählen übernimmt automatisch die Einsatzdaten
+3. Kommen zum selben Einsatz mehrere Alarmierungen (z.B. über Sirene und SA oder eine Nachalarmierung), werden sie gemeinsam ausgewählt: Alarme, die höchstens 15 Minuten auseinanderliegen und sich nicht widersprechen, gehören zusammen
+4. Gibt es zu einer dieser Alarmierungen schon einen Einsatz, erscheint der Hinweis „Diese Alarmierung gehört vermutlich zum Einsatz …“. Mit „Zu … hinzufügen“ wird die Alarmierung dort angehängt, statt einen zweiten Einsatz anzulegen
+
+:::info
+Wurde fälschlich zusammengeführt, kannst du einen Alarm im Einsatz-Dialog wieder abwählen.
+:::
 
 :::info
 Tipp: Die Alarm-SMS-Zugangsdaten werden pro Gruppe im Admin-Bereich konfiguriert.

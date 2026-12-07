@@ -4,10 +4,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // importiert — außerhalb des Next-Bundlers wirft dieses Modul beim Laden.
 vi.mock('server-only', () => ({}));
 
-const { authMock, fetchAlarmsMock, fetchByIdMock, createMock } = vi.hoisted(() => ({
+const { authMock, fetchAlarmsMock, createMock } = vi.hoisted(() => ({
   authMock: vi.fn(),
   fetchAlarmsMock: vi.fn(),
-  fetchByIdMock: vi.fn(),
   createMock: vi.fn(),
 }));
 
@@ -16,7 +15,6 @@ vi.mock('../../../server/auth/authorizeTokenForGroup', () => ({
 }));
 vi.mock('../../../server/blaulichtsms/fetchAlarms', () => ({
   fetchBlaulichtSmsAlarms: fetchAlarmsMock,
-  fetchBlaulichtSmsAlarmById: fetchByIdMock,
 }));
 vi.mock('../../../server/blaulichtsms/createFirecallFromAlarm', () => ({
   createFirecallFromAlarm: createMock,
@@ -37,7 +35,6 @@ describe('POST /api/einsatz', () => {
   beforeEach(() => {
     authMock.mockReset().mockResolvedValue({ owner: 'u1', isAdmin: false, groups: ['ffnd'] });
     fetchAlarmsMock.mockReset();
-    fetchByIdMock.mockReset();
     createMock.mockReset();
     // Default: no NEXTAUTH_URL → route falls back to req.nextUrl.origin.
     delete process.env.NEXTAUTH_URL;
@@ -64,7 +61,7 @@ describe('POST /api/einsatz', () => {
   });
 
   it('creates an Einsatz from a specific alarmId and returns the url', async () => {
-    fetchByIdMock.mockResolvedValue({ alarmId: 'a1' });
+    fetchAlarmsMock.mockResolvedValue([{ alarmId: 'a1' }]);
     createMock.mockResolvedValue({
       id: 'fc1', name: 'B2', group: 'ffnd', blaulichtSmsAlarmId: 'a1', created: true,
     });
@@ -80,7 +77,7 @@ describe('POST /api/einsatz', () => {
     // Behind the Cloud Run proxy req.nextUrl.origin is the internal container
     // address; the public URL must come from NEXTAUTH_URL instead.
     process.env.NEXTAUTH_URL = 'https://einsatz.ffnd.at/';
-    fetchByIdMock.mockResolvedValue({ alarmId: 'a1' });
+    fetchAlarmsMock.mockResolvedValue([{ alarmId: 'a1' }]);
     createMock.mockResolvedValue({
       id: 'fc1', name: 'B2', group: 'ffnd', blaulichtSmsAlarmId: 'a1', created: true,
     });
@@ -89,8 +86,29 @@ describe('POST /api/einsatz', () => {
     expect(json.url).toBe('https://einsatz.ffnd.at/einsatz/fc1');
   });
 
+  it('passes all alarms of the group and returns the merge fields', async () => {
+    const alarms = [
+      { alarmId: 'a1', alarmDate: '2026-12-07T02:40:00.000Z' },
+      { alarmId: 'a2', alarmDate: '2026-12-07T02:41:00.000Z' },
+    ];
+    fetchAlarmsMock.mockResolvedValue(alarms);
+    createMock.mockResolvedValue({
+      id: 'fc1', name: 'B3', group: 'ffnd', blaulichtSmsAlarmId: 'a2',
+      blaulichtSmsAlarmIds: ['a1', 'a2'], addedAlarmIds: ['a2'], created: false,
+    });
+    const res = await POST(makeReq({ group: 'ffnd', alarmId: 'a2' }));
+    expect(fetchAlarmsMock).toHaveBeenCalledTimes(1);
+    expect(createMock).toHaveBeenCalledWith(alarms[1], 'ffnd', 'u1', alarms);
+    const json = await res.json();
+    expect(json).toMatchObject({
+      created: false,
+      blaulichtSmsAlarmIds: ['a1', 'a2'],
+      addedAlarmIds: ['a2'],
+    });
+  });
+
   it('returns 404 when the requested alarmId is not found', async () => {
-    fetchByIdMock.mockResolvedValue(null);
+    fetchAlarmsMock.mockResolvedValue([{ alarmId: 'other' }]);
     const res = await POST(makeReq({ group: 'ffnd', alarmId: 'missing' }));
     expect(res.status).toBe(404);
   });
@@ -109,6 +127,10 @@ describe('POST /api/einsatz', () => {
       { alarmId: 'newest', alarmDate: '2026-07-22T10:00:00.000Z' },
       'ffnd',
       'u1',
+      [
+        { alarmId: 'older', alarmDate: '2026-07-20T10:00:00.000Z' },
+        { alarmId: 'newest', alarmDate: '2026-07-22T10:00:00.000Z' },
+      ],
     );
   });
 

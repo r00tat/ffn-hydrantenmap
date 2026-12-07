@@ -1939,7 +1939,10 @@
     "duplicateConfirm": "Create anyway",
     "duplicateCheckFailed": "Could not check for existing operations. Please check your connection.",
     "offlineAlarmsSkipped": "Offline: BlaulichtSMS alarms cannot be loaded. You can still create the operation.",
-    "offlineDuplicateCheckSkipped": "Offline: check for existing operations skipped."
+    "offlineDuplicateCheckSkipped": "Offline: check for existing operations skipped.",
+    "relatedFirecallHint": "This alert probably belongs to the operation “{name}”.",
+    "relatedFirecallAdd": "Add to “{name}”",
+    "relatedFirecallAdded": "Alert added to the operation “{name}”."
   },
   "firecallItem": {
     "uploadTitle": "Upload file to the operation",
