@@ -5,7 +5,7 @@ import { FirecallItemBase, SelectOptions } from './FirecallItemBase';
 import { SimpleMap } from '../../../common/types';
 
 export class FirecallRohr extends FirecallItemBase {
-  art: 'C' | 'B' | 'D' | 'Wasserwerfer' | string = 'C';
+  art: 'C' | 'B' | 'D' | 'HD' | 'Wasserwerfer' | string = 'C';
   durchfluss?: number;
 
   public constructor(firecallItem?: Rohr) {
@@ -52,6 +52,7 @@ export class FirecallRohr extends FirecallItemBase {
         C: 'C-Rohr',
         B: 'B-Rohr',
         D: 'D-Rohr',
+        HD: 'HD-Rohr',
         Wasserwerfer: 'Wasserwerfer',
       },
     };
@@ -80,7 +81,7 @@ export class FirecallRohr extends FirecallItemBase {
   // }
 
   public dialogText(): ReactNode {
-    return <>C/B Rohr oder Wasserwerfer</>;
+    return <>B/C/D/HD Rohr oder Wasserwerfer</>;
   }
 
   // public dateFields(): string[] {

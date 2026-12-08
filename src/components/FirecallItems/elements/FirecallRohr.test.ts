@@ -28,4 +28,14 @@ describe('FirecallRohr', () => {
   it('darf über den Griff gedreht werden', () => {
     expect(new FirecallRohr().isRotatable()).toBe(true);
   });
+
+  it('bietet das HD-Rohr in der Typ-Auswahl an', () => {
+    expect(new FirecallRohr().selectValues().art).toMatchObject({
+      B: 'B-Rohr',
+      C: 'C-Rohr',
+      D: 'D-Rohr',
+      HD: 'HD-Rohr',
+      Wasserwerfer: 'Wasserwerfer',
+    });
+  });
 });
