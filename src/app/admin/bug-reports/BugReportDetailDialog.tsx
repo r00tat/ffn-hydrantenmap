@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import BugReportIcon from '@mui/icons-material/BugReport';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
@@ -44,6 +45,7 @@ import {
   parseBugReportIssueRef,
 } from '../../../common/bugReportTracking';
 import { formatBugReportDate } from '../../../common/bugReportDate';
+import { bugReportAdminUrl } from '../../../common/bugReportLink';
 import { mcpClientLabel } from '../../../common/mcp/provenance';
 import { useSnackbar } from '../../../components/providers/SnackbarProvider';
 import {
@@ -375,6 +377,19 @@ export default function BugReportDetailDialog({
   ]);
 
   const issueRef = parseBugReportIssueRef(githubIssue);
+
+  // Der Dialog ändert die URL nicht: Wer den Link weitergeben will, etwa an
+  // einen Agenten, kopiert ihn hier.
+  const copyAdminLink = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        bugReportAdminUrl(window.location.origin, reportId),
+      );
+      showSnackbar(t('adminLinkCopied'), 'success');
+    } catch {
+      showSnackbar(t('adminLinkCopyFailed'), 'error');
+    }
+  };
   const trackingDirty =
     !!data &&
     (resolution !== (data.report.resolution ?? '') ||
@@ -410,6 +425,29 @@ export default function BugReportDetailDialog({
           <Stack spacing={2}>
             {/* Metadata */}
             <Box>
+              <MetadataRow
+                label={t('metaId')}
+                value={
+                  <Box
+                    component="span"
+                    sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}
+                  >
+                    <Box
+                      component="code"
+                      sx={{ fontFamily: 'monospace', wordBreak: 'break-all' }}
+                    >
+                      {reportId}
+                    </Box>
+                    <Button
+                      size="small"
+                      startIcon={<ContentCopyIcon fontSize="small" />}
+                      onClick={() => void copyAdminLink()}
+                    >
+                      {t('copyAdminLink')}
+                    </Button>
+                  </Box>
+                }
+              />
               <MetadataRow
                 label={t('filterKind')}
                 value={

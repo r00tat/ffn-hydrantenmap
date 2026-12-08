@@ -37,6 +37,12 @@ im Detaildialog schon geöffnet. Beim Schließen geht die Adresse zurück auf di
 sonst öffnete ein Neuladen den Report wieder. Die Route gab es anfangs nicht; die Mails
 verlinkten trotzdem dorthin und landeten auf einer 404-Seite.
 
+Der Detaildialog zeigt die ID des Reports und kopiert per **Admin-Link kopieren** genau
+diesen Direkt-Link (`bugReportAdminUrl` in
+[src/common/bugReportLink.ts](../src/common/bugReportLink.ts), dieselbe Funktion wie in
+der Mail). Den Dialog aus der Liste zu öffnen ändert die Adresse nicht. Ohne den Knopf
+gäbe es also keinen Link, den du etwa einem Agenten übergeben kannst.
+
 ### Bearbeitung: Felder, Verlauf, Kommentare
 
 Neben dem Status sind `resolution`, `githubIssue`, `assignee` und `internalNote` am
