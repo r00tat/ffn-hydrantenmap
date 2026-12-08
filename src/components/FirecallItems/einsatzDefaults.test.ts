@@ -6,6 +6,7 @@ import {
   DEFAULT_EINSATZ_FW,
   resetEinsatzToManual,
   buildFirecallFromAlarm,
+  buildFirecallFromAlarms,
 } from './einsatzDefaults';
 import { Firecall } from '../firebase/firestore';
 import type { BlaulichtSmsAlarm } from '../../common/blaulichtsms';
@@ -243,5 +244,52 @@ describe('buildNewFirecallPayload', () => {
 
     expect('abruecken' in payload).toBe(false);
     expect('id' in payload).toBe(false);
+  });
+});
+
+describe('buildFirecallFromAlarms', () => {
+  it('uses the oldest structured alarm for the text, the oldest date and all ids', () => {
+    const manual = baseAlarm({
+      alarmId: 'm',
+      alarmText: 'G2 Chlorgas Austritt Martins Therme',
+      alarmDate: '2026-11-04T14:04:00.000Z',
+      coordinates: { lat: 47.8, lon: 16.9 },
+    });
+    const lsz = baseAlarm({
+      alarmId: 'l',
+      alarmText: 'Neusiedl am See/SA4/G2/Chlorgasalarm/Frauenkirchen/Im Seewinkel/1',
+      alarmDate: '2026-11-04T14:06:00.000Z',
+    });
+    const fc = buildFirecallFromAlarms([lsz, manual]);
+    expect(fc).toMatchObject({
+      name: 'G2 Chlorgasalarm Frauenkirchen',
+      description: lsz.alarmText,
+      date: '2026-11-04T14:04:00.000Z',
+      blaulichtSmsAlarmId: 'l',
+      blaulichtSmsAlarmIds: ['m', 'l'],
+      lat: 47.8,
+      lng: 16.9,
+    });
+  });
+
+  it('prefers the coordinates of the primary alarm', () => {
+    const a = baseAlarm({
+      alarmId: 'a',
+      alarmText: 'a/b/B3/Brand/Ort',
+      alarmDate: '2026-12-07T02:40:00.000Z',
+      coordinates: { lat: 1, lon: 2 },
+    });
+    const b = baseAlarm({
+      alarmId: 'b',
+      alarmText: 'a/c/B3/Brand/Ort',
+      alarmDate: '2026-12-07T02:41:00.000Z',
+      coordinates: { lat: 3, lon: 4 },
+    });
+    expect(buildFirecallFromAlarms([b, a])).toMatchObject({ lat: 1, lng: 2 });
+  });
+
+  it('behaves like buildFirecallFromAlarm for a single alarm', () => {
+    const a = baseAlarm({ alarmText: 'a/b/B2/Zimmerbrand/Neusiedl/extra' });
+    expect(buildFirecallFromAlarms([a])).toEqual(buildFirecallFromAlarm(a));
   });
 });

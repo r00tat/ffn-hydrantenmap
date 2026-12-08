@@ -1951,7 +1951,10 @@
     "duplicateConfirm": "Trotzdem anlegen",
     "duplicateCheckFailed": "Prüfung auf bestehende Einsätze fehlgeschlagen. Bitte Verbindung prüfen.",
     "offlineAlarmsSkipped": "Offline: Blaulicht-SMS-Alarme können nicht geladen werden. Der Einsatz lässt sich trotzdem anlegen.",
-    "offlineDuplicateCheckSkipped": "Offline: Prüfung auf bestehende Einsätze übersprungen."
+    "offlineDuplicateCheckSkipped": "Offline: Prüfung auf bestehende Einsätze übersprungen.",
+    "relatedFirecallHint": "Diese Alarmierung gehört vermutlich zum Einsatz „{name}“.",
+    "relatedFirecallAdd": "Zu „{name}“ hinzufügen",
+    "relatedFirecallAdded": "Alarmierung zum Einsatz „{name}“ hinzugefügt."
   },
   "firecallItem": {
     "uploadTitle": "Datei zum Einsatz hochladen",
