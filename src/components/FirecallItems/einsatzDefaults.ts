@@ -2,6 +2,7 @@ import { formatTimestamp } from '../../common/time-format';
 import { stripNullish } from '../../common/stripNullish';
 import { Firecall } from '../firebase/firestore';
 import type { BlaulichtSmsAlarm } from '../../common/blaulichtsms';
+import { pickPrimaryAlarm } from '../../common/alarmMatch';
 
 export const DEFAULT_EINSATZ_FW = 'Neusiedl am See';
 
@@ -61,6 +62,36 @@ export function buildFirecallFromAlarm(
     description: alarm.alarmText,
     blaulichtSmsAlarmId: alarm.alarmId,
     blaulichtSmsAlarmIds: [alarm.alarmId],
+    ...(coords ? { lat: coords.lat, lng: coords.lon } : {}),
+  };
+}
+
+/**
+ * Maps several BlaulichtSMS alarms of the same incident onto one Firecall.
+ *
+ * Name and description come from `pickPrimaryAlarm` (the oldest LSZ text), the
+ * date from the oldest alarm, the coordinates from the primary alarm or else
+ * from the first alarm that has some. All alarm ids are linked.
+ */
+export function buildFirecallFromAlarms(
+  alarms: readonly BlaulichtSmsAlarm[],
+): Partial<Firecall> {
+  const sorted = [...alarms].sort(
+    (a, b) => new Date(a.alarmDate).getTime() - new Date(b.alarmDate).getTime(),
+  );
+  const primary = pickPrimaryAlarm(sorted);
+  const coordsOf = (a: BlaulichtSmsAlarm) =>
+    a.geolocation?.coordinates ?? a.coordinates ?? null;
+  const coords =
+    coordsOf(primary) ??
+    sorted.map(coordsOf).find((c) => c !== null) ??
+    null;
+  // The primary alarm's own coordinates are already in `coords` if it has any.
+  return {
+    ...buildFirecallFromAlarm(primary),
+    date: new Date(sorted[0].alarmDate).toISOString(),
+    blaulichtSmsAlarmId: primary.alarmId,
+    blaulichtSmsAlarmIds: sorted.map((a) => a.alarmId),
     ...(coords ? { lat: coords.lat, lng: coords.lon } : {}),
   };
 }

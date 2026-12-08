@@ -13,9 +13,11 @@ vi.mock('server-only', () => ({}));
 // benutzen, sonst hinge er.
 const addDocMock = vi.fn((..._args: unknown[]) => ({ id: 'new-firecall-id' }));
 const setDocMock = vi.fn((..._args: unknown[]) => undefined);
+const updateDocMock = vi.fn((..._args: unknown[]) => undefined);
 vi.mock('../../lib/firestoreClient', () => ({
   addDocLocal: (...args: unknown[]) => addDocMock(...args),
   setDocLocal: (...args: unknown[]) => setDocMock(...args),
+  updateDocLocal: (...args: unknown[]) => updateDocMock(...args),
   addDoc: () => new Promise<never>(() => {}),
   setDoc: () => new Promise<never>(() => {}),
 }));
@@ -24,7 +26,7 @@ const selectFirecallMock = vi.fn();
 
 vi.mock('firebase/firestore', () => ({
   arrayRemove: vi.fn(),
-  arrayUnion: vi.fn(),
+  arrayUnion: vi.fn((...values: unknown[]) => ({ __arrayUnion: values })),
   collection: vi.fn(() => ({})),
   doc: vi.fn(() => ({})),
 }));
@@ -135,8 +137,8 @@ describe('EinsatzDialog duplicate check', () => {
     ).toBeInTheDocument();
     // The existing Einsatz is named so the user can recognise it.
     expect(
-      screen.getByText(/G1 Ölspur Neusiedl am See/),
-    ).toBeInTheDocument();
+      screen.getAllByText(/G1 Ölspur Neusiedl am See/).length,
+    ).toBeGreaterThan(0);
     expect(addDocMock).not.toHaveBeenCalled();
   });
 
@@ -353,5 +355,140 @@ describe('EinsatzDialog Art', () => {
     expect(screen.getByRole('combobox', { name: 'Art' })).toHaveTextContent(
       'Sonstiges',
     );
+  });
+});
+
+function makeAlarm(
+  alarmId: string,
+  alarmText: string,
+  alarmDate: string,
+) {
+  return {
+    alarmId,
+    alarmText,
+    alarmDate,
+    geolocation: null,
+    coordinates: null,
+    recipients: [],
+  };
+}
+
+const SIRENE = makeAlarm(
+  'sirene',
+  'Neusiedl am See/Sirene/B3/Gebäudebrand/Weiden am See/Neustift/1',
+  '2026-12-07T02:40:20.000Z',
+);
+const SA6 = makeAlarm(
+  'sa6',
+  'Neusiedl am See/SA6/B3/Gebäudebrand/Weiden am See/Neustift/1',
+  '2026-12-07T02:41:30.000Z',
+);
+const OLDER = makeAlarm(
+  'older',
+  'Neusiedl am See/SA1/T1/Fahrzeugbergung/Neusiedl am See/Wiener Straße/1',
+  '2026-12-06T10:00:00.000Z',
+);
+
+describe('EinsatzDialog related alarms', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    onlineState.value = true;
+    addDocMock.mockReturnValue({ id: 'new-firecall-id' });
+    getGroupsWithConfigMock.mockResolvedValue(['ffnd']);
+    getBlaulichtSmsAlarmsMock.mockResolvedValue([OLDER, SIRENE, SA6]);
+    getFirecallsByAlarmIdsMock.mockResolvedValue({});
+  });
+
+  afterEach(() => {
+    getGroupsWithConfigMock.mockResolvedValue([]);
+  });
+
+  it('preselects the newest alarm together with its related alarms', async () => {
+    const user = userEvent.setup();
+    render(<EinsatzDialog onClose={vi.fn()} />);
+
+    await waitFor(() =>
+      expect(getFirecallsByAlarmIdsMock).toHaveBeenCalledWith(['sirene', 'sa6']),
+    );
+    await waitFor(() =>
+      expect(document.getElementById('name')).toHaveValue(
+        'B3 Gebäudebrand Weiden am See',
+      ),
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: /hinzufügen|speichern/i }),
+    );
+    await waitFor(() => expect(addDocMock).toHaveBeenCalledTimes(1));
+    const payload = addDocMock.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload.blaulichtSmsAlarmIds).toEqual(['sirene', 'sa6']);
+    expect(payload.date).toBe('2026-12-07T02:40:20.000Z');
+  });
+
+  it('extends a preselected alarm (BlaulichtSMS page) with its related alarms', async () => {
+    render(
+      <EinsatzDialog
+        einsatz={{
+          name: 'B3 Gebäudebrand Weiden am See',
+          group: 'ffnd',
+          deleted: false,
+          blaulichtSmsAlarmId: 'sa6',
+          blaulichtSmsAlarmIds: ['sa6'],
+        }}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(getFirecallsByAlarmIdsMock).toHaveBeenCalledWith(['sirene', 'sa6']),
+    );
+  });
+
+  it('offers to add the alarm to an existing firecall instead of creating one', async () => {
+    getFirecallsByAlarmIdsMock.mockResolvedValue({
+      sirene: { id: 'fc-existing', name: 'B3 Bestehend' },
+    });
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<EinsatzDialog onClose={onClose} />);
+
+    expect(
+      await screen.findByText(/gehört vermutlich zum Einsatz „B3 Bestehend“/),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: /Zu „B3 Bestehend“ hinzufügen/ }),
+    );
+
+    expect(updateDocMock).toHaveBeenCalledTimes(1);
+    const update = updateDocMock.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(update.blaulichtSmsAlarmIds).toEqual({
+      __arrayUnion: ['sirene', 'sa6'],
+    });
+    expect(update.updatedBy).toBe('test@example.com');
+    expect(selectFirecallMock).toHaveBeenCalledWith('fc-existing');
+    expect(addDocMock).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(onClose).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'fc-existing' }),
+      ),
+    );
+  });
+
+  it('does not check for related firecalls when editing an existing firecall', async () => {
+    render(
+      <EinsatzDialog
+        einsatz={{
+          id: 'fc-1',
+          name: 'Bestand',
+          group: 'ffnd',
+          deleted: false,
+          blaulichtSmsAlarmIds: ['sirene'],
+        }}
+        onClose={vi.fn()}
+      />,
+    );
+    await waitFor(() => expect(getBlaulichtSmsAlarmsMock).toHaveBeenCalled());
+    expect(getFirecallsByAlarmIdsMock).not.toHaveBeenCalled();
   });
 });

@@ -210,7 +210,9 @@ function processEinsatzEmails() {
         const result = createEinsatz_(cfg);
         const status = result.created
           ? 'angelegt'
-          : 'bereits vorhanden (idempotent)';
+          : result.addedAlarmIds && result.addedAlarmIds.length > 0
+            ? 'bestand bereits, Alarmierung angehängt'
+            : 'bereits vorhanden (idempotent)';
         console.log(
           'Einsatz ' +
             status +

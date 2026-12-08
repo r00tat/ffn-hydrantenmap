@@ -21,7 +21,11 @@ import {
   doc,
 } from 'firebase/firestore';
 import { useFormatter, useTranslations } from 'next-intl';
-import { addDocLocal, setDocLocal } from '../../lib/firestoreClient';
+import {
+  addDocLocal,
+  setDocLocal,
+  updateDocLocal,
+} from '../../lib/firestoreClient';
 import { StorageReference } from 'firebase/storage';
 import { useCallback, useEffect, useState } from 'react';
 import { GeoPositionObject } from '../../common/geo';
@@ -47,8 +51,10 @@ import {
 import { getGroupsWithBlaulichtsmsConfig } from '../../app/blaulicht-sms/credentialsActions';
 import { stripNullish } from '../../common/stripNullish';
 import { withTimeout } from '../../lib/withTimeout';
+import { findRelatedAlarms } from '../../common/alarmMatch';
 import {
   buildFirecallFromAlarm,
+  buildFirecallFromAlarms,
   buildNewFirecallPayload,
   createDefaultEinsatz,
   resetEinsatzToManual,
@@ -102,12 +108,36 @@ export default function EinsatzDialog({
         : []),
   );
 
+  // Ein Einsatz, der schon mit einem der ausgewählten Alarme verknüpft ist.
+  // Der Dialog bietet dann an, die Alarmierung dort anzuhängen.
+  const [relatedFirecall, setRelatedFirecall] =
+    useState<ExistingFirecall | null>(null);
+  // Vorbefüllter Entwurf (Seite „Blaulicht SMS“): Der gewählte Alarm wird beim
+  // Laden der Liste um die zugehörigen Alarme ergänzt. Nur der Startwert zählt —
+  // die Seite baut das Objekt bei jedem Rendern neu.
+  const [draftAlarmId] = useState(
+    einsatzDefault && !einsatzDefault.id
+      ? einsatzDefault.blaulichtSmsAlarmId
+      : undefined,
+  );
+
   const applyAlarm = useCallback((alarm: BlaulichtSmsAlarm) => {
     setEinsatz((prev) => ({
       ...prev,
       ...buildFirecallFromAlarm(alarm),
     }));
   }, []);
+
+  // Wählt einen Alarm samt der Alarme desselben Einsatzes aus und füllt die
+  // Felder daraus (docs/blaulicht-sms.md).
+  const applyRelatedAlarms = useCallback(
+    (alarm: BlaulichtSmsAlarm, all: BlaulichtSmsAlarm[]) => {
+      const related = findRelatedAlarms(alarm, all);
+      setSelectedAlarmIds(related.map((a) => a.alarmId));
+      setEinsatz((prev) => ({ ...prev, ...buildFirecallFromAlarms(related) }));
+    },
+    [],
+  );
 
   // Load which groups have BlaulichtSMS credentials (once on dialog mount).
   // The server filters this list by the caller's group membership.
@@ -173,11 +203,13 @@ export default function EinsatzDialog({
         setAlarms(sorted);
         if (isNewEinsatz) {
           if (sorted.length > 0) {
-            setSelectedAlarmIds([sorted[0].alarmId]);
-            applyAlarm(sorted[0]);
+            applyRelatedAlarms(sorted[0], sorted);
           } else {
             clearStaleAlarmData();
           }
+        } else if (draftAlarmId) {
+          const draftAlarm = sorted.find((a) => a.alarmId === draftAlarmId);
+          if (draftAlarm) applyRelatedAlarms(draftAlarm, sorted);
         }
       } catch (err) {
         console.error('Failed to fetch BlaulichtSMS alarms:', err);
@@ -187,7 +219,73 @@ export default function EinsatzDialog({
     };
 
     fetchAlarms();
-  }, [isNewEinsatz, selectedGroup, configuredGroups, applyAlarm]);
+  }, [
+    isNewEinsatz,
+    selectedGroup,
+    configuredGroups,
+    applyRelatedAlarms,
+    draftAlarmId,
+  ]);
+
+  // Gibt es zu einem der ausgewählten Alarme schon einen Einsatz? Nur beim
+  // Anlegen und nur online (Server Action). Ein Fehler zeigt einfach keinen
+  // Hinweis — die Duplikat-Warnung beim Speichern bleibt als Rückfall.
+  const isDraft = !einsatz.id;
+  const selectedAlarmKey = selectedAlarmIds.join(',');
+  useEffect(() => {
+    const ids = selectedAlarmKey ? selectedAlarmKey.split(',') : [];
+    if (!isDraft || !online || ids.length === 0) {
+      setRelatedFirecall(null);
+      return;
+    }
+    let cancelled = false;
+    withTimeout(
+      getFirecallsByAlarmIds(ids),
+      DUPLICATE_CHECK_TIMEOUT_MS,
+      'getFirecallsByAlarmIds',
+    )
+      .then((byAlarmId) => {
+        if (cancelled) return;
+        const [existing] = findExistingFirecallsForAlarms(ids, byAlarmId);
+        setRelatedFirecall(existing ?? null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('Failed to look up related Einsätze:', err);
+        setRelatedFirecall(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDraft, online, selectedAlarmKey]);
+
+  // Hängt die ausgewählten Alarme an den bestehenden Einsatz, statt einen
+  // zweiten anzulegen. Lokal geschrieben, damit der Dialog nicht auf den
+  // Server wartet (docs/offline-modus.md).
+  const handleAddToRelatedFirecall = useCallback(() => {
+    if (!relatedFirecall) return;
+    updateDocLocal(doc(firestore, FIRECALL_COLLECTION_ID, relatedFirecall.id), {
+      blaulichtSmsAlarmIds: arrayUnion(...selectedAlarmIds),
+      updatedAt: new Date().toISOString(),
+      updatedBy: email,
+    });
+    setFirecallId?.(relatedFirecall.id);
+    showSnackbar(
+      t('einsatzDialog.relatedFirecallAdded', { name: relatedFirecall.name }),
+      'success',
+    );
+    setOpen(false);
+    onClose({ ...einsatz, id: relatedFirecall.id, name: relatedFirecall.name });
+  }, [
+    relatedFirecall,
+    selectedAlarmIds,
+    email,
+    setFirecallId,
+    showSnackbar,
+    t,
+    onClose,
+    einsatz,
+  ]);
 
   const handleAlarmChange = useCallback(
     (event: SelectChangeEvent<string[]>) => {
@@ -390,6 +488,27 @@ export default function EinsatzDialog({
         {!online && isNewEinsatz && (
           <Alert severity="info" sx={{ my: 1 }}>
             {t('einsatzDialog.offlineAlarmsSkipped')}
+          </Alert>
+        )}
+        {relatedFirecall && (
+          <Alert
+            severity="warning"
+            sx={{ my: 1 }}
+            action={
+              <Button
+                color="inherit"
+                size="small"
+                onClick={handleAddToRelatedFirecall}
+              >
+                {t('einsatzDialog.relatedFirecallAdd', {
+                  name: relatedFirecall.name,
+                })}
+              </Button>
+            }
+          >
+            {t('einsatzDialog.relatedFirecallHint', {
+              name: relatedFirecall.name,
+            })}
           </Alert>
         )}
         {alarmsLoading && (
