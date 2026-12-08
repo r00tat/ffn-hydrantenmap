@@ -70,6 +70,7 @@ const DIREKT = ['Karte', 'Details', 'Einsätze'];
 
 const GRUPPEN = [
   'Lageführung',
+  'Atemschutz',
   'Einsatz-Dokumentation',
   'Fahrzeuge',
   'Werkzeuge',
@@ -406,6 +407,41 @@ describe('AppDrawer Berechtigungen', () => {
   });
 });
 
+describe('AppDrawer Atemschutz', () => {
+  it('fasst alle Atemschutz-Seiten in einer Gruppe zusammen', async () => {
+    pathnameMock.mockReturnValue('/');
+    firecallIdMock.mockReturnValue('unknown');
+    firebaseLoginMock.mockReturnValue({ isAdmin: true, isSignedIn: true });
+    const user = userEvent.setup();
+    renderDrawer();
+
+    await user.click(screen.getByText('Atemschutz'));
+    const links = screen.getAllByRole('link').map((l) => l.textContent);
+    const ats = [
+      'Atemschutzüberwachung',
+      'Atemschutzsammelplatz',
+      'Füllprotokoll',
+      'Atemschutz-Ausrüstung',
+    ];
+    const start = links.indexOf(ats[0]);
+    expect(links.slice(start, start + ats.length)).toEqual(ats);
+  });
+
+  it('öffnet die Atemschutz-Gruppe auf dem Füllprotokoll', () => {
+    pathnameMock.mockReturnValue('/atemschutz/fuellprotokoll');
+    firecallIdMock.mockReturnValue('unknown');
+    firebaseLoginMock.mockReturnValue({ isAdmin: true, isSignedIn: true });
+    renderDrawer();
+
+    expect(
+      screen.getByText('Füllprotokoll').closest('[aria-current="page"]'),
+    ).not.toBeNull();
+    // Nicht mehr unter „Fahrzeuge" bzw. „Lageführung".
+    expect(screen.queryByText('Fahrtenbuch')).toBeNull();
+    expect(screen.queryByText('Ebenen')).toBeNull();
+  });
+});
+
 describe('AppDrawer Einsatz-Links', () => {
   it('führt das Fahrtenbuch auch bei laufendem Einsatz auf /fahrtenbuch', async () => {
     // Das Fahrtenbuch wird auch ohne Einsatz geführt. Zeigte der Menüpunkt auf
@@ -446,12 +482,16 @@ describe('AppDrawer Favoriten', () => {
     expect(screen.queryByText('Favoriten')).toBeNull();
   });
 
-  it('zeigt Favoriten ganz oben in der gespeicherten Reihenfolge', () => {
+  it('zeigt Favoriten direkt unter Karte, Details und Einsätze in der gespeicherten Reihenfolge', () => {
     reset(['maengel', 'diary']);
     renderDrawer();
 
     const links = screen.getAllByRole('link').map((l) => l.textContent);
-    expect(links.slice(0, 3)).toEqual(['Mängel', 'Einsatz Tagebuch', 'Karte']);
+    expect(links.slice(0, 5)).toEqual([
+      ...DIREKT,
+      'Mängel',
+      'Einsatz Tagebuch',
+    ]);
     expect(screen.getByText('Favoriten')).toBeInTheDocument();
   });
 
@@ -461,7 +501,7 @@ describe('AppDrawer Favoriten', () => {
     renderDrawer();
 
     const links = screen.getAllByRole('link').map((l) => l.textContent);
-    expect(links[0]).toBe('Einsatz Tagebuch');
+    expect(links[DIREKT.length]).toBe('Einsatz Tagebuch');
     expect(screen.queryByText('Users')).toBeNull();
   });
 

@@ -202,23 +202,6 @@ export function useDrawerItems(): {
           einsatzSection: 'einsatzorte',
         },
         {
-          // Vor dem Sammelplatz, weil die Zeitkontrolle vor ihm da ist: Sie
-          // beginnt mit dem ersten Atemschutztrupp, der Sammelplatz erst bei
-          // umfangreicheren Einsätzen (FH-06 5.3.3/5.3.4).
-          id: 'atemschutzueberwachung',
-          text: t('atemschutzueberwachung'),
-          icon: <TimerIcon />,
-          href: '/atemschutzueberwachung',
-          einsatzSection: 'atemschutzueberwachung',
-        },
-        {
-          id: 'atemschutz',
-          text: t('atemschutz'),
-          icon: <AirIcon />,
-          href: '/atemschutz',
-          einsatzSection: 'atemschutz',
-        },
-        {
           // Neben der Karte und nicht darin: Die Frage „Leitung legen oder
           // pendeln?" kommt vor dem Zeichnen. Die Seite bringt ihre eigene
           // schmale Karte mit.
@@ -245,6 +228,48 @@ export function useDrawerItems(): {
           icon: <FloodIcon />,
           href: '/hochwasser',
           einsatzSection: 'hochwasser',
+        },
+      ],
+    },
+    {
+      // Alle Atemschutz-Seiten unter einem Punkt — Einsatz, Gerätearbeit und
+      // Verwaltung. Wer mit Atemschutz zu tun hat, sucht sie zusammen.
+      id: 'groupAtemschutz',
+      text: t('groupAtemschutz'),
+      icon: <AirIcon />,
+      children: [
+        {
+          // Vor dem Sammelplatz, weil die Zeitkontrolle vor ihm da ist: Sie
+          // beginnt mit dem ersten Atemschutztrupp, der Sammelplatz erst bei
+          // umfangreicheren Einsätzen (FH-06 5.3.3/5.3.4).
+          id: 'atemschutzueberwachung',
+          text: t('atemschutzueberwachung'),
+          icon: <TimerIcon />,
+          href: '/atemschutzueberwachung',
+          einsatzSection: 'atemschutzueberwachung',
+        },
+        {
+          id: 'atemschutz',
+          text: t('atemschutz'),
+          icon: <AirIcon />,
+          href: '/atemschutz',
+          einsatzSection: 'atemschutz',
+        },
+        {
+          // Das Füllprotokoll ist Gerätearbeit und hängt an keinem Einsatz.
+          // Bewusst ohne `einsatzSection` — sonst leitete `resolveHref` bei
+          // aktivem Einsatz auf die Einsatzseite um.
+          id: 'fuellprotokoll',
+          text: t('fuellprotokoll'),
+          icon: <PropaneTankIcon />,
+          href: '/atemschutz/fuellprotokoll',
+        },
+        {
+          id: 'adminAtemschutz',
+          text: t('adminAtemschutz'),
+          icon: <BuildIcon />,
+          href: '/admin/atemschutz',
+          atemschutzAdmin: true,
         },
       ],
     },
@@ -334,18 +359,6 @@ export function useDrawerItems(): {
           text: t('maengel'),
           icon: <BuildIcon />,
           href: '/fahrtenbuch/maengel',
-        },
-        {
-          // Unter „Fahrzeuge" und nicht unter „Lage": Das Füllprotokoll ist
-          // Gerätearbeit und hängt an keinem Einsatz. Der Sammelplatz bleibt
-          // als eigener Punkt unter „Lage".
-          //
-          // Bewusst ohne `einsatzSection` — sonst leitete `resolveHref` bei
-          // aktivem Einsatz auf die Einsatzseite um.
-          id: 'fuellprotokoll',
-          text: t('fuellprotokoll'),
-          icon: <PropaneTankIcon />,
-          href: '/atemschutz/fuellprotokoll',
         },
         {
           // Neben dem Füllprotokoll: Lager und Bestand sind Gerätearbeit wie
@@ -550,13 +563,6 @@ export function useDrawerItems(): {
           icon: <BadgeIcon />,
           href: '/personal',
           personalAdmin: true,
-        },
-        {
-          id: 'adminAtemschutz',
-          text: t('adminAtemschutz'),
-          icon: <AirIcon />,
-          href: '/admin/atemschutz',
-          atemschutzAdmin: true,
         },
         {
           id: 'adminDrive',

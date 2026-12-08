@@ -269,6 +269,12 @@ export default function AppDrawer({
       <Drawer anchor="left" open={isOpen} onClose={toggleDrawer}>
         <Box sx={{ width: 250 }} role="presentation" onKeyDown={toggleDrawer}>
           <List>
+            {/* Karte, Details und Einsätze bleiben immer ganz oben, die
+                Favoriten folgen darunter. */}
+            {directItems.filter(isVisible).map((item) => renderLink(item))}
+
+            <Divider sx={{ my: 1 }} />
+
             {favoriteItems.length > 0 && (
               <>
                 <ListSubheader disableSticky>{t('favorites')}</ListSubheader>
@@ -278,10 +284,6 @@ export default function AppDrawer({
                 <Divider sx={{ my: 1 }} />
               </>
             )}
-
-            {directItems.filter(isVisible).map((item) => renderLink(item))}
-
-            <Divider sx={{ my: 1 }} />
 
             {groups.map((group) => {
               const children = group.children.filter(isVisible);
