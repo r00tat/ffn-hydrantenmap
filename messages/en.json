@@ -1910,8 +1910,9 @@
     },
     "menuFavorites": {
       "title": "Menu favorites",
-      "description": "Favorites appear at the top of the menu. Mark a menu entry with the star in the menu or here, and set the order with the arrows. Favorites apply on every device you are signed in on.",
+      "description": "Favorites appear in the menu right below Map, Details and Operations. Mark a menu entry with the star in the menu or here. Set the order by dragging a favorite by its handle or with the arrows. Favorites apply on every device you are signed in on.",
       "empty": "No favorites yet. Tap the star next to a menu entry in the menu.",
+      "drag": "Move {name}",
       "moveUp": "Move {name} up",
       "moveDown": "Move {name} down",
       "remove": "Remove {name}",

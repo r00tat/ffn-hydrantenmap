@@ -1910,8 +1910,9 @@
     },
     "menuFavorites": {
       "title": "Menü-Favoriten",
-      "description": "Favoriten stehen ganz oben im Menü. Markiere einen Menüpunkt mit dem Stern im Menü oder hier, und lege die Reihenfolge mit den Pfeilen fest. Die Favoriten gelten auf allen Geräten, auf denen du angemeldet bist.",
+      "description": "Favoriten stehen im Menü direkt unter Karte, Details und Einsätze. Markiere einen Menüpunkt mit dem Stern im Menü oder hier. Die Reihenfolge legst du fest, indem du einen Favoriten am Griff ziehst oder die Pfeile verwendest. Die Favoriten gelten auf allen Geräten, auf denen du angemeldet bist.",
       "empty": "Noch keine Favoriten. Tippe im Menü auf den Stern neben einem Menüpunkt.",
+      "drag": "{name} verschieben",
       "moveUp": "{name} nach oben",
       "moveDown": "{name} nach unten",
       "remove": "{name} entfernen",

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyVisibleOrder,
   moveFavorite,
+  moveVisible,
   normalizeFavorites,
   resolveFavorites,
   toggleFavorite,
@@ -87,5 +89,41 @@ describe('resolveFavorites', () => {
     expect(
       resolveFavorites(['x', 'b', 'a'], items, isVisible).map((i) => i.id),
     ).toEqual(['a']);
+  });
+});
+
+describe('moveVisible', () => {
+  it('verschiebt einen Eintrag an die Stelle eines anderen (Ziehen)', () => {
+    expect(moveVisible(['a', 'b', 'c', 'd'], 'a', 'c')).toEqual([
+      'b',
+      'c',
+      'a',
+      'd',
+    ]);
+    expect(moveVisible(['a', 'b', 'c', 'd'], 'd', 'b')).toEqual([
+      'a',
+      'd',
+      'b',
+      'c',
+    ]);
+  });
+
+  it('lässt die Reihenfolge bei unbekanntem Ziel oder gleichem Eintrag', () => {
+    const list = ['a', 'b'];
+    expect(moveVisible(list, 'a', 'a')).toBe(list);
+    expect(moveVisible(list, 'a', 'x')).toBe(list);
+  });
+});
+
+describe('applyVisibleOrder', () => {
+  it('übernimmt die neue sichtbare Reihenfolge, ausgeblendete bleiben auf ihrem Platz', () => {
+    expect(
+      applyVisibleOrder(['a', 'hidden', 'b', 'c'], ['c', 'a', 'b']),
+    ).toEqual(['c', 'hidden', 'a', 'b']);
+  });
+
+  it('ändert nichts, wenn die Reihenfolge gleich bleibt', () => {
+    const list = ['a', 'hidden', 'b'];
+    expect(applyVisibleOrder(list, ['a', 'b'])).toBe(list);
   });
 });

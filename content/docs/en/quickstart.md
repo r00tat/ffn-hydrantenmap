@@ -32,7 +32,7 @@ Open the sidebar and create a new diary entry to document important events durin
 
 ## Menu favorites
 
-Pin pages you use often to the top of the menu as favorites. Expand a group in the menu and tap the star next to the entry. Tap it again to remove the favorite. Set the order under "Menu favorites" in your **Profile** using the arrows; you can also add and remove favorites there. Favorites apply on every device you are signed in on.
+Pin pages you use often to the top of the menu as favorites, right below Map, Details and Operations. Expand a group in the menu and tap the star next to the entry. Tap it again to remove the favorite. Set the order under "Menu favorites" in your **Profile**: drag a favorite by the handle on the left to where you want it, or use the arrows; you can also add and remove favorites there. Favorites apply on every device you are signed in on.
 
 ## Next steps
 
