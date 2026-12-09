@@ -1189,8 +1189,8 @@
     "firecallDetailsTooltip": "Einsatzdetails"
   },
   "drawer": {
-    "atemschutz": "Atemschutzsammelplatz",
-    "atemschutzueberwachung": "Atemschutzüberwachung",
+    "atemschutz": "ATS-Sammelplatz",
+    "atemschutzueberwachung": "ATS-Überwachung",
     "adminAtemschutz": "Atemschutz-Ausrüstung",
     "about": "Über",
     "admin": "Administration",

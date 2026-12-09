@@ -189,7 +189,13 @@ export default function AppDrawer({
     item: DrawerLink,
     { groupText, favorite }: { groupText?: string; favorite?: boolean } = {},
   ) => {
-    const sx = groupText ? { pl: 4 } : undefined;
+    const withStar = menuFavorites.enabled && (favorite || !!groupText);
+    // Platz für den Stern rechts. MUI rückt nur einen ListItemButton ein, der
+    // direktes Kind des ListItem ist — hier liegt er im Link, deshalb von Hand.
+    const sx = {
+      ...(groupText ? { pl: 4 } : {}),
+      ...(withStar ? { pr: 6 } : {}),
+    };
     const key = favorite ? `favorite|${item.id}` : item.text;
 
     const button = item.onClick ? (
@@ -223,7 +229,6 @@ export default function AppDrawer({
       })()
     );
 
-    const withStar = menuFavorites.enabled && (favorite || !!groupText);
     if (!withStar) {
       return <React.Fragment key={key}>{button}</React.Fragment>;
     }

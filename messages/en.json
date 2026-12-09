@@ -1189,8 +1189,8 @@
     "firecallDetailsTooltip": "Operation details"
   },
   "drawer": {
-    "atemschutz": "Breathing apparatus",
-    "atemschutzueberwachung": "Breathing apparatus monitoring",
+    "atemschutz": "BA staging area",
+    "atemschutzueberwachung": "BA monitoring",
     "adminAtemschutz": "Breathing apparatus equipment",
     "about": "About",
     "admin": "Administration",

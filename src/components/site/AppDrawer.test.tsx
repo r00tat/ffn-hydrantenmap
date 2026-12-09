@@ -458,8 +458,8 @@ describe('AppDrawer Atemschutz', () => {
     await user.click(screen.getByText('Atemschutz'));
     const links = screen.getAllByRole('link').map((l) => l.textContent);
     const ats = [
-      'Atemschutzüberwachung',
-      'Atemschutzsammelplatz',
+      'ATS-Überwachung',
+      'ATS-Sammelplatz',
       'Füllprotokoll',
       'Atemschutz-Ausrüstung',
     ];
@@ -570,6 +570,22 @@ describe('AppDrawer Favoriten', () => {
     expect(button).toHaveAttribute('aria-pressed', 'true');
     await user.click(button);
     expect(toggleFavoriteMock).toHaveBeenCalledWith('diary');
+  });
+
+  it('hält rechts Platz für den Stern frei, damit er den Text nicht verdeckt', async () => {
+    reset(['diary']);
+    const user = userEvent.setup();
+    renderDrawer();
+
+    await user.click(screen.getByText('Lageführung'));
+    const inGroup = screen.getByRole('link', { name: 'Ebenen' }).firstElementChild!;
+    const inFavorites = screen.getByRole('link', { name: 'Einsatz Tagebuch' })
+      .firstElementChild!;
+    expect(getComputedStyle(inGroup).paddingRight).toBe('48px');
+    expect(getComputedStyle(inFavorites).paddingRight).toBe('48px');
+    // Ohne Stern bleibt der normale Abstand.
+    const map = screen.getByRole('link', { name: 'Karte' }).firstElementChild!;
+    expect(getComputedStyle(map).paddingRight).not.toBe('48px');
   });
 
   it('zeigt keine Sterne an Karte, Details und Einsätze', () => {
