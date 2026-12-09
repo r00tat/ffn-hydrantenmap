@@ -241,7 +241,7 @@ export function registerWriteTools(
         color: z.string().optional().describe('Farbe als Hex-Wert, z.B. "#ff0000"'),
         zeichen: z.string().optional().describe('Taktisches Zeichen (nur marker)'),
         radius: z.number().optional().describe('Radius in m (nur circle)'),
-        art: z.string().optional().describe('Rohrart B/C/Wasserwerfer (nur rohr)'),
+        art: z.string().optional().describe('Rohrart B/C/D/HD/Wasserwerfer (nur rohr)'),
         durchfluss: z.number().optional().describe('Durchfluss in l/min (nur rohr)'),
         fw: z.string().optional().describe('Feuerwehr (vehicle, tacticalUnit)'),
         besatzung: z

@@ -1,4 +1,5 @@
 import 'server-only';
+import { bugReportAdminUrl } from '../../common/bugReportLink';
 import type { BugReport } from '../../common/bugReport';
 import { formatBugReportDate } from '../../common/bugReportDate';
 
@@ -52,7 +53,7 @@ export function buildBugReportEmail({
     'Beschreibung:',
     report.description,
     '',
-    `Direkt-Link: ${appBaseUrl.replace(/\/$/, '')}/admin/bug-reports/${report.id}`,
+    `Direkt-Link: ${bugReportAdminUrl(appBaseUrl, report.id)}`,
   ].join('\r\n');
 
   const boundary = `boundary_${Date.now()}_${Math.random().toString(36).slice(2)}`;

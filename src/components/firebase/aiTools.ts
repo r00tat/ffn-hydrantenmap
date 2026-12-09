@@ -183,7 +183,7 @@ export const AI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
         name: { type: SchemaType.STRING, description: 'Name for the Rohr' },
         art: {
           type: SchemaType.STRING,
-          enum: ['C', 'B', 'Wasserwerfer'],
+          enum: ['C', 'B', 'D', 'HD', 'Wasserwerfer'],
           description: 'Type of Rohr',
         },
         durchfluss: { type: SchemaType.NUMBER, description: 'Flow rate in l/min' },
@@ -595,7 +595,7 @@ export const AI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
             },
             mann: { type: SchemaType.NUMBER, description: 'tacticalUnit: crew strength' },
             fuehrung: { type: SchemaType.STRING, description: 'tacticalUnit: unit commander' },
-            art: { type: SchemaType.STRING, enum: ['C', 'B', 'Wasserwerfer'], description: 'rohr: type' },
+            art: { type: SchemaType.STRING, enum: ['C', 'B', 'D', 'HD', 'Wasserwerfer'], description: 'rohr: type' },
             durchfluss: { type: SchemaType.NUMBER, description: 'rohr: flow rate in l/min' },
             zeichen: { type: SchemaType.STRING, description: 'marker: tactical sign' },
             showLabel: { type: SchemaType.BOOLEAN, description: 'marker: show the name on the map' },
@@ -995,7 +995,7 @@ Verfügbare Elemente:
 - el: Einsatzleitung-Marker (createMarker mit kind el)
 - assp: Atemschutzsammelplatz (createMarker mit kind assp)
 - vehicle: Fahrzeuge wie TLFA, KLF, etc. (createVehicle)
-- rohr: Wasserabgabestellen C-Rohr, B-Rohr, Wasserwerfer (createRohr)
+- rohr: Wasserabgabestellen C-Rohr, B-Rohr, D-Rohr, HD-Rohr (Hochdruck), Wasserwerfer (createRohr)
 - diary: Einsatztagebuch-Einträge (createDiary)
 - gb: Geschäftsbuch-Einträge (createGb)
 - circle: Kreise mit Radius (createCircle)

@@ -250,7 +250,7 @@ export interface TacticalUnit extends FirecallItem {
 export type AssignableUnit = Fzg | TacticalUnit;
 
 export interface Rohr extends FirecallItem {
-  art: 'C' | 'B' | 'Wasserwerfer' | string;
+  art: 'C' | 'B' | 'D' | 'HD' | 'Wasserwerfer' | string;
   durchfluss?: number;
   type: 'rohr';
 }

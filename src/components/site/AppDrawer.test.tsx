@@ -33,6 +33,20 @@ vi.mock('../bugReport/BugReportProvider', () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+const favoritesMock = vi.fn<() => string[]>(() => []);
+const favoritesEnabledMock = vi.fn<() => boolean>(() => true);
+const toggleFavoriteMock = vi.fn();
+vi.mock('../../hooks/useMenuFavorites', () => ({
+  // Wie der echte Hook: ohne Anmeldung keine Favoriten.
+  default: () => ({
+    favorites: favoritesEnabledMock() ? favoritesMock() : [],
+    enabled: favoritesEnabledMock(),
+    isFavorite: (id: string) => favoritesMock().includes(id),
+    toggle: toggleFavoriteMock,
+    move: vi.fn(),
+  }),
+}));
+
 import AppDrawer from './AppDrawer';
 
 function renderDrawer() {
@@ -57,9 +71,11 @@ const DIREKT = ['Karte', 'Details', 'Einsätze'];
 const GRUPPEN = [
   'Lageführung',
   'Einsatz-Dokumentation',
-  'Fahrzeuge',
+  'Atemschutz',
+  'Fahrzeuge & Ausrüstung',
   'Werkzeuge',
   'Schadstoff',
+  'Gruppenverwaltung',
   'Administration',
   'Hilfe & Konto',
 ];
@@ -78,6 +94,18 @@ describe('AppDrawer Gruppierung', () => {
     for (const text of ['Ebenen', 'Einsatz Tagebuch', 'Fahrtenbuch', 'Users']) {
       expect(screen.queryByText(text)).toBeNull();
     }
+  });
+
+  it('zeigt die Gruppen in fester Reihenfolge', () => {
+    pathnameMock.mockReturnValue('/');
+    firecallIdMock.mockReturnValue('unknown');
+    firebaseLoginMock.mockReturnValue({ isAdmin: true, isSignedIn: true });
+    renderDrawer();
+
+    const text = document.body.textContent ?? '';
+    const positions = GRUPPEN.map((gruppe) => text.indexOf(gruppe));
+    expect(positions.every((pos) => pos >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
   it('hält Karte und Details als Links ohne Aufklappen erreichbar', () => {
@@ -114,6 +142,9 @@ describe('AppDrawer Gruppierung', () => {
     await user.click(screen.getByText('Lageführung'));
     expect(screen.getByText('Ebenen')).toBeInTheDocument();
     expect(screen.getByText('Löschwasserversorgung')).toBeInTheDocument();
+    // Hochwasser vor Dammbau: die überflutete Fläche sagt, wo ein Damm hin muss.
+    const links = screen.getAllByRole('link').map((l) => l.textContent);
+    expect(links.indexOf('Hochwasser')).toBeLessThan(links.indexOf('Dammbau'));
     expect(setIsOpen).not.toHaveBeenCalled();
 
     await user.click(screen.getByText('Lageführung'));
@@ -176,12 +207,12 @@ describe('AppDrawer aktive Seite', () => {
 
     // Aufgeklappt trägt das Kind die Markierung, nicht der Kopf.
     expect(
-      screen.getByText('Fahrzeuge').closest('[aria-current]'),
+      screen.getByText('Fahrzeuge & Ausrüstung').closest('[aria-current]'),
     ).toBeNull();
 
-    await user.click(screen.getByText('Fahrzeuge'));
+    await user.click(screen.getByText('Fahrzeuge & Ausrüstung'));
     expect(
-      screen.getByText('Fahrzeuge').closest('[aria-current="true"]'),
+      screen.getByText('Fahrzeuge & Ausrüstung').closest('[aria-current="true"]'),
     ).not.toBeNull();
   });
 
@@ -229,16 +260,39 @@ describe('AppDrawer Tab-Titel', () => {
 });
 
 describe('AppDrawer Berechtigungen', () => {
-  it('zeigt Nicht-Admins in der Administration nur die Tokens', async () => {
+  it('blendet Administration und Gruppenverwaltung für einfache Mitglieder aus', () => {
+    pathnameMock.mockReturnValue('/');
+    firebaseLoginMock.mockReturnValue({ isAdmin: false, isSignedIn: true });
+    renderDrawer();
+
+    expect(screen.queryByText('Administration')).toBeNull();
+    expect(screen.queryByText('Gruppenverwaltung')).toBeNull();
+  });
+
+  it('führt Tokens und verbundene Anwendungen unter „Hilfe & Konto"', async () => {
     pathnameMock.mockReturnValue('/');
     firebaseLoginMock.mockReturnValue({ isAdmin: false, isSignedIn: true });
     const user = userEvent.setup();
     renderDrawer();
 
+    await user.click(screen.getByText('Hilfe & Konto'));
+    expect(screen.getByRole('link', { name: 'Tokens' })).toHaveAttribute(
+      'href',
+      '/tokens',
+    );
+    expect(screen.getByText('Verbundene Anwendungen')).toBeInTheDocument();
+  });
+
+  it('zeigt einem Admin in der Administration keine Aufgaben der Gruppenverwaltung', async () => {
+    pathnameMock.mockReturnValue('/');
+    firebaseLoginMock.mockReturnValue({ isAdmin: true, isSignedIn: true });
+    const user = userEvent.setup();
+    renderDrawer();
+
     await user.click(screen.getByText('Administration'));
-    expect(screen.getByText('Tokens')).toBeInTheDocument();
-    expect(screen.queryByText('Users')).toBeNull();
-    expect(screen.queryByText('Audit Log')).toBeNull();
+    expect(screen.getByText('Users')).toBeInTheDocument();
+    expect(screen.queryByText('Personal')).toBeNull();
+    expect(screen.queryByText('Fahrtenbuch-Verwaltung')).toBeNull();
   });
 
   it('zeigt die Fahrtenbuch-Verwaltung auch einem Gerätemeister ohne Adminrecht', async () => {
@@ -251,9 +305,9 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Administration'));
+    await user.click(screen.getByText('Gruppenverwaltung'));
     expect(screen.getByText('Fahrtenbuch-Verwaltung')).toBeInTheDocument();
-    expect(screen.queryByText('Users')).toBeNull();
+    expect(screen.queryByText('Administration')).toBeNull();
   });
 
   it('führt einen Gruppen-Admin zu „Mitglieder und Rollen" seiner Gruppe', async () => {
@@ -266,7 +320,7 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Administration'));
+    await user.click(screen.getByText('Gruppenverwaltung'));
     expect(
       screen.getByRole('link', { name: 'Mitglieder und Rollen' }),
     ).toHaveAttribute('href', '/groups/ffnd');
@@ -282,7 +336,7 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Administration'));
+    await user.click(screen.getByText('Gruppenverwaltung'));
     expect(screen.queryByText('Mitglieder und Rollen')).toBeNull();
   });
 
@@ -292,7 +346,8 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Administration'));
+    // Ohne Rolle bleibt die ganze Gruppenverwaltung zu.
+    expect(screen.queryByText('Gruppenverwaltung')).toBeNull();
     expect(screen.queryByText('Fahrtenbuch-Verwaltung')).toBeNull();
   });
 
@@ -306,7 +361,7 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Fahrzeuge'));
+    await user.click(screen.getByText('Fahrzeuge & Ausrüstung'));
     expect(screen.getByText('Geräte & Material')).toBeInTheDocument();
     expect(screen.queryByText('Bekleidung')).toBeNull();
   });
@@ -321,7 +376,7 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Fahrzeuge'));
+    await user.click(screen.getByText('Fahrzeuge & Ausrüstung'));
     expect(screen.getByText('Bekleidung').closest('a')).toHaveAttribute(
       'href',
       '/bekleidung',
@@ -338,7 +393,7 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Fahrzeuge'));
+    await user.click(screen.getByText('Fahrzeuge & Ausrüstung'));
     expect(screen.getByText('Bekleidung')).toBeInTheDocument();
   });
 
@@ -392,6 +447,41 @@ describe('AppDrawer Berechtigungen', () => {
   });
 });
 
+describe('AppDrawer Atemschutz', () => {
+  it('fasst alle Atemschutz-Seiten in einer Gruppe zusammen', async () => {
+    pathnameMock.mockReturnValue('/');
+    firecallIdMock.mockReturnValue('unknown');
+    firebaseLoginMock.mockReturnValue({ isAdmin: true, isSignedIn: true });
+    const user = userEvent.setup();
+    renderDrawer();
+
+    await user.click(screen.getByText('Atemschutz'));
+    const links = screen.getAllByRole('link').map((l) => l.textContent);
+    const ats = [
+      'ATS-Überwachung',
+      'ATS-Sammelplatz',
+      'Füllprotokoll',
+      'ATS-Ausrüstung',
+    ];
+    const start = links.indexOf(ats[0]);
+    expect(links.slice(start, start + ats.length)).toEqual(ats);
+  });
+
+  it('öffnet die Atemschutz-Gruppe auf dem Füllprotokoll', () => {
+    pathnameMock.mockReturnValue('/atemschutz/fuellprotokoll');
+    firecallIdMock.mockReturnValue('unknown');
+    firebaseLoginMock.mockReturnValue({ isAdmin: true, isSignedIn: true });
+    renderDrawer();
+
+    expect(
+      screen.getByText('Füllprotokoll').closest('[aria-current="page"]'),
+    ).not.toBeNull();
+    // Nicht mehr unter „Fahrzeuge" bzw. „Lageführung".
+    expect(screen.queryByText('Fahrtenbuch')).toBeNull();
+    expect(screen.queryByText('Ebenen')).toBeNull();
+  });
+});
+
 describe('AppDrawer Einsatz-Links', () => {
   it('führt das Fahrtenbuch auch bei laufendem Einsatz auf /fahrtenbuch', async () => {
     // Das Fahrtenbuch wird auch ohne Einsatz geführt. Zeigte der Menüpunkt auf
@@ -402,7 +492,7 @@ describe('AppDrawer Einsatz-Links', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Fahrzeuge'));
+    await user.click(screen.getByText('Fahrzeuge & Ausrüstung'));
     expect(screen.getByRole('link', { name: 'Fahrtenbuch' })).toHaveAttribute(
       'href',
       '/fahrtenbuch',
@@ -413,5 +503,108 @@ describe('AppDrawer Einsatz-Links', () => {
     expect(
       screen.getByRole('link', { name: 'Einsatz Tagebuch' }),
     ).toHaveAttribute('href', '/einsatz/f1/tagebuch');
+  });
+});
+
+describe('AppDrawer Favoriten', () => {
+  function reset(favorites: string[], enabled = true) {
+    pathnameMock.mockReturnValue('/');
+    firecallIdMock.mockReturnValue('unknown');
+    firebaseLoginMock.mockReturnValue({ isAdmin: true, isSignedIn: true });
+    favoritesMock.mockReturnValue(favorites);
+    favoritesEnabledMock.mockReturnValue(enabled);
+    toggleFavoriteMock.mockClear();
+  }
+
+  it('zeigt ohne Favoriten keinen Favoritenblock', () => {
+    reset([]);
+    renderDrawer();
+    expect(screen.queryByText('Favoriten')).toBeNull();
+  });
+
+  it('zeigt Favoriten direkt unter Karte, Details und Einsätze in der gespeicherten Reihenfolge', () => {
+    reset(['maengel', 'diary']);
+    renderDrawer();
+
+    const links = screen.getAllByRole('link').map((l) => l.textContent);
+    expect(links.slice(0, 5)).toEqual([
+      ...DIREKT,
+      'Mängel',
+      'Einsatz Tagebuch',
+    ]);
+    expect(screen.getByText('Favoriten')).toBeInTheDocument();
+  });
+
+  it('überspringt unbekannte und nicht sichtbare Favoriten', () => {
+    reset(['gibtsNicht', 'users', 'diary']);
+    firebaseLoginMock.mockReturnValue({ isAdmin: false, isSignedIn: true });
+    renderDrawer();
+
+    const links = screen.getAllByRole('link').map((l) => l.textContent);
+    expect(links[DIREKT.length]).toBe('Einsatz Tagebuch');
+    expect(screen.queryByText('Users')).toBeNull();
+  });
+
+  it('schaltet den Favoriten per Stern um, ohne zu navigieren oder zu schließen', async () => {
+    reset([]);
+    const user = userEvent.setup();
+    const { setIsOpen } = renderDrawer();
+
+    await user.click(screen.getByText('Lageführung'));
+    await user.click(
+      screen.getByRole('button', { name: 'Ebenen zu den Favoriten hinzufügen' }),
+    );
+
+    expect(toggleFavoriteMock).toHaveBeenCalledWith('layers');
+    expect(setIsOpen).not.toHaveBeenCalled();
+  });
+
+  it('entfernt einen Favoriten direkt im Favoritenblock', async () => {
+    reset(['diary']);
+    const user = userEvent.setup();
+    renderDrawer();
+
+    const button = screen.getByRole('button', {
+      name: 'Einsatz Tagebuch aus den Favoriten entfernen',
+    });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    await user.click(button);
+    expect(toggleFavoriteMock).toHaveBeenCalledWith('diary');
+  });
+
+  it('hält rechts Platz für den Stern frei, damit er den Text nicht verdeckt', async () => {
+    reset(['diary']);
+    const user = userEvent.setup();
+    renderDrawer();
+
+    await user.click(screen.getByText('Lageführung'));
+    const inGroup = screen.getByRole('link', { name: 'Ebenen' }).firstElementChild!;
+    const inFavorites = screen.getByRole('link', { name: 'Einsatz Tagebuch' })
+      .firstElementChild!;
+    expect(getComputedStyle(inGroup).paddingRight).toBe('48px');
+    expect(getComputedStyle(inFavorites).paddingRight).toBe('48px');
+    // Ohne Stern bleibt der normale Abstand.
+    const map = screen.getByRole('link', { name: 'Karte' }).firstElementChild!;
+    expect(getComputedStyle(map).paddingRight).not.toBe('48px');
+  });
+
+  it('zeigt keine Sterne an Karte, Details und Einsätze', () => {
+    reset([]);
+    renderDrawer();
+    expect(
+      screen.queryByRole('button', { name: /Karte zu den Favoriten/ }),
+    ).toBeNull();
+  });
+
+  it('zeigt ohne Anmeldung weder Sterne noch Favoriten', async () => {
+    reset(['diary'], false);
+    const user = userEvent.setup();
+    renderDrawer();
+
+    expect(screen.queryByText('Favoriten')).toBeNull();
+    await user.click(screen.getByText('Lageführung'));
+    expect(
+      screen.queryByRole('button', { name: /zu den Favoriten/ }),
+    ).toBeNull();
   });
 });

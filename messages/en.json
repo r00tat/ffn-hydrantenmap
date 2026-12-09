@@ -1189,9 +1189,9 @@
     "firecallDetailsTooltip": "Operation details"
   },
   "drawer": {
-    "atemschutz": "Breathing apparatus",
-    "atemschutzueberwachung": "Breathing apparatus monitoring",
-    "adminAtemschutz": "Breathing apparatus equipment",
+    "atemschutz": "BA staging area",
+    "atemschutzueberwachung": "BA monitoring",
+    "adminAtemschutz": "BA equipment",
     "about": "About",
     "admin": "Administration",
     "adminActions": "Admin actions",
@@ -1213,11 +1213,13 @@
     "firecalls": "Operations",
     "geschaeftsbuch": "Business log",
     "gisDataPipeline": "GIS data pipeline",
+    "groupAtemschutz": "Breathing apparatus",
     "groupHelpAccount": "Help & account",
     "groupOperationDocs": "Operation documentation",
     "groupSituation": "Situation management",
     "groupTools": "Tools",
-    "groupVehicles": "Vehicles",
+    "groupVehicles": "Vehicles & equipment",
+    "groupManagement": "Group management",
     "groups": "Groups",
     "hazmat": "Hazmat",
     "hazmatDatabase": "Hazmat info",
@@ -1251,7 +1253,10 @@
     "personal": "Personnel",
     "risikoobjekte": "High-risk sites",
     "hotkeys": "Keyboard shortcuts",
-    "myBugReports": "My reports"
+    "myBugReports": "My reports",
+    "favorites": "Favorites",
+    "addFavorite": "Add {name} to favorites",
+    "removeFavorite": "Remove {name} from favorites"
   },
   "fahrtenbuch": {
     "title": "Trip log",
@@ -1902,6 +1907,15 @@
       "error": "Could not save the language",
       "optionDe": "Deutsch",
       "optionEn": "English"
+    },
+    "menuFavorites": {
+      "title": "Menu favorites",
+      "description": "Favorites appear at the top of the menu. Mark a menu entry with the star in the menu or here, and set the order with the arrows. Favorites apply on every device you are signed in on.",
+      "empty": "No favorites yet. Tap the star next to a menu entry in the menu.",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "remove": "Remove {name}",
+      "addHeading": "Add favorites"
     }
   },
   "auth": {
@@ -3316,6 +3330,10 @@
     "statusWontfix": "Wontfix",
     "detailFallbackTitle": "Bug Report",
     "metaDate": "Date",
+    "metaId": "ID",
+    "copyAdminLink": "Copy admin link",
+    "adminLinkCopied": "Link copied to clipboard",
+    "adminLinkCopyFailed": "Could not copy the link",
     "metaUser": "User",
     "metaUrl": "URL",
     "metaPath": "Path",

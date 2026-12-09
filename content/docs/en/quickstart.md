@@ -30,6 +30,10 @@ Open the sidebar and create a new diary entry to document important events durin
 
 ![Diary entry in the sidebar](/docs-assets/screenshots/quickstart-diary-entry.png)
 
+## Menu favorites
+
+Pin pages you use often to the top of the menu as favorites. Expand a group in the menu and tap the star next to the entry. Tap it again to remove the favorite. Set the order under "Menu favorites" in your **Profile** using the arrows; you can also add and remove favorites there. Favorites apply on every device you are signed in on.
+
 ## Next steps
 
 You now know the basics. Explore the other features in the remaining documentation pages or just try the app yourself!

@@ -317,7 +317,10 @@ enden mit ihm. Das Füllprotokoll nicht: Gefüllt wird überwiegend im
 Feuerwehrhaus, zwischen den Einsätzen, und der Nachweis ist einer über die
 **Flasche**, nicht über den Einsatz. Es liegt deshalb unter
 `groups/{groupId}/atemschutzFuellung`, mit einem eigenen Menüpunkt
-`/atemschutz/fuellprotokoll` unter „Fahrzeuge". Der Reiter am Sammelplatz zeigt
+`/atemschutz/fuellprotokoll` in der Menügruppe „Atemschutz“. Die Gruppe fasst alle
+Atemschutz-Seiten zusammen: Überwachung, Sammelplatz, Füllprotokoll und Ausrüstung.
+Wer mit Atemschutz arbeitet, sucht sie dort gemeinsam, auch wenn nur Überwachung
+und Sammelplatz am Einsatz hängen. Der Reiter am Sammelplatz zeigt
 dieselbe Komponente, nur auf den laufenden Einsatz gefiltert.
 
 Zwei Felder stehen **immer** am Dokument, auch wenn sie leer bzw. `false` sind:

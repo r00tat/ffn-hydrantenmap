@@ -93,7 +93,7 @@ Bedienung beantwortet es daraus.
 
 ## Zugriff wieder entziehen
 
-Unter **Verbundene Anwendungen** (im Menü unter „Administration") stehen alle
+Unter **Verbundene Anwendungen** (im Menü unter „Hilfe & Konto") stehen alle
 Anwendungen, denen du Zugriff gegeben hast. Ein Klick auf *Zugriff widerrufen*
 beendet ihn.
 
