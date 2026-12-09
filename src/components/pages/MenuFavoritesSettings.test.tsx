@@ -62,6 +62,22 @@ describe('MenuFavoritesSettings', () => {
     expect(rows).toEqual(['Mängel', 'Einsatz Tagebuch']);
   });
 
+  it('verschiebt gegen die angezeigte Reihenfolge, ausgeblendete Favoriten zählen nicht', async () => {
+    // `users` ist nur für Admins sichtbar, der Benutzer hier ist keiner.
+    favoritesMock.mockReturnValue(['maengel', 'users', 'diary']);
+    const user = userEvent.setup();
+    renderSettings();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Einsatz Tagebuch nach oben' }),
+    );
+    expect(moveMock).toHaveBeenCalledWith(
+      'diary',
+      -1,
+      new Set(['maengel', 'diary']),
+    );
+  });
+
   it('sortiert um und sperrt die Pfeile am Rand', async () => {
     favoritesMock.mockReturnValue(['maengel', 'diary']);
     const user = userEvent.setup();
@@ -77,10 +93,10 @@ describe('MenuFavoritesSettings', () => {
     await user.click(
       screen.getByRole('button', { name: 'Einsatz Tagebuch nach oben' }),
     );
-    expect(moveMock).toHaveBeenCalledWith('diary', -1);
+    expect(moveMock).toHaveBeenCalledWith('diary', -1, new Set(['maengel', 'diary']));
 
     await user.click(screen.getByRole('button', { name: 'Mängel nach unten' }));
-    expect(moveMock).toHaveBeenCalledWith('maengel', 1);
+    expect(moveMock).toHaveBeenCalledWith('maengel', 1, new Set(['maengel', 'diary']));
   });
 
   it('entfernt einen Favoriten', async () => {

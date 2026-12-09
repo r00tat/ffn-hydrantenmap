@@ -38,6 +38,9 @@ export default function MenuFavoritesSettings() {
     favoritableItemsById(groups),
     isVisible,
   );
+  // Verschoben wird gegen die angezeigte Reihenfolge, nicht gegen die
+  // gespeicherte mit ihren ausgeblendeten Einträgen.
+  const shownIds = new Set(items.map((item) => item.id));
 
   return (
     <Box sx={{ mt: 2 }}>
@@ -60,7 +63,7 @@ export default function MenuFavoritesSettings() {
                       <IconButton
                         aria-label={t('moveUp', { name: item.text })}
                         disabled={index === 0}
-                        onClick={() => move(item.id, -1)}
+                        onClick={() => move(item.id, -1, shownIds)}
                       >
                         <ArrowUpwardIcon />
                       </IconButton>
@@ -71,7 +74,7 @@ export default function MenuFavoritesSettings() {
                       <IconButton
                         aria-label={t('moveDown', { name: item.text })}
                         disabled={index === items.length - 1}
-                        onClick={() => move(item.id, 1)}
+                        onClick={() => move(item.id, 1, shownIds)}
                       >
                         <ArrowDownwardIcon />
                       </IconButton>

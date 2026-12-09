@@ -46,6 +46,27 @@ describe('moveFavorite', () => {
   it('ignoriert unbekannte IDs', () => {
     expect(moveFavorite(['a', 'b'], 'x', 1)).toEqual(['a', 'b']);
   });
+
+  it('springt über ausgeblendete Einträge zum nächsten sichtbaren Nachbarn', () => {
+    // `hidden` darf der Benutzer gerade nicht sehen; ein Klick muss trotzdem
+    // sichtbar etwas bewegen.
+    const shown = new Set(['a', 'c']);
+    expect(moveFavorite(['a', 'hidden', 'c'], 'c', -1, shown)).toEqual([
+      'c',
+      'hidden',
+      'a',
+    ]);
+    expect(moveFavorite(['a', 'hidden', 'c'], 'a', 1, shown)).toEqual([
+      'c',
+      'hidden',
+      'a',
+    ]);
+  });
+
+  it('bleibt ohne sichtbaren Nachbarn unverändert', () => {
+    const list = ['hidden', 'a'];
+    expect(moveFavorite(list, 'a', -1, new Set(['a']))).toBe(list);
+  });
 });
 
 describe('resolveFavorites', () => {

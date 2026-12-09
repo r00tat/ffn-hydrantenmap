@@ -19,18 +19,32 @@ export function toggleFavorite(list: string[], id: string): string[] {
   return list.includes(id) ? list.filter((f) => f !== id) : [...list, id];
 }
 
-/** Verschiebt `id` um `delta` Positionen; an den Rändern bleibt alles gleich. */
+/**
+ * Tauscht `id` mit dem `delta`-ten Nachbarn (negativ: nach oben). Mit `shown`
+ * zählen nur die angezeigten Einträge: Gespeicherte, aber ausgeblendete
+ * Favoriten (fehlendes Recht, entfernter Menüpunkt) werden übersprungen,
+ * sonst bewegte ein Klick auf der Profilseite sichtbar nichts. Ohne Nachbarn
+ * bleibt die Liste unverändert.
+ */
 export function moveFavorite(
   list: string[],
   id: string,
   delta: number,
+  shown?: ReadonlySet<string>,
 ): string[] {
   const from = list.indexOf(id);
-  const to = from + delta;
-  if (from < 0 || to < 0 || to >= list.length) return list;
+  if (from < 0 || delta === 0) return list;
+  const step = Math.sign(delta);
+  let remaining = Math.abs(delta);
+  let to = from;
+  while (remaining > 0) {
+    to += step;
+    if (to < 0 || to >= list.length) return list;
+    if (!shown || shown.has(list[to])) remaining--;
+  }
   const next = [...list];
-  next.splice(from, 1);
-  next.splice(to, 0, id);
+  next[from] = list[to];
+  next[to] = id;
   return next;
 }
 

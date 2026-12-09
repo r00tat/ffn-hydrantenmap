@@ -19,7 +19,7 @@ export interface MenuFavorites {
   enabled: boolean;
   isFavorite: (id: string) => boolean;
   toggle: (id: string) => void;
-  move: (id: string, delta: number) => void;
+  move: (id: string, delta: number, shown?: ReadonlySet<string>) => void;
 }
 
 const EMPTY: string[] = [];
@@ -76,6 +76,7 @@ export default function useMenuFavorites(): MenuFavorites {
     enabled,
     isFavorite: (id) => favorites.includes(id),
     toggle: (id) => write(toggleFavorite(favorites, id)),
-    move: (id, delta) => write(moveFavorite(favorites, id, delta)),
+    move: (id, delta, shown) =>
+      write(moveFavorite(favorites, id, delta, shown)),
   };
 }
