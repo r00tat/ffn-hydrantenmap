@@ -32,7 +32,7 @@ Im Bearbeitungsmodus kannst du Fahrzeuge zur Karte hinzufügen. Wähle den Fahrz
 
 ## Menü-Favoriten
 
-Seiten, die du oft brauchst, kannst du als Favoriten ganz oben im Menü anheften. Klappe dazu im Menü eine Gruppe auf und tippe auf den Stern neben dem Menüpunkt. Ein zweiter Tipp entfernt den Favoriten wieder. Die Reihenfolge legst du im **Profil** unter „Menü-Favoriten“ mit den Pfeilen fest; dort kannst du Favoriten auch hinzufügen und entfernen. Die Favoriten gelten auf allen Geräten, auf denen du angemeldet bist.
+Seiten, die du oft brauchst, kannst du als Favoriten oben im Menü anheften, direkt unter Karte, Details und Einsätze. Klappe dazu im Menü eine Gruppe auf und tippe auf den Stern neben dem Menüpunkt. Ein zweiter Tipp entfernt den Favoriten wieder. Die Reihenfolge legst du im **Profil** unter „Menü-Favoriten“ fest: Ziehe einen Favoriten am Griff links an die gewünschte Stelle oder verwende die Pfeile; dort kannst du Favoriten auch hinzufügen und entfernen. Die Favoriten gelten auf allen Geräten, auf denen du angemeldet bist.
 
 ## Nächste Schritte
 

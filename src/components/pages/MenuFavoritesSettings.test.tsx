@@ -18,6 +18,7 @@ vi.mock('../bugReport/BugReportProvider', () => ({
 const favoritesMock = vi.fn<() => string[]>(() => []);
 const toggleMock = vi.fn();
 const moveMock = vi.fn();
+const reorderMock = vi.fn();
 vi.mock('../../hooks/useMenuFavorites', () => ({
   default: () => ({
     favorites: favoritesMock(),
@@ -25,6 +26,7 @@ vi.mock('../../hooks/useMenuFavorites', () => ({
     isFavorite: (id: string) => favoritesMock().includes(id),
     toggle: toggleMock,
     move: moveMock,
+    reorder: reorderMock,
   }),
 }));
 
@@ -76,6 +78,17 @@ describe('MenuFavoritesSettings', () => {
       -1,
       new Set(['maengel', 'diary']),
     );
+  });
+
+  it('bietet an jedem Favoriten einen Griff zum Ziehen', () => {
+    favoritesMock.mockReturnValue(['maengel', 'diary']);
+    renderSettings();
+    expect(
+      screen.getByRole('button', { name: 'Mängel verschieben' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Einsatz Tagebuch verschieben' }),
+    ).toBeInTheDocument();
   });
 
   it('sortiert um und sperrt die Pfeile am Rand', async () => {

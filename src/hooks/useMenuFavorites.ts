@@ -3,6 +3,7 @@
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useCallback, useEffect, useState } from 'react';
 import {
+  applyVisibleOrder,
   moveFavorite,
   normalizeFavorites,
   toggleFavorite,
@@ -20,6 +21,8 @@ export interface MenuFavorites {
   isFavorite: (id: string) => boolean;
   toggle: (id: string) => void;
   move: (id: string, delta: number, shown?: ReadonlySet<string>) => void;
+  /** Neue Reihenfolge der angezeigten Favoriten, etwa nach dem Ziehen. */
+  reorder: (visibleOrder: string[]) => void;
 }
 
 const EMPTY: string[] = [];
@@ -78,5 +81,7 @@ export default function useMenuFavorites(): MenuFavorites {
     toggle: (id) => write(toggleFavorite(favorites, id)),
     move: (id, delta, shown) =>
       write(moveFavorite(favorites, id, delta, shown)),
+    reorder: (visibleOrder) =>
+      write(applyVisibleOrder(favorites, visibleOrder)),
   };
 }

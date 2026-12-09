@@ -141,6 +141,34 @@ function alarmTime(alarm: BlaulichtSmsAlarm): number {
 }
 
 /**
+ * Spricht der Text gegen denselben Einsatz? Unabhängig von der Zeit: Ort
+ * (nur zwei LSZ-Texte) oder Art ohne gemeinsames Ortswort.
+ */
+function contradicts(a: BlaulichtSmsAlarm, b: BlaulichtSmsAlarm): boolean {
+  // Ort: nur bei zwei LSZ-Texten. Ein von Hand geschriebener Alarm kann die
+  // Koordinaten des Verfassers oder des Feuerwehrhauses tragen.
+  if (isStructuredAlarmText(a.alarmText) && isStructuredAlarmText(b.alarmText)) {
+    const ca = alarmCoordinates(a);
+    const cb = alarmCoordinates(b);
+    if (ca && cb && distanceMeters(ca, cb) > SAME_INCIDENT_MAX_DISTANCE_M) {
+      return true;
+    }
+  }
+
+  // Art: verschiedene Art (Brand/Technik/Schadstoff) und kein gemeinsames
+  // Ortswort. Eine Stufenerhöhung derselben Art widerspricht nie.
+  const ka = levelKind(extractAlarmLevel(a.alarmText));
+  const kb = levelKind(extractAlarmLevel(b.alarmText));
+  if (ka && kb && ka !== kb) {
+    const wa = locationWords(a.alarmText);
+    const shared = [...locationWords(b.alarmText)].some((w) => wa.has(w));
+    if (!shared) return true;
+  }
+
+  return false;
+}
+
+/**
  * Gehören zwei Alarme zum selben Einsatz? Ja, wenn sie höchstens 15 Minuten
  * auseinanderliegen und nichts dagegen spricht.
  */
@@ -152,28 +180,7 @@ export function isSameIncident(
   const tb = alarmTime(b);
   if (!Number.isFinite(ta) || !Number.isFinite(tb)) return false;
   if (Math.abs(ta - tb) > SAME_INCIDENT_WINDOW_MS) return false;
-
-  // Ort: nur bei zwei LSZ-Texten. Ein von Hand geschriebener Alarm kann die
-  // Koordinaten des Verfassers oder des Feuerwehrhauses tragen.
-  if (isStructuredAlarmText(a.alarmText) && isStructuredAlarmText(b.alarmText)) {
-    const ca = alarmCoordinates(a);
-    const cb = alarmCoordinates(b);
-    if (ca && cb && distanceMeters(ca, cb) > SAME_INCIDENT_MAX_DISTANCE_M) {
-      return false;
-    }
-  }
-
-  // Art: verschiedene Art (Brand/Technik/Schadstoff) und kein gemeinsames
-  // Ortswort. Eine Stufenerhöhung derselben Art widerspricht nie.
-  const ka = levelKind(extractAlarmLevel(a.alarmText));
-  const kb = levelKind(extractAlarmLevel(b.alarmText));
-  if (ka && kb && ka !== kb) {
-    const wa = locationWords(a.alarmText);
-    const shared = [...locationWords(b.alarmText)].some((w) => wa.has(w));
-    if (!shared) return false;
-  }
-
-  return true;
+  return !contradicts(a, b);
 }
 
 function byDate(a: BlaulichtSmsAlarm, b: BlaulichtSmsAlarm): number {
@@ -184,6 +191,14 @@ function byDate(a: BlaulichtSmsAlarm, b: BlaulichtSmsAlarm): number {
  * Alle Alarme, die über `isSameIncident` mit `primary` verbunden sind, auch
  * über Zwischenschritte. Enthält `primary`, nach Alarmzeit aufsteigend, ohne
  * doppelte IDs.
+ *
+ * Zwei Grenzen gegen das Verketten getrennter Einsätze:
+ * - Ein Freitext-Alarm schließt sich an, wird aber nicht selbst zum
+ *   Zwischenschritt. Ihm fehlen Ort und meist Alarmstufe, er widerspräche
+ *   also keinem Alarm und verbände sonst zwei Einsätze, die zufällig um ihn
+ *   herum liegen.
+ * - Ein Kandidat darf keinem Alarm widersprechen, der schon dazugehört
+ *   (Ort oder Art) — auch nicht über einen Freitext-Alarm als Ausgangspunkt.
  */
 export function findRelatedAlarms(
   primary: BlaulichtSmsAlarm,
@@ -200,11 +215,11 @@ export function findRelatedAlarms(
   while (queue.length > 0) {
     const current = queue.shift()!;
     for (const [id, candidate] of pool) {
-      if (isSameIncident(current, candidate)) {
-        pool.delete(id);
-        related.push(candidate);
-        queue.push(candidate);
-      }
+      if (!isSameIncident(current, candidate)) continue;
+      if (related.some((member) => contradicts(member, candidate))) continue;
+      pool.delete(id);
+      related.push(candidate);
+      if (isStructuredAlarmText(candidate.alarmText)) queue.push(candidate);
     }
   }
   return related.sort(byDate);

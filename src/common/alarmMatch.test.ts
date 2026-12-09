@@ -183,6 +183,50 @@ describe('findRelatedAlarms', () => {
     ]);
   });
 
+  it('does not let a free-text alarm bridge two separate incidents', () => {
+    // Unwettertag: zwei T1 an Orten 5 km auseinander, dazwischen eine
+    // Nachalarmierung ohne Ortsangabe. Sie gehört zu X, verbindet X aber
+    // nicht mit Y.
+    const x = alarm(
+      'x',
+      'Neusiedl am See/SA1/T1/Baum über Straße/Neusiedl am See/Seestraße/1',
+      0,
+      { lat: 47.95, lon: 16.84 },
+    );
+    const freeText = alarm('f', 'Nachalarmierung Rettung benötigt', 10);
+    const y = alarm(
+      'y',
+      'Neusiedl am See/SA1/T1/Baum über Straße/Weiden am See/Hauptstraße/1',
+      20,
+      { lat: 47.93, lon: 16.9 },
+    );
+    expect(findRelatedAlarms(x, [x, freeText, y]).map((a) => a.alarmId)).toEqual([
+      'x',
+      'f',
+    ]);
+  });
+
+  it('never joins two LSZ alarms that contradict each other, even via a free-text primary', () => {
+    const x = alarm(
+      'x',
+      'Neusiedl am See/SA1/T1/Baum über Straße/Neusiedl am See/Seestraße/1',
+      0,
+      { lat: 47.95, lon: 16.84 },
+    );
+    const freeText = alarm('f', 'Nachalarmierung Rettung benötigt', 10);
+    const y = alarm(
+      'y',
+      'Neusiedl am See/SA1/T1/Baum über Straße/Weiden am See/Hauptstraße/1',
+      20,
+      { lat: 47.93, lon: 16.9 },
+    );
+    const ids = findRelatedAlarms(freeText, [x, freeText, y]).map(
+      (a) => a.alarmId,
+    );
+    expect(ids).toContain('f');
+    expect(ids.includes('x') && ids.includes('y')).toBe(false);
+  });
+
   it('always contains the primary alarm', () => {
     const a = alarm('a', B3_SIRENE, 0);
     expect(findRelatedAlarms(a, []).map((x) => x.alarmId)).toEqual(['a']);

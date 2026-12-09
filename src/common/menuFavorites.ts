@@ -49,6 +49,40 @@ export function moveFavorite(
 }
 
 /**
+ * Verschiebt `activeId` an die Stelle von `overId` (Ziehen und Ablegen).
+ * Unbekannte IDs oder dasselbe Ziel lassen die Liste unverändert.
+ */
+export function moveVisible(
+  list: string[],
+  activeId: string,
+  overId: string,
+): string[] {
+  const from = list.indexOf(activeId);
+  const to = list.indexOf(overId);
+  if (from < 0 || to < 0 || from === to) return list;
+  const next = [...list];
+  next.splice(from, 1);
+  next.splice(to, 0, activeId);
+  return next;
+}
+
+/**
+ * Überträgt eine neue Reihenfolge der angezeigten Favoriten auf die
+ * gespeicherte Liste. Ausgeblendete Einträge (fehlendes Recht, entfernter
+ * Menüpunkt) behalten ihren Platz; die Plätze der angezeigten werden der
+ * Reihe nach mit `visibleOrder` belegt.
+ */
+export function applyVisibleOrder(
+  list: string[],
+  visibleOrder: string[],
+): string[] {
+  const shown = new Set(visibleOrder);
+  let next = 0;
+  const result = list.map((id) => (shown.has(id) ? visibleOrder[next++] : id));
+  return result.every((id, i) => id === list[i]) ? list : result;
+}
+
+/**
  * Die Menüpunkte zu den Favoriten, in deren Reihenfolge. Unbekannte IDs (etwa
  * ein entfernter Menüpunkt) und Punkte, die der Benutzer gerade nicht sehen
  * darf, fallen heraus — gespeichert bleiben sie trotzdem.

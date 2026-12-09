@@ -39,7 +39,12 @@ const getBlaulichtSmsAlarmsMock = vi.fn(
 const getFirecallsByAlarmIdsMock = vi.fn(
   async (
     ..._args: unknown[]
-  ): Promise<Record<string, { id: string; name: string }>> => ({}),
+  ): Promise<
+    Record<
+      string,
+      { id: string; name: string; group?: string; alarmIds?: string[] }
+    >
+  > => ({}),
 );
 vi.mock('../../app/blaulicht-sms/actions', () => ({
   getBlaulichtSmsAlarms: (...args: unknown[]) =>
@@ -446,7 +451,12 @@ describe('EinsatzDialog related alarms', () => {
 
   it('offers to add the alarm to an existing firecall instead of creating one', async () => {
     getFirecallsByAlarmIdsMock.mockResolvedValue({
-      sirene: { id: 'fc-existing', name: 'B3 Bestehend' },
+      sirene: {
+        id: 'fc-existing',
+        name: 'B3 Bestehend',
+        group: 'ffnd',
+        alarmIds: ['sirene'],
+      },
     });
     const onClose = vi.fn();
     const user = userEvent.setup();
@@ -473,6 +483,79 @@ describe('EinsatzDialog related alarms', () => {
         expect.objectContaining({ id: 'fc-existing' }),
       ),
     );
+  });
+
+  it('keeps the alarms already linked when adding to a legacy firecall', async () => {
+    // Alter Einsatz: nur `blaulichtSmsAlarmId`, kein Array. Ohne die bereits
+    // verknüpften IDs entstünde ein Array ohne den ursprünglichen Alarm.
+    getFirecallsByAlarmIdsMock.mockResolvedValue({
+      sirene: {
+        id: 'fc-legacy',
+        name: 'B3 Alt',
+        group: 'ffnd',
+        alarmIds: ['sirene'],
+      },
+    });
+    const user = userEvent.setup();
+    render(<EinsatzDialog onClose={vi.fn()} />);
+    await user.click(
+      await screen.findByRole('button', { name: /Zu „B3 Alt“ hinzufügen/ }),
+    );
+    const update = updateDocMock.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(update.blaulichtSmsAlarmIds).toEqual({
+      __arrayUnion: ['sirene', 'sa6'],
+    });
+  });
+
+  it('does not offer a related firecall of another group', async () => {
+    getFirecallsByAlarmIdsMock.mockResolvedValue({
+      sirene: {
+        id: 'fc-foreign',
+        name: 'B3 Fremd',
+        group: 'ffxy',
+        alarmIds: ['sirene'],
+      },
+    });
+    render(<EinsatzDialog onClose={vi.fn()} />);
+    await waitFor(() =>
+      expect(getFirecallsByAlarmIdsMock).toHaveBeenCalledWith(['sirene', 'sa6']),
+    );
+    await waitFor(() =>
+      expect(document.getElementById('name')).toHaveValue(
+        'B3 Gebäudebrand Weiden am See',
+      ),
+    );
+    expect(screen.queryByText(/B3 Fremd/)).toBeNull();
+  });
+
+  it('keeps edited fields when the alarms are loaded again', async () => {
+    const user = userEvent.setup();
+    const draft = {
+      name: 'B3 Gebäudebrand Weiden am See',
+      group: 'ffnd',
+      deleted: false,
+      blaulichtSmsAlarmId: 'sa6',
+      blaulichtSmsAlarmIds: ['sa6'],
+    };
+    const view = render(<EinsatzDialog einsatz={draft} onClose={vi.fn()} />);
+    await waitFor(() =>
+      expect(getFirecallsByAlarmIdsMock).toHaveBeenCalledWith(['sirene', 'sa6']),
+    );
+    const name = document.getElementById('name') as HTMLInputElement;
+    await user.clear(name);
+    await user.type(name, 'Mein Name');
+
+    // Kurzer Netzaussetzer: Die Gruppen mit Zugangsdaten werden neu geladen,
+    // die Alarme ebenfalls.
+    getGroupsWithConfigMock.mockResolvedValue(['ffnd']);
+    onlineState.value = false;
+    view.rerender(<EinsatzDialog einsatz={{ ...draft }} onClose={vi.fn()} />);
+    onlineState.value = true;
+    view.rerender(<EinsatzDialog einsatz={{ ...draft }} onClose={vi.fn()} />);
+    await waitFor(() =>
+      expect(getBlaulichtSmsAlarmsMock).toHaveBeenCalledTimes(2),
+    );
+    expect(document.getElementById('name')).toHaveValue('Mein Name');
   });
 
   it('does not check for related firecalls when editing an existing firecall', async () => {
