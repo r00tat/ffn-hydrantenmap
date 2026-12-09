@@ -26,6 +26,7 @@ import FolderSharedIcon from '@mui/icons-material/FolderShared';
 import FoundationIcon from '@mui/icons-material/Foundation';
 import FloodIcon from '@mui/icons-material/Flood';
 import GroupIcon from '@mui/icons-material/Group';
+import GroupsIcon from '@mui/icons-material/Groups';
 import HandymanIcon from '@mui/icons-material/Handyman';
 import HelpCenterIcon from '@mui/icons-material/HelpCenter';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined';
@@ -174,6 +175,10 @@ export function useDrawerItems(): {
     },
   ];
 
+  // Reihenfolge der Gruppen: erst was im Einsatz gebraucht wird (Lage,
+  // Dokumentation, Atemschutz), dann die Arbeit zwischen den Einsätzen
+  // (Fahrzeuge & Ausrüstung), Nachschlagen (Werkzeuge, Schadstoff), Verwaltung
+  // der eigenen Feuerwehr, globale Administration und zuletzt das eigene Konto.
   const groups: DrawerGroup[] = [
     {
       id: 'groupSituation',
@@ -212,22 +217,85 @@ export function useDrawerItems(): {
           einsatzSection: 'loeschwasserversorgung',
         },
         {
-          // Aus demselben Grund neben der Karte: „Reichen Säcke und Kräfte für
-          // diese Strecke?" kommt vor dem Zeichnen der Dammlinie.
+          // Vor dem Dammbau: Die überflutete Fläche sagt erst, wo überhaupt
+          // ein Damm gebraucht wird.
+          id: 'hochwasser',
+          text: t('hochwasser'),
+          icon: <FloodIcon />,
+          href: '/hochwasser',
+          einsatzSection: 'hochwasser',
+        },
+        {
+          // Wie die Löschwasserversorgung neben der Karte: „Reichen Säcke und
+          // Kräfte für diese Strecke?" kommt vor dem Zeichnen der Dammlinie.
           id: 'dammbau',
           text: t('dammbau'),
           icon: <FoundationIcon />,
           href: '/dammbau',
           einsatzSection: 'dammbau',
         },
+      ],
+    },
+    {
+      id: 'groupOperationDocs',
+      text: t('groupOperationDocs'),
+      icon: <DescriptionIcon />,
+      children: [
         {
-          // Die Frage nach der überfluteten Fläche steht vor dem Dammbau: sie
-          // sagt erst, wo überhaupt ein Damm gebraucht wird.
-          id: 'hochwasser',
-          text: t('hochwasser'),
-          icon: <FloodIcon />,
-          href: '/hochwasser',
-          einsatzSection: 'hochwasser',
+          id: 'diary',
+          text: t('diary'),
+          icon: <LibraryBooksIcon />,
+          href: '/tagebuch',
+          einsatzSection: 'tagebuch',
+        },
+        {
+          id: 'geschaeftsbuch',
+          text: t('geschaeftsbuch'),
+          icon: <MenuBookIcon />,
+          href: '/geschaeftsbuch',
+          einsatzSection: 'geschaeftsbuch',
+        },
+        {
+          id: 'chat',
+          text: t('chat'),
+          icon: <ChatIcon />,
+          href: '/chat',
+          einsatzSection: 'chat',
+        },
+        {
+          id: 'kostenersatz',
+          text: t('kostenersatz'),
+          icon: <ReceiptLongIcon />,
+          href: '/kostenersatz',
+          einsatzSection: 'kostenersatz',
+          kostenersatz: true,
+        },
+        {
+          // Neben dem Kostenersatz: Was im Einsatz verwendet und verbraucht
+          // wurde, gehört zur Dokumentation des Einsatzes. Ohne Einsatz führt
+          // der Punkt zur Einsatzwahl — der Lagerbestand hat einen eigenen
+          // Punkt unter „Fahrzeuge".
+          id: 'geraetEinsatz',
+          text: tGeraetEinsatz('menuTitle'),
+          icon: <Inventory2Icon />,
+          href: '/einsaetze',
+          einsatzSection: 'geraete',
+        },
+        {
+          id: 'print',
+          text: t('print'),
+          icon: <PrintIcon />,
+          href: '/print',
+          einsatzSection: 'print',
+        },
+        {
+          // Neben „Drucken": dieselbe Gesamtsicht auf den Einsatz, aber als
+          // Felder zum Abschreiben in die Einsatzdokumentation von Sybos.
+          id: 'sybos',
+          text: t('sybos'),
+          icon: <AssignmentTurnedInIcon />,
+          href: '/sybos',
+          einsatzSection: 'sybos',
         },
       ],
     },
@@ -270,69 +338,6 @@ export function useDrawerItems(): {
           icon: <BuildIcon />,
           href: '/admin/atemschutz',
           atemschutzAdmin: true,
-        },
-      ],
-    },
-    {
-      id: 'groupOperationDocs',
-      text: t('groupOperationDocs'),
-      icon: <DescriptionIcon />,
-      children: [
-        {
-          id: 'diary',
-          text: t('diary'),
-          icon: <LibraryBooksIcon />,
-          href: '/tagebuch',
-          einsatzSection: 'tagebuch',
-        },
-        {
-          id: 'geschaeftsbuch',
-          text: t('geschaeftsbuch'),
-          icon: <MenuBookIcon />,
-          href: '/geschaeftsbuch',
-          einsatzSection: 'geschaeftsbuch',
-        },
-        {
-          id: 'kostenersatz',
-          text: t('kostenersatz'),
-          icon: <ReceiptLongIcon />,
-          href: '/kostenersatz',
-          einsatzSection: 'kostenersatz',
-          kostenersatz: true,
-        },
-        {
-          // Neben dem Kostenersatz: Was im Einsatz verwendet und verbraucht
-          // wurde, gehört zur Dokumentation des Einsatzes. Ohne Einsatz führt
-          // der Punkt zur Einsatzwahl — der Lagerbestand hat einen eigenen
-          // Punkt unter „Fahrzeuge".
-          id: 'geraetEinsatz',
-          text: tGeraetEinsatz('menuTitle'),
-          icon: <Inventory2Icon />,
-          href: '/einsaetze',
-          einsatzSection: 'geraete',
-        },
-        {
-          id: 'chat',
-          text: t('chat'),
-          icon: <ChatIcon />,
-          href: '/chat',
-          einsatzSection: 'chat',
-        },
-        {
-          id: 'print',
-          text: t('print'),
-          icon: <PrintIcon />,
-          href: '/print',
-          einsatzSection: 'print',
-        },
-        {
-          // Neben „Drucken": dieselbe Gesamtsicht auf den Einsatz, aber als
-          // Felder zum Abschreiben in die Einsatzdokumentation von Sybos.
-          id: 'sybos',
-          text: t('sybos'),
-          icon: <AssignmentTurnedInIcon />,
-          href: '/sybos',
-          einsatzSection: 'sybos',
         },
       ],
     },
@@ -459,29 +464,45 @@ export function useDrawerItems(): {
       ],
     },
     {
+      // Aufgaben der Gruppen-Admins und Fachrollen je Feuerwehr. Getrennt von
+      // „Administration", die nur globale Admins sieht.
+      id: 'groupManagement',
+      text: t('groupManagement'),
+      icon: <GroupsIcon />,
+      children: [
+        ...(rolesGroupId
+          ? [
+              {
+                id: 'memberRoles',
+                text: t('memberRoles'),
+                icon: <ManageAccountsIcon />,
+                href: `/groups/${rolesGroupId}`,
+              },
+            ]
+          : []),
+        // Eigenes Recht statt der Fahrtenbuch-Verwaltung: Die Seite prüft
+        // `personal.manage` (siehe docs/personal.md).
+        {
+          id: 'personal',
+          text: t('personal'),
+          icon: <BadgeIcon />,
+          href: '/personal',
+          personalAdmin: true,
+        },
+        {
+          id: 'adminFahrtenbuch',
+          text: t('adminFahrtenbuch'),
+          icon: <EditRoadIcon />,
+          href: '/admin/fahrtenbuch',
+          fahrtenbuchAdmin: true,
+        },
+      ],
+    },
+    {
       id: 'admin',
       text: t('admin'),
       icon: <AdminPanelSettingsIcon />,
       children: [
-        // Tokens sind kein Admin-Recht: die Gruppe erscheint daher auch für
-        // Nicht-Admins, dann mit diesem einen Eintrag.
-        { id: 'tokens', text: t('tokens'), icon: <ApiIcon />, href: '/tokens' },
-        // Wie die Tokens kein Admin-Recht: Jeder autorisierte Benutzer kann
-        // eigene Anwendungen verbinden und muss sie auch wieder loswerden.
-        {
-          id: 'connectedApps',
-          text: t('connectedApps'),
-          icon: <SmartToyIcon />,
-          href: '/verbundene-anwendungen',
-          signedInOnly: true,
-        },
-        {
-          id: 'adminMcp',
-          text: t('adminMcp'),
-          icon: <HubIcon />,
-          href: '/admin/mcp',
-          admin: true,
-        },
         {
           id: 'users',
           text: t('users'),
@@ -496,21 +517,18 @@ export function useDrawerItems(): {
           href: '/groups',
           admin: true,
         },
-        ...(rolesGroupId
-          ? [
-              {
-                id: 'memberRoles',
-                text: t('memberRoles'),
-                icon: <ManageAccountsIcon />,
-                href: `/groups/${rolesGroupId}`,
-              },
-            ]
-          : []),
         {
           id: 'adminPermissions',
           text: t('adminPermissions'),
           icon: <AdminPanelSettingsIcon />,
           href: '/admin/berechtigungen',
+          admin: true,
+        },
+        {
+          id: 'adminMcp',
+          text: t('adminMcp'),
+          icon: <HubIcon />,
+          href: '/admin/mcp',
           admin: true,
         },
         {
@@ -521,10 +539,24 @@ export function useDrawerItems(): {
           admin: true,
         },
         {
-          id: 'adminActions',
-          text: t('adminActions'),
-          icon: <BuildIcon />,
-          href: '/admin/actions',
+          id: 'adminKostenersatz',
+          text: t('adminKostenersatz'),
+          icon: <ReceiptLongIcon />,
+          href: '/admin/kostenersatz',
+          admin: true,
+        },
+        {
+          id: 'adminDrive',
+          text: t('adminDrive'),
+          icon: <FolderSharedIcon />,
+          href: '/admin/drive',
+          admin: true,
+        },
+        {
+          id: 'pegelstaende',
+          text: t('pegelstaende'),
+          icon: <WavesIcon />,
+          href: '/admin/pegelstaende',
           admin: true,
         },
         {
@@ -542,40 +574,10 @@ export function useDrawerItems(): {
           admin: true,
         },
         {
-          id: 'adminKostenersatz',
-          text: t('adminKostenersatz'),
-          icon: <ReceiptLongIcon />,
-          href: '/admin/kostenersatz',
-          admin: true,
-        },
-        {
-          id: 'adminFahrtenbuch',
-          text: t('adminFahrtenbuch'),
-          icon: <EditRoadIcon />,
-          href: '/admin/fahrtenbuch',
-          fahrtenbuchAdmin: true,
-        },
-        // Eigenes Recht statt der Fahrtenbuch-Verwaltung: Die Seite prüft
-        // `personal.manage` (siehe docs/personal.md).
-        {
-          id: 'personal',
-          text: t('personal'),
-          icon: <BadgeIcon />,
-          href: '/personal',
-          personalAdmin: true,
-        },
-        {
-          id: 'adminDrive',
-          text: t('adminDrive'),
-          icon: <FolderSharedIcon />,
-          href: '/admin/drive',
-          admin: true,
-        },
-        {
-          id: 'pegelstaende',
-          text: t('pegelstaende'),
-          icon: <WavesIcon />,
-          href: '/admin/pegelstaende',
+          id: 'hydrantCsvImport',
+          text: t('hydrantCsvImport'),
+          icon: <CloudUploadIcon />,
+          href: '/admin/hydranten-csv-import',
           admin: true,
         },
         {
@@ -586,17 +588,17 @@ export function useDrawerItems(): {
           admin: true,
         },
         {
-          id: 'hydrantCsvImport',
-          text: t('hydrantCsvImport'),
-          icon: <CloudUploadIcon />,
-          href: '/admin/hydranten-csv-import',
-          admin: true,
-        },
-        {
           id: 'bugReports',
           text: t('bugReports'),
           icon: <BugReportIcon />,
           href: '/admin/bug-reports',
+          admin: true,
+        },
+        {
+          id: 'adminActions',
+          text: t('adminActions'),
+          icon: <BuildIcon />,
+          href: '/admin/actions',
           admin: true,
         },
       ],
@@ -632,6 +634,18 @@ export function useDrawerItems(): {
           text: t('profile'),
           icon: <AccountCircleIcon />,
           href: '/profile',
+          signedInOnly: true,
+        },
+        // Tokens und verbundene Anwendungen gehören zum eigenen Konto und
+        // sind kein Admin-Recht — deshalb hier und nicht unter „Administration".
+        { id: 'tokens', text: t('tokens'), icon: <ApiIcon />, href: '/tokens' },
+        // Jeder autorisierte Benutzer kann eigene Anwendungen verbinden und
+        // muss sie auch wieder loswerden.
+        {
+          id: 'connectedApps',
+          text: t('connectedApps'),
+          icon: <SmartToyIcon />,
+          href: '/verbundene-anwendungen',
           signedInOnly: true,
         },
         {

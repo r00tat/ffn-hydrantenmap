@@ -91,7 +91,7 @@ it answers questions about how to use the app from that.
 
 ## Revoking access
 
-**Connected applications** (in the menu under “Administration”) lists every
+**Connected applications** (in the menu under “Help & account”) lists every
 application you have granted access to. *Revoke access* ends it.
 
 An access token already issued expires within one hour at the latest; until

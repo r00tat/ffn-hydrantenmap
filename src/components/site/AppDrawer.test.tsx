@@ -70,11 +70,12 @@ const DIREKT = ['Karte', 'Details', 'Einsätze'];
 
 const GRUPPEN = [
   'Lageführung',
-  'Atemschutz',
   'Einsatz-Dokumentation',
-  'Fahrzeuge',
+  'Atemschutz',
+  'Fahrzeuge & Ausrüstung',
   'Werkzeuge',
   'Schadstoff',
+  'Gruppenverwaltung',
   'Administration',
   'Hilfe & Konto',
 ];
@@ -93,6 +94,18 @@ describe('AppDrawer Gruppierung', () => {
     for (const text of ['Ebenen', 'Einsatz Tagebuch', 'Fahrtenbuch', 'Users']) {
       expect(screen.queryByText(text)).toBeNull();
     }
+  });
+
+  it('zeigt die Gruppen in fester Reihenfolge', () => {
+    pathnameMock.mockReturnValue('/');
+    firecallIdMock.mockReturnValue('unknown');
+    firebaseLoginMock.mockReturnValue({ isAdmin: true, isSignedIn: true });
+    renderDrawer();
+
+    const text = document.body.textContent ?? '';
+    const positions = GRUPPEN.map((gruppe) => text.indexOf(gruppe));
+    expect(positions.every((pos) => pos >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
   it('hält Karte und Details als Links ohne Aufklappen erreichbar', () => {
@@ -129,6 +142,9 @@ describe('AppDrawer Gruppierung', () => {
     await user.click(screen.getByText('Lageführung'));
     expect(screen.getByText('Ebenen')).toBeInTheDocument();
     expect(screen.getByText('Löschwasserversorgung')).toBeInTheDocument();
+    // Hochwasser vor Dammbau: die überflutete Fläche sagt, wo ein Damm hin muss.
+    const links = screen.getAllByRole('link').map((l) => l.textContent);
+    expect(links.indexOf('Hochwasser')).toBeLessThan(links.indexOf('Dammbau'));
     expect(setIsOpen).not.toHaveBeenCalled();
 
     await user.click(screen.getByText('Lageführung'));
@@ -191,12 +207,12 @@ describe('AppDrawer aktive Seite', () => {
 
     // Aufgeklappt trägt das Kind die Markierung, nicht der Kopf.
     expect(
-      screen.getByText('Fahrzeuge').closest('[aria-current]'),
+      screen.getByText('Fahrzeuge & Ausrüstung').closest('[aria-current]'),
     ).toBeNull();
 
-    await user.click(screen.getByText('Fahrzeuge'));
+    await user.click(screen.getByText('Fahrzeuge & Ausrüstung'));
     expect(
-      screen.getByText('Fahrzeuge').closest('[aria-current="true"]'),
+      screen.getByText('Fahrzeuge & Ausrüstung').closest('[aria-current="true"]'),
     ).not.toBeNull();
   });
 
@@ -244,16 +260,39 @@ describe('AppDrawer Tab-Titel', () => {
 });
 
 describe('AppDrawer Berechtigungen', () => {
-  it('zeigt Nicht-Admins in der Administration nur die Tokens', async () => {
+  it('blendet Administration und Gruppenverwaltung für einfache Mitglieder aus', () => {
+    pathnameMock.mockReturnValue('/');
+    firebaseLoginMock.mockReturnValue({ isAdmin: false, isSignedIn: true });
+    renderDrawer();
+
+    expect(screen.queryByText('Administration')).toBeNull();
+    expect(screen.queryByText('Gruppenverwaltung')).toBeNull();
+  });
+
+  it('führt Tokens und verbundene Anwendungen unter „Hilfe & Konto"', async () => {
     pathnameMock.mockReturnValue('/');
     firebaseLoginMock.mockReturnValue({ isAdmin: false, isSignedIn: true });
     const user = userEvent.setup();
     renderDrawer();
 
+    await user.click(screen.getByText('Hilfe & Konto'));
+    expect(screen.getByRole('link', { name: 'Tokens' })).toHaveAttribute(
+      'href',
+      '/tokens',
+    );
+    expect(screen.getByText('Verbundene Anwendungen')).toBeInTheDocument();
+  });
+
+  it('zeigt einem Admin in der Administration keine Aufgaben der Gruppenverwaltung', async () => {
+    pathnameMock.mockReturnValue('/');
+    firebaseLoginMock.mockReturnValue({ isAdmin: true, isSignedIn: true });
+    const user = userEvent.setup();
+    renderDrawer();
+
     await user.click(screen.getByText('Administration'));
-    expect(screen.getByText('Tokens')).toBeInTheDocument();
-    expect(screen.queryByText('Users')).toBeNull();
-    expect(screen.queryByText('Audit Log')).toBeNull();
+    expect(screen.getByText('Users')).toBeInTheDocument();
+    expect(screen.queryByText('Personal')).toBeNull();
+    expect(screen.queryByText('Fahrtenbuch-Verwaltung')).toBeNull();
   });
 
   it('zeigt die Fahrtenbuch-Verwaltung auch einem Gerätemeister ohne Adminrecht', async () => {
@@ -266,9 +305,9 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Administration'));
+    await user.click(screen.getByText('Gruppenverwaltung'));
     expect(screen.getByText('Fahrtenbuch-Verwaltung')).toBeInTheDocument();
-    expect(screen.queryByText('Users')).toBeNull();
+    expect(screen.queryByText('Administration')).toBeNull();
   });
 
   it('führt einen Gruppen-Admin zu „Mitglieder und Rollen" seiner Gruppe', async () => {
@@ -281,7 +320,7 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Administration'));
+    await user.click(screen.getByText('Gruppenverwaltung'));
     expect(
       screen.getByRole('link', { name: 'Mitglieder und Rollen' }),
     ).toHaveAttribute('href', '/groups/ffnd');
@@ -297,7 +336,7 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Administration'));
+    await user.click(screen.getByText('Gruppenverwaltung'));
     expect(screen.queryByText('Mitglieder und Rollen')).toBeNull();
   });
 
@@ -307,7 +346,8 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Administration'));
+    // Ohne Rolle bleibt die ganze Gruppenverwaltung zu.
+    expect(screen.queryByText('Gruppenverwaltung')).toBeNull();
     expect(screen.queryByText('Fahrtenbuch-Verwaltung')).toBeNull();
   });
 
@@ -321,7 +361,7 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Fahrzeuge'));
+    await user.click(screen.getByText('Fahrzeuge & Ausrüstung'));
     expect(screen.getByText('Geräte & Material')).toBeInTheDocument();
     expect(screen.queryByText('Bekleidung')).toBeNull();
   });
@@ -336,7 +376,7 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Fahrzeuge'));
+    await user.click(screen.getByText('Fahrzeuge & Ausrüstung'));
     expect(screen.getByText('Bekleidung').closest('a')).toHaveAttribute(
       'href',
       '/bekleidung',
@@ -353,7 +393,7 @@ describe('AppDrawer Berechtigungen', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Fahrzeuge'));
+    await user.click(screen.getByText('Fahrzeuge & Ausrüstung'));
     expect(screen.getByText('Bekleidung')).toBeInTheDocument();
   });
 
@@ -452,7 +492,7 @@ describe('AppDrawer Einsatz-Links', () => {
     const user = userEvent.setup();
     renderDrawer();
 
-    await user.click(screen.getByText('Fahrzeuge'));
+    await user.click(screen.getByText('Fahrzeuge & Ausrüstung'));
     expect(screen.getByRole('link', { name: 'Fahrtenbuch' })).toHaveAttribute(
       'href',
       '/fahrtenbuch',
