@@ -1,6 +1,10 @@
 export interface ExistingFirecall {
   id: string;
   name: string;
+  /** Gruppe des Einsatzes; der Einsatz-Dialog bietet nur die eigene an. */
+  group?: string;
+  /** Alle mit dem Einsatz verknüpften Alarm-IDs. */
+  alarmIds?: string[];
 }
 
 /**

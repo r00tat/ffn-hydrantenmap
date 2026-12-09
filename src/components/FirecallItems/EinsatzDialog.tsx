@@ -27,7 +27,7 @@ import {
   updateDocLocal,
 } from '../../lib/firestoreClient';
 import { StorageReference } from 'firebase/storage';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GeoPositionObject } from '../../common/geo';
 import { FIRECALL_ARTEN, FirecallArt } from '../../common/firecallArt';
 import { parseTimestamp } from '../../common/time-format';
@@ -121,6 +121,13 @@ export default function EinsatzDialog({
       : undefined,
   );
 
+  // Für welche Gruppe die Felder schon aus den Alarmen befüllt wurden. Lädt
+  // der Effekt die Alarme erneut (Netzaussetzer, neu geladene Gruppenliste),
+  // bleiben die inzwischen bearbeiteten Felder stehen; nur ein Wechsel der
+  // Gruppe befüllt neu. Der Entwurf der Seite „Blaulicht SMS“ nur einmal.
+  const autoFilledGroupRef = useRef<string | null>(null);
+  const draftFilledRef = useRef(false);
+
   const applyAlarm = useCallback((alarm: BlaulichtSmsAlarm) => {
     setEinsatz((prev) => ({
       ...prev,
@@ -202,14 +209,20 @@ export default function EinsatzDialog({
         );
         setAlarms(sorted);
         if (isNewEinsatz) {
-          if (sorted.length > 0) {
-            applyRelatedAlarms(sorted[0], sorted);
-          } else {
-            clearStaleAlarmData();
+          if (autoFilledGroupRef.current !== selectedGroup) {
+            autoFilledGroupRef.current = selectedGroup;
+            if (sorted.length > 0) {
+              applyRelatedAlarms(sorted[0], sorted);
+            } else {
+              clearStaleAlarmData();
+            }
           }
-        } else if (draftAlarmId) {
+        } else if (draftAlarmId && !draftFilledRef.current) {
           const draftAlarm = sorted.find((a) => a.alarmId === draftAlarmId);
-          if (draftAlarm) applyRelatedAlarms(draftAlarm, sorted);
+          if (draftAlarm) {
+            draftFilledRef.current = true;
+            applyRelatedAlarms(draftAlarm, sorted);
+          }
         }
       } catch (err) {
         console.error('Failed to fetch BlaulichtSMS alarms:', err);
@@ -246,7 +259,13 @@ export default function EinsatzDialog({
     )
       .then((byAlarmId) => {
         if (cancelled) return;
-        const [existing] = findExistingFirecallsForAlarms(ids, byAlarmId);
+        // Nur Einsätze der gewählten Gruppe: Die Abfrage liefert auch
+        // Einsätze, für die der Benutzer als Admin oder Gast berechtigt ist,
+        // anhängen soll er aber nur dort, wo er den Einsatz anlegt.
+        const [existing] = findExistingFirecallsForAlarms(
+          ids,
+          byAlarmId,
+        ).filter((fc) => fc.group === selectedGroup);
         setRelatedFirecall(existing ?? null);
       })
       .catch((err) => {
@@ -257,7 +276,7 @@ export default function EinsatzDialog({
     return () => {
       cancelled = true;
     };
-  }, [isDraft, online, selectedAlarmKey]);
+  }, [isDraft, online, selectedAlarmKey, selectedGroup]);
 
   // Hängt die ausgewählten Alarme an den bestehenden Einsatz, statt einen
   // zweiten anzulegen. Lokal geschrieben, damit der Dialog nicht auf den
@@ -265,7 +284,11 @@ export default function EinsatzDialog({
   const handleAddToRelatedFirecall = useCallback(() => {
     if (!relatedFirecall) return;
     updateDocLocal(doc(firestore, FIRECALL_COLLECTION_ID, relatedFirecall.id), {
-      blaulichtSmsAlarmIds: arrayUnion(...selectedAlarmIds),
+      // Die schon verknüpften IDs mit: Bei einem alten Einsatz mit nur
+      // `blaulichtSmsAlarmId` entsteht das Array erst hier.
+      blaulichtSmsAlarmIds: arrayUnion(
+        ...new Set([...(relatedFirecall.alarmIds ?? []), ...selectedAlarmIds]),
+      ),
       updatedAt: new Date().toISOString(),
       updatedBy: email,
     });

@@ -2,15 +2,27 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-const { whereMock, addMock, updateMock, docMock, scalarRef, arrayRef } =
-  vi.hoisted(() => ({
-    whereMock: vi.fn(),
-    addMock: vi.fn(),
-    updateMock: vi.fn(),
-    docMock: vi.fn(),
-    scalarRef: { docs: [] as any[] },
-    arrayRef: { docs: [] as any[] },
-  }));
+const {
+  whereMock,
+  setMock,
+  updateMock,
+  docMock,
+  scalarRef,
+  arrayRef,
+  locks,
+  firecalls,
+} = vi.hoisted(() => ({
+  whereMock: vi.fn(),
+  setMock: vi.fn(),
+  updateMock: vi.fn(),
+  docMock: vi.fn(),
+  scalarRef: { docs: [] as any[] },
+  arrayRef: { docs: [] as any[] },
+  // Sperrdokumente je Einsatz (Hauptalarm) und Einsätze für den Lookup über
+  // die Sperre, jeweils nach Dokument-ID.
+  locks: new Map<string, Record<string, unknown>>(),
+  firecalls: new Map<string, Record<string, unknown>>(),
+}));
 
 // Chainable query stub: .where().where()... .get()
 function makeQuery(result: { docs: any[] }) {
@@ -20,21 +32,43 @@ function makeQuery(result: { docs: any[] }) {
   return q;
 }
 
+let newIdCounter = 0;
+
+function docRef(collectionName: string, id?: string) {
+  const docId = id ?? `new${++newIdCounter}`;
+  const store = collectionName === 'call' ? firecalls : locks;
+  return {
+    id: docId,
+    collectionName,
+    get: async () => ({
+      id: docId,
+      exists: store.has(docId),
+      data: () => store.get(docId),
+    }),
+  };
+}
+
 vi.mock('../firebase/admin', () => ({
   firestore: {
-    collection: () => ({
+    collection: (name: string) => ({
       where: (field: string, ...rest: any[]) => {
         whereMock(field, ...rest);
         return field === 'blaulichtSmsAlarmIds'
           ? makeQuery(arrayRef)
           : makeQuery(scalarRef);
       },
-      add: addMock,
-      doc: (id: string) => {
-        docMock(id);
-        return { update: updateMock };
+      doc: (id?: string) => {
+        if (name === 'call' && id) docMock(id);
+        return docRef(name, id);
       },
     }),
+    runTransaction: async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        get: (target: { get: () => Promise<unknown> }) => target.get(),
+        set: (ref: { id: string; collectionName: string }, data: unknown) =>
+          setMock(ref.collectionName, ref.id, data),
+        update: (_ref: unknown, data: unknown) => updateMock(data),
+      }),
   },
 }));
 
@@ -43,6 +77,16 @@ vi.mock('firebase-admin/firestore', () => ({
     arrayUnion: (...values: string[]) => ({ __arrayUnion: values }),
   },
 }));
+
+/** Daten des neu angelegten Einsatzes (`set` in die Sammlung `call`). */
+function writtenFirecall() {
+  const call = setMock.mock.calls.find(([name]) => name === 'call');
+  return call?.[2] as Record<string, unknown>;
+}
+
+function firecallWrites() {
+  return setMock.mock.calls.filter(([name]) => name === 'call');
+}
 
 import { createFirecallFromAlarm } from './createFirecallFromAlarm';
 import type { BlaulichtSmsAlarm } from '../../common/blaulichtsms';
@@ -97,11 +141,14 @@ function fcDoc(id: string, data: Record<string, unknown>) {
 describe('createFirecallFromAlarm', () => {
   beforeEach(() => {
     whereMock.mockReset();
-    addMock.mockReset();
-    updateMock.mockReset().mockResolvedValue(undefined);
+    setMock.mockReset();
+    updateMock.mockReset();
     docMock.mockReset();
     scalarRef.docs = [];
     arrayRef.docs = [];
+    locks.clear();
+    firecalls.clear();
+    newIdCounter = 0;
   });
 
   it('returns the existing firecall when one is linked to the alarm (idempotent)', async () => {
@@ -117,7 +164,7 @@ describe('createFirecallFromAlarm', () => {
     expect(result.created).toBe(false);
     expect(result.id).toBe('existing1');
     expect(result.addedAlarmIds).toEqual([]);
-    expect(addMock).not.toHaveBeenCalled();
+    expect(firecallWrites()).toEqual([]);
     expect(updateMock).not.toHaveBeenCalled();
   });
 
@@ -125,12 +172,11 @@ describe('createFirecallFromAlarm', () => {
     scalarRef.docs = [
       fcDoc('deleted1', { name: 'Weg', group: 'ffnd', deleted: true }),
     ];
-    addMock.mockResolvedValue({ id: 'new1' });
     const result = await createFirecallFromAlarm(alarm, 'ffnd', 'owner1');
     expect(result.created).toBe(true);
     expect(result.id).toBe('new1');
-    expect(addMock).toHaveBeenCalledTimes(1);
-    const written = addMock.mock.calls[0][0];
+    expect(firecallWrites()).toHaveLength(1);
+    const written = writtenFirecall();
     expect(written).toMatchObject({
       name: 'B2 Brand Ort',
       group: 'ffnd',
@@ -143,10 +189,9 @@ describe('createFirecallFromAlarm', () => {
   });
 
   it('creates a new firecall when no match exists', async () => {
-    addMock.mockResolvedValue({ id: 'new2' });
     const result = await createFirecallFromAlarm(alarm, 'ffnd', 'owner1');
     expect(result).toMatchObject({
-      id: 'new2',
+      id: 'new1',
       created: true,
       name: 'B2 Brand Ort',
       blaulichtSmsAlarmIds: ['a1'],
@@ -158,27 +203,25 @@ describe('createFirecallFromAlarm', () => {
     scalarRef.docs = [
       fcDoc('otherGroup1', { name: 'Fremd', group: 'other', deleted: false }),
     ];
-    addMock.mockResolvedValue({ id: 'new3' });
     const result = await createFirecallFromAlarm(alarm, 'ffnd', 'owner1');
     expect(result.created).toBe(true);
-    expect(result.id).toBe('new3');
-    expect(addMock).toHaveBeenCalledTimes(1);
+    expect(result.id).toBe('new1');
+    expect(firecallWrites()).toHaveLength(1);
   });
 
   it('creates one firecall with all related alarms', async () => {
-    addMock.mockResolvedValue({ id: 'new4' });
     const result = await createFirecallFromAlarm(sa6, 'ffnd', 'owner1', [
       sa6,
       sirene,
       unrelated,
     ]);
     expect(result).toMatchObject({
-      id: 'new4',
+      id: 'new1',
       created: true,
       blaulichtSmsAlarmId: 'sa6',
       blaulichtSmsAlarmIds: ['sirene', 'sa6'],
     });
-    const written = addMock.mock.calls[0][0];
+    const written = writtenFirecall();
     expect(written).toMatchObject({
       name: 'B3 Gebäudebrand Weiden am See',
       blaulichtSmsAlarmId: 'sirene',
@@ -199,7 +242,7 @@ describe('createFirecallFromAlarm', () => {
     );
   });
 
-  it('takes coordinates from another related alarm when the primary has none', async () => {
+  it('takes no coordinates from a free-text alarm when the LSZ alarm has none', async () => {
     const lszNoCoords = makeAlarm(
       'l',
       'Neusiedl am See/SA4/G2/Chlorgasalarm/Frauenkirchen/Im Seewinkel/1',
@@ -211,20 +254,20 @@ describe('createFirecallFromAlarm', () => {
       '2026-11-04T14:04:00.000Z',
       { lat: 47.8, lon: 16.9 },
     );
-    addMock.mockResolvedValue({ id: 'new5' });
     await createFirecallFromAlarm(lszNoCoords, 'ffnd', 'owner1', [
       lszNoCoords,
       manual,
     ]);
-    const written = addMock.mock.calls[0][0];
+    const written = writtenFirecall();
     expect(written).toMatchObject({
       name: 'G2 Chlorgasalarm Frauenkirchen',
       blaulichtSmsAlarmId: 'l',
       blaulichtSmsAlarmIds: ['m', 'l'],
       date: '2026-11-04T14:04:00.000Z',
-      lat: 47.8,
-      lng: 16.9,
     });
+    // Ein Freitext-Alarm kann die Position des Verfassers tragen.
+    expect(written.lat).toBeUndefined();
+    expect(written.lng).toBeUndefined();
   });
 
   it('appends a new related alarm to the existing firecall instead of creating one', async () => {
@@ -241,7 +284,7 @@ describe('createFirecallFromAlarm', () => {
       sa6,
       sirene,
     ]);
-    expect(addMock).not.toHaveBeenCalled();
+    expect(firecallWrites()).toEqual([]);
     expect(docMock).toHaveBeenCalledWith('fcSirene');
     expect(updateMock).toHaveBeenCalledTimes(1);
     const update = updateMock.mock.calls[0][0];
@@ -257,7 +300,7 @@ describe('createFirecallFromAlarm', () => {
     });
   });
 
-  it('picks the oldest firecall when several are linked', async () => {
+  it('prefers the firecall already linked to the alarm and never links an alarm twice', async () => {
     arrayRef.docs = [
       fcDoc('newer', {
         name: 'N',
@@ -278,7 +321,106 @@ describe('createFirecallFromAlarm', () => {
       sa6,
       sirene,
     ]);
+    // sa6 hängt schon an „newer“, sirene an „older“: Nichts wird doppelt
+    // verknüpft, der Aufruf bleibt idempotent.
+    expect(result.id).toBe('newer');
+    expect(result.addedAlarmIds).toEqual([]);
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it('picks the oldest firecall when none is linked to the alarm itself', async () => {
+    const sa8 = makeAlarm(
+      'sa8',
+      'Neusiedl am See/SA8/B3/Gebäudebrand/Weiden am See/Neustift/1',
+      '2026-12-07T02:42:30.000Z',
+    );
+    arrayRef.docs = [
+      fcDoc('newer', {
+        name: 'N',
+        group: 'ffnd',
+        deleted: false,
+        created: '2026-12-07T02:43:00.000Z',
+        blaulichtSmsAlarmIds: ['sa6'],
+      }),
+      fcDoc('older', {
+        name: 'O',
+        group: 'ffnd',
+        deleted: false,
+        created: '2026-12-07T02:41:00.000Z',
+        blaulichtSmsAlarmIds: ['sirene'],
+      }),
+    ];
+    const result = await createFirecallFromAlarm(sa8, 'ffnd', 'owner1', [
+      sa6,
+      sirene,
+      sa8,
+    ]);
     expect(result.id).toBe('older');
-    expect(result.addedAlarmIds).toEqual(['sa6']);
+    expect(result.addedAlarmIds).toEqual(['sa8']);
+  });
+
+  it('keeps the original alarm when a legacy firecall only has the scalar id', async () => {
+    scalarRef.docs = [
+      fcDoc('legacy', {
+        name: 'Alt',
+        group: 'ffnd',
+        deleted: false,
+        blaulichtSmsAlarmId: 'sirene',
+      }),
+    ];
+    const result = await createFirecallFromAlarm(sa6, 'ffnd', 'owner1', [
+      sa6,
+      sirene,
+    ]);
+    expect(updateMock.mock.calls[0][0].blaulichtSmsAlarmIds).toEqual({
+      __arrayUnion: ['sirene', 'sa6'],
+    });
+    expect(result.blaulichtSmsAlarmIds).toEqual(['sirene', 'sa6']);
+  });
+
+  it('writes a lock per incident together with the new firecall', async () => {
+    await createFirecallFromAlarm(sa6, 'ffnd', 'owner1', [sa6, sirene]);
+    const lock = setMock.mock.calls.find(
+      ([name]) => name === 'blaulichtSmsIncident',
+    );
+    expect(lock?.[1]).toBe('ffnd_sirene');
+    expect(lock?.[2]).toMatchObject({
+      firecallId: 'new1',
+      group: 'ffnd',
+      alarmId: 'sirene',
+    });
+  });
+
+  it('uses the firecall from the incident lock when a concurrent call created it', async () => {
+    // Der Lookup über die Alarm-IDs findet (noch) nichts, die Sperre aber
+    // nennt den Einsatz, den der parallele Aufruf gerade angelegt hat.
+    locks.set('ffnd_sirene', { firecallId: 'parallel', group: 'ffnd' });
+    firecalls.set('parallel', {
+      name: 'B3 Gebäudebrand Weiden am See',
+      group: 'ffnd',
+      deleted: false,
+      blaulichtSmsAlarmIds: ['sirene'],
+    });
+    const result = await createFirecallFromAlarm(sa6, 'ffnd', 'owner1', [
+      sa6,
+      sirene,
+    ]);
+    expect(firecallWrites()).toEqual([]);
+    expect(result).toMatchObject({
+      id: 'parallel',
+      created: false,
+      addedAlarmIds: ['sa6'],
+    });
+  });
+
+  it('creates a new firecall when the locked firecall was deleted', async () => {
+    locks.set('ffnd_sirene', { firecallId: 'gone', group: 'ffnd' });
+    firecalls.set('gone', { name: 'Weg', group: 'ffnd', deleted: true });
+    const result = await createFirecallFromAlarm(sa6, 'ffnd', 'owner1', [
+      sa6,
+      sirene,
+    ]);
+    expect(result.created).toBe(true);
+    expect(firecallWrites()).toHaveLength(1);
   });
 });

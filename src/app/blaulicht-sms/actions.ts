@@ -7,6 +7,7 @@ import { fetchBlaulichtSmsAlarms } from '../../server/blaulichtsms/fetchAlarms';
 import { ApiException } from '../api/errors';
 import { isAuthorizedForFirecall } from './groupFilter';
 import type { BlaulichtSmsAlarm } from '../../common/blaulichtsms';
+import type { ExistingFirecall } from '../../components/FirecallItems/duplicateFirecallCheck';
 
 export type { BlaulichtSmsAlarm };
 
@@ -53,7 +54,7 @@ export async function getBlaulichtSmsAlarmById(
 
 export async function getFirecallsByAlarmIds(
   alarmIds: string[]
-): Promise<Record<string, { id: string; name: string }>> {
+): Promise<Record<string, ExistingFirecall>> {
   const session = await actionUserRequired();
 
   if (alarmIds.length === 0) return {};
@@ -62,7 +63,7 @@ export async function getFirecallsByAlarmIds(
   const userFirecall = session.user.firecall;
   const isAdmin = session.user.isAdmin;
 
-  const results: Record<string, { id: string; name: string }> = {};
+  const results: Record<string, ExistingFirecall> = {};
   // Firestore caps both `in` and `array-contains-any` at 30 values per query.
   const FIRESTORE_QUERY_LIMIT = 30;
   const chunks: string[][] = [];
@@ -111,7 +112,12 @@ export async function getFirecallsByAlarmIds(
         (data.blaulichtSmsAlarmId ? [data.blaulichtSmsAlarmId] : []);
       for (const aid of fcAlarmIds) {
         if (chunk.includes(aid)) {
-          results[aid] = { id: doc.id, name: data.name };
+          results[aid] = {
+            id: doc.id,
+            name: data.name,
+            group: data.group,
+            alarmIds: fcAlarmIds,
+          };
         }
       }
     }

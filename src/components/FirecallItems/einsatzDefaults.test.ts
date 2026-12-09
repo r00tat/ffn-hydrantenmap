@@ -267,8 +267,29 @@ describe('buildFirecallFromAlarms', () => {
       date: '2026-11-04T14:04:00.000Z',
       blaulichtSmsAlarmId: 'l',
       blaulichtSmsAlarmIds: ['m', 'l'],
-      lat: 47.8,
-      lng: 16.9,
+    });
+    // Koordinaten eines Freitext-Alarms gelten nicht: Sie können die Position
+    // des Verfassers oder des Feuerwehrhauses sein.
+    expect(fc.lat).toBeUndefined();
+    expect(fc.lng).toBeUndefined();
+  });
+
+  it('falls back to the coordinates of another LSZ alarm', () => {
+    const primary = baseAlarm({
+      alarmId: 'p',
+      alarmText: 'a/Sirene/B3/Brand/Ort',
+      alarmDate: '2026-12-07T02:40:00.000Z',
+    });
+    const second = baseAlarm({
+      alarmId: 's',
+      alarmText: 'a/SA6/B3/Brand/Ort',
+      alarmDate: '2026-12-07T02:41:00.000Z',
+      coordinates: { lat: 3, lon: 4 },
+    });
+    expect(buildFirecallFromAlarms([second, primary])).toMatchObject({
+      blaulichtSmsAlarmId: 'p',
+      lat: 3,
+      lng: 4,
     });
   });
 

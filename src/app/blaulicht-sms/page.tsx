@@ -19,15 +19,14 @@ import EinsatzDialog from '../../components/FirecallItems/EinsatzDialog';
 import { createEinsatzFromAlarm } from '../../components/FirecallItems/einsatzDefaults';
 import { Firecall } from '../../components/firebase/firestore';
 import useFirecall from '../../hooks/useFirecall';
+import { linkFirecallToAlarms, type FirecallMap } from './firecallMap';
 
 const BlaulichtSmsPage = () => {
   const t = useTranslations('blaulichtSms');
   const [alarms, setAlarms] = useState<BlaulichtSmsAlarm[]>([]);
   const [loading, setLoading] = useState(true);
   const [noCredentials, setNoCredentials] = useState(false);
-  const [firecallMap, setFirecallMap] = useState<
-    Record<string, { id: string; name: string }>
-  >({});
+  const [firecallMap, setFirecallMap] = useState<FirecallMap>({});
   const [createFromAlarm, setCreateFromAlarm] =
     useState<BlaulichtSmsAlarm | null>(null);
   const firecall = useFirecall();
@@ -144,13 +143,9 @@ const BlaulichtSmsPage = () => {
           einsatz={buildEinsatzFromAlarm(createFromAlarm)}
           onClose={(fc?: Firecall) => {
             if (fc && createFromAlarm) {
-              setFirecallMap((prev) => ({
-                ...prev,
-                [createFromAlarm.alarmId]: {
-                  id: fc.id ?? '',
-                  name: fc.name,
-                },
-              }));
+              setFirecallMap((prev) =>
+                linkFirecallToAlarms(prev, fc, createFromAlarm.alarmId),
+              );
             }
             setCreateFromAlarm(null);
           }}

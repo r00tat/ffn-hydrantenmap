@@ -2,7 +2,10 @@ import { formatTimestamp } from '../../common/time-format';
 import { stripNullish } from '../../common/stripNullish';
 import { Firecall } from '../firebase/firestore';
 import type { BlaulichtSmsAlarm } from '../../common/blaulichtsms';
-import { pickPrimaryAlarm } from '../../common/alarmMatch';
+import {
+  isStructuredAlarmText,
+  pickPrimaryAlarm,
+} from '../../common/alarmMatch';
 
 export const DEFAULT_EINSATZ_FW = 'Neusiedl am See';
 
@@ -71,7 +74,9 @@ export function buildFirecallFromAlarm(
  *
  * Name and description come from `pickPrimaryAlarm` (the oldest LSZ text), the
  * date from the oldest alarm, the coordinates from the primary alarm or else
- * from the first alarm that has some. All alarm ids are linked.
+ * from the first LSZ alarm that has some. A free-text alarm never supplies
+ * them as a fallback: it can carry the author's or the fire station's
+ * position. All alarm ids are linked.
  */
 export function buildFirecallFromAlarms(
   alarms: readonly BlaulichtSmsAlarm[],
@@ -84,7 +89,10 @@ export function buildFirecallFromAlarms(
     a.geolocation?.coordinates ?? a.coordinates ?? null;
   const coords =
     coordsOf(primary) ??
-    sorted.map(coordsOf).find((c) => c !== null) ??
+    sorted
+      .filter((a) => isStructuredAlarmText(a.alarmText))
+      .map(coordsOf)
+      .find((c) => c !== null) ??
     null;
   // The primary alarm's own coordinates are already in `coords` if it has any.
   return {
