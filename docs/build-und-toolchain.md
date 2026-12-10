@@ -74,6 +74,44 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) ./gradlew :app:assembleDebug
 
 Bei Aufrufen aus Tools (z.B. Capacitor Sync, Android Studio) muss `JAVA_HOME` ebenfalls auf JDK 21 zeigen. Wenn AGP/Gradle/Kotlin später aktualisiert werden, ist die JDK-Pinning-Anforderung in einem separaten Branch zu prüfen.
 
+### R8 im Release-Build
+
+Der Release-Build läuft mit R8 (`minifyEnabled true`, `proguard-android-optimize.txt`).
+Anlass ist eine Product Requirement von Google Play, die ab **15. Februar 2027** gilt: Apps
+mit mehr als 10 MB DEX-Code brauchen mindestens 25 % Abdeckung durch Optimierung,
+Shrinking und Obfuscation, sonst drohen geringere Sichtbarkeit oder gesperrte Updates
+(#930). Ohne R8 hatte das Bundle rund 19 MB DEX in drei Dateien, mit R8 sind es 4,3 MB in
+einer — die App liegt damit unter der Schwelle, das Bundle schrumpft von 10,4 auf 5,5 MB.
+
+Was dabei zu beachten ist:
+
+- **Keep-Regeln kommen größtenteils mit.** `capacitor-android` behält jede Klasse, die von
+  `com.getcapacitor.Plugin` erbt — auch die eigenen Plugins in `at.ffnd.einsatzkarte`.
+  Die Plugins lädt Capacitor per `Class.forName` aus `capacitor.plugins.json`, deshalb
+  müssen ihre Namen bleiben. Die Bridge-Methode `postMessage` hält die
+  `@JavascriptInterface`-Regel aus `proguard-android-optimize.txt`; die Bridge-Klasse
+  selbst darf umbenannt werden. Firebase und Play Services bringen eigene Regeln mit.
+- **Keine POJOs für Firestore.** Die nativen Schreibpfade (Live-Standort, GPS-Track,
+  Radiacode-Marker) übergeben Maps. Wer dort eine Klasse per `toObject`/`set(pojo)`
+  (de)serialisiert, braucht eine Keep-Regel, sonst schreibt R8 die Feldnamen um.
+- **`-dontwarn com.facebook.**`:** `@capacitor-firebase/authentication` bindet das
+  Facebook-SDK nur `compileOnly` ein. Der Handler wird nie erzeugt, weil
+  `capacitor.config.ts` nur `google.com` als Provider nennt. Kommt ein Provider dazu, der
+  ein optionales SDK braucht, muss es über die `rgcfaInclude…`-Variable eingebunden werden.
+- **`shrinkResources` bleibt aus.** Plugins wie `local-notifications` laden Icons per Name
+  aus der JS-Konfiguration, die der Resource-Shrinker nicht sieht. Für die
+  Play-Anforderung zählt nur DEX.
+- **Crashlytics-Stacktraces:** Das Crashlytics-Gradle-Plugin lädt die Mapping-Datei bei
+  jedem `bundleRelease` selbst hoch (Task `uploadCrashlyticsMappingFileRelease`) — auch bei
+  lokalen Builds. Zeilennummern bleiben über `-keepattributes SourceFile,LineNumberTable`
+  erhalten.
+
+Prüfen nach einer Änderung an Plugins oder nativen Klassen: `./gradlew bundleRelease`
+scheitert bei fehlenden Klassen schon im Task `minifyReleaseWithR8` mit
+`missing_rules.txt`. Was der Build nicht findet, sind Klassen, die erst zur Laufzeit per
+Name geladen werden — dafür in `app/build/outputs/mapping/release/mapping.txt` nachsehen,
+ob ihr Name gleich geblieben ist, und den Release-Build auf einem Gerät starten.
+
 ## jsdom auf 30.0.1 festgenagelt
 
 `package.json` pinnt `jsdom` **exakt** auf `30.0.1` — ohne Caret — und
