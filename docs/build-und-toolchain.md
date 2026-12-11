@@ -91,6 +91,12 @@ Was dabei zu beachten ist:
   müssen ihre Namen bleiben. Die Bridge-Methode `postMessage` hält die
   `@JavascriptInterface`-Regel aus `proguard-android-optimize.txt`; die Bridge-Klasse
   selbst darf umbenannt werden. Firebase und Play Services bringen eigene Regeln mit.
+- **Annotationstypen von Capacitor ausdrücklich behalten.** Die consumer rules behalten
+  die annotierten Plugin-Klassen, aber nicht `@CapacitorPlugin`, `@Permission`,
+  `@PermissionCallback` und `@ActivityCallback` selbst. R8 im Full Mode entfernt sie
+  dann ganz, `getPluginAnnotation()` liefert `null`, und jede Berechtigungsanfrage
+  (Standort, Benachrichtigungen, Bluetooth) stürzt mit einer `NullPointerException` in
+  `requestPermissionForAliases` ab. Der Build merkt davon nichts.
 - **Keine POJOs für Firestore.** Die nativen Schreibpfade (Live-Standort, GPS-Track,
   Radiacode-Marker) übergeben Maps. Wer dort eine Klasse per `toObject`/`set(pojo)`
   (de)serialisiert, braucht eine Keep-Regel, sonst schreibt R8 die Feldnamen um.
@@ -110,7 +116,10 @@ Prüfen nach einer Änderung an Plugins oder nativen Klassen: `./gradlew bundleR
 scheitert bei fehlenden Klassen schon im Task `minifyReleaseWithR8` mit
 `missing_rules.txt`. Was der Build nicht findet, sind Klassen, die erst zur Laufzeit per
 Name geladen werden — dafür in `app/build/outputs/mapping/release/mapping.txt` nachsehen,
-ob ihr Name gleich geblieben ist, und den Release-Build auf einem Gerät starten.
+ob ihr Name gleich geblieben ist, und den Release-Build auf einem Gerät starten
+(`npm run install:android:prod`) — dabei mindestens eine Berechtigung anfragen.
+Absturzmeldungen zeigt `npm run logs:android:app`: alle Logs des App-Prozesses über
+dessen UID, also auch nach einem Neustart der App und samt `AndroidRuntime`.
 
 ## jsdom auf 30.0.1 festgenagelt
 
