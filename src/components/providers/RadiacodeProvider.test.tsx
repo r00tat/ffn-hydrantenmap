@@ -7,6 +7,11 @@ import { SpectrumSnapshot } from '../../hooks/radiacode/protocol';
 import { RadiacodeMeasurement } from '../../hooks/radiacode/types';
 import { RadiacodeProvider, useRadiacode } from './RadiacodeProvider';
 import { RadiacodeNotification } from '../../hooks/radiacode/radiacodeNotification';
+import {
+  loadAutoConnect,
+  loadDefaultDevice,
+  saveAutoConnect,
+} from '../../hooks/radiacode/devicePreference';
 
 const mockAdd = vi.fn(async (_item: unknown) => ({ id: 'new-doc' }));
 vi.mock('../../hooks/useFirecallItemAdd', () => ({
@@ -17,6 +22,8 @@ vi.mock('../../hooks/radiacode/devicePreference', () => ({
   loadDefaultDevice: vi.fn(async () => null),
   saveDefaultDevice: vi.fn(async () => {}),
   clearDefaultDevice: vi.fn(async () => {}),
+  loadAutoConnect: vi.fn(async () => true),
+  saveAutoConnect: vi.fn(async () => {}),
 }));
 
 vi.mock('@capacitor/core', () => ({
@@ -578,6 +585,97 @@ describe('RadiacodeProvider', () => {
       await waitFor(() => {
         expect(values.at(-1)!.lastSampleTimestamp).toBe(now);
       });
+    });
+  });
+
+  describe('automatische Verbindung beim Start', () => {
+    const saved = { id: 'saved-dev', name: 'RC-103', serial: 'SN9' };
+
+    beforeEach(() => {
+      vi.mocked(saveAutoConnect).mockClear();
+    });
+
+    async function mountAndSettle(adapter: BleAdapter) {
+      const values: ReturnType<typeof useRadiacode>[] = [];
+      render(
+        <RadiacodeProvider adapter={adapter}>
+          <Probe onValue={(v) => values.push(v)} />
+        </RadiacodeProvider>,
+      );
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      return values;
+    }
+
+    it('verbindet mit dem gespeicherten Gerät, solange die automatische Verbindung an ist', async () => {
+      vi.mocked(loadDefaultDevice).mockResolvedValueOnce(saved);
+      vi.mocked(loadAutoConnect).mockResolvedValueOnce(true);
+      const adapter = nullAdapter();
+      await mountAndSettle(adapter);
+      expect(adapter.connect).toHaveBeenCalledWith('saved-dev');
+    });
+
+    it('verbindet nicht, wenn zuletzt getrennt wurde', async () => {
+      vi.mocked(loadDefaultDevice).mockResolvedValueOnce(saved);
+      vi.mocked(loadAutoConnect).mockResolvedValueOnce(false);
+      const adapter = nullAdapter();
+      const values = await mountAndSettle(adapter);
+      expect(adapter.connect).not.toHaveBeenCalled();
+      expect(values.at(-1)!.status).toBe('idle');
+    });
+
+    it('disconnect schaltet die automatische Verbindung aus', async () => {
+      const adapter = nullAdapter();
+      const values = await mountAndSettle(adapter);
+      await act(async () => {
+        await values.at(-1)!.disconnect();
+      });
+      expect(saveAutoConnect).toHaveBeenCalledWith(false);
+    });
+
+    it('connect schaltet die automatische Verbindung wieder ein', async () => {
+      const adapter = nullAdapter();
+      const values = await mountAndSettle(adapter);
+      await act(async () => {
+        await values.at(-1)!.connect();
+      });
+      expect(saveAutoConnect).toHaveBeenCalledWith(true);
+    });
+
+    it('connectDevice schaltet die automatische Verbindung wieder ein', async () => {
+      const adapter = nullAdapter();
+      const values = await mountAndSettle(adapter);
+      await act(async () => {
+        await values.at(-1)!.connectDevice(saved);
+      });
+      expect(saveAutoConnect).toHaveBeenCalledWith(true);
+    });
+
+    it('Trennen aus der Notification schaltet die automatische Verbindung aus', async () => {
+      let requestDisconnect: () => void = () => {};
+      const adapter: BleAdapter = {
+        ...nullAdapter(),
+        onDisconnectRequested: (h: () => void) => {
+          requestDisconnect = h;
+          return () => {};
+        },
+      };
+      await mountAndSettle(adapter);
+      await act(async () => {
+        requestDisconnect();
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      expect(saveAutoConnect).toHaveBeenCalledWith(false);
+    });
+
+    it('die automatische Verbindung selbst ändert die Einstellung nicht', async () => {
+      vi.mocked(loadDefaultDevice).mockResolvedValueOnce(saved);
+      vi.mocked(loadAutoConnect).mockResolvedValueOnce(true);
+      const adapter = nullAdapter();
+      await mountAndSettle(adapter);
+      expect(adapter.connect).toHaveBeenCalled();
+      expect(saveAutoConnect).not.toHaveBeenCalled();
     });
   });
 });

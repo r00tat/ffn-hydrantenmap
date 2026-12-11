@@ -256,4 +256,91 @@ describe('useRadiacodeDevice — unavailable/reconnecting', () => {
     ];
     expect(variants).toHaveLength(7);
   });
+
+  describe('Abbrechen des Verbindungsaufbaus', () => {
+    type ConnState = 'connected' | 'disconnected' | 'reconnecting';
+    function nativeLikeAdapter() {
+      const listeners = new Set<(s: ConnState) => void>();
+      const adapter = makeAdapter({
+        onConnectionStateChange: vi.fn((h: (s: ConnState) => void) => {
+          listeners.add(h);
+          return () => {
+            listeners.delete(h);
+          };
+        }),
+      });
+      const emit = (s: ConnState) => {
+        [...listeners].forEach((h) => h(s));
+      };
+      return { adapter, emit };
+    }
+
+    it('disconnect während des Verbindungsaufbaus stoppt die native Session und wartet nicht auf den Timeout', async () => {
+      const { adapter, emit } = nativeLikeAdapter();
+      const { factory, latest } = makeFakeClientFactory();
+      const { result } = renderHook(() =>
+        useRadiacodeDevice(adapter, { clientFactory: factory }),
+      );
+      const target: RadiacodeDeviceRef = { id: 'd1', name: 'RC-102', serial: 'SN1' };
+      let pending: Promise<void> = Promise.resolve();
+      await act(async () => {
+        pending = result.current.connect(target);
+        await Promise.resolve();
+      });
+      expect(result.current.status).toBe('connecting');
+
+      await act(async () => {
+        await result.current.disconnect();
+        await pending;
+      });
+
+      expect(adapter.disconnectCalls).toEqual(['d1']);
+      expect(result.current.status).toBe('idle');
+      expect(result.current.error).toBeNull();
+      expect(latest()).toBeNull();
+
+      // Ein verspätetes 'connected' des nativen Dienstes darf die Verbindung
+      // nicht wiederbeleben.
+      await act(async () => {
+        emit('connected');
+      });
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('disconnect nach gescheitertem Verbindungsaufbau beendet die weiteren Versuche des nativen Dienstes', async () => {
+      const { adapter, emit } = nativeLikeAdapter();
+      const { factory } = makeFakeClientFactory();
+      const { result } = renderHook(() =>
+        useRadiacodeDevice(adapter, { clientFactory: factory }),
+      );
+      const target: RadiacodeDeviceRef = { id: 'd1', name: 'RC-102', serial: 'SN1' };
+      let pending: Promise<void> = Promise.resolve();
+      await act(async () => {
+        pending = result.current.connect(target);
+        await Promise.resolve();
+      });
+      await act(async () => {
+        emit('disconnected');
+        await pending;
+      });
+      expect(result.current.status).toBe('unavailable');
+
+      await act(async () => {
+        await result.current.disconnect();
+      });
+      expect(adapter.disconnectCalls).toEqual(['d1']);
+      expect(result.current.status).toBe('idle');
+      expect(result.current.error).toBeNull();
+    });
+
+    it('disconnect ohne Gerät ruft den Adapter nicht auf', async () => {
+      const adapter = makeAdapter();
+      const { result } = renderHook(() => useRadiacodeDevice(adapter));
+      await act(async () => {
+        await result.current.disconnect();
+      });
+      expect(adapter.disconnectCalls).toEqual([]);
+      expect(result.current.status).toBe('idle');
+    });
+  });
 });

@@ -41,8 +41,17 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8 verkleinert und optimiert den DEX-Code. Google Play verlangt ab
+            // 15.2.2027 für Apps mit mehr als 10 MB DEX mindestens 25 %
+            // Abdeckung durch Optimierung/Shrinking/Obfuscation (#930). Die
+            // Keep-Regeln der Capacitor-Plugins und Firebase-Bibliotheken
+            // kommen als consumer rules mit; eigene in proguard-rules.pro.
+            // Die Mapping-Datei lädt das Crashlytics-Gradle-Plugin beim
+            // Release-Build selbst hoch. shrinkResources bleibt bewusst aus:
+            // Plugins wie local-notifications laden Icons per Name aus der
+            // JS-Konfiguration, und für die Play-Anforderung zählt nur DEX.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             }

@@ -1,6 +1,10 @@
 import { RadiacodeDeviceRef } from './types';
 
 const STORAGE_KEY = 'radiacode.defaultDevice';
+// Getrennt vom Standardgerät: Wer trennt, will beim nächsten Start nicht
+// verbunden werden, soll das Gerät aber beim nächsten „Verbinden" nicht neu
+// suchen müssen. Fehlt der Schlüssel, gilt „an" — das bisherige Verhalten.
+const AUTO_CONNECT_KEY = 'radiacode.autoConnect';
 
 interface KVStore {
   get(key: string): Promise<string | null>;
@@ -67,4 +71,14 @@ export async function saveDefaultDevice(device: RadiacodeDeviceRef): Promise<voi
 export async function clearDefaultDevice(): Promise<void> {
   const store = await getStore();
   await store.remove(STORAGE_KEY);
+}
+
+export async function loadAutoConnect(): Promise<boolean> {
+  const store = await getStore();
+  return (await store.get(AUTO_CONNECT_KEY)) !== 'false';
+}
+
+export async function saveAutoConnect(enabled: boolean): Promise<void> {
+  const store = await getStore();
+  await store.set(AUTO_CONNECT_KEY, enabled ? 'true' : 'false');
 }

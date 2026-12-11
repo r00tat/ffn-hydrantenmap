@@ -18,7 +18,9 @@ import {
 } from '../../hooks/radiacode/bleAdapter';
 import { RadiacodeClient } from '../../hooks/radiacode/client';
 import {
+  loadAutoConnect,
   loadDefaultDevice,
+  saveAutoConnect,
   saveDefaultDevice,
 } from '../../hooks/radiacode/devicePreference';
 import { pushAndPrune, RadiacodeSample } from '../../hooks/radiacode/history';
@@ -149,7 +151,7 @@ export function RadiacodeProvider({
     error,
     scan,
     connect: connectRaw,
-    disconnect,
+    disconnect: disconnectRaw,
     adoptExistingConnection,
     clientRef,
   } = useRadiacodeDevice(adapter, { clientFactory });
@@ -499,21 +501,38 @@ export function RadiacodeProvider({
     return scanned;
   }, [scan]);
 
+  // Wer bewusst verbindet, bekommt die automatische Verbindung beim Start
+  // zurück; wer trennt oder einen laufenden Aufbau abbricht, startet die App
+  // danach ohne. Die automatische Verbindung selbst ändert die Einstellung nie.
+  const rememberAutoConnect = useCallback((enabled: boolean) => {
+    return saveAutoConnect(enabled).catch((err) => {
+      console.warn('[RadiacodeProvider] saveAutoConnect failed', err);
+    });
+  }, []);
+
   // scan + connect combined (convenience for Dosimetrie page)
   const connect = useCallback(async () => {
     const scanned = await scanAndSave();
     if (!scanned) return;
+    await rememberAutoConnect(true);
     await connectRaw(scanned);
-  }, [scanAndSave, connectRaw]);
+  }, [scanAndSave, connectRaw, rememberAutoConnect]);
 
   const connectDevice = useCallback(
     async (d: RadiacodeDeviceRef) => {
+      await rememberAutoConnect(true);
       await connectRaw(d);
     },
-    [connectRaw],
+    [connectRaw, rememberAutoConnect],
   );
 
-  // Load default device on mount and auto-connect if present. Runs whenever
+  const disconnect = useCallback(async () => {
+    await rememberAutoConnect(false);
+    await disconnectRaw();
+  }, [disconnectRaw, rememberAutoConnect]);
+
+  // Load default device on mount and auto-connect if present and the user
+  // has not disconnected since (loadAutoConnect). Runs whenever
   // the adapter changes (notably: NULL_ADAPTER → real adapter from
   // getBleAdapter()) so the auto-connect happens once the real BLE stack is
   // available. Failures surface via status='unavailable' from the hook.
@@ -543,6 +562,17 @@ export function RadiacodeProvider({
 
       const saved = await loadDefaultDevice().catch(() => null);
       if (!saved || cancelled) return;
+
+      // Zuletzt getrennt oder abgebrochen: ohne automatische Verbindung starten.
+      const autoConnect = await loadAutoConnect().catch(() => true);
+      if (!autoConnect || cancelled) {
+        if (!autoConnect) {
+          console.log(
+            '[RadiacodeProvider] Auto-connect disabled after manual disconnect',
+          );
+        }
+        return;
+      }
 
       // Doppel-Connect-Versuche vermeiden, falls der Status während des
       // await schon nach 'connecting' gesprungen ist.

@@ -2222,6 +2222,7 @@
     "disconnected": "Disconnected",
     "connect": "Connect",
     "disconnect": "Disconnect",
+    "cancelConnect": "Cancel",
     "refreshStatus": "Refresh connection status",
     "settings": "Settings",
     "battery": "Battery",
