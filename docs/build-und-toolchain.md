@@ -121,6 +121,42 @@ ob ihr Name gleich geblieben ist, und den Release-Build auf einem Gerät starten
 Absturzmeldungen zeigt `npm run logs:android:app`: alle Logs des App-Prozesses über
 dessen UID, also auch nach einem Neustart der App und samt `AndroidRuntime`.
 
+### Randlose Anzeige (Edge-to-Edge)
+
+Ab Android 15 zeigen Apps mit `targetSdk` ≥ 35 zwingend randlos an, und Google Play
+mahnt Apps an, die das nicht auch auf älteren Versionen über `EdgeToEdge.enable()` tun
+(#933). `MainActivity` ruft deshalb `EdgeToEdge.enable(this)` auf; das frühere
+`WindowCompat.setDecorFitsSystemWindows(window, false)` ist damit überflüssig.
+Statusleiste und Navigationsleiste werden durchsichtig, die Farbe der Symbole setzt
+danach Capacitors SystemBars-Plugin.
+
+**Die Abstände zu den Leisten setzt bis Android 14 die App selbst.** Capacitors
+SystemBars-Plugin rückt die WebView nur ab API 35 ein (Padding an der
+`SwipeRefreshLayout`, unten bei offener Tastatur deren Höhe statt der
+Navigationsleiste). Darunter läge der Inhalt unter den Leisten. `MainActivity` wendet
+deshalb unter API 35 dieselbe Regel eine Ebene höher an, am Layout um die
+`SwipeRefreshLayout` (Regel in `SystemBarPadding`), damit Capacitors eigener Listener
+bestehen bleibt. Weitergereicht werden die Insets ohne Systemleisten, deshalb setzt
+Capacitor `--safe-area-inset-*` wie ab API 35 auf 0. Die Web-Oberfläche muss sich um
+die Leisten nicht kümmern, solange der Viewport kein `viewport-fit=cover` setzt.
+
+### 16-KB-Seitengröße
+
+Seit Android 15 gibt es Geräte mit 16 KB großen Speicherseiten. Google Play verlangt,
+dass native Bibliotheken (`.so`) dafür ausgerichtet sind. **Die App enthält derzeit
+keinen nativen Code**: Im Release-Bundle liegt keine einzige `.so` (Stand Dezember
+2026). Ein Hinweis der Play Console dazu bezieht sich auf einen älteren Build, eine
+Änderung ist nicht nötig.
+
+Kommt ein Plugin mit nativem Code dazu (z. B. ML Kit, SQLite, Kamera-Bibliotheken),
+muss es mit NDK r28 oder neuer bzw. 16-KB-ausgerichtet gebaut sein. Prüfen:
+
+```bash
+unzip -l capacitor/android/app/build/outputs/bundle/release/app-release.aab | grep '\.so$'
+# bei Treffern: APK bauen und die Ausrichtung prüfen
+zipalign -c -P 16 -v 4 capacitor/android/app/build/outputs/apk/release/app-release.apk
+```
+
 ## jsdom auf 30.0.1 festgenagelt
 
 `package.json` pinnt `jsdom` **exakt** auf `30.0.1` — ohne Caret — und
