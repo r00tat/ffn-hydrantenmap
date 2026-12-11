@@ -12,6 +12,8 @@ vi.mock('../../hooks/radiacode/devicePreference', () => ({
   loadDefaultDevice: vi.fn(async () => null),
   saveDefaultDevice: vi.fn(async () => {}),
   clearDefaultDevice: vi.fn(async () => {}),
+  loadAutoConnect: vi.fn(async () => true),
+  saveAutoConnect: vi.fn(async () => {}),
 }));
 vi.mock('../../hooks/radiacode/radiacodeNotification', () => ({
   RadiacodeNotification: {
@@ -210,5 +212,47 @@ describe('RadiacodeConnectionControls — Status-Chips', () => {
     const chip = screen.getByTestId('radiacode-chip-battery');
     expect(chip.className).not.toMatch(/colorError/);
     expect(chip.className).not.toMatch(/colorWarning/);
+  });
+});
+
+describe('RadiacodeConnectionControls — Abbrechen', () => {
+  function renderWith(ctx: RadiacodeContextValue) {
+    render(
+      <RadiacodeContext.Provider value={ctx}>
+        <RadiacodeConnectionControls />
+      </RadiacodeContext.Provider>,
+    );
+  }
+
+  it.each(['connecting', 'reconnecting'] as const)(
+    'bietet bei %s einen Abbrechen-Button, der trennt',
+    (status) => {
+      const disconnect = vi.fn();
+      renderWith(makeCtx({ status, disconnect }));
+      fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+      expect(disconnect).toHaveBeenCalled();
+    },
+  );
+
+  it('bietet bei nicht erreichbarem Gerät Trennen neben Verbinden an', () => {
+    const disconnect = vi.fn();
+    const connect = vi.fn();
+    renderWith(
+      makeCtx({
+        status: 'unavailable',
+        device: { id: 'd1', name: 'RC-103', serial: 'SN' },
+        disconnect,
+        connect,
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Trennen' }));
+    expect(disconnect).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Verbinden' })).toBeEnabled();
+  });
+
+  it('zeigt im Ruhezustand keinen Abbrechen-Button', () => {
+    renderWith(makeCtx({ status: 'idle' }));
+    expect(screen.queryByRole('button', { name: 'Abbrechen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Trennen' })).toBeNull();
   });
 });

@@ -32,6 +32,20 @@ export interface UseRadiacodeDeviceResult {
   clientRef: RefObject<RadiacodeClient | null>;
 }
 
+interface ConnectAttempt {
+  deviceId: string;
+  cancelled: boolean;
+  /** Beendet das Warten auf 'connected' sofort, statt den Timeout abzuwarten. */
+  abortWait: (() => void) | null;
+}
+
+class ConnectCancelled extends Error {
+  constructor() {
+    super('Verbindungsaufbau abgebrochen');
+    this.name = 'ConnectCancelled';
+  }
+}
+
 export interface UseRadiacodeDeviceOptions {
   pollIntervalMs?: number;
   clientFactory?: (adapter: BleAdapter, deviceId: string) => RadiacodeClient;
@@ -94,7 +108,22 @@ export function useRadiacodeDevice(
     }
   }, [adapter]);
 
+  // Laufender Verbindungsaufbau. disconnect() bricht ihn ab: Der Aufbau
+  // wartet dann nicht mehr auf 'connected' und setzt weder Fehler noch Status.
+  const attemptRef = useRef<ConnectAttempt | null>(null);
+  const connectingRef = useRef<string | null>(null);
+  // Ziel des letzten Verbindungsaufbaus. Scheitert er, steht das Gerät noch
+  // nicht im State, der native Dienst versucht aber trotzdem weiter.
+  const lastTargetIdRef = useRef<string | null>(null);
+
   const disconnect = useCallback(async () => {
+    const attempt = attemptRef.current;
+    if (attempt) {
+      attempt.cancelled = true;
+      attempt.abortWait?.();
+      attemptRef.current = null;
+      connectingRef.current = null;
+    }
     const client = stateRef.current.client;
     stateRef.current.client = null;
     clientRef.current = null;
@@ -104,12 +133,28 @@ export function useRadiacodeDevice(
       } catch {
         // best-effort
       }
+    } else {
+      // Ohne Client läuft der Verbindungsaufbau noch oder ist gescheitert.
+      // Der native Foreground-Service versucht in beiden Fällen mit Backoff
+      // weiter, bis er ACTION_BLE_DISCONNECT bekommt — deshalb auch hier den
+      // Adapter trennen, sonst verbindet er sich später doch noch.
+      const deviceId =
+        attempt?.deviceId ??
+        lastTargetIdRef.current ??
+        stateRef.current.device?.id;
+      if (deviceId) {
+        try {
+          await stateRef.current.adapter.disconnect(deviceId);
+        } catch {
+          // best-effort
+        }
+      }
     }
+    lastTargetIdRef.current = null;
+    setError(null);
     setStatus('idle');
     setMeasurement(null);
   }, []);
-
-  const connectingRef = useRef<string | null>(null);
   const connect = useCallback(
     async (maybeDevice?: RadiacodeDeviceRef) => {
       const target = maybeDevice ?? stateRef.current.device;
@@ -120,17 +165,30 @@ export function useRadiacodeDevice(
       }
       if (connectingRef.current === target.id) return;
       connectingRef.current = target.id;
+      const attempt: ConnectAttempt = {
+        deviceId: target.id,
+        cancelled: false,
+        abortWait: null,
+      };
+      attemptRef.current = attempt;
+      lastTargetIdRef.current = target.id;
+      const throwIfCancelled = () => {
+        if (attempt.cancelled) throw new ConnectCancelled();
+      };
 
       setError(null);
       setStatus('connecting');
+      let client: RadiacodeClient | null = null;
       try {
         // Check if already connected via adapter
         const connected = await adapter.getConnectedDevices();
+        throwIfCancelled();
         const isAlreadyConnected = connected.some(d => d.id === target.id);
 
         if (!isAlreadyConnected) {
           // start connection
           await adapter.connect(target.id);
+          throwIfCancelled();
 
           // Bei nativem Adapter warten wir bis zu 10s auf das 'connected' Event,
           // bevor wir den Status auf 'connected' setzen. Sonst zeigt die UI
@@ -153,13 +211,19 @@ export function useRadiacodeDevice(
                   reject(new Error('Gerät nicht erreichbar'));
                 }
               });
+              attempt.abortWait = () => {
+                clearTimeout(timeout);
+                unsub();
+                reject(new ConnectCancelled());
+              };
             });
+            attempt.abortWait = null;
           }
         } else {
           console.log('[useRadiacodeDevice] Device already connected, skipping adapter.connect');
         }
 
-        const client = clientFactory
+        client = clientFactory
           ? clientFactory(adapter, target.id)
           : new RadiacodeClient(adapter, target.id);
 
@@ -167,6 +231,7 @@ export function useRadiacodeDevice(
         stateRef.current.device = target;
 
         await client.connect();
+        throwIfCancelled();
         client.startPolling(
           (m) => {
             // Rare-Record-Felder (dose, durationSec, temperatureC, chargePct)
@@ -192,10 +257,21 @@ export function useRadiacodeDevice(
         clientRef.current = client;
         setStatus('connected');
       } catch (e) {
+        if (attempt.cancelled) {
+          // disconnect() hat abgebrochen und den Status schon gesetzt. Ein
+          // schon erzeugter Client darf nicht weiter pollen.
+          client?.disconnect().catch(() => {
+            // best-effort
+          });
+          return;
+        }
         setError(e instanceof Error ? e.message : String(e));
         setStatus('unavailable');
       } finally {
-        connectingRef.current = null;
+        if (attemptRef.current === attempt) {
+          attemptRef.current = null;
+          connectingRef.current = null;
+        }
       }
     },
     [adapter, clientFactory, pollIntervalMs],

@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadDefaultDevice, saveDefaultDevice, clearDefaultDevice } from './devicePreference';
+import {
+  clearDefaultDevice,
+  loadAutoConnect,
+  loadDefaultDevice,
+  saveAutoConnect,
+  saveDefaultDevice,
+} from './devicePreference';
 
 describe('devicePreference', () => {
   let store: Record<string, string> = {};
@@ -34,5 +40,26 @@ describe('devicePreference', () => {
     await saveDefaultDevice({ id: 'abc', name: 'A', serial: 'SN1' });
     await clearDefaultDevice();
     expect(await loadDefaultDevice()).toBeNull();
+  });
+
+  it('verbindet automatisch, solange nichts gespeichert ist', async () => {
+    expect(await loadAutoConnect()).toBe(true);
+  });
+
+  it('merkt sich, dass nach dem Trennen nicht mehr automatisch verbunden wird', async () => {
+    await saveAutoConnect(false);
+    expect(await loadAutoConnect()).toBe(false);
+  });
+
+  it('schaltet die automatische Verbindung wieder ein', async () => {
+    await saveAutoConnect(false);
+    await saveAutoConnect(true);
+    expect(await loadAutoConnect()).toBe(true);
+  });
+
+  it('löscht das Standardgerät nicht, wenn die automatische Verbindung aus ist', async () => {
+    await saveDefaultDevice({ id: 'abc', name: 'A', serial: 'SN1' });
+    await saveAutoConnect(false);
+    expect((await loadDefaultDevice())?.id).toBe('abc');
   });
 });

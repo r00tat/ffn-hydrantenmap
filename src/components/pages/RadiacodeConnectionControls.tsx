@@ -93,18 +93,29 @@ export default function RadiacodeConnectionControls() {
         <Button variant="outlined" onClick={() => disconnect()}>
           {t('disconnect')}
         </Button>
-      ) : (
-        <Button
-          variant="contained"
-          onClick={() => connect()}
-          disabled={
-            status === 'connecting' ||
-            status === 'scanning' ||
-            status === 'reconnecting'
-          }
-        >
-          {t('connect')}
+      ) : status === 'connecting' || status === 'reconnecting' ? (
+        // Bricht den Verbindungsaufbau ab und stoppt die Versuche des nativen
+        // Dienstes; beim nächsten Start verbindet die App nicht automatisch.
+        <Button variant="outlined" onClick={() => disconnect()}>
+          {t('cancelConnect')}
         </Button>
+      ) : (
+        <>
+          <Button
+            variant="contained"
+            onClick={() => connect()}
+            disabled={status === 'scanning'}
+          >
+            {t('connect')}
+          </Button>
+          {status === 'unavailable' && device && (
+            // Gescheiterter Aufbau: Der native Dienst versucht im Hintergrund
+            // weiter, bis getrennt wird.
+            <Button variant="outlined" onClick={() => disconnect()}>
+              {t('disconnect')}
+            </Button>
+          )}
+        </>
       )}
       <Tooltip title={t('refreshStatus')}>
         <IconButton
