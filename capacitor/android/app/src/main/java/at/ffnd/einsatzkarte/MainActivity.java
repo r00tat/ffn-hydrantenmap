@@ -22,12 +22,15 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.view.Window;
+import android.view.View;
 
+import androidx.activity.EdgeToEdge;
 import androidx.annotation.RequiresApi;
+import androidx.core.graphics.Insets;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.core.splashscreen.SplashScreen;
-import androidx.core.view.WindowCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewFeature;
 
@@ -108,11 +111,14 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         runningInstance = new WeakReference<>(this);
 
-        // Force edge-to-edge
-        Window window = getWindow();
-        WindowCompat.setDecorFitsSystemWindows(window, false);
+        // Randlose Anzeige auf allen Android-Versionen, wie Google Play es für
+        // targetSdk >= 35 verlangt (#933). EdgeToEdge.enable macht die Leisten
+        // durchsichtig (Navigationsleiste mit Schleier bei Tastennavigation);
+        // die Farbe der Symbole setzt danach Capacitors SystemBars-Plugin.
+        EdgeToEdge.enable(this);
 
         WebView webView = this.bridge.getWebView();
+        applySystemBarPaddingBelowAndroid15(webView);
 
         // WebAuthn/Passkeys sind im Android-WebView standardmäßig deaktiviert und
         // müssen explizit freigeschaltet werden, sonst schlägt
@@ -235,6 +241,38 @@ public class MainActivity extends BridgeActivity {
                 return true; // wir haben den Crash behandelt, App nicht killen
             }
         });
+    }
+
+    /**
+     * Unter Android 15 rückt Capacitors SystemBars-Plugin die WebView nicht
+     * ein, der Inhalt läge bei randloser Anzeige unter Status- und
+     * Navigationsleiste. Deshalb hier dieselbe Regel wie dort ab API 35,
+     * eine Ebene höher (Layout um die SwipeRefreshLayout), damit der Listener
+     * von Capacitor an der SwipeRefreshLayout bestehen bleibt. Weiter
+     * gereicht werden die Insets ohne Systemleisten — Capacitor setzt die
+     * CSS-Variablen --safe-area-inset-* dann auf 0, wie ab API 35.
+     */
+    private void applySystemBarPaddingBelowAndroid15(WebView webView) {
+        if (!SystemBarPadding.needsOwnInsets(Build.VERSION.SDK_INT)) return;
+        if (!(webView.getParent() instanceof View)) return;
+        View swipeLayout = (View) webView.getParent();
+        if (!(swipeLayout.getParent() instanceof View)) return;
+        View container = (View) swipeLayout.getParent();
+
+        int barTypes = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout();
+        ViewCompat.setOnApplyWindowInsetsListener(container, (v, insets) -> {
+            Insets bars = insets.getInsets(barTypes);
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            int[] padding = SystemBarPadding.padding(
+                bars.left, bars.top, bars.right, bars.bottom,
+                ime.bottom, insets.isVisible(WindowInsetsCompat.Type.ime())
+            );
+            v.setPadding(padding[0], padding[1], padding[2], padding[3]);
+            return new WindowInsetsCompat.Builder(insets)
+                .setInsets(barTypes, Insets.NONE)
+                .build();
+        });
+        ViewCompat.requestApplyInsets(container);
     }
 
     private void applyServerUrlOverride(String overrideUrl) {
