@@ -32,10 +32,12 @@ export default function CrewQualificationChips({
           size={size}
           label={q.shortForm}
           title={q.name}
+          // Eckig und ohne Fettdruck wie die Kennzeichen im
+          // BlaulichtSMS-Dashboard; die Farbe trägt die Information.
           sx={{
             backgroundColor: q.backgroundColor,
             color: q.color,
-            fontWeight: 700,
+            borderRadius: 1,
           }}
         />
       ))}

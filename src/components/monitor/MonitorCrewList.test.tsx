@@ -5,11 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { CrewAssignment } from '../firebase/firestore';
 import MonitorCrewList from './MonitorCrewList';
 
-const person = (
-  id: string,
-  name: string,
-  extra: Partial<CrewAssignment> = {},
-): CrewAssignment => ({
+const person = (id: string, name: string, extra: Partial<CrewAssignment> = {}): CrewAssignment => ({
   id,
   recipientId: id,
   name,
@@ -83,5 +79,19 @@ describe('MonitorCrewList', () => {
     expect(bg('GK')).toBe('rgb(46, 125, 50)');
     expect(bg('MA')).toBe('rgb(21, 101, 192)');
     expect(bg('ATS')).toBe('rgb(249, 168, 37)');
+  });
+
+  it('markiert Personen aus der Alarmierung grün wie die Zusagen bei BlaulichtSMS', () => {
+    render(
+      <MonitorCrewList
+        crew={[
+          person('p1', 'Aus Alarm', { source: 'alarm' }),
+          person('p2', 'Von Hand', { source: 'manual' }),
+        ]}
+      />,
+    );
+    const [alarm, manual] = screen.getAllByTestId('crew-card');
+    expect(getComputedStyle(alarm).borderLeftColor).toBe('rgb(8, 138, 8)');
+    expect(getComputedStyle(manual).borderLeftColor).not.toBe('rgb(8, 138, 8)');
   });
 });

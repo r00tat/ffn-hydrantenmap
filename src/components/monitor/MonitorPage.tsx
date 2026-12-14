@@ -1,6 +1,7 @@
 'use client';
 
 import Alert from '@mui/material/Alert';
+import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -9,12 +10,11 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import { useMemo } from 'react';
-import {
-  monitorPaletteMode,
-  type MonitorDisplayConfig,
-} from '../../common/monitorLink';
+import { monitorPaletteMode, type MonitorDisplayConfig } from '../../common/monitorLink';
 import { useFirecall } from '../../hooks/useFirecall';
+import { appTheme, BRAND_ACCENT } from '../providers/theme';
 import MonitorDetails from './MonitorDetails';
 import MonitorFirecallProvider from './MonitorFirecallProvider';
 import useMonitorSession from './useMonitorSession';
@@ -22,9 +22,26 @@ import useMonitorSession from './useMonitorSession';
 // Leaflet greift beim Import auf `window` zu.
 const MonitorMap = dynamic(() => import('./MonitorMap'), { ssr: false });
 
+/**
+ * Hintergründe wie im BlaulichtSMS-Dashboard, in dem der Monitor als Kachel
+ * steht — so fällt er neben den anderen Kacheln nicht heraus. Die Farben der
+ * Einsatzkarte (Blau der Kopfleiste, Rot als Akzent) bleiben.
+ */
+const BACKGROUNDS = {
+  light: { default: '#ededed', paper: '#ffffff' },
+  dark: { default: '#252b46', paper: '#0d1121' },
+} as const;
+
 function monitorTheme(display: MonitorDisplayConfig, prefersDark: boolean) {
+  const mode = monitorPaletteMode(display.theme, prefersDark);
   return createTheme({
-    palette: { mode: monitorPaletteMode(display.theme, prefersDark) },
+    palette: {
+      mode,
+      primary: appTheme.palette.primary,
+      secondary: appTheme.palette.secondary,
+      error: appTheme.palette.error,
+      background: BACKGROUNDS[mode],
+    },
     typography: { fontSize: 14 * display.fontScale },
   });
 }
@@ -33,38 +50,63 @@ function Clock() {
   const format = useFormatter();
   const now = useNow({ updateInterval: 15 * 1000 });
   return (
-    <Typography variant="h5" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-      {format.dateTime(now, { hour: '2-digit', minute: '2-digit' })}
-    </Typography>
+    <Box sx={{ textAlign: 'right', lineHeight: 1.1, flexShrink: 0 }}>
+      <Typography
+        component="div"
+        sx={{ fontSize: '1.6em', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}
+      >
+        {format.dateTime(now, { hour: '2-digit', minute: '2-digit' })}
+      </Typography>
+      <Typography component="div" sx={{ opacity: 0.85, lineHeight: 1.1 }}>
+        {format.dateTime(now, { dateStyle: 'medium' })}
+      </Typography>
+    </Box>
   );
 }
 
+/**
+ * Kopfleiste wie in der App: blau mit roter Unterkante, Logo und
+ * „Einsatzkarte", dahinter der Einsatz.
+ */
 function MonitorHeader({ name, preview }: { name: string; preview: boolean }) {
   const t = useTranslations('monitor');
+  const tHeader = useTranslations('header');
   const firecall = useFirecall();
   const hasFirecall = firecall.id !== 'unknown';
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 2,
-        px: 2,
-        py: 1,
-        bgcolor: hasFirecall ? 'error.main' : 'background.paper',
-        color: hasFirecall ? 'error.contrastText' : 'text.primary',
-      }}
+    <AppBar
+      position="static"
+      elevation={0}
+      // Im dunklen Schema färbt MUI die Leiste sonst wie das Papier.
+      enableColorOnDark
+      sx={{ borderBottom: `3px solid ${BRAND_ACCENT}` }}
     >
-      <Typography variant="h5" sx={{ fontWeight: 700, flex: 1 }} noWrap>
-        {hasFirecall ? firecall.name : t('noFirecall')}
-      </Typography>
-      {preview && (
-        <Typography variant="body2" sx={{ opacity: 0.8 }}>
-          {t('previewHint', { name })}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 2, py: 1 }}>
+        <Image
+          src="/brand/logo-weiss.png"
+          alt=""
+          width={40}
+          height={40}
+          priority
+          style={{ flexShrink: 0 }}
+        />
+        <Typography component="h1" sx={{ fontSize: '1.5em', flex: 1, minWidth: 0 }} noWrap>
+          {tHeader('appTitle')}
+          <Box component="span" sx={{ mx: 1.5, opacity: 0.6 }}>
+            ·
+          </Box>
+          <Box component="span" sx={{ opacity: hasFirecall ? 1 : 0.8 }}>
+            {hasFirecall ? firecall.name : t('noFirecall')}
+          </Box>
         </Typography>
-      )}
-      <Clock />
-    </Box>
+        {preview && (
+          <Typography variant="body2" sx={{ opacity: 0.8 }}>
+            {t('previewHint', { name })}
+          </Typography>
+        )}
+        <Clock />
+      </Box>
+    </AppBar>
   );
 }
 
@@ -79,7 +121,7 @@ function IdleDetails() {
         justifyContent: 'center',
       }}
     >
-      <Typography variant="h3" color="text.secondary">
+      <Typography sx={{ fontSize: '2.5em' }} color="text.secondary">
         {t('noFirecall')}
       </Typography>
     </Box>
@@ -91,10 +133,7 @@ export default function MonitorPage({ token }: { token: string }) {
   const { session, mode, failure, ready } = useMonitorSession(token);
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
   const theme = useMemo(
-    () =>
-      session
-        ? monitorTheme(session.config.display, prefersDark)
-        : createTheme(),
+    () => (session ? monitorTheme(session.config.display, prefersDark) : createTheme()),
     [session, prefersDark],
   );
 
@@ -123,10 +162,7 @@ export default function MonitorPage({ token }: { token: string }) {
     content = (
       // `key`: Beim Wechsel des Einsatzes beginnen Listener und Ausschnitt
       // frisch — die alten liefen sonst gegen einen Claim, der nicht mehr gilt.
-      <MonitorFirecallProvider
-        key={session.firecallId ?? 'none'}
-        firecallId={session.firecallId}
-      >
+      <MonitorFirecallProvider key={session.firecallId ?? 'none'} firecallId={session.firecallId}>
         <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
           <MonitorHeader name={session.name} preview={mode === 'preview'} />
           {failure && (

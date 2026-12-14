@@ -1,13 +1,11 @@
 'use client';
 
 import Box from '@mui/material/Box';
-import Paper from '@mui/material/Paper';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useContext, useMemo } from 'react';
 import { crewByVehicle } from '../../common/crewByVehicle';
-import type { MonitorDetailsConfig } from '../../common/monitorLink';
+import type { MonitorDetailSection, MonitorDetailsConfig } from '../../common/monitorLink';
 import { sortVehiclesOwnFirst } from '../../common/vehicleGroups';
 import { FirecallContext, useFirecall } from '../../hooks/useFirecall';
 import useFirecallLocations from '../../hooks/useFirecallLocations';
@@ -15,6 +13,7 @@ import useOwnFleet from '../../hooks/useOwnFleet';
 import useVehicles from '../../hooks/useVehicles';
 import { Fzg } from '../firebase/firestore';
 import MonitorCrewList from './MonitorCrewList';
+import MonitorPanel from './MonitorPanel';
 
 function useTimeText() {
   const format = useFormatter();
@@ -27,17 +26,10 @@ function useTimeText() {
   };
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <Paper variant="outlined" sx={{ p: 2, minWidth: 0 }}>
-      <Typography variant="h5" gutterBottom>
-        {title}
-      </Typography>
-      {children}
-    </Paper>
-  );
-}
-
+/**
+ * Einsatzdaten wie die Kachel „letzter Alarm" bei BlaulichtSMS: oben die
+ * Zeit, darunter groß der Alarmtext, zuletzt die Einsatzorte.
+ */
 function FirecallSection() {
   const t = useTranslations('monitor');
   const format = useFormatter();
@@ -46,30 +38,33 @@ function FirecallSection() {
   const date = firecall.date ? Date.parse(firecall.date) : NaN;
 
   return (
-    <Section title={t('sections.firecall')}>
-      <Typography variant="h4" sx={{ fontWeight: 700 }}>
-        {firecall.name}
-      </Typography>
+    <MonitorPanel title={t('sections.firecall')}>
+      {/* Der Name steht schon in der Kopfleiste; hier nur die Zeit, wie
+          bei BlaulichtSMS über dem Alarmtext. */}
       {Number.isFinite(date) && (
-        <Typography variant="h6" color="text.secondary">
-          {format.dateTime(new Date(date), {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          })}
-        </Typography>
+        <Box sx={{ textAlign: 'center' }}>
+          <Typography sx={{ fontSize: '1.3em' }} color="text.secondary">
+            {format.dateTime(new Date(date), {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            })}
+          </Typography>
+          <Box
+            component="hr"
+            sx={{ border: 0, height: '1px', bgcolor: 'divider', width: '80%', my: 1 }}
+          />
+        </Box>
       )}
       {firecall.description && (
-        <Typography variant="h6" sx={{ whiteSpace: 'pre-wrap', mt: 1 }}>
+        <Typography sx={{ fontSize: '1.8em', lineHeight: 1.2, whiteSpace: 'pre-wrap' }}>
           {firecall.description}
         </Typography>
       )}
       {locations.length > 0 && (
         <Box sx={{ mt: 2 }}>
-          <Typography variant="subtitle1" color="text.secondary">
-            {t('locations')}
-          </Typography>
+          <Typography color="text.secondary">{t('locations')}</Typography>
           {locations.map((loc) => (
-            <Typography key={loc.id} variant="h6">
+            <Typography key={loc.id} sx={{ fontSize: '1.2em' }}>
               {[loc.name, [loc.street, loc.number].filter(Boolean).join(' '), loc.city]
                 .filter(Boolean)
                 .join(', ')}
@@ -77,7 +72,21 @@ function FirecallSection() {
           ))}
         </Box>
       )}
-    </Section>
+    </MonitorPanel>
+  );
+}
+
+function VehicleHeading({ name, count }: { name: string; count?: number }) {
+  const t = useTranslations('monitor');
+  return (
+    <Typography sx={{ fontSize: '1.2em', fontWeight: 500, mb: 0.5 }}>
+      {name}
+      {count !== undefined && (
+        <Box component="span" sx={{ ml: 1, color: 'text.secondary', fontWeight: 400 }}>
+          {t('persons', { count })}
+        </Box>
+      )}
+    </Typography>
   );
 }
 
@@ -92,29 +101,21 @@ function CrewSection() {
     () => crewByVehicle<Fzg>(sortVehiclesOwnFirst(vehicles, fleet), crewAssignments),
     [vehicles, fleet, crewAssignments],
   );
+  const total =
+    grouped.unassigned.length + grouped.vehicles.reduce((sum, { crew }) => sum + crew.length, 0);
 
   return (
-    <Section title={t('sections.crew')}>
+    <MonitorPanel
+      title={t('sections.crew')}
+      action={total > 0 ? t('persons', { count: total }) : undefined}
+    >
       {grouped.vehicles.length === 0 && grouped.unassigned.length === 0 && (
         <Typography color="text.secondary">{t('noCrew')}</Typography>
       )}
-      <Box
-        sx={{
-          display: 'grid',
-          gap: 2,
-          gridTemplateColumns: 'repeat(auto-fill, minmax(20rem, 1fr))',
-        }}
-      >
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {grouped.vehicles.map(({ vehicle, crew }) => (
           <Box key={vehicle.id}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
-              <Typography variant="h5" sx={{ fontWeight: 700 }}>
-                {vehicle.name}
-              </Typography>
-              <Typography variant="h6" color="text.secondary">
-                {t('persons', { count: crew.length })}
-              </Typography>
-            </Stack>
+            <VehicleHeading name={vehicle.name} count={crew.length} />
             {crew.length > 0 ? (
               <MonitorCrewList crew={crew} />
             ) : (
@@ -124,14 +125,12 @@ function CrewSection() {
         ))}
         {grouped.unassigned.length > 0 && (
           <Box>
-            <Typography variant="h5" sx={{ fontWeight: 700 }}>
-              {t('withoutVehicle')}
-            </Typography>
+            <VehicleHeading name={t('withoutVehicle')} count={grouped.unassigned.length} />
             <MonitorCrewList crew={grouped.unassigned} />
           </Box>
         )}
       </Box>
-    </Section>
+    </MonitorPanel>
   );
 }
 
@@ -141,7 +140,7 @@ function VehiclesSection() {
   const { vehicles } = useVehicles();
 
   return (
-    <Section title={t('sections.vehicles')}>
+    <MonitorPanel title={t('sections.vehicles')}>
       {vehicles.length === 0 ? (
         <Typography color="text.secondary">{t('noVehicles')}</Typography>
       ) : (
@@ -152,7 +151,8 @@ function VehiclesSection() {
             borderCollapse: 'collapse',
             '& th, & td': { textAlign: 'left', py: 0.5, pr: 2 },
             '& th': { color: 'text.secondary', fontWeight: 400 },
-            '& td': { fontSize: '1.25rem' },
+            '& td': { fontSize: '1.15em' },
+            '& tbody tr + tr td': { borderTop: 1, borderColor: 'divider' },
           }}
         >
           <thead>
@@ -167,8 +167,12 @@ function VehiclesSection() {
             {vehicles.map((vehicle) => (
               <tr key={vehicle.id}>
                 <td>
-                  <strong>{vehicle.name}</strong>
-                  {vehicle.fw ? ` (${vehicle.fw})` : ''}
+                  {vehicle.name}
+                  {vehicle.fw && (
+                    <Box component="span" sx={{ color: 'text.secondary' }}>
+                      {` (${vehicle.fw})`}
+                    </Box>
+                  )}
                 </td>
                 <td>{timeText(vehicle.alarmierung)}</td>
                 <td>{timeText(vehicle.eintreffen)}</td>
@@ -178,7 +182,7 @@ function VehiclesSection() {
           </tbody>
         </Box>
       )}
-    </Section>
+    </MonitorPanel>
   );
 }
 
@@ -188,23 +192,65 @@ const SECTION_COMPONENTS = {
   vehicles: VehiclesSection,
 } as const;
 
-export default function MonitorDetails({ config }: { config: MonitorDetailsConfig }) {
+function Column({ sections }: { sections: MonitorDetailSection[] }) {
   return (
     <Box
       sx={{
-        p: 2,
-        height: '100%',
-        overflow: 'auto',
-        display: 'grid',
-        gap: 2,
-        alignContent: 'start',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(22rem, 1fr))',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1.5,
+        minWidth: 0,
+        minHeight: 0,
+        // Jede Kachel so hoch wie ihr Inhalt, die letzte füllt die Spalte;
+        // reicht die Höhe nicht, scrollt die Kachel selbst.
+        '& > *': { flex: '0 1 auto', minHeight: 0 },
+        '& > *:last-of-type': { flexGrow: 1 },
       }}
     >
-      {config.sections.map((section) => {
+      {sections.map((section) => {
         const Component = SECTION_COMPONENTS[section];
         return <Component key={section} />;
       })}
+    </Box>
+  );
+}
+
+/**
+ * Detailansicht in Kacheln wie das BlaulichtSMS-Dashboard. Die Mannschaft
+ * ist bei einem großen Einsatz der längste Teil (25 Personen und mehr) und
+ * bekommt deshalb eine eigene, breite Spalte; Einsatz und Fahrzeuge stehen
+ * daneben untereinander. Steht die Mannschaft in der Konfiguration vor den
+ * anderen Abschnitten, liegt ihre Spalte links, sonst rechts.
+ */
+export default function MonitorDetails({ config }: { config: MonitorDetailsConfig }) {
+  const { sections } = config;
+  const crewIndex = sections.indexOf('crew');
+  const others = sections.filter((section) => section !== 'crew');
+
+  if (crewIndex < 0 || others.length === 0) {
+    return (
+      <Box sx={{ p: 1.5, height: '100%' }}>
+        <Column sections={sections} />
+      </Box>
+    );
+  }
+
+  const crewFirst = crewIndex === 0;
+  return (
+    <Box
+      sx={{
+        p: 1.5,
+        height: '100%',
+        display: 'grid',
+        gap: 1.5,
+        gridTemplateColumns: crewFirst
+          ? 'minmax(0, 2fr) minmax(20rem, 1fr)'
+          : 'minmax(20rem, 1fr) minmax(0, 2fr)',
+      }}
+    >
+      {crewFirst && <Column sections={['crew']} />}
+      <Column sections={others} />
+      {!crewFirst && <Column sections={['crew']} />}
     </Box>
   );
 }

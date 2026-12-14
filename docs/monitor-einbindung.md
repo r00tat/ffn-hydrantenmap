@@ -124,6 +124,30 @@ Die Seite ist eine öffentliche Route (`PUBLIC_ROUTE_PREFIXES`), steht nicht in
 der App-Shell und hat im Service Worker eine `NetworkOnly`-Regel: Ein
 deaktivierter Link soll nicht aus dem Cache weiterlaufen.
 
+## Aussehen
+
+Der Monitor steht als Kachel im BlaulichtSMS-Dashboard neben dessen eigenen
+Kacheln (letzter Alarm, Rückmeldungen, Termine). Er übernimmt deshalb deren
+Bauweise: Hintergrund `#ededed` bzw. `#252b46` im dunklen Schema,
+abgerundete Kacheln mit Schatten, Kacheltitel in normaler Schrift über einer
+Trennlinie ([MonitorPanel.tsx](../src/components/monitor/MonitorPanel.tsx)).
+Die Kopfleiste ist die der App — blau mit roter Unterkante, Logo,
+„Einsatzkarte" und dahinter der Einsatzname —, damit klar ist, woher die
+Kachel kommt; die Uhr zeigt wie bei BlaulichtSMS Zeit und Datum.
+
+Fettdruck ist sparsam: Namen und Fahrzeuge halbfett, alles andere normal.
+Die Kennzeichen der Qualifikationen sind eckig und ohne Fettdruck wie bei
+BlaulichtSMS; die Farbe trägt die Information.
+
+In der Detailansicht bekommt die Mannschaft eine eigene, doppelt so breite
+Spalte — bei einem großen Einsatz sind es 25 Personen und mehr. Einsatz und
+Fahrzeuge stehen daneben untereinander. Jede Person ist eine Karte wie eine
+Rückmeldung bei BlaulichtSMS: Rand links grün für eine Person aus der
+Alarmierung, grau für einen Handeintrag; vor dem Namen die Funktion (GK
+grün, MA blau, ATS gelb, bei FM freier Platz), darunter die Qualifikationen.
+Die Einsatz-Kachel zeigt den Namen nicht noch einmal, sondern wie die
+Alarm-Kachel nur Zeit, Alarmtext und Einsatzorte.
+
 ## Karte
 
 [MonitorMap.tsx](../src/components/monitor/MonitorMap.tsx) verwendet die
