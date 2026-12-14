@@ -5,7 +5,9 @@ export const metadata: Metadata = {
   title: 'Monitor',
   // Der Token in der Adresse ist das Geheimnis des Links.
   robots: { index: false, follow: false },
-  referrer: 'no-referrer',
+  // Nur die Origin, nie den Pfad mit dem Token. Ganz ohne Referer lehnen die
+  // OpenStreetMap-Kachelserver mit 403 ab (Tile Usage Policy).
+  referrer: 'strict-origin',
 };
 
 /**

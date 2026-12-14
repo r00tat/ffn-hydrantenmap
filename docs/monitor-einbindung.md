@@ -124,6 +124,12 @@ Die Seite ist eine öffentliche Route (`PUBLIC_ROUTE_PREFIXES`), steht nicht in
 der App-Shell und hat im Service Worker eine `NetworkOnly`-Regel: Ein
 deaktivierter Link soll nicht aus dem Cache weiterlaufen.
 
+**Referrer-Policy `strict-origin`**, nicht `no-referrer`: Der Token steht im
+Pfad und darf nicht an Kachel- und Datendienste gehen, deshalb nur die Origin.
+Ganz ohne Referer lehnt `tile.openstreetmap.org` jede Kachel mit 403 ab
+(„App is not following the tile usage policy"); auffällig wird das erst ohne
+Browser-Cache, etwa im Inkognito-Fenster.
+
 ## Aussehen
 
 Der Monitor steht als Kachel im BlaulichtSMS-Dashboard neben dessen eigenen
