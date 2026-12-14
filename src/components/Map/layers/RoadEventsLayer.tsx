@@ -6,23 +6,14 @@ import Typography from '@mui/material/Typography';
 import L from 'leaflet';
 import { useLocale, useTranslations } from 'next-intl';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import {
-  CircleMarker,
-  LayerGroup,
-  Polyline,
-  Popup,
-  useMap,
-} from 'react-leaflet';
-import {
-  BoundingBox,
-  RoadEventKind,
-  RoadEventWithPath,
-} from '../../../common/roadEvents';
+import { CircleMarker, LayerGroup, Polyline, Popup, useMap } from 'react-leaflet';
+import { BoundingBox, RoadEventKind, RoadEventWithPath } from '../../../common/roadEvents';
 import { boundsContain, padBounds } from '../../../common/roadEventsBounds';
 import { eventsAtPoint } from '../../../common/roadEventsHit';
 import useOnline from '../../../hooks/useOnline';
 import { recordError } from '../../firebase/crashlytics';
-import { fetchRoadEvents } from './RoadEventsAction';
+import { useLayerDataSource } from './LayerDataSource';
+import useOverlayVisible from './useOverlayVisible';
 
 export const ROAD_EVENTS_LAYER_NAME = 'Verkehrsmeldungen';
 
@@ -46,28 +37,6 @@ interface Selection {
   events: RoadEventWithPath[];
 }
 
-function useLayerVisible(): boolean {
-  const map = useMap();
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const onAdd = (e: L.LayersControlEvent) => {
-      if (e.name === ROAD_EVENTS_LAYER_NAME) setVisible(true);
-    };
-    const onRemove = (e: L.LayersControlEvent) => {
-      if (e.name === ROAD_EVENTS_LAYER_NAME) setVisible(false);
-    };
-    map.on('overlayadd', onAdd as L.LeafletEventHandlerFn);
-    map.on('overlayremove', onRemove as L.LeafletEventHandlerFn);
-    return () => {
-      map.off('overlayadd', onAdd as L.LeafletEventHandlerFn);
-      map.off('overlayremove', onRemove as L.LeafletEventHandlerFn);
-    };
-  }, [map]);
-
-  return visible;
-}
-
 function viewBounds(map: L.Map): BoundingBox {
   const b = map.getBounds();
   return {
@@ -83,10 +52,9 @@ function useRoadEvents(visible: boolean, online: boolean) {
   const [events, setEvents] = useState<RoadEventWithPath[]>([]);
   const [status, setStatus] = useState<Status>('idle');
   const [failedFeeds, setFailedFeeds] = useState<string[]>([]);
-  const loadedRef = useRef<{ bounds: BoundingBox; at: number } | undefined>(
-    undefined
-  );
+  const loadedRef = useRef<{ bounds: BoundingBox; at: number } | undefined>(undefined);
   const runRef = useRef(0);
+  const { roadEvents } = useLayerDataSource();
 
   useEffect(() => {
     if (!visible || !online) return;
@@ -105,7 +73,7 @@ function useRoadEvents(visible: boolean, online: boolean) {
       const bounds = padBounds(view, PADDING_FACTOR);
       const run = ++runRef.current;
       try {
-        const result = await fetchRoadEvents(bounds);
+        const result = await roadEvents(bounds);
         if (runRef.current !== run) return;
         loadedRef.current = { bounds, at: Date.now() };
         setEvents(result.events);
@@ -127,7 +95,7 @@ function useRoadEvents(visible: boolean, online: boolean) {
       map.off('moveend', onMove);
       clearInterval(interval);
     };
-  }, [visible, online, map]);
+  }, [visible, online, map, roadEvents]);
 
   return { events, status, failedFeeds };
 }
@@ -151,10 +119,7 @@ function EventDetails({ event }: { event: RoadEventWithPath }) {
 
   return (
     <Box>
-      <Typography
-        variant="caption"
-        sx={{ color: ROAD_EVENT_COLORS[event.kind], fontWeight: 700 }}
-      >
+      <Typography variant="caption" sx={{ color: ROAD_EVENT_COLORS[event.kind], fontWeight: 700 }}>
         {t(`kind.${event.kind}`)}
       </Typography>
       {title && (
@@ -168,11 +133,7 @@ function EventDetails({ event }: { event: RoadEventWithPath }) {
         </Typography>
       )}
       {event.description && (
-        <Typography
-          variant="body2"
-          component="div"
-          sx={{ mt: 0.5, whiteSpace: 'pre-line' }}
-        >
+        <Typography variant="body2" component="div" sx={{ mt: 0.5, whiteSpace: 'pre-line' }}>
           {event.description}
         </Typography>
       )}
@@ -193,19 +154,11 @@ function EventDetails({ event }: { event: RoadEventWithPath }) {
         </Typography>
       )}
       {event.approximate && (
-        <Typography
-          variant="caption"
-          component="div"
-          sx={{ mt: 0.5, color: 'text.secondary' }}
-        >
+        <Typography variant="caption" component="div" sx={{ mt: 0.5, color: 'text.secondary' }}>
           {t('approximate')}
         </Typography>
       )}
-      <Typography
-        variant="caption"
-        component="div"
-        sx={{ mt: 0.5, color: 'text.secondary' }}
-      >
+      <Typography variant="caption" component="div" sx={{ mt: 0.5, color: 'text.secondary' }}>
         {t(`source.${event.source}`)}
       </Typography>
     </Box>
@@ -213,13 +166,7 @@ function EventDetails({ event }: { event: RoadEventWithPath }) {
 }
 
 /** Alle Meldungen an der angeklickten Stelle, die schwerste zuerst. */
-function EventsPopup({
-  selection,
-  onClose,
-}: {
-  selection: Selection;
-  onClose: () => void;
-}) {
+function EventsPopup({ selection, onClose }: { selection: Selection; onClose: () => void }) {
   return (
     <Popup position={selection.at} eventHandlers={{ remove: onClose }}>
       <Box sx={{ maxWidth: 300, maxHeight: 360, overflowY: 'auto' }}>
@@ -236,7 +183,7 @@ function EventsPopup({
 
 export default function RoadEventsLayer() {
   const t = useTranslations('roadEvents');
-  const visible = useLayerVisible();
+  const { visible, eventHandlers } = useOverlayVisible();
   const online = useOnline();
   const { events, status, failedFeeds } = useRoadEvents(visible, online);
   const map = useMap();
@@ -251,7 +198,7 @@ export default function RoadEventsLayer() {
       events,
       e.containerPoint,
       (latLng) => map.latLngToContainerPoint(latLng),
-      HIT_TOLERANCE_PX
+      HIT_TOLERANCE_PX,
     );
     if (hits.length > 0) setSelection({ at: e.latlng, events: hits });
   };
@@ -280,6 +227,7 @@ export default function RoadEventsLayer() {
           Rich-Text-Tags und würfe INVALID_TAG. Er kommt aus dem eigenen
           Katalog, nicht von außen. */}
       <LayerGroup
+        eventHandlers={eventHandlers}
         attribution={visible ? (t.raw('attribution') as string) : undefined}
       >
         {ordered.map((event) => {
@@ -317,10 +265,7 @@ export default function RoadEventsLayer() {
         })}
       </LayerGroup>
       {visible && selection && (
-        <EventsPopup
-          selection={selection}
-          onClose={() => setSelection(undefined)}
-        />
+        <EventsPopup selection={selection} onClose={() => setSelection(undefined)} />
       )}
       {notice && (
         <Box

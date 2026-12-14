@@ -142,3 +142,31 @@ describe('normalizeMonitorConfig: Farbschema', () => {
     expect(config.display.theme).toBe('system');
   });
 });
+
+describe('normalizeMonitorConfig: Ebenen der App', () => {
+  it('übernimmt die Daten-Ebenen der Hauptkarte', () => {
+    const overlays = [
+      'saugstellen',
+      'risikoobjekte',
+      'mapLayers',
+      'pegelstaende',
+      'wetterstationen',
+      'stromausfaelle',
+      'verkehr',
+      'hoehenlinien',
+      'streckenkilometer',
+    ];
+    const config = normalizeMonitorConfig(
+      { map: { overlays } },
+      BASE_LAYERS,
+      WMS_LAYERS,
+    );
+    expect(config.map.overlays).toEqual(overlays);
+  });
+
+  it('zeigt in der Vorgabe Saugstellen, Objekte und die Kartenebenen des Einsatzes', () => {
+    expect(DEFAULT_MONITOR_CONFIG.map.overlays).toEqual(
+      expect.arrayContaining(['saugstellen', 'risikoobjekte', 'mapLayers']),
+    );
+  });
+});

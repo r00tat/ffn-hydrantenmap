@@ -33,24 +33,31 @@ const fire = (name: string, event: unknown) => {
   });
 };
 
+/** `eventHandlers` der LayerGroup: Leaflet feuert `add`/`remove` an der Ebene selbst. */
+const layerGroup: { handlers?: { add: () => void; remove: () => void } } = {};
+const toggleLayer = (event: 'add' | 'remove') => {
+  act(() => layerGroup.handlers?.[event]());
+};
+
 vi.mock('react-leaflet', () => ({
   useMap: () => fakeMap,
   LayerGroup: ({
     children,
     attribution,
+    eventHandlers,
   }: {
     children?: React.ReactNode;
     attribution?: string;
-  }) => (
-    <div data-testid="layergroup" data-attribution={attribution ?? ''}>
-      {children}
-    </div>
-  ),
-  Polyline: ({
-    eventHandlers,
-  }: {
-    eventHandlers: { click: (e: unknown) => void };
-  }) => (
+    eventHandlers?: { add: () => void; remove: () => void };
+  }) => {
+    layerGroup.handlers = eventHandlers;
+    return (
+      <div data-testid="layergroup" data-attribution={attribution ?? ''}>
+        {children}
+      </div>
+    );
+  },
+  Polyline: ({ eventHandlers }: { eventHandlers: { click: (e: unknown) => void } }) => (
     <button
       data-testid="line"
       onClick={() =>
@@ -68,8 +75,8 @@ vi.mock('react-leaflet', () => ({
   ),
 }));
 
-vi.mock('./RoadEventsAction', () => ({
-  fetchRoadEvents: vi.fn(async () => ({
+vi.mock('./LayerDataSource', () => {
+  const roadEvents = vi.fn(async () => ({
     configured: true,
     // Wie am Arlberg: Sperre und Baustelle auf demselben Abschnitt.
     events: [
@@ -97,8 +104,11 @@ vi.mock('./RoadEventsAction', () => ({
       },
     ],
     failedFeeds: [],
-  })),
-}));
+  }));
+  // Eine Referenz für alle Renders, wie der echte Kontext.
+  const source = { roadEvents };
+  return { useLayerDataSource: () => source };
+});
 
 vi.mock('../../../hooks/useOnline', () => ({ default: () => true }));
 vi.mock('../../firebase/crashlytics', () => ({ recordError: vi.fn() }));
@@ -115,23 +125,17 @@ describe('RoadEventsLayer', () => {
     // Ausgeschaltet: react-leaflet trüge die Attribution sonst dauerhaft ein.
     expect(group().dataset.attribution).toBe('');
 
-    fire('overlayadd', { name: ROAD_EVENTS_LAYER_NAME });
+    toggleLayer('add');
     expect(group().dataset.attribution).toContain('EVIS.AT');
     expect(group().dataset.attribution).toContain('<a ');
 
-    fire('overlayremove', { name: ROAD_EVENTS_LAYER_NAME });
+    toggleLayer('remove');
     expect(group().dataset.attribution).toBe('');
-  });
-
-  it('reagiert nicht auf andere Overlays', () => {
-    renderWithIntl(<RoadEventsLayer />);
-    fire('overlayadd', { name: 'Stromausfälle' });
-    expect(screen.getByTestId('layergroup').dataset.attribution).toBe('');
   });
 
   it('zeigt beim Klick alle übereinanderliegenden Meldungen', async () => {
     renderWithIntl(<RoadEventsLayer />);
-    fire('overlayadd', { name: ROAD_EVENTS_LAYER_NAME });
+    toggleLayer('add');
     const lines = await screen.findAllByTestId('line');
     expect(lines).toHaveLength(2);
 
@@ -141,9 +145,7 @@ describe('RoadEventsLayer', () => {
     const popup = screen.getByTestId('popup').textContent ?? '';
     expect(popup).toContain('Tunnel Arlberg gesperrt');
     expect(popup).toContain('Baustellenbereich');
-    expect(popup.indexOf('gesperrt')).toBeLessThan(
-      popup.indexOf('Baustellenbereich')
-    );
+    expect(popup.indexOf('gesperrt')).toBeLessThan(popup.indexOf('Baustellenbereich'));
     // Jede Meldung nennt ihre Quelle.
     expect(popup.match(/Quelle: EVIS\.AT/g)).toHaveLength(2);
   });

@@ -21,21 +21,44 @@ import useFirecall from '../../hooks/useFirecall';
 import useFirecallLocations from '../../hooks/useFirecallLocations';
 import useVehicles from '../../hooks/useVehicles';
 import Clusters from '../Map/Clusters';
+import CustomMapLayers from '../Map/layers/CustomMapLayers';
 import FirecallLayer from '../Map/layers/FirecallLayer';
+import HoehenlinienLayer from '../Map/layers/HoehenlinienLayer';
+import { HOEHENLINIEN_LAYER_NAME } from '../Map/layers/hoehenlinien';
 import LayerErrorBoundary from '../Map/layers/LayerErrorBoundary';
+import { LayerDataSourceProvider, monitorLayerDataSource } from '../Map/layers/LayerDataSource';
 import LiveLocationLayer from '../Map/layers/LiveLocationLayer';
 import LocationsLayer from '../Map/layers/LocationsLayer';
-import {
-  availableLayers,
-  isWmsLayer,
-  overlayLayers,
-  TileConfig,
-  wmsTileSize,
-} from '../Map/tiles';
+import PegelstandLayer from '../Map/layers/PegelstandLayer';
+import PowerOutageLayer from '../Map/layers/PowerOutageLayer';
+import RoadEventsLayer, { ROAD_EVENTS_LAYER_NAME } from '../Map/layers/RoadEventsLayer';
+import StreckenkilometerLayer, {
+  STRECKENKILOMETER_LAYER_NAME,
+} from '../Map/layers/StreckenkilometerLayer';
+import WetterstationLayer from '../Map/layers/WetterstationLayer';
+import { availableLayers, isWmsLayer, overlayLayers, TileConfig, wmsTileSize } from '../Map/tiles';
 
 /** Zoom der Ruheansicht ohne Einsatz. */
 const IDLE_ZOOM = 15;
 const ROUTE_COLOR = '#1565c0';
+
+/**
+ * Daten-Ebenen der Hauptkarte, die ihre Daten selbst holen. Sie laden erst,
+ * wenn sie auf der Karte liegen (`useOverlayVisible`), und hängen deshalb
+ * eingeschaltet am (unsichtbaren) Layer-Control wie auf der Hauptkarte.
+ */
+const DATA_LAYERS = [
+  { key: 'pegelstaende', name: 'Pegelstände', Layer: PegelstandLayer },
+  { key: 'wetterstationen', name: 'Wetterstationen', Layer: WetterstationLayer },
+  { key: 'stromausfaelle', name: 'Stromausfälle', Layer: PowerOutageLayer },
+  { key: 'verkehr', name: ROAD_EVENTS_LAYER_NAME, Layer: RoadEventsLayer },
+  { key: 'hoehenlinien', name: HOEHENLINIEN_LAYER_NAME, Layer: HoehenlinienLayer },
+  {
+    key: 'streckenkilometer',
+    name: STRECKENKILOMETER_LAYER_NAME,
+    Layer: StreckenkilometerLayer,
+  },
+] as const;
 
 function TileOrWms({ config }: { config: TileConfig }) {
   return isWmsLayer(config) ? (
@@ -63,11 +86,7 @@ function TileOrWms({ config }: { config: TileConfig }) {
   );
 }
 
-function useMonitorRoute(
-  token: string,
-  firecallId: string | undefined,
-  enabled: boolean,
-) {
+function useMonitorRoute(token: string, firecallId: string | undefined, enabled: boolean) {
   // Mit dem Einsatz gespeichert, damit nach einem Wechsel nicht die alte
   // Anfahrt stehen bleibt.
   const [loaded, setLoaded] = useState<{
@@ -86,9 +105,7 @@ function useMonitorRoute(
       cancelled = true;
     };
   }, [token, firecallId, enabled]);
-  return enabled && firecallId && loaded?.firecallId === firecallId
-    ? loaded.route
-    : undefined;
+  return enabled && firecallId && loaded?.firecallId === firecallId ? loaded.route : undefined;
 }
 
 /**
@@ -159,10 +176,10 @@ export default function MonitorMap({
 }) {
   const firecall = useFirecall();
   const firecallId = firecall.id !== 'unknown' ? firecall.id : undefined;
-  const show = (overlay: MonitorMapConfig['overlays'][number]) =>
-    config.overlays.includes(overlay);
+  const show = (overlay: MonitorMapConfig['overlays'][number]) => config.overlays.includes(overlay);
   const route = useMonitorRoute(token, firecallId, show('route'));
   const base = availableLayers[config.baseLayer] ?? availableLayers.basemap_hdpi;
+  const dataSource = useMemo(() => monitorLayerDataSource(token), [token]);
 
   return (
     <Box
@@ -189,36 +206,50 @@ export default function MonitorMap({
       >
         <TileOrWms config={base} />
         {config.wmsOverlays.map((key) =>
-          overlayLayers[key] ? (
-            <TileOrWms key={key} config={overlayLayers[key]} />
-          ) : null,
+          overlayLayers[key] ? <TileOrWms key={key} config={overlayLayers[key]} /> : null,
         )}
-        <LayersControl position="topright">
-          {show('firecall') && firecallId && (
-            <LayerErrorBoundary name="Einsatz">
-              <FirecallLayer />
-            </LayerErrorBoundary>
-          )}
-          {show('locations') && firecallId && (
-            <LayersControl.Overlay name="Einsatzorte" checked>
-              <LayerErrorBoundary name="Einsatzorte">
-                <LocationsLayer />
+        <LayerDataSourceProvider value={dataSource}>
+          <LayersControl position="topright">
+            {show('firecall') && firecallId && (
+              <LayerErrorBoundary name="Einsatz">
+                <FirecallLayer />
               </LayerErrorBoundary>
-            </LayersControl.Overlay>
-          )}
-          {show('hydrants') && (
-            <LayerErrorBoundary name="Hydranten">
-              <Clusters />
-            </LayerErrorBoundary>
-          )}
-          {show('liveLocations') && firecallId && (
-            <LayersControl.Overlay name="Live-Standorte" checked>
-              <LayerErrorBoundary name="Live-Standorte">
-                <LiveLocationLayer />
+            )}
+            {show('locations') && firecallId && (
+              <LayersControl.Overlay name="Einsatzorte" checked>
+                <LayerErrorBoundary name="Einsatzorte">
+                  <LocationsLayer />
+                </LayerErrorBoundary>
+              </LayersControl.Overlay>
+            )}
+            {(show('hydrants') || show('saugstellen') || show('risikoobjekte')) && (
+              <LayerErrorBoundary name="Hydranten">
+                <Clusters
+                  defaultChecked={{
+                    hydranten: show('hydrants'),
+                    saugstellen: show('saugstellen'),
+                    risikoobjekte: show('risikoobjekte'),
+                  }}
+                />
               </LayerErrorBoundary>
-            </LayersControl.Overlay>
-          )}
-        </LayersControl>
+            )}
+            {show('mapLayers') && firecallId && <CustomMapLayers />}
+            {DATA_LAYERS.filter(({ key }) => show(key)).map(({ key, name, Layer }) => (
+              <LayersControl.Overlay key={key} name={name} checked>
+                <LayerErrorBoundary name={name}>
+                  <Layer />
+                </LayerErrorBoundary>
+              </LayersControl.Overlay>
+            ))}
+            {show('liveLocations') && firecallId && (
+              <LayersControl.Overlay name="Live-Standorte" checked>
+                <LayerErrorBoundary name="Live-Standorte">
+                  <LiveLocationLayer />
+                </LayerErrorBoundary>
+              </LayersControl.Overlay>
+            )}
+          </LayersControl>
+        </LayerDataSourceProvider>
         {route && (
           <>
             <Polyline

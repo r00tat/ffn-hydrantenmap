@@ -54,11 +54,24 @@ const fire = (name: string, event: unknown) => {
   });
 };
 
+/** `eventHandlers` der LayerGroup: Leaflet feuert `add`/`remove` an der Ebene selbst. */
+const layerGroup: { handlers?: { add: () => void; remove: () => void } } = {};
+const toggleLayer = (event: 'add' | 'remove') => {
+  act(() => layerGroup.handlers?.[event]());
+};
+
 vi.mock('react-leaflet', () => ({
   useMap: () => fakeMap,
-  LayerGroup: ({ children }: { children?: React.ReactNode }) => (
-    <div data-testid="layergroup">{children}</div>
-  ),
+  LayerGroup: ({
+    children,
+    eventHandlers,
+  }: {
+    children?: React.ReactNode;
+    eventHandlers?: { add: () => void; remove: () => void };
+  }) => {
+    layerGroup.handlers = eventHandlers;
+    return <div data-testid="layergroup">{children}</div>;
+  },
   Polyline: ({
     positions,
     pathOptions,
@@ -118,7 +131,7 @@ const result = (count: number): ContourResult => ({
   maxM: 133.4,
 });
 
-const enable = () => fire('overlayadd', { name: HOEHENLINIEN_LAYER_NAME });
+const enable = () => toggleLayer('add');
 
 /**
  * Nur die Höhenlinien selbst. Unter den Zähllinien liegt je eine Kontur, die
@@ -339,7 +352,7 @@ describe('HoehenlinienLayer', () => {
     enable();
     await waitFor(() => expect(linien()).toHaveLength(3));
 
-    fire('overlayremove', { name: HOEHENLINIEN_LAYER_NAME });
+    toggleLayer('remove');
     await waitFor(() =>
       expect(screen.queryByTestId('polyline')).not.toBeInTheDocument()
     );

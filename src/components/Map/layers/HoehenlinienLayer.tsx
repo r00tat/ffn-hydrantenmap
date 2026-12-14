@@ -8,10 +8,7 @@ import { LayerGroup, Marker, Polyline, useMap } from 'react-leaflet';
 import { useTranslations } from 'next-intl';
 import { terrainClient } from '../../../common/terrain/terrainClient';
 import type { TerrainLevelId } from '../../../common/terrain/terrainIndexTypes';
-import type {
-  ContourLine,
-  TerrainBoundsLatLng,
-} from '../../../common/terrain/terrainTypes';
+import type { ContourLine, TerrainBoundsLatLng } from '../../../common/terrain/terrainTypes';
 import HoehenlinienControl from '../HoehenlinienControl';
 import HoehenlinienLegende from '../HoehenlinienLegende';
 import {
@@ -30,6 +27,7 @@ import {
   thinLabels,
   type EquidistanceChoice,
 } from './hoehenlinien';
+import useOverlayVisible from './useOverlayVisible';
 
 /**
  * Höhenlinien aus dem eigenen Höhenmodell.
@@ -72,28 +70,6 @@ interface ContourLabel {
   y: number;
 }
 
-function useLayerVisible(): boolean {
-  const map = useMap();
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const onAdd = (e: L.LayersControlEvent) => {
-      if (e.name === HOEHENLINIEN_LAYER_NAME) setVisible(true);
-    };
-    const onRemove = (e: L.LayersControlEvent) => {
-      if (e.name === HOEHENLINIEN_LAYER_NAME) setVisible(false);
-    };
-    map.on('overlayadd', onAdd as L.LeafletEventHandlerFn);
-    map.on('overlayremove', onRemove as L.LeafletEventHandlerFn);
-    return () => {
-      map.off('overlayadd', onAdd as L.LeafletEventHandlerFn);
-      map.off('overlayremove', onRemove as L.LeafletEventHandlerFn);
-    };
-  }, [map]);
-
-  return visible;
-}
-
 function useViewport(): { zoom: number; bounds: TerrainBoundsLatLng } {
   const map = useMap();
 
@@ -129,12 +105,10 @@ export default function HoehenlinienLayer() {
   const t = useTranslations('hoehenlinien');
   const theme = useTheme();
   const map = useMap();
-  const visible = useLayerVisible();
+  const { visible, eventHandlers } = useOverlayVisible();
   const { zoom, bounds } = useViewport();
 
-  const [choice, setChoice] = useState<EquidistanceChoice>(
-    readEquidistanceChoice
-  );
+  const [choice, setChoice] = useState<EquidistanceChoice>(readEquidistanceChoice);
   const equidistanceM = resolveEquidistance(choice, zoom);
 
   const [lines, setLines] = useState<ContourLine[]>([]);
@@ -203,7 +177,7 @@ export default function HoehenlinienLayer() {
   /** Die Zähllinien — sie tragen die Kontur und die Beschriftung. */
   const indexLines = useMemo(
     () => lines.filter((line) => isIndexContour(line.heightM, equidistanceM)),
-    [lines, equidistanceM]
+    [lines, equidistanceM],
   );
 
   /**
@@ -220,19 +194,11 @@ export default function HoehenlinienLayer() {
     // Lange Linien zuerst: beim Ausdünnen gewinnt die erste je Rasterzelle,
     // und ein durchgehender Höhenzug ist die nützlichere Beschriftung als ein
     // kurzer Ring daneben.
-    const ordered = [...indexLines].sort(
-      (a, b) => b.points.length - a.points.length
-    );
+    const ordered = [...indexLines].sort((a, b) => b.points.length - a.points.length);
 
     for (const line of ordered) {
-      const screen = line.points.map((point) =>
-        map.latLngToContainerPoint(point)
-      );
-      for (const anchor of labelAnchors(
-        screen,
-        LABEL_SPACING_PX,
-        LABEL_MIN_LENGTH_PX
-      )) {
+      const screen = line.points.map((point) => map.latLngToContainerPoint(point));
+      for (const anchor of labelAnchors(screen, LABEL_SPACING_PX, LABEL_MIN_LENGTH_PX)) {
         candidates.push({
           ...anchor,
           heightM: line.heightM,
@@ -256,7 +222,7 @@ export default function HoehenlinienLayer() {
       {/* Gezeichnet wird nur ein fertiges Ergebnis. Beim Verschieben oder
       Wiedereinschalten stünden sonst für einen Moment die Linien des alten
       Ausschnitts an der falschen Stelle. */}
-      <LayerGroup attribution={t('attribution')}>
+      <LayerGroup eventHandlers={eventHandlers} attribution={t('attribution')}>
         {/* Die Konturen zuerst und vollständig: der Canvas-Renderer zeichnet
         in der Reihenfolge der Layer, und eine Kontur, die nach ihrer Linie
         käme, läge über der Nachbarlinie. */}
@@ -294,9 +260,7 @@ export default function HoehenlinienLayer() {
 
         {labels.map((label) => (
           <Marker
-            key={`${label.heightM}-${Math.round(label.x)}-${Math.round(
-              label.y
-            )}`}
+            key={`${label.heightM}-${Math.round(label.x)}-${Math.round(label.y)}`}
             position={label.position}
             // Die Beschriftung liegt über der Karte, darf aber nichts
             // wegfangen: ein Klick gilt dem, was darunter liegt.
@@ -307,9 +271,7 @@ export default function HoehenlinienLayer() {
               iconSize: [0, 0],
               html: `<span style="
                 position:absolute;
-                transform:translate(-50%,-50%) rotate(${label.angleDeg.toFixed(
-                  1
-                )}deg);
+                transform:translate(-50%,-50%) rotate(${label.angleDeg.toFixed(1)}deg);
                 white-space:nowrap;
                 font: 600 11px/1 ${theme.typography.fontFamily};
                 color:${contourLabelColor(label.heightM, minM, maxM, dark)};

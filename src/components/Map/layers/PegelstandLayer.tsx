@@ -2,13 +2,14 @@
 
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayerGroup, Marker, Popup, useMap } from 'react-leaflet';
+import { LayerGroup, Marker, Popup } from 'react-leaflet';
 import useFirebaseCollection from '../../../hooks/useFirebaseCollection';
-import { fetchPegelstandData, PegelstandData } from './PegelstandAction';
+import { useLayerDataSource } from './LayerDataSource';
+import type { PegelstandData } from './PegelstandAction';
+import useOverlayVisible from './useOverlayVisible';
 
 // --- Constants ---
 
-const LAYER_NAME = 'Pegelstände';
 const POLL_INTERVAL = 300000; // 5 minutes
 
 export interface PegelstandStation {
@@ -49,27 +50,10 @@ function getWaterDropIcon(color: string): L.DivIcon {
 
 // --- Data hook (lazy: only fetches when layer is visible) ---
 
-function usePegelstandData() {
+function usePegelstandData(visible: boolean) {
   const [data, setData] = useState<PegelstandData[]>([]);
-  const [visible, setVisible] = useState(false);
   const mountedRef = useRef(true);
-  const map = useMap();
-
-  // Track layer visibility
-  useEffect(() => {
-    const onAdd = (e: L.LayersControlEvent) => {
-      if (e.name === LAYER_NAME) setVisible(true);
-    };
-    const onRemove = (e: L.LayersControlEvent) => {
-      if (e.name === LAYER_NAME) setVisible(false);
-    };
-    map.on('overlayadd', onAdd as L.LeafletEventHandlerFn);
-    map.on('overlayremove', onRemove as L.LeafletEventHandlerFn);
-    return () => {
-      map.off('overlayadd', onAdd as L.LeafletEventHandlerFn);
-      map.off('overlayremove', onRemove as L.LeafletEventHandlerFn);
-    };
-  }, [map]);
+  const { pegelstaende } = useLayerDataSource();
 
   // Fetch data only when visible
   useEffect(() => {
@@ -80,7 +64,7 @@ function usePegelstandData() {
 
     const refresh = async () => {
       try {
-        const result = await fetchPegelstandData();
+        const result = await pegelstaende();
         if (mountedRef.current) {
           setData(result);
         }
@@ -95,13 +79,14 @@ function usePegelstandData() {
       mountedRef.current = false;
       clearInterval(interval);
     };
-  }, [visible, data.length]);
+  }, [visible, data.length, pegelstaende]);
 
   return data;
 }
 
 export default function PegelstandLayer() {
-  const liveData = usePegelstandData();
+  const { visible, eventHandlers } = useOverlayVisible();
+  const liveData = usePegelstandData(visible);
   const stations = useFirebaseCollection<PegelstandStation>({
     collectionName: 'pegelstand_stations',
   });
@@ -136,6 +121,7 @@ export default function PegelstandLayer() {
 
   return (
     <LayerGroup
+      eventHandlers={eventHandlers}
       attribution='Pegelst&auml;nde: <a href="https://wasser.bgld.gv.at" target="_blank" rel="noopener noreferrer">Wasserportal Burgenland</a> | <a href="https://www.noel.gv.at/wasserstand/" target="_blank" rel="noopener noreferrer">Land Nieder&ouml;sterreich</a> | <a href="https://www.hydrografie.steiermark.at/" target="_blank" rel="noopener noreferrer">Land Steiermark</a>'
     >
       {markers.map((marker) => (
@@ -205,18 +191,13 @@ export default function PegelstandLayer() {
                 Grundwasser: {marker.groundwaterLevel} m &uuml;.A.
               </>
             )}
-            {(marker.precipitation3h ||
-              marker.precipitation12h ||
-              marker.precipitation24h) && (
+            {(marker.precipitation3h || marker.precipitation12h || marker.precipitation24h) && (
               <>
                 <br />
                 Niederschlag:
-                {marker.precipitation3h &&
-                  ` ${marker.precipitation3h}mm/3h`}
-                {marker.precipitation12h &&
-                  ` ${marker.precipitation12h}mm/12h`}
-                {marker.precipitation24h &&
-                  ` ${marker.precipitation24h}mm/24h`}
+                {marker.precipitation3h && ` ${marker.precipitation3h}mm/3h`}
+                {marker.precipitation12h && ` ${marker.precipitation12h}mm/12h`}
+                {marker.precipitation24h && ` ${marker.precipitation24h}mm/24h`}
               </>
             )}
             {marker.airTemperature && (
@@ -239,11 +220,7 @@ export default function PegelstandLayer() {
             )}
             <br />
             {marker.source === 'noe' || marker.source === 'stmk' ? (
-              <a
-                href={marker.detailUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a href={marker.detailUrl} target="_blank" rel="noopener noreferrer">
                 Details &rarr;
               </a>
             ) : (

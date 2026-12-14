@@ -17,6 +17,7 @@ import {
   MONITOR_LINK_COLLECTION_ID,
   MonitorConfig,
   MonitorLinkDoc,
+  MonitorMapOverlay,
   MonitorRouteCache,
   normalizeMonitorLinkConfig,
   pickCurrentFirecall,
@@ -43,6 +44,25 @@ const RECENT_FIRECALLS = 10;
 
 export function isMonitorToken(token: unknown): token is string {
   return typeof token === 'string' && TOKEN_PATTERN.test(token);
+}
+
+/**
+ * Ob ein Monitor-Link eine Ebene zeigt, deren Daten über eine Server Action
+ * kommen (Stromausfälle, Pegelstände, Verkehrsmeldungen). Diese Actions
+ * verlangen sonst eine NextAuth-Sitzung, die der Monitor im iframe nicht hat;
+ * der Token ist sein Ausweis — und nur für die Ebenen, die sein Link
+ * tatsächlich einblendet.
+ */
+export async function monitorOverlayAllowed(
+  token: unknown,
+  overlay: MonitorMapOverlay,
+): Promise<boolean> {
+  if (!isMonitorToken(token)) return false;
+  const link = (
+    await firestore.collection(MONITOR_LINK_COLLECTION_ID).doc(token).get()
+  ).data() as MonitorLinkDoc | undefined;
+  if (!link || link.disabled) return false;
+  return normalizeMonitorLinkConfig(link.config).map.overlays.includes(overlay);
 }
 
 export type MonitorSessionResult =

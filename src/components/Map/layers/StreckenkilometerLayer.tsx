@@ -9,6 +9,7 @@ import {
   SimpleBounds,
   StreckenkilometerPoint,
 } from './streckenkilometerUtils';
+import useOverlayVisible from './useOverlayVisible';
 
 export const STRECKENKILOMETER_LAYER_NAME = 'Streckenkilometer';
 const GEOJSON_URL = '/data/streckenkilometer.geojson';
@@ -33,28 +34,6 @@ function getKmTafelIcon(label: string): L.DivIcon {
     iconCache.set(label, icon);
   }
   return icon;
-}
-
-function useLayerVisible(): boolean {
-  const map = useMap();
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const onAdd = (e: L.LayersControlEvent) => {
-      if (e.name === STRECKENKILOMETER_LAYER_NAME) setVisible(true);
-    };
-    const onRemove = (e: L.LayersControlEvent) => {
-      if (e.name === STRECKENKILOMETER_LAYER_NAME) setVisible(false);
-    };
-    map.on('overlayadd', onAdd as L.LeafletEventHandlerFn);
-    map.on('overlayremove', onRemove as L.LeafletEventHandlerFn);
-    return () => {
-      map.off('overlayadd', onAdd as L.LeafletEventHandlerFn);
-      map.off('overlayremove', onRemove as L.LeafletEventHandlerFn);
-    };
-  }, [map]);
-
-  return visible;
 }
 
 function useViewport(): { zoom: number; bounds: SimpleBounds } {
@@ -88,9 +67,7 @@ function useViewport(): { zoom: number; bounds: SimpleBounds } {
   return viewport;
 }
 
-function useStreckenkilometerData(
-  visible: boolean
-): StreckenkilometerPoint[] {
+function useStreckenkilometerData(visible: boolean): StreckenkilometerPoint[] {
   const [points, setPoints] = useState<StreckenkilometerPoint[]>([]);
 
   useEffect(() => {
@@ -110,7 +87,7 @@ function useStreckenkilometerData(
             km: feature.properties.km,
             lng: feature.geometry.coordinates[0],
             lat: feature.geometry.coordinates[1],
-          }))
+          })),
         );
       } catch (err) {
         console.error('Streckenkilometer konnten nicht geladen werden', err);
@@ -125,17 +102,20 @@ function useStreckenkilometerData(
 }
 
 export default function StreckenkilometerLayer() {
-  const visible = useLayerVisible();
+  const { visible, eventHandlers } = useOverlayVisible();
   const points = useStreckenkilometerData(visible);
   const { zoom, bounds } = useViewport();
 
   const markers = useMemo(
     () => (visible ? filterVisiblePoints(points, zoom, bounds) : []),
-    [visible, points, zoom, bounds]
+    [visible, points, zoom, bounds],
   );
 
   return (
-    <LayerGroup attribution='Streckenkilometer: <a href="https://www.gip.gv.at" target="_blank" rel="noopener noreferrer">gip.gv.at</a> (CC BY 4.0)'>
+    <LayerGroup
+      eventHandlers={eventHandlers}
+      attribution='Streckenkilometer: <a href="https://www.gip.gv.at" target="_blank" rel="noopener noreferrer">gip.gv.at</a> (CC BY 4.0)'
+    >
       {markers.map((point) => {
         const label = `${point.strasse} ${formatKm(point.km)}`;
         return (

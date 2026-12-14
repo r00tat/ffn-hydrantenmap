@@ -3,7 +3,8 @@
 import L from 'leaflet';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayerGroup, Marker, Popup, useMap } from 'react-leaflet';
+import { LayerGroup, Marker, Popup } from 'react-leaflet';
+import useOverlayVisible from './useOverlayVisible';
 
 // --- Types ---
 
@@ -67,11 +68,9 @@ interface WetterstationData {
 
 // --- Constants ---
 
-const LAYER_NAME = 'Wetterstationen';
 const METADATA_URL =
   'https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min/metadata';
-const DATA_URL =
-  'https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min';
+const DATA_URL = 'https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min';
 const PARAMETERS = 'TL,FF,FFX,DD,RF,P,RR,SCHNEE,SO,GLOW';
 const POLL_INTERVAL = 600000; // 10 minutes
 
@@ -158,10 +157,7 @@ function formatTimestamp(iso: string): string {
   }
 }
 
-function getParamValue(
-  params: Record<string, ParameterValue>,
-  key: string
-): number | null {
+function getParamValue(params: Record<string, ParameterValue>, key: string): number | null {
   const p = params[key];
   if (!p || !p.data || p.data.length === 0) return null;
   for (let i = p.data.length - 1; i >= 0; i--) {
@@ -172,28 +168,10 @@ function getParamValue(
 
 // --- Data hook (lazy: only fetches when layer is visible) ---
 
-function useWetterstationData() {
+function useWetterstationData(visible: boolean) {
   const [data, setData] = useState<WetterstationData[]>([]);
-  const [visible, setVisible] = useState(false);
   const mountedRef = useRef(true);
   const stationsRef = useRef<TawesStation[] | null>(null);
-  const map = useMap();
-
-  // Track layer visibility
-  useEffect(() => {
-    const onAdd = (e: L.LayersControlEvent) => {
-      if (e.name === LAYER_NAME) setVisible(true);
-    };
-    const onRemove = (e: L.LayersControlEvent) => {
-      if (e.name === LAYER_NAME) setVisible(false);
-    };
-    map.on('overlayadd', onAdd as L.LeafletEventHandlerFn);
-    map.on('overlayremove', onRemove as L.LeafletEventHandlerFn);
-    return () => {
-      map.off('overlayadd', onAdd as L.LeafletEventHandlerFn);
-      map.off('overlayremove', onRemove as L.LeafletEventHandlerFn);
-    };
-  }, [map]);
 
   // Fetch data only when visible
   useEffect(() => {
@@ -215,10 +193,7 @@ function useWetterstationData() {
         (s) =>
           s.is_active &&
           (s.state === 'Burgenland' ||
-            (s.lat >= LAT_MIN &&
-              s.lat <= LAT_MAX &&
-              s.lon >= LON_MIN &&
-              s.lon <= LON_MAX))
+            (s.lat >= LAT_MIN && s.lat <= LAT_MAX && s.lon >= LON_MIN && s.lon <= LON_MAX)),
       );
 
       stationsRef.current = filtered;
@@ -245,9 +220,7 @@ function useWetterstationData() {
         }
 
         const lastIndex =
-          geojson.timestamps && geojson.timestamps.length > 0
-            ? geojson.timestamps.length - 1
-            : -1;
+          geojson.timestamps && geojson.timestamps.length > 0 ? geojson.timestamps.length - 1 : -1;
         const timestamp = lastIndex >= 0 ? geojson.timestamps[lastIndex] : '';
 
         const result: WetterstationData[] = geojson.features
@@ -282,7 +255,7 @@ function useWetterstationData() {
           if (result.length === 0) {
             console.warn(
               'Wetterstation: no stations in result, features:',
-              geojson.features.length
+              geojson.features.length,
             );
           }
           setData(result);
@@ -311,7 +284,8 @@ function useWetterstationData() {
 // --- Component ---
 
 export default function WetterstationLayer() {
-  const stations = useWetterstationData();
+  const { visible, eventHandlers } = useOverlayVisible();
+  const stations = useWetterstationData(visible);
 
   const markers = useMemo(
     () =>
@@ -319,19 +293,16 @@ export default function WetterstationLayer() {
         ...s,
         color: temperatureToColor(s.temperature),
       })),
-    [stations]
+    [stations],
   );
 
   return (
     <LayerGroup
+      eventHandlers={eventHandlers}
       attribution='Wetterdaten: <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener noreferrer">GeoSphere Austria</a>'
     >
       {markers.map((m) => (
-        <Marker
-          position={[m.lat, m.lon]}
-          icon={getThermometerIcon(m.color)}
-          key={m.stationId}
-        >
+        <Marker position={[m.lat, m.lon]} icon={getThermometerIcon(m.color)} key={m.stationId}>
           <Popup>
             <b>
               {m.name} ({m.altitude}&thinsp;m)
@@ -347,66 +318,51 @@ export default function WetterstationLayer() {
                 {m.temperature !== null && (
                   <tr>
                     <td>Temperatur</td>
-                    <td style={{ textAlign: 'right' }}>
-                      {m.temperature.toFixed(1)}&thinsp;&deg;C
-                    </td>
+                    <td style={{ textAlign: 'right' }}>{m.temperature.toFixed(1)}&thinsp;&deg;C</td>
                   </tr>
                 )}
                 {m.windSpeed !== null && (
                   <tr>
                     <td>Wind</td>
                     <td style={{ textAlign: 'right' }}>
-                      {m.windSpeed.toFixed(1)}&thinsp;m/s{' '}
-                      {degreesToCompass(m.windDirection)}
+                      {m.windSpeed.toFixed(1)}&thinsp;m/s {degreesToCompass(m.windDirection)}
                     </td>
                   </tr>
                 )}
                 {m.windGust !== null && (
                   <tr>
                     <td>Windspitze</td>
-                    <td style={{ textAlign: 'right' }}>
-                      {m.windGust.toFixed(1)}&thinsp;m/s
-                    </td>
+                    <td style={{ textAlign: 'right' }}>{m.windGust.toFixed(1)}&thinsp;m/s</td>
                   </tr>
                 )}
                 {m.humidity !== null && (
                   <tr>
                     <td>Feuchte</td>
-                    <td style={{ textAlign: 'right' }}>
-                      {m.humidity.toFixed(0)}&thinsp;%
-                    </td>
+                    <td style={{ textAlign: 'right' }}>{m.humidity.toFixed(0)}&thinsp;%</td>
                   </tr>
                 )}
                 {m.pressure !== null && (
                   <tr>
                     <td>Luftdruck</td>
-                    <td style={{ textAlign: 'right' }}>
-                      {m.pressure.toFixed(1)}&thinsp;hPa
-                    </td>
+                    <td style={{ textAlign: 'right' }}>{m.pressure.toFixed(1)}&thinsp;hPa</td>
                   </tr>
                 )}
                 {m.precipitation !== null && m.precipitation > 0 && (
                   <tr>
                     <td>Niederschlag</td>
-                    <td style={{ textAlign: 'right' }}>
-                      {m.precipitation.toFixed(1)}&thinsp;mm
-                    </td>
+                    <td style={{ textAlign: 'right' }}>{m.precipitation.toFixed(1)}&thinsp;mm</td>
                   </tr>
                 )}
                 {m.snowDepth !== null && m.snowDepth > 0 && (
                   <tr>
                     <td>Schneehöhe</td>
-                    <td style={{ textAlign: 'right' }}>
-                      {m.snowDepth.toFixed(0)}&thinsp;cm
-                    </td>
+                    <td style={{ textAlign: 'right' }}>{m.snowDepth.toFixed(0)}&thinsp;cm</td>
                   </tr>
                 )}
                 {m.sunshine !== null && m.sunshine > 0 && (
                   <tr>
                     <td>Sonnenschein</td>
-                    <td style={{ textAlign: 'right' }}>
-                      {Math.round(m.sunshine / 60)}&thinsp;min
-                    </td>
+                    <td style={{ textAlign: 'right' }}>{Math.round(m.sunshine / 60)}&thinsp;min</td>
                   </tr>
                 )}
                 {m.solarRadiation !== null && m.solarRadiation > 0 && (

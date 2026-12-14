@@ -5318,9 +5318,18 @@
     "overlayNames": {
       "firecall": "Einsatz mit seinen Ebenen",
       "locations": "Einsatzorte",
-      "hydrants": "Hydranten, Saugstellen und Objekte",
+      "hydrants": "Hydranten",
+      "saugstellen": "Saugstellen und Löschteiche",
+      "risikoobjekte": "Risiko- und Gefahrenobjekte",
+      "mapLayers": "Kartenebenen des Einsatzes (WMS/WMTS)",
       "liveLocations": "Live-Standorte",
-      "route": "Anfahrt vom Feuerwehrhaus"
+      "route": "Anfahrt vom Feuerwehrhaus",
+      "pegelstaende": "Pegelstände",
+      "wetterstationen": "Wetterstationen",
+      "stromausfaelle": "Stromausfälle",
+      "verkehr": "Verkehrsmeldungen",
+      "hoehenlinien": "Höhenlinien",
+      "streckenkilometer": "Streckenkilometer"
     },
     "wmsOverlays": "Zusätzliche Kartenebenen",
     "zoom": "Zoomstufe am Einsatzort",

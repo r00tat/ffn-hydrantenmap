@@ -22,4 +22,8 @@ describe('Kartenschlüssel des Monitors', () => {
       expect(overlayLayers, key).toHaveProperty(key);
     }
   });
+
+  it('bietet den Luftraum von Austro Control an', () => {
+    expect(MONITOR_WMS_LAYER_KEYS).toContain('luftraum_austrocontrol');
+  });
 });

@@ -1,6 +1,8 @@
 'use server';
 
 import { actionUserRequired } from '../../../app/auth';
+import { ApiException } from '../../../app/api/errors';
+import { monitorOverlayAllowed } from '../../../server/monitor/monitorSession';
 
 export interface PegelstandData {
   slug: string;
@@ -62,8 +64,7 @@ const DRAIN_LABELS: Record<string, string> = {
 const RIVER_URL = 'https://wasser.bgld.gv.at/hydrographie/die-fluesse';
 const LAKE_URL = 'https://wasser.bgld.gv.at/hydrographie/die-seen';
 
-const NOE_MAPLIST_URL =
-  'https://www.noel.gv.at/wasserstand/kidata/maplist/MapList.json';
+const NOE_MAPLIST_URL = 'https://www.noel.gv.at/wasserstand/kidata/maplist/MapList.json';
 
 /** Max distance in km from the Burgenland border for neighboring stations */
 const MAX_DISTANCE_KM = 50;
@@ -86,29 +87,20 @@ const BURGENLAND_BORDER_POINTS: [number, number][] = [
 ];
 
 /** Haversine distance in km between two lat/lng points */
-function haversineDistance(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number
-): number {
+function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLng = ((lng2 - lng1) * Math.PI) / 180;
   const a =
     Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLng / 2) ** 2;
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
 /** Minimum distance from a point to the Burgenland border reference points */
 function distanceToBurgenland(lat: number, lng: number): number {
   return Math.min(
-    ...BURGENLAND_BORDER_POINTS.map(([bLat, bLng]) =>
-      haversineDistance(lat, lng, bLat, bLng)
-    )
+    ...BURGENLAND_BORDER_POINTS.map(([bLat, bLng]) => haversineDistance(lat, lng, bLat, bLng)),
   );
 }
 
@@ -143,9 +135,7 @@ const NOE_DRAIN_LABELS: Record<string, string> = {
 async function fetchNoeData(): Promise<PegelstandData[]> {
   const response = await fetch(NOE_MAPLIST_URL, { next: { revalidate: 300 } });
   if (!response.ok) {
-    console.error(
-      `Failed to fetch NÖ data: ${response.status} ${response.statusText}`
-    );
+    console.error(`Failed to fetch NÖ data: ${response.status} ${response.statusText}`);
     return [];
   }
 
@@ -155,11 +145,7 @@ async function fetchNoeData(): Promise<PegelstandData[]> {
   const filtered = entries.filter((e) => {
     const lat = parseFloat(e.Lat);
     const lng = parseFloat(e.Long);
-    return (
-      !isNaN(lat) &&
-      !isNaN(lng) &&
-      distanceToBurgenland(lat, lng) <= MAX_DISTANCE_KM
-    );
+    return !isNaN(lat) && !isNaN(lng) && distanceToBurgenland(lat, lng) <= MAX_DISTANCE_KM;
   });
 
   // Group by station number
@@ -184,19 +170,14 @@ async function fetchNoeData(): Promise<PegelstandData[]> {
     const lng = parseFloat(first.Long);
 
     // Determine color from Wasserstand > Durchfluss > default
-    const wsEntry =
-      byParam.get('Wasserstand') || byParam.get('WasserstandPrognose');
-    const dfEntry =
-      byParam.get('Durchfluss') || byParam.get('DurchflussPrognose');
+    const wsEntry = byParam.get('Wasserstand') || byParam.get('WasserstandPrognose');
+    const dfEntry = byParam.get('Durchfluss') || byParam.get('DurchflussPrognose');
     const colorSource = wsEntry || dfEntry || first;
     const classId = colorSource.ClassID;
     // ClassID 0 returns #ffffff (white) which is invisible on the map
     const color =
-      classId && classId !== '0' && colorSource.Class
-        ? colorSource.Class
-        : DEFAULT_COLOR;
-    const drainLevel =
-      classId && classId !== '0' ? NOE_DRAIN_LABELS[classId] : undefined;
+      classId && classId !== '0' && colorSource.Class ? colorSource.Class : DEFAULT_COLOR;
+    const drainLevel = classId && classId !== '0' ? NOE_DRAIN_LABELS[classId] : undefined;
 
     // Pick the most recent timestamp from all parameters
     const timestamps = group
@@ -248,8 +229,7 @@ async function fetchNoeData(): Promise<PegelstandData[]> {
 // Steiermark (HyDaVis) data source
 // ---------------------------------------------------------------------------
 
-const STMK_BASE_URL =
-  'https://egov.stmk.gv.at/at.gv.stmk.hydavis-p/pub/praesentation/index.xhtml';
+const STMK_BASE_URL = 'https://egov.stmk.gv.at/at.gv.stmk.hydavis-p/pub/praesentation/index.xhtml';
 
 /** messcode values for Steiermark HyDaVis parameter types */
 const STMK_PARAMS = {
@@ -294,17 +274,13 @@ function parseStmkHtml(html: string): StmkStation[] {
 /** Determine color from Durchfluss value vs thresholds */
 function stmkColor(
   durchflussWert: number | undefined,
-  station: StmkStation
+  station: StmkStation,
 ): { color: string; drainLevel?: string } {
   const val = durchflussWert ?? station.letzterMesswert.wert;
-  if (station.owRot && val >= station.owRot)
-    return { color: '#ff0000', drainLevel: '> Rot' };
-  if (station.owGelb && val >= station.owGelb)
-    return { color: '#ff8c00', drainLevel: '> Gelb' };
-  if (station.owGruen && val >= station.owGruen)
-    return { color: '#ffff00', drainLevel: '> Grün' };
-  if (station.owMq && val >= station.owMq)
-    return { color: '#4169e1', drainLevel: '> MQ' };
+  if (station.owRot && val >= station.owRot) return { color: '#ff0000', drainLevel: '> Rot' };
+  if (station.owGelb && val >= station.owGelb) return { color: '#ff8c00', drainLevel: '> Gelb' };
+  if (station.owGruen && val >= station.owGruen) return { color: '#ffff00', drainLevel: '> Grün' };
+  if (station.owMq && val >= station.owMq) return { color: '#4169e1', drainLevel: '> MQ' };
   return { color: DEFAULT_COLOR };
 }
 
@@ -333,9 +309,7 @@ async function fetchStmkPage(messcode: string): Promise<StmkStation[]> {
       headers: { 'User-Agent': 'Mozilla/5.0' },
     });
     if (!response.ok) {
-      console.error(
-        `Failed to fetch Stmk messcode=${messcode}: ${response.status}`
-      );
+      console.error(`Failed to fetch Stmk messcode=${messcode}: ${response.status}`);
       return [];
     }
     const html = await response.text();
@@ -377,9 +351,7 @@ async function fetchStmkData(): Promise<PegelstandData[]> {
       name: ws.mstnam,
       type: 'river',
       timestamp: parseStmkTimestamp(ws.letzterMesswert.zeitpunkt),
-      waterLevel: ws.hatGueltigenMesswert
-        ? String(Math.round(ws.letzterMesswert.wert))
-        : undefined,
+      waterLevel: ws.hatGueltigenMesswert ? String(Math.round(ws.letzterMesswert.wert)) : undefined,
       waterLevelUnit: 'cm',
       discharge: df?.hatGueltigenMesswert
         ? String(Math.round(df.letzterMesswert.wert * 100) / 100)
@@ -433,14 +405,11 @@ async function fetchStmkData(): Promise<PegelstandData[]> {
  * Map station records look like:
  *   <a class="station_map_record drain-HQ1-MQ ..." href="/hydrographie/die-fluesse/burg">
  */
-function parseMapDrainClasses(
-  html: string,
-  pathPrefix: string
-): Map<string, string> {
+function parseMapDrainClasses(html: string, pathPrefix: string): Map<string, string> {
   const map = new Map<string, string>();
   const regex = new RegExp(
     `station_map_record[\\s\\S]*?(drain-[A-Za-z0-9-]+)[\\s\\S]*?href="${pathPrefix}/([^"]+)"`,
-    'gi'
+    'gi',
   );
   let m;
   while ((m = regex.exec(html)) !== null) {
@@ -453,10 +422,7 @@ function parseRiverPage(html: string): PegelstandData[] {
   const results: PegelstandData[] = [];
 
   // Extract drain classes from the map section (slug → drain class)
-  const drainMap = parseMapDrainClasses(
-    html,
-    '/hydrographie/die-fluesse'
-  );
+  const drainMap = parseMapDrainClasses(html, '/hydrographie/die-fluesse');
 
   // Match table rows containing station data
   const rowRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
@@ -467,7 +433,7 @@ function parseRiverPage(html: string): PegelstandData[] {
 
     // Check if this row contains a link to a river station
     const linkMatch = rowHtml.match(
-      /<a[^>]*href="\/hydrographie\/die-fluesse\/([^"]+)"[^>]*>([\s\S]*?)<\/a>/i
+      /<a[^>]*href="\/hydrographie\/die-fluesse\/([^"]+)"[^>]*>([\s\S]*?)<\/a>/i,
     );
     if (!linkMatch) continue;
 
@@ -525,7 +491,7 @@ function parseLakePage(html: string): PegelstandData[] {
 
     // Check if this row contains a link to a lake station
     const linkMatch = rowHtml.match(
-      /<a[^>]*href="\/hydrographie\/die-seen\/([^"]+)"[^>]*>([\s\S]*?)<\/a>/i
+      /<a[^>]*href="\/hydrographie\/die-seen\/([^"]+)"[^>]*>([\s\S]*?)<\/a>/i,
     );
     if (!linkMatch) continue;
 
@@ -565,17 +531,14 @@ function parseLakePage(html: string): PegelstandData[] {
   return results;
 }
 
-export async function fetchPegelstandData(): Promise<PegelstandData[]> {
-  await actionUserRequired();
-
+async function loadPegelstandData(): Promise<PegelstandData[]> {
   try {
-    const [riverResponse, lakeResponse, noeData, stmkData] =
-      await Promise.all([
-        fetch(RIVER_URL, { next: { revalidate: 300 } }),
-        fetch(LAKE_URL, { next: { revalidate: 300 } }),
-        fetchNoeData(),
-        fetchStmkData(),
-      ]);
+    const [riverResponse, lakeResponse, noeData, stmkData] = await Promise.all([
+      fetch(RIVER_URL, { next: { revalidate: 300 } }),
+      fetch(LAKE_URL, { next: { revalidate: 300 } }),
+      fetchNoeData(),
+      fetchStmkData(),
+    ]);
 
     const results: PegelstandData[] = [];
 
@@ -584,7 +547,7 @@ export async function fetchPegelstandData(): Promise<PegelstandData[]> {
       results.push(...parseRiverPage(riverHtml));
     } else {
       console.error(
-        `Failed to fetch river data: ${riverResponse.status} ${riverResponse.statusText}`
+        `Failed to fetch river data: ${riverResponse.status} ${riverResponse.statusText}`,
       );
     }
 
@@ -592,9 +555,7 @@ export async function fetchPegelstandData(): Promise<PegelstandData[]> {
       const lakeHtml = await lakeResponse.text();
       results.push(...parseLakePage(lakeHtml));
     } else {
-      console.error(
-        `Failed to fetch lake data: ${lakeResponse.status} ${lakeResponse.statusText}`
-      );
+      console.error(`Failed to fetch lake data: ${lakeResponse.status} ${lakeResponse.statusText}`);
     }
 
     results.push(...noeData);
@@ -605,4 +566,17 @@ export async function fetchPegelstandData(): Promise<PegelstandData[]> {
     console.error('Failed to fetch Pegelstand data:', error);
     return [];
   }
+}
+
+export async function fetchPegelstandData(): Promise<PegelstandData[]> {
+  await actionUserRequired();
+  return loadPegelstandData();
+}
+
+/** Für den Monitor ohne Sitzung, siehe `monitorOverlayAllowed`. */
+export async function fetchPegelstandDataForMonitor(token: string): Promise<PegelstandData[]> {
+  if (!(await monitorOverlayAllowed(token, 'pegelstaende'))) {
+    throw new ApiException('monitor overlay not allowed', { status: 403 });
+  }
+  return loadPegelstandData();
 }

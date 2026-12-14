@@ -1,6 +1,8 @@
 'use server';
 
 import { actionUserRequired } from '../../../app/auth';
+import { ApiException } from '../../../app/api/errors';
+import { monitorOverlayAllowed } from '../../../server/monitor/monitorSession';
 import { BoundingBox, RoadEventsResult } from '../../../common/roadEvents';
 import { filterEventsByBounds } from '../../../common/roadEventsBounds';
 import { evisClient } from '../../../server/roadEvents/evisHttp';
@@ -31,13 +33,26 @@ function isValidBounds(bounds: BoundingBox): boolean {
  * Verkehrsmeldungen von EVIS.AT im Bereich, Autobahnen wie Landesstraßen.
  * Siehe docs/verkehrsmeldungen.md.
  */
-export async function fetchRoadEvents(
-  bounds: BoundingBox
-): Promise<RoadEventsResult> {
-  await actionUserRequired();
+async function loadRoadEvents(bounds: BoundingBox): Promise<RoadEventsResult> {
   if (!isValidBounds(bounds)) {
     return { configured: true, events: [], failedFeeds: [] };
   }
   const result = await roadEventsSource().get();
   return { ...result, events: filterEventsByBounds(result.events, bounds) };
+}
+
+export async function fetchRoadEvents(bounds: BoundingBox): Promise<RoadEventsResult> {
+  await actionUserRequired();
+  return loadRoadEvents(bounds);
+}
+
+/** Für den Monitor ohne Sitzung, siehe `monitorOverlayAllowed`. */
+export async function fetchRoadEventsForMonitor(
+  token: string,
+  bounds: BoundingBox,
+): Promise<RoadEventsResult> {
+  if (!(await monitorOverlayAllowed(token, 'verkehr'))) {
+    throw new ApiException('monitor overlay not allowed', { status: 403 });
+  }
+  return loadRoadEvents(bounds);
 }

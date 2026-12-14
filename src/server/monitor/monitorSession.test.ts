@@ -62,7 +62,9 @@ vi.mock('../auth/userSessionCache', () => ({
   userSessionCache: { invalidate: invalidateMock },
 }));
 
-const { openMonitorSessionForToken } = await import('./monitorSession');
+const { monitorOverlayAllowed, openMonitorSessionForToken } = await import(
+  './monitorSession'
+);
 
 const NOW = Date.parse('2026-12-14T12:00:00Z');
 const VALID_TOKEN = 'a'.repeat(32);
@@ -199,5 +201,35 @@ describe('openMonitorSessionForToken', () => {
       ok: false,
       reason: 'error',
     });
+  });
+});
+
+describe('monitorOverlayAllowed', () => {
+  const mapLink = (overlays: string[], disabled = false) => ({
+    ...activeLink,
+    disabled,
+    config: { view: 'map', map: { overlays } },
+  });
+
+  it('erlaubt eine Ebene, die der Link einblendet', async () => {
+    linkGetMock.mockResolvedValue(linkDoc(mapLink(['stromausfaelle'])));
+    expect(await monitorOverlayAllowed(VALID_TOKEN, 'stromausfaelle')).toBe(true);
+  });
+
+  it('verweigert eine Ebene, die der Link nicht einblendet', async () => {
+    linkGetMock.mockResolvedValue(linkDoc(mapLink(['hydrants'])));
+    expect(await monitorOverlayAllowed(VALID_TOKEN, 'stromausfaelle')).toBe(false);
+  });
+
+  it('verweigert bei deaktiviertem oder unbekanntem Link', async () => {
+    linkGetMock.mockResolvedValue(linkDoc(mapLink(['verkehr'], true)));
+    expect(await monitorOverlayAllowed(VALID_TOKEN, 'verkehr')).toBe(false);
+    linkGetMock.mockResolvedValue(linkDoc(undefined));
+    expect(await monitorOverlayAllowed(VALID_TOKEN, 'verkehr')).toBe(false);
+  });
+
+  it('fragt bei einem Token in falscher Form Firestore gar nicht', async () => {
+    expect(await monitorOverlayAllowed('kurz', 'verkehr')).toBe(false);
+    expect(linkGetMock).not.toHaveBeenCalled();
   });
 });

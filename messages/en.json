@@ -5318,9 +5318,18 @@
     "overlayNames": {
       "firecall": "Operation with its layers",
       "locations": "Operation sites",
-      "hydrants": "Hydrants, suction points and objects",
+      "hydrants": "Hydrants",
+      "saugstellen": "Suction points and ponds",
+      "risikoobjekte": "Risk and hazard objects",
+      "mapLayers": "Map layers of the operation (WMS/WMTS)",
       "liveLocations": "Live locations",
-      "route": "Route from the fire station"
+      "route": "Route from the fire station",
+      "pegelstaende": "Water levels",
+      "wetterstationen": "Weather stations",
+      "stromausfaelle": "Power outages",
+      "verkehr": "Traffic reports",
+      "hoehenlinien": "Contour lines",
+      "streckenkilometer": "Road kilometre markers"
     },
     "wmsOverlays": "Additional map layers",
     "zoom": "Zoom level at the operation site",

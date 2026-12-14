@@ -13,13 +13,26 @@ export const MONITOR_LINK_COLLECTION_ID = 'monitorLink';
 export const MONITOR_VIEWS = ['map', 'details'] as const;
 export type MonitorView = (typeof MONITOR_VIEWS)[number];
 
-/** Ebenen der App, die auf der Monitor-Karte eingeblendet werden können. */
+/**
+ * Ebenen der App, die auf der Monitor-Karte eingeblendet werden können — die
+ * Daten-Ebenen der Hauptkarte (`Map.tsx`). `mapLayers` sind die eigenen
+ * WMS-/WMTS-Kartenebenen des Einsatzes (docs/eigene-kartenebenen.md).
+ */
 export const MONITOR_MAP_OVERLAYS = [
   'firecall',
   'locations',
   'hydrants',
+  'saugstellen',
+  'risikoobjekte',
+  'mapLayers',
   'liveLocations',
   'route',
+  'pegelstaende',
+  'wetterstationen',
+  'stromausfaelle',
+  'verkehr',
+  'hoehenlinien',
+  'streckenkilometer',
 ] as const;
 export type MonitorMapOverlay = (typeof MONITOR_MAP_OVERLAYS)[number];
 
@@ -117,7 +130,16 @@ export const DEFAULT_MONITOR_CONFIG: MonitorConfig = {
   view: 'map',
   map: {
     baseLayer: 'basemap_hdpi',
-    overlays: ['firecall', 'locations', 'hydrants', 'liveLocations', 'route'],
+    overlays: [
+      'firecall',
+      'locations',
+      'hydrants',
+      'saugstellen',
+      'risikoobjekte',
+      'mapLayers',
+      'liveLocations',
+      'route',
+    ],
     wmsOverlays: [],
     zoom: 17,
     fitItems: true,
@@ -276,6 +298,7 @@ export const MONITOR_WMS_LAYER_KEYS = [
   'floodarea_river',
   'naturgefahren_bgld',
   'schutzgebiete_bgld',
+  'luftraum_austrocontrol',
 ] as const;
 
 /** `normalizeMonitorConfig` mit den Kartenschlüsseln des Monitors. */

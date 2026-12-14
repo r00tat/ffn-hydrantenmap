@@ -45,8 +45,11 @@ Die Konfiguration ([monitorLink.ts](../src/common/monitorLink.ts)):
 
 - `view`: `map` (Karte) oder `details` (Einsatz und Mannschaft).
 - `map`: Hintergrundkarte, Ebenen der App (Einsatz samt seinen Ebenen,
-  Einsatzorte, Hydranten/Saugstellen/Objekte, Live-Standorte, Anfahrt),
-  zusätzliche WMS-Ebenen, Zoomstufe, „einpassen".
+  Einsatzorte, Hydranten, Saugstellen, Risiko- und Gefahrenobjekte, eigene
+  Kartenebenen des Einsatzes, Live-Standorte, Anfahrt, Pegelstände,
+  Wetterstationen, Stromausfälle, Verkehrsmeldungen, Höhenlinien,
+  Streckenkilometer), zusätzliche WMS-Ebenen (auch der Luftraum von Austro
+  Control), Zoomstufe, „einpassen".
 - `details`: Abschnitte in gewählter Reihenfolge — Einsatzdaten und
   Einsatzorte, Mannschaft je Fahrzeug, Fahrzeuge mit Zeiten.
 - `display`: Farbschema hell, dunkel oder `system` (folgt
@@ -141,6 +144,35 @@ Die **Anfahrt** routet die Routes API (`DRIVE`) vom Standort der Gruppe
 am Link, zusammen mit Ziel und Start — ohne Zwischenspeicher wäre das je
 Bildschirm ein Aufruf alle 30 Sekunden. Fällt das Routing aus, zeichnet der
 Monitor die Luftlinie gestrichelt.
+
+### Daten-Ebenen der Hauptkarte
+
+Pegelstände, Wetterstationen, Stromausfälle, Verkehrsmeldungen, Höhenlinien
+und Streckenkilometer laden ihre Daten erst, wenn sie auf der Karte liegen.
+Bis zum Monitor erkannten sie das am `overlayadd` der Karte. Das feuert für
+eine von Anfang an eingeschaltete Ebene nie: react-leaflet legt eine
+`checked`-Ebene auf die Karte, **bevor** es sie im Layer-Control einträgt,
+und das Control bemerkt nur Änderungen an Ebenen, die es schon kennt. Auf dem
+Monitor, wo die Ebenen fest eingeschaltet sind, blieben sie leer. Deshalb
+hören sie jetzt auf `add`/`remove` an ihrer eigenen `LayerGroup`
+([useOverlayVisible.ts](../src/components/Map/layers/useOverlayVisible.ts)) —
+das trifft beide Fälle.
+
+Stromausfälle, Pegelstände und Verkehrsmeldungen kommen über Server Actions
+mit `actionUserRequired`, und eine NextAuth-Sitzung hat der Monitor im iframe
+nicht. Jede dieser Actions hat eine Schwester `…ForMonitor(token, …)`, die
+statt der Sitzung den Link prüft (`monitorOverlayAllowed`: Link vorhanden,
+nicht deaktiviert, **und** die Ebene ist in seiner Konfiguration
+eingeschaltet). Welche Variante eine Ebene ruft, entscheidet der Kontext
+[LayerDataSource.tsx](../src/components/Map/layers/LayerDataSource.tsx):
+in der App die Actions mit Sitzung, im `MonitorMap` die mit Token.
+Wetterstationen, Streckenkilometer und Höhenlinien lesen öffentliche Quellen,
+die Pegel-Stammdaten (`pegelstand_stations`) und die Kartenebenen des
+Einsatzes (`call/{id}/mapLayer`) erlauben die Firestore-Regeln dem
+Nur-Lese-Gast ohnehin.
+
+Die Kartenebenen des Einsatzes erscheinen wie in der App nur, wenn sie
+dort als „Standardmäßig aktiv" (`enabled`) markiert sind.
 
 ## Einteilung am Tablet
 
