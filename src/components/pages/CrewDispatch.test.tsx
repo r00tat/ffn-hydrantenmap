@@ -113,6 +113,7 @@ const no = (id: string, name: string) => ({ id, name, participation: 'no' });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   writeAccess.mockReturnValue(true);
   state.vehicles = [
     { id: 'v1', name: 'KDTFA', type: 'vehicle' },
@@ -165,6 +166,51 @@ describe('CrewDispatch', () => {
     expect(labels).toContain('MA');
     expect(labels).not.toContain('ZK');
     expect(labels).not.toContain('FM');
+  });
+
+  describe('Größe der Personenkarten', () => {
+    const grid = () => screen.getByTestId('dispatch-persons');
+
+    it('vergrößert und verkleinert nur die Personen und merkt sich das am Gerät', () => {
+      const { unmount } = render(<CrewDispatch />);
+      expect(screen.getByRole('button', { name: 'Größe zurücksetzen' })).toHaveTextContent('100 %');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Personen größer' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Personen größer' }));
+      expect(grid()).toHaveStyle({ zoom: '1.2' });
+      expect(screen.getByRole('button', { name: 'Größe zurücksetzen' })).toHaveTextContent('120 %');
+      expect(localStorage.getItem('crewDispatch.personScale')).toBe('1.2');
+      unmount();
+
+      render(<CrewDispatch />);
+      expect(grid()).toHaveStyle({ zoom: '1.2' });
+      fireEvent.click(screen.getByRole('button', { name: 'Personen kleiner' }));
+      expect(grid()).toHaveStyle({ zoom: '1.1' });
+    });
+
+    it('setzt per Tipp auf die Prozentzahl auf 100 % zurück', () => {
+      localStorage.setItem('crewDispatch.personScale', '1.4');
+      render(<CrewDispatch />);
+      fireEvent.click(screen.getByRole('button', { name: 'Größe zurücksetzen' }));
+      expect(grid()).toHaveStyle({ zoom: '1' });
+      expect(localStorage.getItem('crewDispatch.personScale')).toBe('1');
+    });
+
+    it('bleibt zwischen 70 % und 160 % und verträgt kaputte Werte', () => {
+      localStorage.setItem('crewDispatch.personScale', '1.6');
+      const { unmount } = render(<CrewDispatch />);
+      expect(screen.getByRole('button', { name: 'Personen größer' })).toBeDisabled();
+      unmount();
+      localStorage.setItem('crewDispatch.personScale', 'kaputt');
+      render(<CrewDispatch />);
+      expect(grid()).toHaveStyle({ zoom: '1' });
+    });
+
+    it('lässt die Fahrzeugspalte unverändert', () => {
+      localStorage.setItem('crewDispatch.personScale', '1.3');
+      render(<CrewDispatch />);
+      expect(screen.getByTestId('vehicle-summary-v2').closest('[data-testid="dispatch-persons"]')).toBeNull();
+    });
   });
 
   describe('Filter nach Qualifikation', () => {

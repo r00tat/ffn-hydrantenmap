@@ -1,11 +1,14 @@
 'use client';
 
+import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
+import RemoveIcon from '@mui/icons-material/Remove';
 import PersonIcon from '@mui/icons-material/Person';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -237,6 +240,80 @@ function PersonRow({
         </Box>
       )}
     </Paper>
+  );
+}
+
+/** Größe der Personenkarten je Gerät, als CSS-`zoom`. */
+const SCALE_STORAGE_KEY = 'crewDispatch.personScale';
+const SCALE_MIN = 0.7;
+const SCALE_MAX = 1.6;
+const SCALE_STEP = 0.1;
+
+function readScale(): number {
+  try {
+    const value = Number(localStorage.getItem(SCALE_STORAGE_KEY));
+    return Number.isFinite(value) && value >= SCALE_MIN && value <= SCALE_MAX ? value : 1;
+  } catch {
+    return 1;
+  }
+}
+
+/**
+ * Faktor für die Größe der Personenkarten, im localStorage des Geräts: Jedes
+ * Tablet hat eine andere Größe, eingestellt wird einmal am Gerät.
+ */
+function usePersonScale() {
+  const [scale, setScaleState] = useState(readScale);
+  const setScale = useCallback((next: number) => {
+    const clamped = Math.round(Math.min(SCALE_MAX, Math.max(SCALE_MIN, next)) * 10) / 10;
+    setScaleState(clamped);
+    try {
+      localStorage.setItem(SCALE_STORAGE_KEY, String(clamped));
+    } catch {
+      // Ohne Speicher gilt die Größe nur bis zum Neuladen.
+    }
+  }, []);
+  return [scale, setScale] as const;
+}
+
+function ScaleControl({ scale, onChange }: { scale: number; onChange: (scale: number) => void }) {
+  const t = useTranslations('crewDispatch');
+  return (
+    <Stack direction="row" sx={{ alignItems: 'center' }}>
+      <Tooltip title={t('scaleDown')}>
+        <span>
+          <IconButton
+            aria-label={t('scaleDown')}
+            disabled={scale <= SCALE_MIN}
+            onClick={() => onChange(scale - SCALE_STEP)}
+            sx={{ width: 48, height: 48 }}
+          >
+            <RemoveIcon />
+          </IconButton>
+        </span>
+      </Tooltip>
+      <Tooltip title={t('scaleReset')}>
+        <Button
+          aria-label={t('scaleReset')}
+          onClick={() => onChange(1)}
+          sx={{ minWidth: 64, minHeight: 48 }}
+        >
+          {`${Math.round(scale * 100)} %`}
+        </Button>
+      </Tooltip>
+      <Tooltip title={t('scaleUp')}>
+        <span>
+          <IconButton
+            aria-label={t('scaleUp')}
+            disabled={scale >= SCALE_MAX}
+            onClick={() => onChange(scale + SCALE_STEP)}
+            sx={{ width: 48, height: 48 }}
+          >
+            <AddIcon />
+          </IconButton>
+        </span>
+      </Tooltip>
+    </Stack>
   );
 }
 
@@ -477,6 +554,7 @@ export default function CrewDispatch() {
   const addFirecallItem = useFirecallItemAdd();
   const updateFirecallItem = useFirecallItemUpdate();
   const [toDeactivate, setToDeactivate] = useState<Fzg | undefined>();
+  const [personScale, setPersonScale] = usePersonScale();
   const [filter, setFilter] = useState<ReadonlySet<string>>(() => new Set());
   const toggleFilter = useCallback(
     (shortForm: string) =>
@@ -598,6 +676,7 @@ export default function CrewDispatch() {
           <Typography color="text.secondary">
             {t('summary', { total: persons.length, open: unassignedCount })}
           </Typography>
+          <ScaleControl scale={personScale} onChange={setPersonScale} />
           {/* Dieselbe Suche wie im Besatzungs-Board: wer abgesagt hat oder
               nicht alarmiert wurde und trotzdem kommt. */}
           {canWrite && (
@@ -628,7 +707,13 @@ export default function CrewDispatch() {
             <Typography color="text.secondary">{alarms ? t('noPersons') : t('loading')}</Typography>
           )
         )}
+        {/* Der Faktor wirkt nur hier, nicht auf Kopf und Fahrzeuge. `zoom`
+            statt Schriftgröße: Auch die Mindestbreite der Karten wächst mit,
+            also stehen bei größerer Darstellung weniger Spalten nebeneinander
+            statt über den Rand. */}
         <Box
+          data-testid="dispatch-persons"
+          style={{ zoom: personScale }}
           sx={{
             display: 'grid',
             gap: 1,
