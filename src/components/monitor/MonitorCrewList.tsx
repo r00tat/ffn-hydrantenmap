@@ -1,9 +1,9 @@
 import Box from '@mui/material/Box';
-import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
-import { CREW_FUNKTION_COLORS } from '../../common/crewFunktionColors';
+import { DEFAULT_CREW_FUNKTION } from '../../common/crewFunktionen';
+import CrewFunktionChip from '../crew/CrewFunktionChip';
 import CrewQualificationChips from '../crew/CrewQualificationChips';
-import { CrewAssignment, funktionAbkuerzung } from '../firebase/firestore';
+import { CrewAssignment } from '../firebase/firestore';
 
 /** Breite der Funktionsspalte; bei FM bleibt sie leer, damit Namen fluchten. */
 const FUNKTION_WIDTH = '3.25rem';
@@ -52,18 +52,10 @@ export default function MonitorCrewList({ crew }: { crew: CrewAssignment[] }) {
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Box sx={{ width: FUNKTION_WIDTH, flex: '0 0 auto' }}>
-              {person.funktion === 'Feuerwehrmann' ? (
+              {(person.funktion || DEFAULT_CREW_FUNKTION) === DEFAULT_CREW_FUNKTION ? (
                 <span data-testid="funktion-placeholder" />
               ) : (
-                <Chip
-                  size="small"
-                  label={funktionAbkuerzung(person.funktion)}
-                  sx={{
-                    width: '100%',
-                    borderRadius: 1,
-                    ...CREW_FUNKTION_COLORS[person.funktion],
-                  }}
-                />
+                <CrewFunktionChip funktion={person.funktion} sx={{ width: '100%' }} />
               )}
             </Box>
             {/* Umbrechen statt abschneiden: ein Name muss lesbar bleiben. */}

@@ -2,6 +2,8 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { resolveCrewFunktionen } from '../../common/crewFunktionen';
+import { CrewFunktionenProvider } from '../../hooks/useCrewFunktionen';
 import type { CrewAssignment } from '../firebase/firestore';
 import MonitorCrewList from './MonitorCrewList';
 
@@ -28,6 +30,48 @@ describe('MonitorCrewList', () => {
     expect(screen.getByText('GK')).toBeInTheDocument();
     expect(screen.queryByText('FM')).not.toBeInTheDocument();
     expect(screen.getByText('Beispiel Otto')).toBeInTheDocument();
+  });
+
+  it('zeigt ZK und EL in den Vorgabefarben', () => {
+    render(
+      <MonitorCrewList
+        crew={[
+          person('p1', 'Zug Zora', { funktion: 'Zugskommandant' }),
+          person('p2', 'Leit Lena', { funktion: 'Einsatzleiter' }),
+        ]}
+      />,
+    );
+    expect(screen.getByText('ZK').closest('.MuiChip-root')).toHaveStyle({
+      backgroundColor: '#ffffff',
+      color: '#000000',
+      border: '2px solid #000000',
+    });
+    expect(screen.getByText('EL').closest('.MuiChip-root')).toHaveStyle({
+      backgroundColor: '#e200ff',
+      color: '#000000',
+    });
+  });
+
+  it('nimmt Kürzel und Farben der Gruppe, auch eigene Funktionen', () => {
+    render(
+      <CrewFunktionenProvider
+        funktionen={resolveCrewFunktionen([
+          { id: 'Maschinist', name: 'Maschinist', shortForm: 'MASCH', backgroundColor: '#123456' },
+          { id: 'c-san', name: 'Sanitäter', shortForm: 'SAN' },
+        ])}
+      >
+        <MonitorCrewList
+          crew={[
+            person('p1', 'Fahr Fritz', { funktion: 'Maschinist' }),
+            person('p2', 'Hilf Hanna', { funktion: 'c-san' }),
+          ]}
+        />
+      </CrewFunktionenProvider>,
+    );
+    expect(screen.getByText('MASCH').closest('.MuiChip-root')).toHaveStyle({
+      backgroundColor: '#123456',
+    });
+    expect(screen.getByText('SAN')).toBeInTheDocument();
   });
 
   it('zeigt die Qualifikationen aus BlaulichtSMS', () => {

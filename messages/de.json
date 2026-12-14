@@ -1259,7 +1259,8 @@
     "addFavorite": "{name} zu den Favoriten hinzufügen",
     "removeFavorite": "{name} aus den Favoriten entfernen",
     "einteilung": "Einteilung",
-    "monitorLinks": "Monitore"
+    "monitorLinks": "Monitore",
+    "crewFunktionen": "Funktionen"
   },
   "fahrtenbuch": {
     "title": "Fahrtenbuch",
@@ -5366,6 +5367,7 @@
     "activateFirst": "Rechts zuerst ein Fahrzeug aktivieren.",
     "funktion": "Funktion",
     "unassign": "Fahrzeug abnehmen",
+    "addPerson": "Person hinzufügen",
     "filter": "Filter",
     "filterAll": "Alle",
     "summary": "{total} Zusagen, {open} noch ohne Fahrzeug",
@@ -5376,8 +5378,35 @@
     "deactivateText": "{count, plural, =0 {Das Fahrzeug hat keine Besatzung.} one {Die eingeteilte Person bleibt im Einsatz, ohne Fahrzeug.} other {Die # eingeteilten Personen bleiben im Einsatz, ohne Fahrzeug.}}",
     "deactivate": "Herausnehmen",
     "cancel": "Abbrechen",
-    "noAlarm": "Der Einsatz hat keinen BlaulichtSMS-Alarm. Die Einteilung arbeitet mit den Zusagen; Personen ohne Alarm trägst du im Besatzungs-Board der Einsatzübersicht ein.",
+    "noAlarm": "Der Einsatz hat keinen BlaulichtSMS-Alarm. Personen trägst du über „Person hinzufügen“ ein.",
     "loading": "Zusagen werden geladen …"
+  },
+  "crewFunktionenAdmin": {
+    "title": "Funktionen der Besatzung",
+    "manageLink": "Funktionen",
+    "intro": "Kürzel, Farben und Reihenfolge der Funktionen (FM, MA, GK, ATS …) in der Besatzung der Gruppe „{group}“. Sie gelten im Besatzungs-Board, in der Einteilung, im Fahrzeug-Popup und am Monitor.",
+    "noAccess": "Für die Funktionen braucht es das Recht, die Gruppe zu verwalten.",
+    "builtinHint": "Die sechs Grundfunktionen lassen sich nicht löschen, nur ausblenden: Maschinist und Atemschutzträger werden im Fahrtenbuch und bei der Atemschutz-Zählung ausgewertet. Ausgeblendete Funktionen stehen nicht mehr zur Auswahl, bleiben bei Personen, die sie schon haben, aber sichtbar.",
+    "cols": {
+      "preview": "Vorschau",
+      "shortForm": "Kürzel",
+      "name": "Name",
+      "backgroundColor": "Hintergrund",
+      "color": "Schrift",
+      "borderColor": "Rahmen",
+      "hidden": "Ausgeblendet",
+      "actions": "Aktionen"
+    },
+    "noColor": "Keine Farbe",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "delete": "Löschen",
+    "add": "Funktion hinzufügen",
+    "reset": "Vorgaben wiederherstellen",
+    "discard": "Verwerfen",
+    "save": "Speichern",
+    "saved": "Funktionen gespeichert.",
+    "saveFailed": "Speichern fehlgeschlagen."
   },
   "groupSwitcher": {
     "label": "Gruppe"

@@ -9,6 +9,7 @@ const {
   assignVehicle,
   updateFunktion,
   addManualPerson,
+  addPersonFromRecipient,
   syncFromAlarms,
   addFirecallItem,
   updateFirecallItem,
@@ -19,6 +20,7 @@ const {
   assignVehicle: vi.fn(async () => {}),
   updateFunktion: vi.fn(async () => {}),
   addManualPerson: vi.fn(),
+  addPersonFromRecipient: vi.fn(),
   syncFromAlarms: vi.fn(),
   addFirecallItem: vi.fn(),
   updateFirecallItem: vi.fn(async () => {}),
@@ -39,6 +41,7 @@ vi.mock('../../hooks/useCrewAssignments', () => ({
     crewAssignments: state.crew,
     syncFromAlarms,
     addManualPerson,
+    addPersonFromRecipient,
     assignVehicle,
     updateFunktion,
   }),
@@ -67,6 +70,25 @@ vi.mock('../../hooks/useFirecallItemUpdate', () => ({
   default: () => updateFirecallItem,
 }));
 vi.mock('../../hooks/useFirecallWriteAccess', () => ({ default: writeAccess }));
+vi.mock('../../hooks/useFahrtenbuchPersons', () => ({
+  default: () => ({ persons: [], activePersons: [{ id: 'x1', name: 'Erik Eich' }] }),
+}));
+vi.mock('../../hooks/useCrewFunktionen', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../hooks/useCrewFunktionen')>();
+  const { resolveCrewFunktionen } = await import('../../common/crewFunktionen');
+  const all = resolveCrewFunktionen([
+    { id: 'c-san', name: 'Sanitäter', shortForm: 'SAN' },
+    { id: 'Zugskommandant', name: 'Zugskommandant', shortForm: 'ZK', hidden: true },
+  ]);
+  return {
+    ...actual,
+    default: () => ({
+      all,
+      get: (id: string) => all.find((f) => f.id === id)!,
+      options: (current?: string) => all.filter((f) => !f.hidden || f.id === current),
+    }),
+  };
+});
 
 const { default: CrewDispatch } = await import('./CrewDispatch');
 
@@ -135,6 +157,16 @@ describe('CrewDispatch', () => {
     expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
   });
 
+  it('bietet die Funktionen der Gruppe an: eigene ja, ausgeblendete nicht', () => {
+    render(<CrewDispatch />);
+    const group = screen.getByRole('group', { name: 'Funktion' });
+    const labels = Array.from(group.querySelectorAll('button')).map((b) => b.textContent);
+    expect(labels[0]).toBe('SAN');
+    expect(labels).toContain('MA');
+    expect(labels).not.toContain('ZK');
+    expect(labels).not.toContain('FM');
+  });
+
   describe('Filter nach Qualifikation', () => {
     const q = (id: string, shortForm: string, order: number) => ({
       id,
@@ -194,6 +226,11 @@ describe('CrewDispatch', () => {
       expect(card('Carl')).not.toHaveAttribute('data-dimmed');
     });
 
+    it('hält die Zeile der Qualifikationen auch ohne welche frei', () => {
+      render(<CrewDispatch />);
+      expect(within(card('Carl') as HTMLElement).getByTestId('qualification-row')).toBeInTheDocument();
+    });
+
     it('zeigt keine Filterleiste ohne Qualifikationen', () => {
       state.crew = [person('p1', 'Anna')];
       render(<CrewDispatch />);
@@ -245,6 +282,39 @@ describe('CrewDispatch', () => {
     expect(labels).toEqual(['TLFA 4000', 'RTW']);
   });
 
+  it('zeigt am aktiven Fahrzeug die Personenzahl und ob GK, MA und ATS besetzt sind', () => {
+    state.crew = [
+      { ...person('p1', 'Anna', 'v2'), funktion: 'Gruppenkommandant' },
+      { ...person('p2', 'Bert', 'v2'), funktion: 'Atemschutzträger' },
+      person('p3', 'Carl', 'v2'),
+    ];
+    state.alarms = [
+      { alarmId: 'a1', recipients: [yes('p1', 'Anna'), yes('p2', 'Bert'), yes('p3', 'Carl')] },
+    ];
+    render(<CrewDispatch />);
+    const summary = screen.getByTestId('vehicle-summary-v2');
+    expect(within(summary).getByTestId('vehicle-crew-count')).toHaveTextContent('3');
+    const marker = (shortForm: string) =>
+      within(summary).getByText(shortForm).closest('[data-present]');
+    expect(marker('GK')).toHaveAttribute('data-present', 'true');
+    expect(marker('ATS')).toHaveAttribute('data-present', 'true');
+    expect(marker('MA')).toHaveAttribute('data-present', 'false');
+    expect(within(summary).queryByText(/×/)).not.toBeInTheDocument();
+    // Ein leeres aktives Fahrzeug zeigt 0.
+    expect(
+      within(screen.getByTestId('vehicle-summary-v1')).getByTestId('vehicle-crew-count'),
+    ).toHaveTextContent('0');
+  });
+
+  it('zählt mehrfach besetzte Funktionen am Fahrzeug, etwa 2× ATS', () => {
+    state.crew = [
+      { ...person('p1', 'Anna', 'v2'), funktion: 'Atemschutzträger' },
+      { ...person('p2', 'Bert', 'v2'), funktion: 'Atemschutzträger' },
+    ];
+    render(<CrewDispatch />);
+    expect(within(screen.getByTestId('vehicle-summary-v2')).getByText('2× ATS')).toBeInTheDocument();
+  });
+
   it('aktiviert ein Fahrzeug aus dem Katalog', () => {
     render(<CrewDispatch />);
     fireEvent.click(screen.getByRole('button', { name: 'RLFA 3000/100' }));
@@ -268,7 +338,7 @@ describe('CrewDispatch', () => {
     expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
   });
 
-  it('zeigt nur Personen mit Zusage und bietet kein Nachtragen an', () => {
+  it('zeigt Zusagen und nachgetragene Personen, keine Absagen', () => {
     state.crew = [
       person('p1', 'Anna'),
       person('p3', 'Carla'),
@@ -280,11 +350,30 @@ describe('CrewDispatch', () => {
     render(<CrewDispatch />);
     expect(screen.getByText('Anna')).toBeInTheDocument();
     expect(screen.queryByText('Carla')).not.toBeInTheDocument();
-    expect(screen.queryByText('Dora')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Person hinzufügen')).not.toBeInTheDocument();
+    expect(screen.getByText('Dora')).toBeInTheDocument();
   });
 
-  it('zeigt nach Ablauf des Alarms die gespeicherten Zusagen', () => {
+  it('trägt Personen über die Suche nach: Absage aus dem Alarm oder Personenliste', () => {
+    state.alarms = [
+      {
+        alarmId: 'a1',
+        recipients: [yes('p1', 'Anna'), yes('p2', 'Bert'), no('p3', 'Carla')],
+      },
+    ];
+    render(<CrewDispatch />);
+    const input = screen.getByLabelText('Person hinzufügen');
+    fireEvent.change(input, { target: { value: 'Carla' } });
+    fireEvent.click(screen.getByRole('option', { name: /Carla/ }));
+    expect(addPersonFromRecipient).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'p3', name: 'Carla' }),
+    );
+
+    fireEvent.change(input, { target: { value: 'Erik' } });
+    fireEvent.click(screen.getByRole('option', { name: /Erik Eich/ }));
+    expect(addManualPerson).toHaveBeenCalledWith('Erik Eich');
+  });
+
+  it('zeigt nach Ablauf des Alarms die gespeicherten Zusagen und Nachgetragenen', () => {
     state.crew = [
       person('p1', 'Anna'),
       { ...person('m1', 'Dora'), recipientId: 'manual-1', source: 'manual' },
@@ -292,7 +381,7 @@ describe('CrewDispatch', () => {
     state.alarms = [];
     render(<CrewDispatch />);
     expect(screen.getByText('Anna')).toBeInTheDocument();
-    expect(screen.queryByText('Dora')).not.toBeInTheDocument();
+    expect(screen.getByText('Dora')).toBeInTheDocument();
   });
 
   it('lädt die Zusagen alle 30 Sekunden nach', () => {

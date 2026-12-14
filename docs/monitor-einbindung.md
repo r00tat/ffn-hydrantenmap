@@ -221,14 +221,14 @@ Einsatz öffnet, bleibt bis zum Neuladen bei diesem. Die Schaltflächen sind
 64 px hoch statt der üblichen 48 px Mindestgröße: In der Halle wird im Stehen,
 oft mit Handschuhen getippt.
 
-**Eingeteilt wird nur, wer zugesagt hat** (`confirmedCrewAssignments`). In der
-Halle zählt, wer tatsächlich kommt; wer von Hand im Besatzungs-Board steht
-oder abgesagt hat, gehört nicht auf die Fahrzeuge. Ein von Hand angelegter
-Eintrag bleibt nur, wenn er über ID oder Namen eine Zusage trifft, etwa weil
-die Person dort schon früher nachgetragen wurde. Ein Feld zum Nachtragen gibt
-es hier bewusst nicht; Personen ohne Zusage gehören ins Besatzungs-Board.
-Ohne BlaulichtSMS-Alarm am Einsatz zeigt die Seite einen Hinweis statt einer
-leeren Liste.
+**Eingeteilt werden die Zusagen und wer nachgetragen wurde**
+(`confirmedCrewAssignments` plus Handeinträge aus `visibleCrewAssignments`).
+Absagen und zurückgezogene Zusagen stehen nicht da. Nachtragen geht über
+„Person hinzufügen" oben — dieselbe Suche wie im Besatzungs-Board
+(`CrewPersonSearch`): Alarm-Empfänger ohne Zusage, die Personenliste der
+Gruppe oder ein frei getippter Name. Nachgetragene haben links einen grauen
+Rand statt des grünen der Zusage. Ohne BlaulichtSMS-Alarm am Einsatz zeigt die
+Seite einen Hinweis; eingeteilt wird dann nur, wer nachgetragen ist.
 
 Grundlage ist die gespeicherte Besatzung, nicht der Alarm: BlaulichtSMS
 liefert nur aktuelle Alarme, ein älterer fehlt in der Antwort. Dann (und
@@ -245,14 +245,23 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
 - **Rechts die Fahrzeuge** aus dem Fahrzeugkatalog der Gruppe
   (`useKostenersatzVehicles`, dieselbe Quelle wie die Schnellauswahl). Antippen
   legt das Fahrzeug im Einsatz an, erneutes Antippen nimmt es nach Rückfrage
-  heraus; die Besatzung bleibt dann ohne Fahrzeug im Einsatz.
+  heraus; die Besatzung bleibt dann ohne Fahrzeug im Einsatz. Unter dem Namen
+  eines aktiven Fahrzeugs stehen klein die Zahl der Personen und GK, MA und
+  ATS: besetzt in den Farben der Funktion, mehrfach besetzt mit Anzahl
+  („2× ATS"), fehlend blass gestrichelt. Ein Badge am Rand ragte über die
+  Seite hinaus.
 - **Links die Mannschaft**, alphabetisch und nicht nach Zuordnung: Sonst
-  spränge die Zeile weg, die man gerade antippt. Ohne Fahrzeug je aktivem
-  Fahrzeug eine Schaltfläche; mit Fahrzeug die Funktion als Schaltflächen und
-  den Fahrzeug-Chip mit X; ein Tipp auf den Chip oder das X nimmt das
-  Fahrzeug wieder ab. Eine eigene Schaltfläche in Tippgröße kostete bei
-  vielen Personen eine Zeile. FM ist die Vorgabe und hat keinen Knopf: Ein zweiter Tipp auf die gewählte Funktion setzt darauf
-  zurück.
+  spränge die Zeile weg, die man gerade antippt. Die Karten sehen aus wie die
+  Rückmeldungen im BlaulichtSMS-Dashboard und am Monitor: Rand links grün
+  (Zusage), grau (nachgetragen) oder blau (eingeteilt), davor das Kürzel der
+  Funktion, darunter die Qualifikationen. Ohne Fahrzeug je aktivem Fahrzeug
+  eine Schaltfläche; mit Fahrzeug der Fahrzeug-Chip mit X und die Funktionen.
+  Ein Tipp auf den Chip oder das X nimmt das Fahrzeug wieder ab; eine eigene
+  Schaltfläche in Tippgröße kostete bei vielen Personen eine Zeile. FM ist
+  die Vorgabe und hat keinen Knopf: Ein zweiter Tipp auf die gewählte
+  Funktion setzt darauf zurück. Funktionen und Fahrzeuge stehen in einem
+  Raster, das mit der Karte mitgeht — in einer Zeile waren sie breiter als
+  die Karte und schoben die Fahrzeugspalte über den Rand.
 - **Personal vor Fahrzeugen:** Bei einem größeren Einsatz sind es 25 Personen
   und mehr. Die Personen stehen deshalb als kompakte Karten in mehreren
   Spalten, die Fahrzeuge in einer schmalen Spalte rechts bzw. am Tablet im
@@ -279,6 +288,36 @@ welches Fahrzeug noch besetzt werden muss. Je Person eine kompakte Zeile
 (`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Die Anzeige
 folgt Einsatz, Besatzung und Fahrzeugen über Firestore-Listener ohne
 Neuladen; die Einstellungen des Links holt die Abfrage alle 30 Sekunden.
+
+## Funktionen der Besatzung
+
+[crewFunktionen.ts](../src/common/crewFunktionen.ts): Kürzel, Name, Farben
+(Hintergrund, Schrift, Rahmen), Reihenfolge und Ausblenden der Funktionen —
+je Gruppe in `groups/{groupId}/groupConfig/crewFunktionen`, eingestellt
+unter `/groups/<groupId>/funktionen` (Menü „Gruppenverwaltung →
+Funktionen", Knopf auf der Gruppenseite). Recht `gruppe.manage` wie bei den
+Monitoren; gespeichert wird über die Server Action `saveCrewFunktionen`, die
+die Liste bereinigt. Lesen dürfen Mitglieder (Regel für `groupConfig`).
+
+Ohne Dokument gelten die Vorgaben: GK grün, MA blau, ATS gelb, ZK schwarz auf
+weiß mit schwarzem Rahmen, EL `#e200ff` mit schwarzer Schrift, FM ohne
+Kennzeichen.
+
+- **Eine Quelle für alle Anzeigen:** Besatzungs-Board, Personenkarte,
+  Fahrzeugdialog und -popup, Einteilung und Monitor lesen über
+  `useCrewFunktionen` (Kontext, ohne Firebase) und zeichnen mit
+  `CrewFunktionChip` bzw. `CrewFunktionSelect`. In der App setzt
+  `FirecallProvider` die Funktionen der Gruppe des Einsatzes (ein Listener
+  je Seite, `useGroupCrewFunktionen`). Der Monitor ist kein Mitglied und
+  bekommt die Liste mit der Sitzung vom Server; ein Gast sieht die Vorgaben.
+- **Grundfunktionen bleiben:** Ihre ID ist der ausgeschriebene Name, der
+  schon in `call/{id}/crew` als `funktion` steht — alte Einträge bleiben
+  gültig. Löschen geht nicht, nur Ausblenden: Maschinist (Fahrer im
+  Fahrtenbuch) und Atemschutzträger (Zählung) werden im Code ausgewertet.
+  Eine fehlende Grundfunktion hängt `resolveCrewFunktionen` wieder an.
+- **Eigene Funktionen** bekommen eine ID `c-…`. Wird eine gelöscht, zeigt
+  eine Person, die sie trägt, weiter ihren Wert statt still FM; Ausgeblendete
+  bleiben bei Personen, die sie schon haben, auch in der Auswahl.
 
 ## Was fehlt
 

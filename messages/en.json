@@ -1259,7 +1259,8 @@
     "addFavorite": "Add {name} to favorites",
     "removeFavorite": "Remove {name} from favorites",
     "einteilung": "Assignment",
-    "monitorLinks": "Monitors"
+    "monitorLinks": "Monitors",
+    "crewFunktionen": "Crew roles"
   },
   "fahrtenbuch": {
     "title": "Trip log",
@@ -5366,6 +5367,7 @@
     "activateFirst": "Activate a vehicle on the right first.",
     "funktion": "Role",
     "unassign": "Remove from vehicle",
+    "addPerson": "Add person",
     "filter": "Filter",
     "filterAll": "All",
     "summary": "{total} confirmed, {open} without a vehicle",
@@ -5376,8 +5378,35 @@
     "deactivateText": "{count, plural, =0 {The vehicle has no crew.} one {The assigned person stays in the operation without a vehicle.} other {The # assigned persons stay in the operation without a vehicle.}}",
     "deactivate": "Remove",
     "cancel": "Cancel",
-    "noAlarm": "This operation has no BlaulichtSMS alarm. Dispatch works with the confirmations; add people without an alarm in the crew board of the operation overview.",
+    "noAlarm": "The operation has no BlaulichtSMS alarm. Add people with “Add person”.",
     "loading": "Loading confirmations …"
+  },
+  "crewFunktionenAdmin": {
+    "title": "Crew roles",
+    "manageLink": "Crew roles",
+    "intro": "Abbreviations, colours and order of the crew roles (FM, MA, GK, ATS …) of the group “{group}”. They apply to the crew board, the crew assignment, the vehicle popup and the monitor.",
+    "noAccess": "Managing crew roles requires the permission to manage the group.",
+    "builtinHint": "The six built-in roles cannot be deleted, only hidden: driver (Maschinist) and breathing apparatus wearer are evaluated in the logbook and the breathing apparatus count. Hidden roles can no longer be selected but stay visible for people who already have them.",
+    "cols": {
+      "preview": "Preview",
+      "shortForm": "Abbreviation",
+      "name": "Name",
+      "backgroundColor": "Background",
+      "color": "Text",
+      "borderColor": "Border",
+      "hidden": "Hidden",
+      "actions": "Actions"
+    },
+    "noColor": "No colour",
+    "up": "Move up",
+    "down": "Move down",
+    "delete": "Delete",
+    "add": "Add role",
+    "reset": "Restore defaults",
+    "discard": "Discard",
+    "save": "Save",
+    "saved": "Crew roles saved.",
+    "saveFailed": "Saving failed."
   },
   "groupSwitcher": {
     "label": "Group"

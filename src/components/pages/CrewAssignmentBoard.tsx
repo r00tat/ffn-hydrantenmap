@@ -12,7 +12,6 @@ import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
-  Autocomplete,
   Box,
   Button,
   ButtonBase,
@@ -27,7 +26,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Typography,
   useMediaQuery,
 } from '@mui/material';
@@ -50,19 +48,13 @@ import {
 import { useDraggable } from '@dnd-kit/core';
 import { BlaulichtSmsAlarm } from '../../app/blaulicht-sms/actions';
 import { useKostenersatzVehicles } from '../../hooks/useKostenersatzVehicles';
+import { personDisplayName } from '../../common/fahrtenbuch';
 import {
-  normalizePersonName,
-  personDisplayName,
-} from '../../common/fahrtenbuch';
-import {
-  collectUnconfirmedRecipients,
   isManualEntry,
   visibleCrewAssignments,
 } from '../../common/crewMerge';
 import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
-import useCrewAssignments, {
-  BlaulichtSmsRecipient,
-} from '../../hooks/useCrewAssignments';
+import useCrewAssignments from '../../hooks/useCrewAssignments';
 import { useFirecall, useFirecallId } from '../../hooks/useFirecall';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
 import useFirecallItemUpdate from '../../hooks/useFirecallItemUpdate';
@@ -78,10 +70,10 @@ import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
 import {
   CrewAssignment,
   CrewFunktion,
-  CREW_FUNKTIONEN,
   Fzg,
-  funktionAbkuerzung,
 } from '../firebase/firestore';
+import CrewFunktionSelect from '../crew/CrewFunktionSelect';
+import CrewPersonSearch from '../crew/CrewPersonSearch';
 import VehicleQuickAddChips from '../FirecallItems/VehicleQuickAddChips';
 import { vehicleSelectItems } from '../FirecallItems/vehicleSelectItems';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
@@ -155,10 +147,6 @@ function CrewRow({
       }
     : undefined;
 
-  const handleFunktionChange = (event: SelectChangeEvent) => {
-    onFunktionChange(event.target.value as CrewFunktion);
-  };
-
   const handleVehicleChange = (event: SelectChangeEvent) => {
     const value = event.target.value;
     if (value === '') {
@@ -191,22 +179,14 @@ function CrewRow({
         </Typography>
       </TableCell>
       <TableCell sx={{ p: 0.5 }}>
-        <FormControl size="small" fullWidth>
-          <Select
-            value={assignment.funktion}
-            onChange={handleFunktionChange}
-            size="small"
-            variant="standard"
-            sx={{ fontSize: '0.875rem' }}
-            readOnly={readOnly}
-          >
-            {CREW_FUNKTIONEN.map((f) => (
-              <MenuItem key={f} value={f}>
-                {funktionAbkuerzung(f)}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        <CrewFunktionSelect
+          value={assignment.funktion}
+          onChange={(funktion) => onFunktionChange(funktion as CrewFunktion)}
+          variant="standard"
+          showName={false}
+          readOnly={readOnly}
+          formSx={{ width: '100%' }}
+        />
       </TableCell>
       <TableCell sx={{ p: 0.5 }}>
         <FormControl size="small" fullWidth>
@@ -237,21 +217,6 @@ function CrewRow({
 
 /* ─── Main component ─── */
 
-/**
- * Ein Eintrag der Auswahl „Weitere Person hinzufügen".
- *
- * Zwei Quellen: die Empfänger der Alarme, die nicht zugesagt haben, und die
- * Personenliste des Fahrtenbuchs. Letztere ist der Grund, dass die Auswahl auch
- * bei einem Einsatz ohne Alarm — oder für jemanden, der gar kein BlaulichtSMS
- * hat — Namen anbietet.
- */
-interface CrewPersonOption {
-  key: string;
-  name: string;
-  /** Nur bei einem Alarm-Empfänger; die Personenliste hat keine Empfänger-ID. */
-  recipient?: BlaulichtSmsRecipient;
-}
-
 export default function CrewAssignmentBoard({
   alarms,
   hideTitle = false,
@@ -266,7 +231,6 @@ export default function CrewAssignmentBoard({
     updateFunktion,
     removeAssignment,
   } = useCrewAssignments();
-  const [newPersonName, setNewPersonName] = useState('');
   const [vehicleToRemove, setVehicleToRemove] = useState<Fzg | undefined>();
   const canWrite = useFirecallWriteAccess();
   const { vehicles } = useVehicles();
@@ -285,100 +249,6 @@ export default function CrewAssignmentBoard({
   const existingVehicleNames = useMemo(
     () => vehicles.map((v) => v.name),
     [vehicles],
-  );
-
-  // Recipients across all alarms who did NOT confirm (no / unknown / pending),
-  // je Person einmal, ohne wen, der in einem anderen Alarm zugesagt hat oder —
-  // auch unter anderer ID — schon in der Besatzung steht (#835). Dazu die
-  // Personenliste des Fahrtenbuchs.
-  const additionalPersonOptions = useMemo<CrewPersonOption[]>(() => {
-    // Über `normalizePersonName`, nicht über den rohen Namen: Aus BlaulichtSMS
-    // kommt „Nachname Vorname", die Personenliste führt „Vorname Nachname" —
-    // ohne das stünde derselbe Mensch zweimal in der Auswahl.
-    const takenNames = new Set(
-      crewAssignments.map((a) => normalizePersonName(a.name)),
-    );
-    const options: CrewPersonOption[] = [];
-
-    for (const recipient of collectUnconfirmedRecipients(
-      alarms ?? [],
-      crewAssignments,
-    )) {
-      options.push({
-        key: `recipient:${recipient.id}`,
-        name: recipient.name,
-        recipient,
-      });
-      takenNames.add(normalizePersonName(recipient.name));
-    }
-
-    // Der Alarm-Empfänger hat Vorrang: Über ihn ist die Person eindeutig
-    // identifiziert, über den Namen nur wahrscheinlich.
-    for (const person of activePersons) {
-      const normalized = normalizePersonName(person.name);
-      if (!normalized || takenNames.has(normalized)) continue;
-      takenNames.add(normalized);
-      options.push({ key: `person:${person.id}`, name: person.name });
-    }
-    return options;
-  }, [alarms, crewAssignments, activePersons]);
-
-  const participationLabel = useCallback(
-    (participation: BlaulichtSmsRecipient['participation']) => {
-      switch (participation) {
-        case 'no':
-          return t('statusDeclined');
-        case 'pending':
-          return t('statusPending');
-        default:
-          return t('statusNoAnswer');
-      }
-    },
-    [t],
-  );
-
-  // Ein Eintrag entsteht über die Melder-ID, wenn es eine gibt — daran erkennt
-  // `syncFromAlarms` die Person wieder, sobald sie im BlaulichtSMS-Alarm doch
-  // noch zusagt. Aus der Personenliste gibt es keine; der Eintrag entsteht dann
-  // wie eine Eingabe von Hand, aber mit der gepflegten Schreibweise, an der
-  // `resolveDriver` ihn über den Namensvergleich wiederfindet.
-  const addFromOption = useCallback(
-    (option: CrewPersonOption) => {
-      if (option.recipient) addPersonFromRecipient(option.recipient);
-      else addManualPerson(option.name);
-    },
-    [addManualPerson, addPersonFromRecipient],
-  );
-
-  // Die Autocomplete liefert bei Auswahl aus der Liste das Options-Objekt, bei
-  // Enter auf frei getippten Text (freeSolo) nur den String. Beides läuft
-  // bewusst durch dieselbe Stelle statt über einen eigenen Enter-Handler am
-  // Eingabefeld: Ein solcher Handler lief zusätzlich zur Auswahl von MUI und
-  // legte den halb getippten Namen als zweite, manuelle Person an.
-  //
-  // Ein getippter Name, der eine angebotene Person trifft, wird über diese
-  // angelegt statt aus dem Text — sonst fehlte die Melder-ID bzw. die
-  // gepflegte Schreibweise. Verglichen wird über `normalizePersonName`, damit
-  // „Berger Anna" auch „Anna Berger" trifft.
-  const handleAddPerson = useCallback(
-    (value: CrewPersonOption | string | null) => {
-      if (!value) return;
-      if (typeof value !== 'string') {
-        addFromOption(value);
-        setNewPersonName('');
-        return;
-      }
-      const name = value.trim();
-      if (!name) return;
-      const normalized = normalizePersonName(name);
-      const option = additionalPersonOptions.find(
-        (o) => normalizePersonName(o.name) === normalized,
-      );
-      if (option) addFromOption(option);
-      else addManualPerson(name);
-      setNewPersonName('');
-    },
-    [addFromOption, addManualPerson, additionalPersonOptions],
   );
 
   const handleAddVehicle = useCallback(
@@ -711,48 +581,13 @@ export default function CrewAssignmentBoard({
           </Button>
         )}
         {canWrite && (
-        <Autocomplete
-          freeSolo
-          size="small"
+        <CrewPersonSearch
+          alarms={alarms}
+          crewAssignments={crewAssignments}
+          activePersons={activePersons}
+          onAddManual={addManualPerson}
+          onAddRecipient={addPersonFromRecipient}
           sx={{ ml: 'auto', minWidth: 260 }}
-          options={additionalPersonOptions}
-          getOptionLabel={(option) =>
-            typeof option === 'string' ? option : option.name
-          }
-          renderOption={(props, option) => (
-            <li {...props} key={option.key}>
-              {option.name} (
-              {option.recipient
-                ? participationLabel(option.recipient.participation)
-                : t('fromPersonList')}
-              )
-            </li>
-          )}
-          value={null}
-          inputValue={newPersonName}
-          onInputChange={(_e, value) => setNewPersonName(value)}
-          onChange={(_e, value) => {
-            handleAddPerson(value);
-          }}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label={t('additionalPersons')}
-              slotProps={{
-                ...params.slotProps,
-                htmlInput: {
-                  ...params.slotProps.htmlInput,
-                  // Ohne expliziten Hint leitet Chromium die Tastaturaktion
-                  // selbst ab: Es findet ein nachfolgendes fokussierbares
-                  // Element und wählt IME_ACTION_NEXT. Diese Aktion behandelt
-                  // der Browser intern — er setzt den Fokus weiter und schickt
-                  // *kein* Tastenereignis an die Seite. Enter erreichte den
-                  // Handler damit unter Android nie (#712).
-                  enterKeyHint: 'done',
-                },
-              }}
-            />
-          )}
         />
         )}
       </Box>

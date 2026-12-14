@@ -3,6 +3,7 @@
 import EditIcon from '@mui/icons-material/Edit';
 import HomeIcon from '@mui/icons-material/Home';
 import MonitorIcon from '@mui/icons-material/Monitor';
+import PaletteIcon from '@mui/icons-material/Palette';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import Alert from '@mui/material/Alert';
@@ -73,6 +74,7 @@ export default function GroupDetailPage({ groupId }: { groupId: string }) {
   const t = useTranslations('groupRoles');
   const tGroups = useTranslations('groups');
   const tMonitor = useTranslations('monitorAdmin');
+  const tFunktionen = useTranslations('crewFunktionenAdmin');
   const router = useRouter();
   const allowed = useCan(groupId, 'rollen.assign');
   const canManageGroup = useCan(groupId, 'gruppe.manage');
@@ -338,6 +340,16 @@ export default function GroupDetailPage({ groupId }: { groupId: string }) {
             href={`/groups/${encodeURIComponent(groupId)}/monitor`}
           >
             {tMonitor('manageLink')}
+          </Button>
+        )}
+        {canManageGroup && isTenantGroupId(groupId) && (
+          <Button
+            variant="outlined"
+            startIcon={<PaletteIcon />}
+            component={Link}
+            href={`/groups/${encodeURIComponent(groupId)}/funktionen`}
+          >
+            {tFunktionen('manageLink')}
           </Button>
         )}
         {isAdmin && group && (

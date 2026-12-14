@@ -55,6 +55,11 @@ vi.mock('../firebase/admin', () => ({
 vi.mock('../../app/api/users/[uid]/updateUser', () => ({
   setCustomClaimsForUser: setClaimsMock,
 }));
+vi.mock('../groups/crewFunktionenStore', () => ({
+  loadCrewFunktionen: async (groupId: string) => [
+    { id: 'Einsatzleiter', name: 'EL', shortForm: `EL-${groupId}`, builtin: true },
+  ],
+}));
 vi.mock('../auth/mintCustomToken', () => ({
   mintFirebaseCustomToken: mintMock,
 }));
@@ -137,6 +142,9 @@ describe('openMonitorSessionForToken', () => {
       monitorUid: 'monitor-uid',
       home: [47.9, 16.8],
     });
+    // Kürzel und Farben der Funktionen kommen mit: Der Monitor ist kein
+    // Mitglied der Gruppe und darf sie in Firestore nicht lesen.
+    expect(result.ok && result.crewFunktionen[0].shortForm).toBe('EL-ffnd');
     expect(result.ok && result.config.view).toBe('details');
     const [userData] = userSetMock.mock.calls[0];
     expect(userData).toMatchObject({

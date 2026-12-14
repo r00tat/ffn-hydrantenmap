@@ -676,7 +676,8 @@ export function firecallAlarmIds(fc: Firecall): string[] {
   return fc.blaulichtSmsAlarmId ? [fc.blaulichtSmsAlarmId] : [];
 }
 
-export type CrewFunktion =
+/** Die sechs Grundfunktionen; ihre ID ist der ausgeschriebene Name. */
+export type BuiltinCrewFunktion =
   | 'Feuerwehrmann'
   | 'Maschinist'
   | 'Gruppenkommandant'
@@ -684,14 +685,12 @@ export type CrewFunktion =
   | 'Zugskommandant'
   | 'Einsatzleiter';
 
-export const CREW_FUNKTIONEN: CrewFunktion[] = [
-  'Feuerwehrmann',
-  'Maschinist',
-  'Gruppenkommandant',
-  'Atemschutzträger',
-  'Zugskommandant',
-  'Einsatzleiter',
-];
+/**
+ * Funktion in der Besatzung: eine Grundfunktion oder die ID einer eigenen
+ * Funktion der Gruppe. Kürzel und Farben liefert `useCrewFunktionen`
+ * (src/common/crewFunktionen.ts).
+ */
+export type CrewFunktion = BuiltinCrewFunktion | (string & {});
 
 export interface CrewAssignment {
   id?: string;
@@ -720,18 +719,6 @@ export interface CrewQualification {
   order: number;
   backgroundColor: string;
   color: string;
-}
-
-export function funktionAbkuerzung(funktion: CrewFunktion): string {
-  const map: Record<CrewFunktion, string> = {
-    Feuerwehrmann: 'FM',
-    Maschinist: 'MA',
-    Gruppenkommandant: 'GK',
-    Atemschutzträger: 'ATS',
-    Zugskommandant: 'ZK',
-    Einsatzleiter: 'EL',
-  };
-  return map[funktion];
 }
 
 export function dateToYmd(date: Date) {

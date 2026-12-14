@@ -12,10 +12,8 @@ import {
 } from '../../hooks/useFirecall';
 import useOwnFleet from '../../hooks/useOwnFleet';
 import useVehicles from '../../hooks/useVehicles';
-import {
-  CREW_FUNKTIONEN,
-  CrewFunktion,
-} from '../firebase/firestore';
+import { CrewFunktion } from '../firebase/firestore';
+import CrewFunktionSelect from '../crew/CrewFunktionSelect';
 import { vehicleSelectItems } from './vehicleSelectItems';
 
 export default function VehicleCrewSection({
@@ -79,25 +77,14 @@ export default function VehicleCrewSection({
                 >
                   {c.name}
                 </Typography>
-                <FormControl size="small" sx={{ minWidth: 100 }}>
-                  <Select
-                    value={c.funktion}
-                    onChange={(e: SelectChangeEvent) =>
-                      handleFunktionChange(
-                        c.id as string,
-                        e.target.value as CrewFunktion
-                      )
-                    }
-                    variant="standard"
-                    sx={{ fontSize: '0.875rem' }}
-                  >
-                    {CREW_FUNKTIONEN.map((f) => (
-                      <MenuItem key={f} value={f}>
-                        {f}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
+                <CrewFunktionSelect
+                  value={c.funktion}
+                  onChange={(funktion) =>
+                    handleFunktionChange(c.id as string, funktion as CrewFunktion)
+                  }
+                  variant="standard"
+                  formSx={{ minWidth: 100 }}
+                />
                 <FormControl size="small" sx={{ minWidth: 120 }}>
                   <Select
                     value={c.vehicleId || ''}

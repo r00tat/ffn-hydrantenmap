@@ -16,6 +16,8 @@ import { monitorPaletteMode, type MonitorDisplayConfig } from '../../common/moni
 import { useFirecall } from '../../hooks/useFirecall';
 import { appTheme, BRAND_ACCENT } from '../providers/theme';
 import MonitorDetails from './MonitorDetails';
+import type { CrewFunktionDef } from '../../common/crewFunktionen';
+import { CrewFunktionenProvider } from '../../hooks/useCrewFunktionen';
 import MonitorFirecallProvider from './MonitorFirecallProvider';
 import useMonitorSession from './useMonitorSession';
 
@@ -131,6 +133,13 @@ function IdleDetails() {
 export default function MonitorPage({ token }: { token: string }) {
   const t = useTranslations('monitor');
   const { session, mode, failure, ready } = useMonitorSession(token);
+  // Kommt mit jedem Abruf der Sitzung neu; nur bei geänderten Werten eine
+  // neue Liste, sonst zeichnete die Mannschaft alle 30 Sekunden neu.
+  const crewFunktionenKey = JSON.stringify(session?.crewFunktionen ?? null);
+  const crewFunktionen = useMemo(
+    () => (JSON.parse(crewFunktionenKey) as CrewFunktionDef[] | null) ?? undefined,
+    [crewFunktionenKey],
+  );
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
   const theme = useMemo(
     () => (session ? monitorTheme(session.config.display, prefersDark) : createTheme()),
@@ -163,23 +172,25 @@ export default function MonitorPage({ token }: { token: string }) {
       // `key`: Beim Wechsel des Einsatzes beginnen Listener und Ausschnitt
       // frisch — die alten liefen sonst gegen einen Claim, der nicht mehr gilt.
       <MonitorFirecallProvider key={session.firecallId ?? 'none'} firecallId={session.firecallId}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <MonitorHeader name={session.name} preview={mode === 'preview'} />
-          {failure && (
-            <Alert severity="warning" sx={{ borderRadius: 0 }}>
-              {t(`failure.${failure}`)}
-            </Alert>
-          )}
-          <Box sx={{ flex: 1, minHeight: 0 }}>
-            {config.view === 'map' ? (
-              <MonitorMap token={token} config={config.map} home={session.home} />
-            ) : session.firecallId ? (
-              <MonitorDetails config={config.details} />
-            ) : (
-              <IdleDetails />
+        <CrewFunktionenProvider funktionen={crewFunktionen}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+            <MonitorHeader name={session.name} preview={mode === 'preview'} />
+            {failure && (
+              <Alert severity="warning" sx={{ borderRadius: 0 }}>
+                {t(`failure.${failure}`)}
+              </Alert>
             )}
+            <Box sx={{ flex: 1, minHeight: 0 }}>
+              {config.view === 'map' ? (
+                <MonitorMap token={token} config={config.map} home={session.home} />
+              ) : session.firecallId ? (
+                <MonitorDetails config={config.details} />
+              ) : (
+                <IdleDetails />
+              )}
+            </Box>
           </Box>
-        </Box>
+        </CrewFunktionenProvider>
       </MonitorFirecallProvider>
     );
   }
