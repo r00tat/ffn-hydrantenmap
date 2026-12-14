@@ -333,7 +333,9 @@ export const cachePatterns: RuntimeCaching[] = [
     }),
   },
   {
-    matcher: /^https:\/\/[a-z]\.tile\.openstreetmap\.org\//i,
+    // Ohne Subdomain, wie es die Nutzungsrichtlinie von OSM verlangt; die
+    // alten `a.`/`b.`/`c.` bleiben drin, solange Kacheln davon im Cache liegen.
+    matcher: /^https:\/\/([a-z]\.)?tile\.openstreetmap\.org\//i,
     handler: new CacheFirst({
       cacheName: 'osm',
       plugins: [oneDayCachePlugin],

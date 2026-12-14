@@ -123,11 +123,16 @@ export const availableLayers: TileConfigs = {
 
   openstreetmap: {
     name: 'Openstreetmap',
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    // Ohne `a.`/`b.`/`c.`: Die Subdomains sind laut Nutzungsrichtlinie der
+    // OSM-Server veraltet (HTTP/2 macht sie überflüssig). Wer gegen die
+    // Richtlinie verstößt, bekommt eine Kachel „Access blocked" (403):
+    // https://operations.osmfoundation.org/policies/tiles/
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     options: {
       maxNativeZoom: 19,
       maxZoom: 24,
-      subdomains: ['a', 'b', 'c'],
+      // Leaflet braucht eine nicht leere Liste, auch ohne `{s}` in der URL.
+      subdomains: [''],
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     },

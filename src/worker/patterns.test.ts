@@ -164,6 +164,7 @@ describe('cachePatterns', () => {
     it.each([
       ['https://mapsneu.wien.gv.at/basemap/geolandbasemap/1/1/1.png', 'basemap'],
       ['https://tiles.lfrz.gv.at/wisa/1/1/1.png', 'wisa'],
+      ['https://tile.openstreetmap.org/12/1/1.png', 'osm'],
       ['https://a.tile.openstreetmap.org/12/1/1.png', 'osm'],
       ['https://b.tile.opentopomap.org/12/1/1.png', 'opentopomap'],
       ['https://unpkg.com/leaflet/dist/leaflet.css', 'unpkg'],
