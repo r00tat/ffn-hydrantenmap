@@ -85,13 +85,62 @@ Weitere brauchbare IDs desselben Dienstes: `0` generalisierte Widmungen,
 `1` Widmungen/Vorrangflächen, `3` Schutz-/Sicherheitsbereiche Infrastruktur,
 `8` lineare Infrastruktur (Leitungen), `12`–`14` Gemeinden/Bezirke/Land.
 
-## WISA Hochwasser (`tiles.lfrz.gv.at/wisa_hw_risiko`)
+## WISA Hochwasser (`tiles.lfrz.gv.at/wisa-rmp2021`)
 
 Betrifft `oberflaechenwasser`, `riskareas`, `floodarea` und `floodarea_river`.
 
+### Umzug von `wisa_hw_risiko` auf `wisa-rmp2021` (Dezember 2026)
+
+Bis Ende 2026 lagen die Kacheln unter `tiles.lfrz.gv.at/wisa_hw_risiko`. Dieser
+Pfad antwortet inzwischen auf **jede** Anfrage mit `400 Bad Request` (Rumpf
+`Bad Request`, 11 Byte) — für alle Layer, alle Zoomstufen, mit oder ohne
+`Referer`/`Origin`, auch für die früher dokumentierten Beispiel-URLs. Die vier
+Ebenen blieben dadurch auf Karte und Monitor wortlos leer; Leaflet zeigt eine
+fehlgeschlagene Kachel einfach nicht an. Dass eine Ebene trotzdem noch etwas
+zeigte, kann nur aus dem Kachel-Cache des Browsers bzw. Service Workers
+gekommen sein.
+
+Der WISA-Viewer ist auf eine neue Anwendung umgezogen
+(<https://maps.wisa.bmluk.gv.at/rmp2021/>, Angular mit OpenLayers; der alte
+Link `…/gefahren-und-risikokarten-zweiter-zyklus` leitet dorthin weiter). Deren
+Konfiguration im `main-*.js` nennt den neuen Cache:
+
+```text
+urls: { geoTiles: "https://tiles.lfrz.gv.at/wisa-rmp2021", … }
+params: { LAYERS: <layer>, TILED: true, VERSION: "1.1.1" }, tileGrid: 512×512, EPSG:3857, 20 Stufen (0–19)
+```
+
+Die Layernamen sind gleich geblieben, nur der Pfad hat sich geändert. Der
+Endpunkt `POST https://maps.wisa.bmluk.gv.at/Services/TilesUrl`
+(`i=wisa_hw_risiko&m=Full&t=wisa_hw_risiko`) liefert weiterhin den **alten**
+Pfad und ist damit keine verlässliche Quelle mehr; `…/GISApp?g=wisa_hw_risiko`
+antwortet mit `400`. Bei der nächsten Störung zuerst im aktuellen Viewer
+nachsehen, welche URL er für `geoTiles` lädt.
+
+Ein `Referer` oder `Origin` ist **nicht** nötig: Der Cache liefert dieselben
+Bytes ohne Header, mit `einsatz.ffnd.at`, mit `localhost:3000` und mit der
+Domain des Viewers, und antwortet mit `Access-Control-Allow-Origin: *`. Gleiches
+gilt für den HORA-Cache `tiles.lfrz.gv.at/hora` (z. B. `LAYERS=hwrz`), der auf
+demselben Server läuft.
+
+Nachgemessen am 14.12.2026, Leaflet-Kachel um Neusiedl am See (47,95 N /
+16,84 O), 512er-Kacheln:
+
+| Layer                      | `wisa_hw_risiko` (alt) | `wisa-rmp2021` Zoom 14 / 16 / 19 | Zoom 20 |
+| -------------------------- | ---------------------- | -------------------------------- | ------- |
+| `ofa_maxd`                 | `400`                  | `200 image/png`                  | `400`   |
+| `ofa_maxv`                 | `400`                  | `200 image/png`                  | `400`   |
+| `hwrisiko_risikobewertung` | `400`                  | `200 image/png`                  | `400`   |
+| `hwrisiko_gefahren_ueff`   | `400`                  | `200 image/png`                  | `400`   |
+| `hwrisiko_apsfr`           | `400`                  | `200 image/png`                  | `400`   |
+
+### Eigenheiten des Caches
+
 **Es gibt hier keine GetCapabilities.** `tiles.lfrz.gv.at` ist kein WMS-Server,
 sondern ein vorgerenderter Kachel-Cache mit WMS-förmiger URL. Er wertet nur
-`LAYERS` und `BBOX` aus; `REQUEST` wird ignoriert. Nachgemessen:
+`LAYERS` und `BBOX` aus; `REQUEST` wird ignoriert. Nachgemessen (die Grenzen
+galten für den alten Pfad und gelten für `wisa-rmp2021` unverändert, zuletzt
+geprüft im Dezember 2026):
 
 | Anfrage                                                      | Antwort                                               |
 | ------------------------------------------------------------ | ----------------------------------------------------- |
@@ -108,46 +157,43 @@ sondern ein vorgerenderter Kachel-Cache mit WMS-förmiger URL. Er wertet nur
 
 Daraus folgt für die Konfiguration: `VERSION` 1.1.1, `SRS=EPSG:3857`,
 `tileSize` 512 und `maxNativeZoom: 19` sind **exakt** die Grenzen des Dienstes,
-kein gerundeter Schätzwert. `TILED=true` ist optional. Die BBOX wird auf das
+kein gerundeter Schätzwert — das Kachelraster des Viewers hat genau diese
+20 Stufen mit 512 px. `TILED=true` ist optional. Die BBOX wird auf das
 Kachelraster gerundet — eine um 100 m verschobene BBOX liefert byte-identisch
 dieselbe Kachel.
+
+Weil der Cache auf alles Unerwartete mit `400` antwortet, sieht ein falscher
+Pfad genauso aus wie ein falscher Layername oder eine falsche Kachelgröße. Zum
+Eingrenzen eine Kachel mit einem sicher vorhandenen Layer
+(`hwrisiko_gefahren_ueff`) abrufen: Kommt auch dort `400`, liegt es am Pfad.
 
 ### Layer-Katalog
 
 Weil es keine Capabilities gibt, ist die Layerliste nur aus dem WISA-Viewer zu
-holen. Der Viewer unter <https://maps.wisa.bmluk.gv.at/gefahren-und-risikokarten-zweiter-zyklus>
-lädt sein gesamtes Setup aus einer JS-Datei, und die Kachel-URL selbst kommt aus
-einem eigenen Endpunkt:
-
-```bash
-# liefert "//tiles.lfrz.gv.at/wisa_hw_risiko"
-curl -X POST 'https://maps.wisa.bmluk.gv.at/Services/TilesUrl' \
-  -d 'i=wisa_hw_risiko&m=Full&t=wisa_hw_risiko'
-
-# enthält die Layerliste (Suche nach "layersOrder" bzw. "SubLayer")
-curl 'https://maps.wisa.bmluk.gv.at/wisa/GIIPProvider/GISApp?g=wisa_hw_risiko'
-```
-
-Stand August 2026 verfügbar:
+holen: im `main-*.js` von <https://maps.wisa.bmluk.gv.at/rmp2021/> nach
+`layer:"` suchen. Stand Dezember 2026:
 
 | Layer                                                               | Inhalt                                                                                                               |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `ofa_maxd`                                                          | Oberflächenabfluss, maximale Fließtiefe — genutzt als „Hochwasser Oberflächenwasser"                                 |
 | `ofa_maxv`                                                          | Oberflächenabfluss, maximale Fließgeschwindigkeit                                                                    |
-| `ofa_isohypsen`                                                     | Höhenlinien der Oberflächenabflusskarte (nur Maßstab 1:10.000–1:5.000)                                               |
-| `oberflaechenabfluss`                                               | Übersicht Oberflächenabfluss                                                                                         |
-| `hwrisiko_risikobewertung`                                          | Risikobewertung — genutzt als „Hochwasser Risikogebiete"                                                             |
+| `ofa_isohypsen`                                                     | Höhenlinien der Oberflächenabflusskarte (im Viewer nur Zoom 15–16)                                                   |
+| `hwrisiko_risikobewertung`                                          | Vorläufige Risikobewertung — genutzt als „Hochwasser Risikogebiete"                                                  |
 | `hwrisiko_gefahren_ueff`                                            | Überflutungsflächen — genutzt als „Hochwasser Überflutungsgebiete"                                                   |
-| `hwrisiko_apsfr`, `hwrisiko_apsfr_gebiete`                          | Gebiete mit potenziell signifikantem Hochwasserrisiko — `hwrisiko_apsfr` genutzt als „Hochwasser Überflutung Flüsse" |
+| `hwrisiko_apsfr`                                                    | Gebiete mit potenziell signifikantem Hochwasserrisiko — genutzt als „Hochwasser Überflutung Flüsse"                  |
 | `hwrisiko_gefahren_prozess_hq{30,100,300}_{tiefe,geschw}`           | Fließtiefe bzw. -geschwindigkeit je Jährlichkeit                                                                     |
 | `hwrisiko_auswirkung_hq{30,100,300}_{betroffene,nutzung,schutzgeb}` | Betroffene, Nutzung, Schutzgebiete je Jährlichkeit                                                                   |
 | `hwrisiko_vgd`, `hwrisiko_vgd_lbl`                                  | Verwaltungsgrenzen und deren Beschriftung                                                                            |
 | `hwrisiko_gefaehrdungsgebiete`                                      | Gefährdungsgebiete                                                                                                   |
 | `verkehr`                                                           | Verkehrswege                                                                                                         |
 
-Die Domain `maps.wisa.bml.gv.at` aus den `attribution`-Links leitet inzwischen
-auf `maps.wisa.bmluk.gv.at` um (Ressortumbenennung); die alten Links
-funktionieren weiter.
+Der Viewer nennt zusätzlich `hwrisiko_riskogebiete` (Risikogebiete); der Cache
+antwortet darauf im Dezember 2026 mit `400`. `oberflaechenabfluss` und
+`hwrisiko_apsfr_gebiete` aus dem früheren Katalog gibt es nicht mehr (`400`).
+
+Die Domain `maps.wisa.bml.gv.at` leitet auf `maps.wisa.bmluk.gv.at` um
+(Ressortumbenennung); die `attribution`-Links zeigen deshalb direkt auf den
+neuen Viewer.
 
 ### Wenn echte Capabilities gebraucht werden
 

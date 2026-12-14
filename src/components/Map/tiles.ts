@@ -197,17 +197,19 @@ export const overlayLayers: TileConfigs = {
   // mit `400`. Das `tileSize` steht deshalb an jedem der vier Layer, obwohl es
   // dem Standard entspricht: Es ist hier eine Zusage des Dienstes, kein
   // Vorschlag. maxNativeZoom 19 ist ebenso die gemessene Obergrenze des
-  // Caches. Layerkatalog und Messwerte: docs/kartenlayer.md
+  // Caches. Der Cache liegt unter `wisa-rmp2021`; der frühere Pfad
+  // `wisa_hw_risiko` antwortet seit Ende 2026 auf jede Anfrage mit `400`, die
+  // Ebenen blieben dann leer. Layerkatalog und Messwerte: docs/kartenlayer.md
   oberflaechenwasser: {
     name: 'Hochwasser Oberflächenwasser',
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=ofa_maxd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1876070.7619702,6099063.7000818,1877293.7544226,6100286.6925342&WIDTH=512&HEIGHT=512
-    url: 'https://tiles.lfrz.gv.at/wisa_hw_risiko?',
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=ofa_maxd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1876070.7619702,6099063.7000818,1877293.7544226,6100286.6925342&WIDTH=512&HEIGHT=512
+    url: 'https://tiles.lfrz.gv.at/wisa-rmp2021?',
     type: 'WMS',
     options: {
       maxNativeZoom: 19,
       maxZoom: 24,
       attribution:
-        '<a href="https://maps.wisa.bml.gv.at/gefahren-und-risikokarten-zweiter-zyklus?">Wasser Informationssystem AUSTRIA</a>',
+        '<a href="https://maps.wisa.bmluk.gv.at/rmp2021/">Wasser Informationssystem AUSTRIA</a>',
       subdomains: ['neu'],
       type: 'normal',
       format: 'image/png',
@@ -223,14 +225,14 @@ export const overlayLayers: TileConfigs = {
   },
   riskareas: {
     name: 'Hochwasser Risikogebiete',
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_risikobewertung&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1876070.7619702,6099063.7000818,1877293.7544226,6100286.6925342&WIDTH=512&HEIGHT=512
-    url: 'https://tiles.lfrz.gv.at/wisa_hw_risiko?',
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_risikobewertung&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1876070.7619702,6099063.7000818,1877293.7544226,6100286.6925342&WIDTH=512&HEIGHT=512
+    url: 'https://tiles.lfrz.gv.at/wisa-rmp2021?',
     type: 'WMS',
     options: {
       maxNativeZoom: 19,
       maxZoom: 24,
       attribution:
-        '<a href="https://maps.wisa.bml.gv.at/gefahren-und-risikokarten-zweiter-zyklus?">Wasser Informationssystem AUSTRIA</a>',
+        '<a href="https://maps.wisa.bmluk.gv.at/rmp2021/">Wasser Informationssystem AUSTRIA</a>',
       subdomains: ['neu'],
       type: 'normal',
       format: 'image/png',
@@ -246,16 +248,16 @@ export const overlayLayers: TileConfigs = {
   },
   floodarea: {
     name: 'Hochwasser Überflutungsgebiete',
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_gefahren_ueff&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_vgd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_apsfr&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    url: 'https://tiles.lfrz.gv.at/wisa_hw_risiko?',
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_gefahren_ueff&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_vgd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_apsfr&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    url: 'https://tiles.lfrz.gv.at/wisa-rmp2021?',
     type: 'WMS',
     options: {
       maxNativeZoom: 19,
       maxZoom: 24,
       attribution:
-        '<a href="https://maps.wisa.bml.gv.at/gefahren-und-risikokarten-zweiter-zyklus?">Wasser Informationssystem AUSTRIA</a>',
+        '<a href="https://maps.wisa.bmluk.gv.at/rmp2021/">Wasser Informationssystem AUSTRIA</a>',
       subdomains: ['neu'],
       type: 'normal',
       format: 'image/png',
@@ -346,16 +348,16 @@ export const overlayLayers: TileConfigs = {
 
   floodarea_river: {
     name: 'Hochwasser Überflutung Flüsse',
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_gefahren_ueff&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_vgd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_apsfr&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    url: 'https://tiles.lfrz.gv.at/wisa_hw_risiko?',
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_gefahren_ueff&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_vgd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_apsfr&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    url: 'https://tiles.lfrz.gv.at/wisa-rmp2021?',
     type: 'WMS',
     options: {
       maxNativeZoom: 19,
       maxZoom: 24,
       attribution:
-        '<a href="https://maps.wisa.bml.gv.at/gefahren-und-risikokarten-zweiter-zyklus?">Wasser Informationssystem AUSTRIA</a>',
+        '<a href="https://maps.wisa.bmluk.gv.at/rmp2021/">Wasser Informationssystem AUSTRIA</a>',
       subdomains: ['neu'],
       type: 'normal',
       format: 'image/png',
