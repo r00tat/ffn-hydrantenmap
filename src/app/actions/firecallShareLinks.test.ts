@@ -249,6 +249,15 @@ describe('listFirecallShareLinks', () => {
     ]);
   });
 
+  it('lässt Monitor-Benutzer weg (sie sind kein Share-Link)', async () => {
+    whereGetMock.mockResolvedValue({
+      docs: [guestDoc({ ...activeGuest, monitorLinkId: 'abc123' })],
+    });
+
+    expect(await listFirecallShareLinks('fc1')).toEqual([]);
+    expect(getUsersMock).not.toHaveBeenCalled();
+  });
+
   it('keeps guests whose auth record is gone', async () => {
     whereGetMock.mockResolvedValue({ docs: [guestDoc(activeGuest)] });
     getUsersMock.mockResolvedValue({

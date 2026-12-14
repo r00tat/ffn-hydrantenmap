@@ -125,6 +125,12 @@ describe('cachePatterns', () => {
       ).toBeInstanceOf(NetworkOnly);
     });
 
+    it('erfasst die Monitor-Seite', () => {
+      expect(ownRuleFor(`${APP_ORIGIN}/monitor/abc`)?.handler).toBeInstanceOf(
+        NetworkOnly,
+      );
+    });
+
     it('erfasst /icons/', () => {
       const rule = ownRuleFor(`${APP_ORIGIN}/icons/taktische_zeichen/x.png`);
       expect(rule?.handler).toBeInstanceOf(CacheFirst);

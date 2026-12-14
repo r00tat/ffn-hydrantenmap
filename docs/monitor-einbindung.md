@@ -1,0 +1,176 @@
+# Monitor im BlaulichtSMS-Dashboard und Einteilung am Tablet
+
+Im Feuerwehrhaus hängen Bildschirme mit dem BlaulichtSMS-Dashboard (Raspberry
+Pi, Chromium im Kiosk-Modus). Das Dashboard kann eine Webseite per iframe
+einbinden; dort läuft die Einsatzkarte über einen **Monitor-Link**
+`/monitor/<token>`. Das Ruhe- und das Einsatz-Layout des Dashboards bekommen
+je einen eigenen Link mit eigener Konfiguration, etwa „Karte" im einen und
+„Einsatz und Mannschaft" im anderen.
+
+Gefüttert wird die Detailansicht von der **Fahrzeugeinteilung** auf einem
+Tablet in der Halle (Abschnitt „Einteilung" der normalen App, angemeldet wie
+jedes andere Gerät).
+
+## Verwaltung
+
+Unter `/groups/<groupId>/monitor` (Knopf „Monitore" auf der Gruppenseite).
+Recht: `gruppe.manage` — wer die Gruppe einrichtet, richtet auch die
+Bildschirme ein. Je Link: Name, Ansicht und Konfiguration, aktiv/deaktiviert,
+zuletzt abgerufen. Den Link trägt man im BlaulichtSMS-Dashboard als Webseite
+ein.
+
+## Ablage
+
+`monitorLink/{token}` — der Token (24 Zufallsbytes, base64url, wie beim
+Fahrtenbuch-Freigabelink) ist die Dokument-ID und das ganze Geheimnis. Die
+Firestore-Regeln sperren die Sammlung; nur Server Actions lesen und schreiben
+sie ([monitorLinks.ts](../src/app/actions/monitorLinks.ts),
+[monitorSession.ts](../src/server/monitor/monitorSession.ts)).
+
+| Feld | Bedeutung |
+| --- | --- |
+| `groupId`, `name` | Gruppe und Anzeigename |
+| `config` | Ansicht und Darstellung, siehe unten. Wird beim Lesen und Schreiben durch `normalizeMonitorConfig` geschickt |
+| `disabled` | Link stillgelegt |
+| `monitorUid` | Firebase-Benutzer des Monitors |
+| `grantedFirecallId`, `grantedUntil` | Für welchen Einsatz und bis wann der Monitor-Benutzer gerade freigeschaltet ist |
+| `lastSeenAt` | Letzter Abruf, höchstens alle 5 Minuten geschrieben |
+| `route` | Zwischenspeicher der Anfahrt (Punkte als Objekte — Firestore kennt keine verschachtelten Arrays) |
+
+Die Konfiguration ([monitorLink.ts](../src/common/monitorLink.ts)):
+
+- `view`: `map` (Karte) oder `details` (Einsatz und Mannschaft).
+- `map`: Hintergrundkarte, Ebenen der App (Einsatz samt seinen Ebenen,
+  Einsatzorte, Hydranten/Saugstellen/Objekte, Live-Standorte, Anfahrt),
+  zusätzliche WMS-Ebenen, Zoomstufe, „einpassen".
+- `details`: Abschnitte in gewählter Reihenfolge — Einsatzdaten und
+  Einsatzorte, Mannschaft je Fahrzeug, Fahrzeuge mit Zeiten.
+- `display`: hell/dunkel, Schriftgröße, wie lange ein Einsatz als aktuell
+  gilt (Vorgabe 12 Stunden).
+
+Die erlaubten Kartenschlüssel stehen als Liste in `monitorLink.ts`, weil die
+Server Action `tiles.ts` (Leaflet) nicht laden kann;
+`monitorLink.tiles.test.ts` prüft, dass es sie dort gibt.
+
+## Warum ein Nur-Lese-Gast und kein eigenes Recht
+
+Der Monitor ist ein **eigener Firebase-Benutzer** ohne E-Mail und ohne Gruppe,
+der für den aktuellen Einsatz als **Nur-Lese-Gast** freigeschaltet wird —
+dieselben Felder und Claims wie ein Einsatz-Gast mit Leselink (Benutzerdokument
+`firecall`, `firecallWrite: false`, `firecallExpiresAt`, dazu dieselben Claims). Damit gelten die bestehenden
+Firestore-Regeln unverändert; es gibt keine Monitor-Regel, die man falsch
+schreiben könnte, und kein Gruppenrecht, das ein Bildschirm an der Wand
+bekäme. Ohne aktuellen Einsatz fallen die Einsatz-Felder weg: Der Monitor
+liest dann nur, was jeder angemeldete Benutzer liest (Hydranten, Objekte) —
+genug für die Ruheansicht.
+
+Der Monitor-Benutzer trägt `monitorLinkId` am Benutzerdokument. Daran lässt
+`listFirecallShareLinks` ihn aus der Liste der Einsatz-Gäste weg.
+
+Deaktivieren sperrt auch den Auth-Benutzer (`disabled`, Refresh-Tokens
+widerrufen) und setzt `authorized: false`; ein laufender Monitor verliert den
+Zugang mit dem nächsten Token-Refresh, spätestens nach einer Stunde, und der
+nächste Abruf meldet „deaktiviert". Löschen entfernt Link, Benutzerdokument
+und Auth-Benutzer.
+
+## Sitzung
+
+`openMonitorSession(token, wantToken)` läuft **ohne NextAuth-Guard**: Im
+iframe einer fremden Seite schickt der Browser unser Sitzungs-Cookie
+(`SameSite=Lax`) nicht mit. Der Token ist der Ausweis. Ablauf je Abruf (alle
+30 Sekunden):
+
+1. Link lesen, deaktiviert → Abbruch.
+2. Die letzten 10 Einsätze der Gruppe lesen, den neuesten nicht gelöschten
+   im Zeitfenster `maxAgeHours` nehmen (`pickCurrentFirecall`).
+3. Nur wenn sich der Einsatz geändert hat oder der Zugang in unter einer
+   Stunde abläuft: Benutzerdokument und Claims schreiben (Zugang 2 Stunden).
+   Sonst kostet ein Abruf einen Lesevorgang am Link, eine Einsatzabfrage und
+   das Gruppendokument (Standort).
+4. Custom Token nur auf Anforderung prägen — der Client fordert es an, wenn
+   sich der Einsatz geändert hat oder das letzte älter als 45 Minuten ist.
+
+Im Browser ([useMonitorSession.ts](../src/components/monitor/useMonitorSession.ts))
+entscheidet `monitorAuthMode`, mit welchem Konto gelesen wird:
+
+- Niemand oder ein Gast angemeldet → als Monitor anmelden.
+- Ein Mitglied der Gruppe oder ein Admin öffnet den Link (Vorschau aus der
+  Verwaltung) → mit dessen Konto lesen, **nicht** abmelden. Sonst wäre nach
+  einer Vorschau die eigene Anmeldung weg.
+- Ein Mitglied einer anderen Gruppe → Hinweis auf ein privates Fenster.
+
+Nach einem Wechsel des Einsatzes meldet sich der Monitor neu an und baut
+Karte bzw. Detailansicht mit `key` frisch auf, sonst liefen die Listener
+gegen einen Claim, der nicht mehr gilt.
+
+## Einbetten: `frame-ancestors`
+
+Alle Seiten senden `X-Frame-Options: DENY`, außer `/monitor/*`: Dort steht
+`Content-Security-Policy: frame-ancestors 'self' https://dashboard.blaulichtsms.net`
+([next.config.js](../next.config.js)). Nur die CSP kann eine fremde Origin
+erlauben. Eine andere Liste kommt über `MONITOR_FRAME_ANCESTORS` (durch Leerzeichen
+oder Kommas getrennt, nur `https://`-Origins); `headers()` wird **beim Build** ausgewertet,
+die Variable muss also zum Build gesetzt sein.
+
+Die Seite ist eine öffentliche Route (`PUBLIC_ROUTE_PREFIXES`), steht nicht in
+der App-Shell und hat im Service Worker eine `NetworkOnly`-Regel: Ein
+deaktivierter Link soll nicht aus dem Cache weiterlaufen.
+
+## Karte
+
+[MonitorMap.tsx](../src/components/monitor/MonitorMap.tsx) verwendet die
+Ebenen der App (`FirecallLayer`, `LocationsLayer`, `Clusters`,
+`LiveLocationLayer`) in einem eigenen `MapContainer` ohne Bedienung. Die
+Ebenen hängen an `LayersControl.Overlay`; das Bedienfeld wird per CSS
+ausgeblendet. Der Einsatz-Kontext kommt aus `MonitorFirecallProvider` (fester
+Einsatz, Editor-Kontext schreibgeschützt — die Vorgabe des Kontexts wäre
+bearbeitbar).
+
+Ausschnitt: ohne Einsatz der Standort der Gruppe, mit Einsatz der Einsatzort
+mit fester Zoomstufe oder alles eingepasst. Neu eingepasst wird nur, wenn sich die
+Zahl der Punkte ändert, sonst spränge die Karte bei jeder Bewegung eines
+Live-Standorts.
+
+Die **Anfahrt** routet die Routes API (`DRIVE`) vom Standort der Gruppe
+(`Group.standort`, wie beim Fahrtenbuch) zum Einsatzort. Die Geometrie liegt
+am Link, zusammen mit Ziel und Start — ohne Zwischenspeicher wäre das je
+Bildschirm ein Aufruf alle 30 Sekunden. Fällt das Routing aus, zeichnet der
+Monitor die Luftlinie gestrichelt.
+
+## Einteilung am Tablet
+
+[CrewDispatch.tsx](../src/components/pages/CrewDispatch.tsx), Abschnitt
+`einteilung` eines Einsatzes. Schreibt dieselben Daten wie das
+Besatzungs-Board der Einsatzübersicht — Zuordnungen in `call/{id}/crew`,
+Fahrzeuge als Elemente — und nimmt wie dieses die Zusagen aus BlaulichtSMS
+einmal je Alarm-Satz in die Mannschaft auf.
+
+- **Rechts die Fahrzeuge** aus dem Fahrzeugkatalog der Gruppe
+  (`useKostenersatzVehicles`, dieselbe Quelle wie die Schnellauswahl). Antippen
+  legt das Fahrzeug im Einsatz an, erneutes Antippen nimmt es nach Rückfrage
+  heraus; die Besatzung bleibt dann ohne Fahrzeug im Einsatz.
+- **Links die Mannschaft**, alphabetisch und nicht nach Zuordnung: Sonst
+  spränge die Zeile weg, die man gerade antippt. Ohne Fahrzeug je aktivem
+  Fahrzeug eine Schaltfläche; mit Fahrzeug die Funktion als Schaltflächen und
+  ein Knopf, der das Fahrzeug wieder abnimmt.
+- Aufbauten und Anhänger nehmen keine Personen auf (`nimmtBesatzung`) und
+  bekommen keine Schaltfläche.
+- Schaltflächen mindestens 48 Pixel hoch, für Handschuhe und schnelles
+  Antippen.
+
+Die Monitor-Detailansicht gruppiert mit `crewByVehicle`: je Fahrzeug die
+Mannschaft, Führung zuerst, auch leere Fahrzeuge — so sieht man an der Wand,
+welches Fahrzeug noch besetzt werden muss.
+
+## Was fehlt
+
+- Der Monitor zeigt die Besatzung ohne den Abgleich mit den Zusagen aus
+  BlaulichtSMS (`visibleCrewAssignments` mit Alarmen): Dazu müsste die Sitzung
+  die Alarme laden. Das BlaulichtSMS-Dashboard zeigt die Rückmeldungen ohnehin
+  selbst.
+- Ebenen eines Einsatzes lassen sich nicht einzeln wählen; es gilt ihre
+  Sichtbarkeit (`defaultVisible`) wie in der App.
+- BlaulichtSMS erlaubt je Dashboard-Benutzer nur **eine** Sitzung. Der
+  Alarmabruf der Einsatzkarte (`fetchAlarms.ts`) meldet sich jedes Mal an —
+  verwendet der Bildschirm denselben Dashboard-Benutzer, kann er
+  herausfliegen. Für den Bildschirm einen eigenen Dashboard-Benutzer anlegen.

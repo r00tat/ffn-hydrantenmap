@@ -6,6 +6,11 @@ describe('isPublicRoute', () => {
     expect(isPublicRoute('/fahrtenbuch/teilen/abc123')).toBe(true);
   });
 
+  it('erkennt die Monitor-Seite mit Token als öffentlich', () => {
+    expect(isPublicRoute('/monitor/abc123')).toBe(true);
+    expect(isPublicRoute('/monitor')).toBe(false);
+  });
+
   it('lässt das angemeldete Fahrtenbuch geschützt', () => {
     expect(isPublicRoute('/fahrtenbuch')).toBe(false);
     expect(isPublicRoute('/fahrtenbuch/ffnd/v1')).toBe(false);

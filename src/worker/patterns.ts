@@ -293,6 +293,15 @@ export const cachePatterns: RuntimeCaching[] = [
     handler: new NetworkOnly(),
   },
 
+  // Dasselbe für die Monitor-Seite im BlaulichtSMS-Dashboard: Ein
+  // deaktivierter Link soll nicht aus dem Cache weiterlaufen
+  // (docs/monitor-einbindung.md).
+  {
+    matcher: ({ sameOrigin, url }) =>
+      sameOrigin && url.pathname.startsWith('/monitor/'),
+    handler: new NetworkOnly(),
+  },
+
   // Funktions-Matcher auf den Pfad statt Regex: als `/icons\//` erfasste die
   // Regel jede URL der eigenen Origin, die `icons/` irgendwo enthält — etwa
   // `/_next/static/media/icons/…`, das damit im Icon-Cache statt unter den

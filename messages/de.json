@@ -1256,7 +1256,8 @@
     "myBugReports": "Meine Meldungen",
     "favorites": "Favoriten",
     "addFavorite": "{name} zu den Favoriten hinzufügen",
-    "removeFavorite": "{name} aus den Favoriten entfernen"
+    "removeFavorite": "{name} aus den Favoriten entfernen",
+    "einteilung": "Einteilung"
   },
   "fahrtenbuch": {
     "title": "Fahrtenbuch",
@@ -5250,5 +5251,118 @@
     "resolutionChanged": "Lösung aktualisiert",
     "resolutionRemoved": "Lösung entfernt",
     "authorFallback": "Bearbeitung"
+  },
+  "monitor": {
+    "loading": "Monitor wird verbunden …",
+    "noFirecall": "Kein aktueller Einsatz",
+    "previewHint": "Vorschau „{name}“ mit Ihrem Konto",
+    "foreign": "In diesem Browser ist ein Konto ohne Zugriff auf die Gruppe des Monitors angemeldet. Öffnen Sie den Link in einem privaten Fenster oder melden Sie sich ab.",
+    "failure": {
+      "notFound": "Dieser Monitor-Link ist ungültig oder wurde gelöscht.",
+      "disabled": "Dieser Monitor-Link ist deaktiviert.",
+      "error": "Verbindung zur Einsatzkarte gestört, es wird erneut versucht."
+    },
+    "sections": {
+      "firecall": "Einsatz",
+      "crew": "Mannschaft",
+      "vehicles": "Fahrzeuge"
+    },
+    "locations": "Einsatzorte",
+    "noCrew": "Noch keine Mannschaft eingeteilt.",
+    "noCrewOnVehicle": "Noch nicht besetzt",
+    "withoutVehicle": "Ohne Fahrzeug",
+    "persons": "{count, plural, one {# Person} other {# Personen}}",
+    "noVehicles": "Noch keine Fahrzeuge im Einsatz.",
+    "vehicle": "Fahrzeug",
+    "alarmierung": "Alarmiert",
+    "eintreffen": "Eingetroffen",
+    "abruecken": "Abgerückt"
+  },
+  "monitorAdmin": {
+    "title": "Monitore",
+    "intro": "Monitor-Links zeigen die Einsatzkarte auf einem Bildschirm im Feuerwehrhaus, etwa eingebettet ins BlaulichtSMS-Dashboard. Jeder Link zeigt automatisch den aktuellen Einsatz der Gruppe „{group}“ und kann nur lesen.",
+    "manageLink": "Monitore",
+    "add": "Neuer Monitor",
+    "empty": "Noch keine Monitor-Links.",
+    "noAccess": "Für Monitore braucht es das Recht, die Gruppe zu verwalten.",
+    "cols": {
+      "name": "Name",
+      "view": "Ansicht",
+      "lastSeen": "Zuletzt abgerufen",
+      "active": "Aktiv",
+      "actions": "Aktionen"
+    },
+    "never": "nie",
+    "views": {
+      "map": "Karte",
+      "details": "Einsatz und Mannschaft"
+    },
+    "copy": "Link kopieren",
+    "copied": "Link kopiert",
+    "open": "Vorschau öffnen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "deleteTitle": "Monitor „{name}“ löschen?",
+    "deleteText": "Der Link funktioniert danach nicht mehr. Ein Bildschirm, der ihn noch zeigt, meldet „ungültig“.",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "dialogTitleNew": "Neuer Monitor",
+    "dialogTitleEdit": "Monitor bearbeiten",
+    "name": "Name",
+    "nameHelp": "Etwa „Halle links“ oder „Dashboard Einsatzansicht“.",
+    "view": "Ansicht",
+    "mapSection": "Karte",
+    "baseLayer": "Hintergrundkarte",
+    "overlays": "Ebenen",
+    "overlayNames": {
+      "firecall": "Einsatz mit seinen Ebenen",
+      "locations": "Einsatzorte",
+      "hydrants": "Hydranten, Saugstellen und Objekte",
+      "liveLocations": "Live-Standorte",
+      "route": "Anfahrt vom Feuerwehrhaus"
+    },
+    "wmsOverlays": "Zusätzliche Kartenebenen",
+    "zoom": "Zoomstufe am Einsatzort",
+    "fitItems": "Auf Einsatzort, Elemente und Anfahrt einpassen",
+    "detailsSection": "Einsatz und Mannschaft",
+    "sections": "Abschnitte",
+    "sectionNames": {
+      "firecall": "Einsatzdaten und Einsatzorte",
+      "crew": "Mannschaft je Fahrzeug",
+      "vehicles": "Fahrzeuge mit Zeiten"
+    },
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "displaySection": "Darstellung",
+    "theme": "Farbschema",
+    "themes": {
+      "dark": "Dunkel",
+      "light": "Hell"
+    },
+    "fontScale": "Schriftgröße",
+    "maxAgeHours": "Einsatz gilt als aktuell für (Stunden)",
+    "maxAgeHelp": "Danach zeigt der Monitor die Ruheansicht.",
+    "embedHint": "Den Link im BlaulichtSMS-Dashboard als Webseite bzw. iframe eintragen. Wer den Link kennt, sieht den aktuellen Einsatz — deaktivieren oder löschen, wenn er nicht mehr gebraucht wird.",
+    "errors": {
+      "generic": "Das hat nicht geklappt: {message}"
+    }
+  },
+  "crewDispatch": {
+    "title": "Fahrzeugeinteilung",
+    "vehicles": "Fahrzeuge",
+    "vehiclesHint": "Antippen aktiviert ein Fahrzeug für den Einsatz, nochmals antippen nimmt es wieder heraus.",
+    "activateFirst": "Rechts zuerst ein Fahrzeug aktivieren.",
+    "funktion": "Funktion",
+    "unassign": "Fahrzeug abnehmen",
+    "summary": "{total} Personen, {open} noch ohne Fahrzeug",
+    "noPersons": "Noch keine Mannschaft. Zusagen aus BlaulichtSMS erscheinen hier automatisch, weitere Personen unten hinzufügen.",
+    "addPerson": "Person hinzufügen",
+    "add": "Hinzufügen",
+    "readOnly": "Nur Lesezugriff auf diesen Einsatz.",
+    "noFirecall": "Bitte zuerst einen Einsatz wählen.",
+    "deactivateTitle": "{name} aus dem Einsatz nehmen?",
+    "deactivateText": "{count, plural, =0 {Das Fahrzeug hat keine Besatzung.} one {Die eingeteilte Person bleibt im Einsatz, ohne Fahrzeug.} other {Die # eingeteilten Personen bleiben im Einsatz, ohne Fahrzeug.}}",
+    "deactivate": "Herausnehmen",
+    "cancel": "Abbrechen"
   }
 }

@@ -4,6 +4,7 @@ import { mdiBiohazard } from '@mdi/js';
 import Icon from '@mdi/react';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
+import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import AirIcon from '@mui/icons-material/Air';
 import ApartmentIcon from '@mui/icons-material/Apartment';
 import ApiIcon from '@mui/icons-material/Api';
@@ -198,6 +199,15 @@ export function useDrawerItems(): {
           icon: <DirectionsCarIcon />,
           href: '/einsatzmittel',
           einsatzSection: 'einsatzmittel',
+        },
+        {
+          // Fahrzeugeinteilung am Tablet in der Halle; der Monitor im
+          // BlaulichtSMS-Dashboard zeigt sie an (docs/monitor-einbindung.md).
+          id: 'einteilung',
+          text: t('einteilung'),
+          icon: <AssignmentIndIcon />,
+          href: '/einteilung',
+          einsatzSection: 'einteilung',
         },
         {
           id: 'locations',

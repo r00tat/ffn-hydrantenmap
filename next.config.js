@@ -36,6 +36,28 @@ function firebaseAuthUpstream() {
   }
 }
 
+/**
+ * Wer die Monitor-Seite (`/monitor/<token>`) einbetten darf — das
+ * BlaulichtSMS-Dashboard, siehe docs/monitor-einbindung.md. Alle anderen
+ * Seiten bleiben bei `X-Frame-Options: DENY`.
+ *
+ * `headers()` wird beim Build ausgewertet: Eine abweichende Liste muss in
+ * `MONITOR_FRAME_ANCESTORS` (durch Leerzeichen getrennt) schon zum Build
+ * gesetzt sein. Nur `https://`-Origins werden übernommen, damit ein
+ * Tippfehler die Direktive nicht aufweicht (etwa ein `*`).
+ */
+const DEFAULT_MONITOR_FRAME_ANCESTORS = ['https://dashboard.blaulichtsms.net'];
+
+function monitorFrameAncestors() {
+  const configured = (process.env.MONITOR_FRAME_ANCESTORS || '')
+    .split(/[\s,]+/)
+    .filter((origin) => /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin));
+  const origins = configured.length
+    ? configured
+    : DEFAULT_MONITOR_FRAME_ANCESTORS;
+  return ["'self'", ...origins].join(' ');
+}
+
 /** Sicherheitskopfzeilen, die fuer jeden Pfad gelten. */
 const commonSecurityHeaders = [
   {
@@ -121,12 +143,26 @@ module.exports = async () => {
     async headers() {
       return [
         {
-          source: '/(.*)',
+          // Alles ausser der Monitor-Seite: nie in einem fremden Rahmen.
+          source: '/((?!monitor/).*)',
           headers: [
             ...commonSecurityHeaders,
             {
               key: 'X-Frame-Options',
               value: 'DENY',
+            },
+          ],
+        },
+        {
+          // Die Monitor-Seite nur im BlaulichtSMS-Dashboard. `frame-ancestors`
+          // statt `X-Frame-Options`, weil nur die CSP eine fremde Origin
+          // erlauben kann.
+          source: '/monitor/:path*',
+          headers: [
+            ...commonSecurityHeaders,
+            {
+              key: 'Content-Security-Policy',
+              value: `frame-ancestors ${monitorFrameAncestors()}`,
             },
           ],
         },
