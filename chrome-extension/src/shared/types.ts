@@ -14,8 +14,18 @@ export {
   FIRECALL_CREW_COLLECTION_ID,
 } from '../../../src/components/firebase/firestore';
 
-// Re-export helper functions
-export { funktionAbkuerzung } from '../../../src/components/firebase/firestore';
+// Kürzel der Funktion in der Besatzung. Die Erweiterung liest die Funktionen
+// der Gruppe (groupConfig/crewFunktionen) nicht und kennt daher nur die
+// Grundfunktionen; eigene Funktionen fallen auf die Rückfallform von
+// `findCrewFunktion` zurück.
+import {
+  BUILTIN_CREW_FUNKTIONEN,
+  findCrewFunktion,
+} from '../../../src/common/crewFunktionen';
+
+export function funktionAbkuerzung(funktion: string | undefined): string {
+  return findCrewFunktion(BUILTIN_CREW_FUNKTIONEN, funktion).shortForm;
+}
 
 // Re-export the group/Fahrtenbuch collection constants and the pure
 // Kilometer-Auflösung the SYBOS transfer uses. Beides ist frei von Next.js und
