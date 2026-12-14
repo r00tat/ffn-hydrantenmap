@@ -143,10 +143,12 @@ function PersonRow({
           )}
         </Box>
         {/* Umbrechen statt abschneiden: ein Name muss lesbar bleiben. */}
+        {/* Der Name ist das, was man in der Halle sucht: größer als alles
+            andere auf der Karte. */}
         <Typography
-          variant="h6"
           component="div"
-          sx={{ fontWeight: 500, lineHeight: 1.3, minWidth: 0 }}
+          data-testid="person-name"
+          sx={{ fontSize: '1.6rem', fontWeight: 500, lineHeight: 1.2, minWidth: 0 }}
         >
           {person.name}
         </Typography>
@@ -177,10 +179,10 @@ function PersonRow({
               // am Label, die Schriftgröße des Chips selbst erreicht es nicht.
               alignSelf: 'flex-start',
               maxWidth: '100%',
-              height: 64,
+              height: 52,
               borderRadius: 2,
-              '& .MuiChip-label': { fontSize: '1.6rem', fontWeight: 700, px: 2.5 },
-              '& .MuiChip-deleteIcon': { fontSize: 34, mr: 1.5 },
+              '& .MuiChip-label': { fontSize: '1.15rem', fontWeight: 700, px: 2 },
+              '& .MuiChip-deleteIcon': { fontSize: 28, mr: 1 },
             }}
           />
           {/* Die Funktionen als Raster, das mit der Karte mitgeht: in einer

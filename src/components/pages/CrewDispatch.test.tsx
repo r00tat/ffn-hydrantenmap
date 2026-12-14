@@ -178,7 +178,7 @@ describe('CrewDispatch', () => {
     });
     const card = (name: string) => screen.getByText(name).closest('.MuiPaper-root')!;
     const names = () =>
-      Array.from(document.querySelectorAll('[data-testid="dispatch-person"] h6')).map(
+      Array.from(document.querySelectorAll('[data-testid="person-name"]')).map(
         (el) => el.textContent,
       );
 
@@ -209,6 +209,7 @@ describe('CrewDispatch', () => {
     it('blendet Personen ohne die Qualifikation ab, ohne sie zu verschieben', () => {
       render(<CrewDispatch />);
       const before = names();
+      expect(before).toEqual(['Anna', 'Bert', 'Carl']);
       const bar = screen.getByRole('group', { name: 'Filter' });
 
       fireEvent.click(within(bar).getByRole('button', { name: 'ATS' }));
