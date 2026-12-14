@@ -177,10 +177,10 @@ function PersonRow({
               // am Label, die Schriftgröße des Chips selbst erreicht es nicht.
               alignSelf: 'flex-start',
               maxWidth: '100%',
-              height: 56,
+              height: 64,
               borderRadius: 2,
-              '& .MuiChip-label': { fontSize: '1.25rem', fontWeight: 700, px: 2 },
-              '& .MuiChip-deleteIcon': { fontSize: 30, mr: 1 },
+              '& .MuiChip-label': { fontSize: '1.6rem', fontWeight: 700, px: 2.5 },
+              '& .MuiChip-deleteIcon': { fontSize: 34, mr: 1.5 },
             }}
           />
           {/* Die Funktionen als Raster, das mit der Karte mitgeht: in einer
