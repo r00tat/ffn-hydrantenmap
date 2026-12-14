@@ -5366,6 +5366,8 @@
     "activateFirst": "Rechts zuerst ein Fahrzeug aktivieren.",
     "funktion": "Funktion",
     "unassign": "Fahrzeug abnehmen",
+    "filter": "Filter",
+    "filterAll": "Alle",
     "summary": "{total} Zusagen, {open} noch ohne Fahrzeug",
     "noPersons": "Noch keine Zusagen. Wer in BlaulichtSMS zusagt, erscheint hier automatisch.",
     "readOnly": "Nur Lesezugriff auf diesen Einsatz.",

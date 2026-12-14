@@ -5366,6 +5366,8 @@
     "activateFirst": "Activate a vehicle on the right first.",
     "funktion": "Role",
     "unassign": "Remove from vehicle",
+    "filter": "Filter",
+    "filterAll": "All",
     "summary": "{total} confirmed, {open} without a vehicle",
     "noPersons": "No confirmations yet. Everyone who confirms in BlaulichtSMS appears here automatically.",
     "readOnly": "Read-only access to this operation.",

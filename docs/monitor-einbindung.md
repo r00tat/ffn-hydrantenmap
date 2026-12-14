@@ -213,7 +213,11 @@ Fahrzeuge als Elemente — und nimmt wie dieses die Zusagen aus BlaulichtSMS
 in die Mannschaft auf.
 
 Zu finden im Menü unter **Lageführung → Einteilung** und über den Knopf
-„Einteilung" im Besatzungs-Board der Einsatzübersicht. Die Schaltflächen sind
+„Einteilung" im Besatzungs-Board der Einsatzübersicht. Für das Tablet taugt
+`/einteilung` ohne Einsatz-ID als fester Link: Die Seite folgt dann laufend
+dem neuesten Einsatz der Gruppen des Kontos (`useLastFirecall`), ein neuer
+Alarm erscheint ohne Neuladen. Wer auf dem Gerät in der App einen anderen
+Einsatz öffnet, bleibt bis zum Neuladen bei diesem. Die Schaltflächen sind
 64 px hoch statt der üblichen 48 px Mindestgröße: In der Halle wird im Stehen,
 oft mit Handschuhen getippt.
 
@@ -245,7 +249,8 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
 - **Links die Mannschaft**, alphabetisch und nicht nach Zuordnung: Sonst
   spränge die Zeile weg, die man gerade antippt. Ohne Fahrzeug je aktivem
   Fahrzeug eine Schaltfläche; mit Fahrzeug die Funktion als Schaltflächen und
-  ein Knopf, der das Fahrzeug wieder abnimmt. FM ist die Vorgabe und hat
+  ein X im Fahrzeug-Chip, das das Fahrzeug wieder abnimmt — als eigene
+  Schaltfläche in Tippgröße kostete es bei vielen Personen eine Zeile. FM ist die Vorgabe und hat
   keinen Knopf: Ein zweiter Tipp auf die gewählte Funktion setzt darauf
   zurück.
 - **Personal vor Fahrzeugen:** Bei einem größeren Einsatz sind es 25 Personen
@@ -258,6 +263,11 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
   und bei jedem Abgleich nachgezogen (`planCrewSync`) — so zeigen Monitor
   und Einteilung sie auch nach Ablauf des Alarms. Der Monitor selbst lädt
   keine Alarme.
+- **Filter nach Qualifikation** über der Mannschaft: je Kürzel, das unter den
+  Zusagen vorkommt, ein Knopf in der Reihenfolge von BlaulichtSMS, mehrere
+  zugleich wählbar (eine davon genügt). Wer keine der gewählten hat, wird
+  blass und grau, bleibt aber an seinem Platz und bedienbar — Ausblenden
+  oder Umsortieren ließe die Karten springen.
 - Aufbauten und Anhänger nehmen keine Personen auf (`nimmtBesatzung`) und
   bekommen keine Schaltfläche.
 - Schaltflächen mindestens 48 Pixel hoch, für Handschuhe und schnelles

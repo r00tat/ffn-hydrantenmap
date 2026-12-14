@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl as render } from '../../test-utils/intlRender';
 import type { CrewAssignment, Fzg } from '../firebase/firestore';
@@ -119,8 +119,80 @@ describe('CrewDispatch', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Maschinist' }));
     expect(updateFunktion).toHaveBeenCalledWith('p2', 'Maschinist');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Fahrzeug abnehmen' }));
+    // Das X sitzt im Fahrzeug-Chip statt als eigene große Schaltfläche.
+    const vehicleChip = screen.getByText('TLFA 4000', { selector: '.MuiChip-label' });
+    fireEvent.click(
+      within(vehicleChip.closest('.MuiChip-root') as HTMLElement).getByLabelText(
+        'Fahrzeug abnehmen',
+      ),
+    );
     expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
+  });
+
+  describe('Filter nach Qualifikation', () => {
+    const q = (id: string, shortForm: string, order: number) => ({
+      id,
+      shortForm,
+      name: shortForm,
+      order,
+      backgroundColor: '#000',
+      color: '#fff',
+    });
+    const card = (name: string) => screen.getByText(name).closest('.MuiPaper-root')!;
+    const names = () =>
+      Array.from(document.querySelectorAll('[data-testid="dispatch-person"] h6')).map(
+        (el) => el.textContent,
+      );
+
+    beforeEach(() => {
+      state.crew = [
+        { ...person('p1', 'Anna'), qualifications: [q('q2', 'RLF', 2)] },
+        { ...person('p2', 'Bert'), qualifications: [q('q1', 'ATS', 1), q('q2', 'RLF', 2)] },
+        person('p3', 'Carl'),
+      ];
+      state.alarms = [
+        {
+          alarmId: 'a1',
+          recipients: [yes('p1', 'Anna'), yes('p2', 'Bert'), yes('p3', 'Carl')],
+        },
+      ];
+    });
+
+    it('bietet die Qualifikationen der Zusagen in der Reihenfolge von BlaulichtSMS an', () => {
+      render(<CrewDispatch />);
+      const bar = screen.getByRole('group', { name: 'Filter' });
+      expect(within(bar).getAllByRole('button').map((b) => b.textContent)).toEqual([
+        'Alle',
+        'ATS',
+        'RLF',
+      ]);
+    });
+
+    it('blendet Personen ohne die Qualifikation ab, ohne sie zu verschieben', () => {
+      render(<CrewDispatch />);
+      const before = names();
+      const bar = screen.getByRole('group', { name: 'Filter' });
+
+      fireEvent.click(within(bar).getByRole('button', { name: 'ATS' }));
+      expect(card('Bert')).not.toHaveAttribute('data-dimmed');
+      expect(card('Anna')).toHaveAttribute('data-dimmed', 'true');
+      expect(card('Carl')).toHaveAttribute('data-dimmed', 'true');
+      expect(names()).toEqual(before);
+
+      // Mehrere Filter: wer eine davon hat, bleibt hervorgehoben.
+      fireEvent.click(within(bar).getByRole('button', { name: 'RLF' }));
+      expect(card('Anna')).not.toHaveAttribute('data-dimmed');
+      expect(card('Carl')).toHaveAttribute('data-dimmed', 'true');
+
+      fireEvent.click(within(bar).getByRole('button', { name: 'Alle' }));
+      expect(card('Carl')).not.toHaveAttribute('data-dimmed');
+    });
+
+    it('zeigt keine Filterleiste ohne Qualifikationen', () => {
+      state.crew = [person('p1', 'Anna')];
+      render(<CrewDispatch />);
+      expect(screen.queryByRole('group', { name: 'Filter' })).not.toBeInTheDocument();
+    });
   });
 
   it('zeigt die Qualifikationen aus BlaulichtSMS an der Person', () => {
@@ -140,7 +212,8 @@ describe('CrewDispatch', () => {
       },
     ];
     render(<CrewDispatch />);
-    expect(screen.getByText('BOT')).toBeInTheDocument();
+    const annaCard = screen.getByText('Anna').closest('.MuiPaper-root') as HTMLElement;
+    expect(within(annaCard).getByText('BOT')).toBeInTheDocument();
   });
 
   it('bietet FM nicht als Knopf an und setzt per zweitem Tipp darauf zurück', () => {

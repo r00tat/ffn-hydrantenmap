@@ -6,7 +6,6 @@ import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -33,6 +32,7 @@ import CrewQualificationChips from '../crew/CrewQualificationChips';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
 import {
   CrewAssignment,
+  CrewQualification,
   CREW_FUNKTIONEN,
   CrewFunktion,
   firecallAlarmIds,
@@ -64,6 +64,7 @@ function PersonRow({
   person,
   vehicles,
   readOnly,
+  dimmed,
   onAssign,
   onFunktion,
   onUnassign,
@@ -71,6 +72,8 @@ function PersonRow({
   person: CrewAssignment;
   vehicles: Fzg[];
   readOnly: boolean;
+  /** Vom Filter abgeblendet: bleibt an ihrem Platz und bedienbar. */
+  dimmed: boolean;
   onAssign: (vehicle: Fzg) => void;
   onFunktion: (funktion: CrewFunktion) => void;
   onUnassign: () => void;
@@ -81,6 +84,8 @@ function PersonRow({
   return (
     <Paper
       variant="outlined"
+      data-testid="dispatch-person"
+      data-dimmed={dimmed || undefined}
       sx={{
         p: 1,
         display: 'flex',
@@ -88,6 +93,8 @@ function PersonRow({
         gap: 1,
         borderColor: assigned ? 'primary.main' : undefined,
         borderWidth: assigned ? 2 : 1,
+        transition: 'opacity 150ms, filter 150ms',
+        ...(dimmed && { opacity: 0.35, filter: 'grayscale(1)' }),
       }}
     >
       <Stack
@@ -102,7 +109,22 @@ function PersonRow({
       <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
         {assigned ? (
           <>
-            <Chip color="primary" label={assigned.name} sx={{ ...TOUCH, fontWeight: 700 }} />
+            {/* Das X zum Abnehmen sitzt im Fahrzeug-Chip: eine eigene
+                Schaltfläche in Tippgröße kostete bei vielen Personen eine
+                ganze Zeile. */}
+            <Chip
+              color="primary"
+              label={assigned.name}
+              onDelete={readOnly ? undefined : onUnassign}
+              deleteIcon={
+                <CloseIcon aria-label={t('unassign')} titleAccess={t('unassign')} />
+              }
+              sx={{
+                ...TOUCH,
+                fontWeight: 700,
+                '& .MuiChip-deleteIcon': { fontSize: 32, mr: 0.5 },
+              }}
+            />
             {/* Ein zweiter Tipp auf die gewählte Funktion setzt auf FM zurück. */}
             <ToggleButtonGroup
               exclusive
@@ -127,18 +149,6 @@ function PersonRow({
                 </Tooltip>
               ))}
             </ToggleButtonGroup>
-            {!readOnly && (
-              <Tooltip title={t('unassign')}>
-                <IconButton
-                  color="error"
-                  onClick={onUnassign}
-                  aria-label={t('unassign')}
-                  sx={{ width: 64, height: 64, ml: 'auto' }}
-                >
-                  <CloseIcon />
-                </IconButton>
-              </Tooltip>
-            )}
           </>
         ) : vehicles.length === 0 ? (
           <Typography color="text.secondary">{t('activateFirst')}</Typography>
@@ -157,6 +167,80 @@ function PersonRow({
         )}
       </Stack>
     </Paper>
+  );
+}
+
+/**
+ * Die Qualifikationen aller Zusagen, je Kürzel einmal, in der Reihenfolge von
+ * BlaulichtSMS.
+ */
+export function filterQualifications(persons: readonly CrewAssignment[]): CrewQualification[] {
+  const byShortForm = new Map<string, CrewQualification>();
+  for (const q of persons.flatMap((p) => p.qualifications ?? [])) {
+    if (!byShortForm.has(q.shortForm)) byShortForm.set(q.shortForm, q);
+  }
+  return [...byShortForm.values()].sort(
+    (a, b) => a.order - b.order || a.shortForm.localeCompare(b.shortForm, 'de'),
+  );
+}
+
+/**
+ * Filter nach Qualifikation (ATS, RLF, TLF …). Er blendet nur ab, statt
+ * auszublenden oder umzusortieren: Die Karten bleiben, wo man sie kennt.
+ */
+function QualificationFilter({
+  options,
+  selected,
+  onToggle,
+  onReset,
+}: {
+  options: CrewQualification[];
+  selected: ReadonlySet<string>;
+  onToggle: (shortForm: string) => void;
+  onReset: () => void;
+}) {
+  const t = useTranslations('crewDispatch');
+  return (
+    <Stack
+      role="group"
+      aria-label={t('filter')}
+      direction="row"
+      sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
+    >
+      <Chip
+        label={t('filterAll')}
+        onClick={onReset}
+        aria-pressed={selected.size === 0}
+        variant={selected.size === 0 ? 'filled' : 'outlined'}
+        sx={{ height: 48, minWidth: 64, fontSize: '1.05rem' }}
+      />
+      {options.map((q) => {
+        const active = selected.has(q.shortForm);
+        return (
+          <Chip
+            key={q.shortForm}
+            label={q.shortForm}
+            title={q.name}
+            onClick={() => onToggle(q.shortForm)}
+            aria-pressed={active}
+            variant={active ? 'filled' : 'outlined'}
+            sx={{
+              height: 48,
+              minWidth: 64,
+              fontSize: '1.05rem',
+              borderRadius: 1,
+              borderWidth: 2,
+              borderColor: q.backgroundColor,
+              ...(active && {
+                backgroundColor: q.backgroundColor,
+                color: q.color,
+                '&:hover': { backgroundColor: q.backgroundColor },
+              }),
+            }}
+          />
+        );
+      })}
+    </Stack>
   );
 }
 
@@ -254,6 +338,16 @@ export default function CrewDispatch() {
   const addFirecallItem = useFirecallItemAdd();
   const updateFirecallItem = useFirecallItemUpdate();
   const [toDeactivate, setToDeactivate] = useState<Fzg | undefined>();
+  const [filter, setFilter] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleFilter = useCallback(
+    (shortForm: string) =>
+      setFilter((current) => {
+        const next = new Set(current);
+        if (!next.delete(shortForm)) next.add(shortForm);
+        return next;
+      }),
+    [],
+  );
 
   // Zusagen aus BlaulichtSMS in die Besatzung übernehmen, wie im
   // Besatzungs-Board der Einsatzübersicht — erneut, sobald beim Nachladen
@@ -289,6 +383,7 @@ export default function CrewDispatch() {
       ),
     [vehicles, fleet],
   );
+  const filterOptions = useMemo(() => filterQualifications(persons), [persons]);
   const entries = useMemo(() => dispatchVehicles(catalogue, vehicles), [catalogue, vehicles]);
   const crewCount = useCallback(
     (vehicleId?: string) =>
@@ -359,6 +454,14 @@ export default function CrewDispatch() {
             {t('summary', { total: persons.length, open: unassignedCount })}
           </Typography>
         </Stack>
+        {filterOptions.length > 0 && (
+          <QualificationFilter
+            options={filterOptions}
+            selected={filter}
+            onToggle={toggleFilter}
+            onReset={() => setFilter(new Set())}
+          />
+        )}
         {readOnly && <Alert severity="info">{t('readOnly')}</Alert>}
         {!hasAlarm ? (
           <Alert severity="info">{t('noAlarm')}</Alert>
@@ -380,6 +483,10 @@ export default function CrewDispatch() {
               person={person}
               vehicles={crewVehicles}
               readOnly={readOnly}
+              dimmed={
+                filter.size > 0 &&
+                !(person.qualifications ?? []).some((q) => filter.has(q.shortForm))
+              }
               onAssign={(vehicle) =>
                 person.id && assignVehicle(person.id, vehicle.id!, vehicle.name)
               }
