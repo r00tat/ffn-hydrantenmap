@@ -1,7 +1,6 @@
 'use client';
 
 import Box from '@mui/material/Box';
-import Chip from '@mui/material/Chip';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -12,11 +11,8 @@ import type { MonitorDetailsConfig } from '../../common/monitorLink';
 import { FirecallContext, useFirecall } from '../../hooks/useFirecall';
 import useFirecallLocations from '../../hooks/useFirecallLocations';
 import useVehicles from '../../hooks/useVehicles';
-import {
-  CrewAssignment,
-  funktionAbkuerzung,
-  Fzg,
-} from '../firebase/firestore';
+import { Fzg } from '../firebase/firestore';
+import MonitorCrewList from './MonitorCrewList';
 
 function useTimeText() {
   const format = useFormatter();
@@ -83,28 +79,6 @@ function FirecallSection() {
   );
 }
 
-function CrewList({ crew }: { crew: CrewAssignment[] }) {
-  return (
-    <Stack spacing={0.5}>
-      {crew.map((person) => (
-        <Stack
-          key={person.id ?? person.recipientId}
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: 'center' }}
-        >
-          <Chip
-            size="small"
-            label={funktionAbkuerzung(person.funktion)}
-            sx={{ minWidth: 48, fontWeight: 700 }}
-          />
-          <Typography variant="h6">{person.name}</Typography>
-        </Stack>
-      ))}
-    </Stack>
-  );
-}
-
 function CrewSection() {
   const t = useTranslations('monitor');
   const { crewAssignments } = useContext(FirecallContext);
@@ -123,7 +97,7 @@ function CrewSection() {
         sx={{
           display: 'grid',
           gap: 2,
-          gridTemplateColumns: 'repeat(auto-fill, minmax(16rem, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(20rem, 1fr))',
         }}
       >
         {grouped.vehicles.map(({ vehicle, crew }) => (
@@ -137,7 +111,7 @@ function CrewSection() {
               </Typography>
             </Stack>
             {crew.length > 0 ? (
-              <CrewList crew={crew} />
+              <MonitorCrewList crew={crew} />
             ) : (
               <Typography color="text.secondary">{t('noCrewOnVehicle')}</Typography>
             )}
@@ -148,7 +122,7 @@ function CrewSection() {
             <Typography variant="h5" sx={{ fontWeight: 700 }}>
               {t('withoutVehicle')}
             </Typography>
-            <CrewList crew={grouped.unassigned} />
+            <MonitorCrewList crew={grouped.unassigned} />
           </Box>
         )}
       </Box>

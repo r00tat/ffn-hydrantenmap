@@ -701,8 +701,25 @@ export interface CrewAssignment {
   vehicleName: string;
   funktion: CrewFunktion;
   source?: 'alarm' | 'manual'; // undefined = 'alarm' (Legacy-Einträge)
+  /**
+   * Qualifikationen aus BlaulichtSMS (BOT, RLF, TLF …) samt Farben, beim
+   * Übernehmen der Zusagen gespeichert — so zeigen Monitor und Einteilung sie
+   * auch nach Ablauf des Alarms. Fehlt bei Einträgen von Hand und älteren.
+   */
+  qualifications?: CrewQualification[];
   updatedAt?: string;
   updatedBy?: string;
+}
+
+/** Eine Qualifikation (in BlaulichtSMS „Funktion") eines Empfängers. */
+export interface CrewQualification {
+  id: string;
+  shortForm: string;
+  name: string;
+  /** Reihenfolge laut BlaulichtSMS. */
+  order: number;
+  backgroundColor: string;
+  color: string;
 }
 
 export function funktionAbkuerzung(funktion: CrewFunktion): string {

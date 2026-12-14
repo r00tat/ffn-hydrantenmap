@@ -16,10 +16,7 @@ import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dispatchVehicles, DispatchVehicle } from '../../common/crewDispatch';
-import {
-  confirmedCrewAssignments,
-  confirmedRecipientsKey,
-} from '../../common/crewMerge';
+import { confirmedCrewAssignments, confirmedRecipientsKey } from '../../common/crewMerge';
 import { nimmtBesatzung } from '../../common/vehicle-utils';
 import useCrewAssignments from '../../hooks/useCrewAssignments';
 import { useFirecall } from '../../hooks/useFirecall';
@@ -29,6 +26,7 @@ import useFirecallItemUpdate from '../../hooks/useFirecallItemUpdate';
 import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
 import { useKostenersatzVehicles } from '../../hooks/useKostenersatzVehicles';
 import useVehicles from '../../hooks/useVehicles';
+import CrewQualificationChips from '../crew/CrewQualificationChips';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
 import {
   CrewAssignment,
@@ -45,6 +43,17 @@ const TOUCH = { minHeight: 48, minWidth: 64, fontSize: '1rem' };
 /** Wie oft die Zusagen aus BlaulichtSMS nachgeladen werden. */
 const ALARM_REFRESH_MS = 30_000;
 
+const DEFAULT_FUNKTION: CrewFunktion = 'Feuerwehrmann';
+
+/** Die Funktionen als Schaltflächen; FM ist die Vorgabe und braucht keine. */
+const SELECTABLE_FUNKTIONEN = CREW_FUNKTIONEN.filter((funktion) => funktion !== DEFAULT_FUNKTION);
+
+/**
+ * Eine Person als kompakte Karte: Name und Qualifikationen aus BlaulichtSMS
+ * oben, darunter je aktivem Fahrzeug eine Schaltfläche bzw. nach der
+ * Zuordnung Fahrzeug, Funktion und ein X zum Abnehmen. Bei 25 Personen soll
+ * die Mannschaft die Seite füllen, nicht die Fahrzeuge.
+ */
 function PersonRow({
   person,
   vehicles,
@@ -69,65 +78,81 @@ function PersonRow({
       sx={{
         p: 1,
         display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
+        flexDirection: 'column',
         gap: 1,
         borderColor: assigned ? 'primary.main' : undefined,
+        borderWidth: assigned ? 2 : 1,
       }}
     >
-      <Typography variant="h6" sx={{ minWidth: '12rem', flex: '0 0 auto' }}>
-        {person.name}
-      </Typography>
-      {assigned ? (
-        <>
-          <Chip color="primary" label={assigned.name} sx={{ ...TOUCH, fontWeight: 700 }} />
-          <ToggleButtonGroup
-            exclusive
-            value={person.funktion}
-            onChange={(_, funktion) => funktion && onFunktion(funktion)}
-            disabled={readOnly}
-            aria-label={t('funktion')}
-          >
-            {CREW_FUNKTIONEN.map((funktion) => (
-              <Tooltip key={funktion} title={funktion}>
-                <ToggleButton value={funktion} sx={TOUCH}>
-                  {funktionAbkuerzung(funktion)}
-                </ToggleButton>
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5 }}
+      >
+        <Typography variant="subtitle1" sx={{ fontWeight: 700, mr: 'auto' }}>
+          {person.name}
+        </Typography>
+        <CrewQualificationChips qualifications={person.qualifications} />
+      </Stack>
+      <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+        {assigned ? (
+          <>
+            <Chip color="primary" label={assigned.name} sx={{ ...TOUCH, fontWeight: 700 }} />
+            {/* Ein zweiter Tipp auf die gewählte Funktion setzt auf FM zurück. */}
+            <ToggleButtonGroup
+              exclusive
+              value={person.funktion === DEFAULT_FUNKTION ? null : person.funktion}
+              onChange={(_, funktion: CrewFunktion | null) =>
+                onFunktion(funktion ?? DEFAULT_FUNKTION)
+              }
+              disabled={readOnly}
+              aria-label={t('funktion')}
+            >
+              {SELECTABLE_FUNKTIONEN.map((funktion) => (
+                <Tooltip key={funktion} title={funktion}>
+                  <ToggleButton value={funktion} sx={TOUCH}>
+                    {funktionAbkuerzung(funktion)}
+                  </ToggleButton>
+                </Tooltip>
+              ))}
+            </ToggleButtonGroup>
+            {!readOnly && (
+              <Tooltip title={t('unassign')}>
+                <IconButton
+                  color="error"
+                  onClick={onUnassign}
+                  aria-label={t('unassign')}
+                  sx={{ width: 48, height: 48, ml: 'auto' }}
+                >
+                  <CloseIcon />
+                </IconButton>
               </Tooltip>
-            ))}
-          </ToggleButtonGroup>
-          {!readOnly && (
-            <Tooltip title={t('unassign')}>
-              <IconButton
-                color="error"
-                onClick={onUnassign}
-                aria-label={t('unassign')}
-                sx={{ width: 48, height: 48 }}
-              >
-                <CloseIcon />
-              </IconButton>
-            </Tooltip>
-          )}
-        </>
-      ) : vehicles.length === 0 ? (
-        <Typography color="text.secondary">{t('activateFirst')}</Typography>
-      ) : (
-        vehicles.map((vehicle) => (
-          <Button
-            key={vehicle.id}
-            variant="outlined"
-            disabled={readOnly}
-            onClick={() => onAssign(vehicle)}
-            sx={TOUCH}
-          >
-            {vehicle.name}
-          </Button>
-        ))
-      )}
+            )}
+          </>
+        ) : vehicles.length === 0 ? (
+          <Typography color="text.secondary">{t('activateFirst')}</Typography>
+        ) : (
+          vehicles.map((vehicle) => (
+            <Button
+              key={vehicle.id}
+              variant="outlined"
+              disabled={readOnly}
+              onClick={() => onAssign(vehicle)}
+              sx={TOUCH}
+            >
+              {vehicle.name}
+            </Button>
+          ))
+        )}
+      </Stack>
     </Paper>
   );
 }
 
+/**
+ * Die Fahrzeuge: am breiten Bildschirm eine schmale Spalte rechts, am
+ * Tablet im Hochformat eine Leiste über der Mannschaft — sie sollen der
+ * Mannschaft keinen Platz wegnehmen.
+ */
 function VehicleColumn({
   entries,
   crewCount,
@@ -145,31 +170,45 @@ function VehicleColumn({
   return (
     <Stack spacing={1}>
       <Typography variant="h6">{t('vehicles')}</Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        sx={{ display: { xs: 'none', md: 'block' } }}
+      >
         {t('vehiclesHint')}
       </Typography>
-      {entries.map((entry, index) => (
-        <Badge
-          key={entry.vehicle?.id ?? `${entry.name}-${index}`}
-          color="secondary"
-          badgeContent={entry.active ? crewCount(entry.vehicle?.id) : 0}
-          sx={{ display: 'block' }}
-        >
-          <Button
-            fullWidth
-            variant={entry.active ? 'contained' : 'outlined'}
-            disabled={readOnly}
-            onClick={() =>
-              entry.active && entry.vehicle
-                ? onDeactivate(entry.vehicle)
-                : onActivate(entry.name)
-            }
-            sx={{ ...TOUCH, justifyContent: 'flex-start' }}
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: { xs: 'row', md: 'column' },
+          flexWrap: 'wrap',
+          gap: 1,
+        }}
+      >
+        {entries.map((entry, index) => (
+          <Badge
+            key={entry.vehicle?.id ?? `${entry.name}-${index}`}
+            color="secondary"
+            badgeContent={entry.active ? crewCount(entry.vehicle?.id) : 0}
+            sx={{ display: { xs: 'inline-flex', md: 'block' } }}
           >
-            {entry.name}
-          </Button>
-        </Badge>
-      ))}
+            <Button
+              variant={entry.active ? 'contained' : 'outlined'}
+              disabled={readOnly}
+              onClick={() =>
+                entry.active && entry.vehicle ? onDeactivate(entry.vehicle) : onActivate(entry.name)
+              }
+              sx={{
+                ...TOUCH,
+                justifyContent: 'flex-start',
+                width: { md: '100%' },
+              }}
+            >
+              {entry.name}
+            </Button>
+          </Badge>
+        ))}
+      </Box>
     </Stack>
   );
 }
@@ -193,8 +232,7 @@ export default function CrewDispatch() {
   const hasFirecall = firecall.id !== 'unknown';
   const canWrite = useFirecallWriteAccess();
   const readOnly = !canWrite;
-  const { crewAssignments, syncFromAlarms, assignVehicle, updateFunktion } =
-    useCrewAssignments();
+  const { crewAssignments, syncFromAlarms, assignVehicle, updateFunktion } = useCrewAssignments();
   const hasAlarm = hasFirecall && firecallAlarmIds(firecall).length > 0;
   const alarms = useFirecallAlarms(hasFirecall ? firecall : undefined, {
     refreshMs: ALARM_REFRESH_MS,
@@ -228,14 +266,8 @@ export default function CrewDispatch() {
       ),
     [crewAssignments, alarms],
   );
-  const crewVehicles = useMemo(
-    () => vehicles.filter((v) => v.id && nimmtBesatzung(v)),
-    [vehicles],
-  );
-  const entries = useMemo(
-    () => dispatchVehicles(catalogue, vehicles),
-    [catalogue, vehicles],
-  );
+  const crewVehicles = useMemo(() => vehicles.filter((v) => v.id && nimmtBesatzung(v)), [vehicles]);
+  const entries = useMemo(() => dispatchVehicles(catalogue, vehicles), [catalogue, vehicles]);
   const crewCount = useCallback(
     (vehicleId?: string) =>
       vehicleId ? crewAssignments.filter((a) => a.vehicleId === vehicleId).length : 0,
@@ -292,7 +324,7 @@ export default function CrewDispatch() {
         p: 2,
         display: 'grid',
         gap: 2,
-        gridTemplateColumns: { xs: '1fr', md: '1fr 18rem' },
+        gridTemplateColumns: { xs: '1fr', md: '1fr 13rem' },
         alignItems: 'start',
       }}
     >
@@ -310,26 +342,30 @@ export default function CrewDispatch() {
           <Alert severity="info">{t('noAlarm')}</Alert>
         ) : (
           persons.length === 0 && (
-            <Typography color="text.secondary">
-              {alarms ? t('noPersons') : t('loading')}
-            </Typography>
+            <Typography color="text.secondary">{alarms ? t('noPersons') : t('loading')}</Typography>
           )
         )}
-        {persons.map((person) => (
-          <PersonRow
-            key={person.id ?? person.recipientId}
-            person={person}
-            vehicles={crewVehicles}
-            readOnly={readOnly}
-            onAssign={(vehicle) =>
-              person.id && assignVehicle(person.id, vehicle.id!, vehicle.name)
-            }
-            onFunktion={(funktion) =>
-              person.id && updateFunktion(person.id, funktion)
-            }
-            onUnassign={() => person.id && assignVehicle(person.id, null, '')}
-          />
-        ))}
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 1,
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 22rem), 1fr))',
+          }}
+        >
+          {persons.map((person) => (
+            <PersonRow
+              key={person.id ?? person.recipientId}
+              person={person}
+              vehicles={crewVehicles}
+              readOnly={readOnly}
+              onAssign={(vehicle) =>
+                person.id && assignVehicle(person.id, vehicle.id!, vehicle.name)
+              }
+              onFunktion={(funktion) => person.id && updateFunktion(person.id, funktion)}
+              onUnassign={() => person.id && assignVehicle(person.id, null, '')}
+            />
+          ))}
+        </Box>
       </Stack>
 
       <Box sx={{ order: { xs: 1, md: 2 } }}>
@@ -354,4 +390,3 @@ export default function CrewDispatch() {
     </Box>
   );
 }
-

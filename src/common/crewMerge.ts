@@ -13,15 +13,27 @@
 import type {
   CrewAssignment,
   CrewFunktion,
+  CrewQualification,
 } from '../components/firebase/firestore';
 import { normalizePersonName } from './fahrtenbuch';
 
 const DEFAULT_FUNKTION: CrewFunktion = 'Feuerwehrmann';
 
+/** Eine Funktion eines Empfängers, wie BlaulichtSMS sie liefert. */
+export interface CrewRecipientFunction {
+  functionId: string;
+  name: string;
+  order: number;
+  shortForm: string;
+  backgroundHexColorCode: string;
+  foregroundHexColorCode: string;
+}
+
 export interface CrewRecipient {
   id: string;
   name: string;
   participation: 'yes' | 'no' | 'unknown' | 'pending';
+  functions?: readonly CrewRecipientFunction[];
 }
 
 /** Was von einem BlaulichtSMS-Alarm gebraucht wird. */
@@ -38,6 +50,53 @@ export interface ConfirmedPerson {
   ids: string[];
   /** Normalisierter Name; leer, wenn der Name nichts hergibt. */
   key: string;
+  /** Qualifikationen aus allen Alarmen, je Funktion einmal, nach `order`. */
+  qualifications: CrewQualification[];
+}
+
+function toQualification(f: CrewRecipientFunction): CrewQualification {
+  return {
+    id: f.functionId,
+    shortForm: f.shortForm,
+    name: f.name,
+    order: f.order,
+    backgroundColor: f.backgroundHexColorCode,
+    color: f.foregroundHexColorCode,
+  };
+}
+
+/** Fügt Qualifikationen hinzu, je ID einmal, sortiert nach `order`. */
+function mergeQualifications(
+  current: CrewQualification[],
+  functions: readonly CrewRecipientFunction[] | undefined,
+): CrewQualification[] {
+  const byId = new Map(current.map((q) => [q.id, q]));
+  for (const f of functions ?? []) {
+    if (!byId.has(f.functionId)) byId.set(f.functionId, toQualification(f));
+  }
+  return [...byId.values()].sort(
+    (a, b) => a.order - b.order || a.shortForm.localeCompare(b.shortForm),
+  );
+}
+
+/** Gleiche Qualifikationen? Fehlend gilt wie leer. */
+function sameQualifications(
+  a: CrewQualification[] | undefined,
+  b: CrewQualification[],
+): boolean {
+  const left = a ?? [];
+  return (
+    left.length === b.length &&
+    left.every(
+      (q, i) =>
+        q.id === b[i].id &&
+        q.shortForm === b[i].shortForm &&
+        q.name === b[i].name &&
+        q.order === b[i].order &&
+        q.backgroundColor === b[i].backgroundColor &&
+        q.color === b[i].color,
+    )
+  );
 }
 
 type CrewLike = Pick<
@@ -78,11 +137,22 @@ export function collectConfirmedPersons(
         index = byKey.get(key)?.find((i) => !claimedInAlarm.has(i));
       }
       if (index === undefined) {
-        index = persons.push({ id: r.id, name: r.name, ids: [r.id], key }) - 1;
+        index =
+          persons.push({
+            id: r.id,
+            name: r.name,
+            ids: [r.id],
+            key,
+            qualifications: [],
+          }) - 1;
         if (key) byKey.set(key, [...(byKey.get(key) ?? []), index]);
       } else if (!persons[index].ids.includes(r.id)) {
         persons[index].ids.push(r.id);
       }
+      persons[index].qualifications = mergeQualifications(
+        persons[index].qualifications,
+        r.functions,
+      );
       byId.set(r.id, index);
       claimedInAlarm.add(index);
     }
@@ -244,7 +314,9 @@ export interface CrewSyncPlan {
   /** Zuteilungen, die von einem Duplikat auf den behaltenen Eintrag wandern. */
   updates: {
     id: string;
-    changes: Partial<Pick<CrewAssignment, 'vehicleId' | 'vehicleName' | 'funktion'>>;
+    changes: Partial<
+      Pick<CrewAssignment, 'vehicleId' | 'vehicleName' | 'funktion' | 'qualifications'>
+    >;
   }[];
   /** Zugesagte Personen ohne Eintrag. */
   create: ConfirmedPerson[];
@@ -272,7 +344,6 @@ export function planCrewSync(
 
   const plan: CrewSyncPlan = { deleteIds: [], updates: [], create: [] };
   for (const indices of groups.values()) {
-    if (indices.length < 2) continue;
     const entries = indices.map((i) => assignments[i]);
     const keeperPos = pickKeeper(entries);
     const keeper = entries[keeperPos];
@@ -292,6 +363,17 @@ export function planCrewSync(
         changes.funktion = entry.funktion;
       }
       plan.deleteIds.push(docs[indices[pos]].id);
+    }
+    // Qualifikationen kommen aus dem Alarm, nicht von Hand: Sie folgen der
+    // zugesagten Person, auch am Eintrag ohne Duplikat.
+    const personIndex = indices
+      .map((i) => matches[i])
+      .find((m): m is number => m !== undefined);
+    if (personIndex !== undefined) {
+      const { qualifications } = persons[personIndex];
+      if (!sameQualifications(keeper.qualifications, qualifications)) {
+        changes.qualifications = qualifications;
+      }
     }
     if (Object.keys(changes).length > 0) {
       plan.updates.push({ id: docs[indices[keeperPos]].id, changes });

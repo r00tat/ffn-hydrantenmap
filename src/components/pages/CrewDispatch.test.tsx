@@ -105,7 +105,7 @@ beforeEach(() => {
 describe('CrewDispatch', () => {
   it('teilt eine Person per Schaltfläche einem aktiven Fahrzeug zu', () => {
     render(<CrewDispatch />);
-    const annaRow = screen.getByText('Anna').closest('div')!;
+    const annaRow = screen.getByText('Anna').closest('.MuiPaper-root')!;
     fireEvent.click(
       Array.from(annaRow.querySelectorAll('button')).find(
         (b) => b.textContent === 'TLFA 4000',
@@ -121,6 +121,36 @@ describe('CrewDispatch', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Fahrzeug abnehmen' }));
     expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
+  });
+
+  it('zeigt die Qualifikationen aus BlaulichtSMS an der Person', () => {
+    state.crew = [
+      {
+        ...person('p1', 'Anna'),
+        qualifications: [
+          {
+            id: 'f-bot',
+            shortForm: 'BOT',
+            name: 'Bootsführer',
+            order: 1,
+            backgroundColor: '#0000ff',
+            color: '#ffffff',
+          },
+        ],
+      },
+    ];
+    render(<CrewDispatch />);
+    expect(screen.getByText('BOT')).toBeInTheDocument();
+  });
+
+  it('bietet FM nicht als Knopf an und setzt per zweitem Tipp darauf zurück', () => {
+    state.crew = [{ ...person('p2', 'Bert', 'v2'), funktion: 'Maschinist' }];
+    render(<CrewDispatch />);
+    expect(
+      screen.queryByRole('button', { name: 'Feuerwehrmann' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Maschinist' }));
+    expect(updateFunktion).toHaveBeenCalledWith('p2', 'Feuerwehrmann');
   });
 
   it('aktiviert ein Fahrzeug aus dem Katalog', () => {

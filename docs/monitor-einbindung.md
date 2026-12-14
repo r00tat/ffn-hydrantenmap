@@ -178,7 +178,19 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
 - **Links die Mannschaft**, alphabetisch und nicht nach Zuordnung: Sonst
   spränge die Zeile weg, die man gerade antippt. Ohne Fahrzeug je aktivem
   Fahrzeug eine Schaltfläche; mit Fahrzeug die Funktion als Schaltflächen und
-  ein Knopf, der das Fahrzeug wieder abnimmt.
+  ein Knopf, der das Fahrzeug wieder abnimmt. FM ist die Vorgabe und hat
+  keinen Knopf: Ein zweiter Tipp auf die gewählte Funktion setzt darauf
+  zurück.
+- **Personal vor Fahrzeugen:** Bei einem größeren Einsatz sind es 25 Personen
+  und mehr. Die Personen stehen deshalb als kompakte Karten in mehreren
+  Spalten, die Fahrzeuge in einer schmalen Spalte rechts bzw. am Tablet im
+  Hochformat als Leiste darüber.
+- **Qualifikationen aus BlaulichtSMS** (BOT, RLF, TLF …) stehen in den dort
+  gepflegten Farben an der Person (`CrewQualificationChips`). Sie werden beim
+  Übernehmen der Zusagen am Besatzungseintrag gespeichert (`qualifications`)
+  und bei jedem Abgleich nachgezogen (`planCrewSync`) — so zeigen Monitor
+  und Einteilung sie auch nach Ablauf des Alarms. Der Monitor selbst lädt
+  keine Alarme.
 - Aufbauten und Anhänger nehmen keine Personen auf (`nimmtBesatzung`) und
   bekommen keine Schaltfläche.
 - Schaltflächen mindestens 48 Pixel hoch, für Handschuhe und schnelles
@@ -186,7 +198,10 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
 
 Die Monitor-Detailansicht gruppiert mit `crewByVehicle`: je Fahrzeug die
 Mannschaft, Führung zuerst, auch leere Fahrzeuge — so sieht man an der Wand,
-welches Fahrzeug noch besetzt werden muss.
+welches Fahrzeug noch besetzt werden muss. Je Person eine kompakte Zeile
+(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Die Anzeige
+folgt Einsatz, Besatzung und Fahrzeugen über Firestore-Listener ohne
+Neuladen; die Einstellungen des Links holt die Abfrage alle 30 Sekunden.
 
 ## Was fehlt
 

@@ -74,6 +74,89 @@ describe('collectConfirmedPersons', () => {
   });
 });
 
+const fn = (shortForm: string, order: number, bg = '#cc0000', fg = '#ffffff') => ({
+  functionId: `f-${shortForm}`,
+  name: `Qualifikation ${shortForm}`,
+  order,
+  shortForm,
+  backgroundHexColorCode: bg,
+  foregroundHexColorCode: fg,
+});
+const yesWith = (id: string, name: string, functions: ReturnType<typeof fn>[]) => ({
+  ...yes(id, name),
+  functions,
+});
+const qual = (shortForm: string, order: number, bg = '#cc0000', fg = '#ffffff') => ({
+  id: `f-${shortForm}`,
+  shortForm,
+  name: `Qualifikation ${shortForm}`,
+  order,
+  backgroundColor: bg,
+  color: fg,
+});
+
+describe('Qualifikationen aus BlaulichtSMS', () => {
+  it('sammelt die Qualifikationen einer Person über alle Alarme, nach Reihenfolge', () => {
+    const [person] = collectConfirmedPersons([
+      alarm(yesWith('a1-max', 'Mustermann Max', [fn('TLF', 3), fn('BOT', 1)])),
+      alarm(yesWith('a2-max', 'Mustermann Max', [fn('RLF', 2), fn('BOT', 1)])),
+    ]);
+    expect(person.qualifications).toEqual([qual('BOT', 1), qual('RLF', 2), qual('TLF', 3)]);
+  });
+
+  it('kommt ohne Qualifikationen mit einer leeren Liste aus', () => {
+    const [person] = collectConfirmedPersons([alarm(yes('a1', 'Beispiel Otto'))]);
+    expect(person.qualifications).toEqual([]);
+  });
+
+  it('frischt geänderte Qualifikationen am bestehenden Eintrag auf', () => {
+    const persons = collectConfirmedPersons([
+      alarm(yesWith('r1', 'Beispiel Ida', [fn('BOT', 1)])),
+    ]);
+    const plan = planCrewSync(
+      [{ id: 'd1', data: crew('d1', 'r1', 'Beispiel Ida', { vehicleId: 'v1' }) }],
+      persons,
+    );
+    expect(plan.updates).toEqual([
+      { id: 'd1', changes: { qualifications: [qual('BOT', 1)] } },
+    ]);
+  });
+
+  it('schreibt nichts, wenn die Qualifikationen schon stimmen', () => {
+    const persons = collectConfirmedPersons([
+      alarm(yesWith('r1', 'Beispiel Ida', [fn('BOT', 1)])),
+    ]);
+    const plan = planCrewSync(
+      [
+        {
+          id: 'd1',
+          data: crew('d1', 'r1', 'Beispiel Ida', { qualifications: [qual('BOT', 1)] }),
+        },
+      ],
+      persons,
+    );
+    expect(plan.updates).toEqual([]);
+  });
+
+  it('nimmt beim Zusammenführen von Duplikaten die Qualifikationen mit', () => {
+    const persons = collectConfirmedPersons([
+      alarm(yesWith('a1', 'Beispiel Ida', [fn('BOT', 1)])),
+      alarm(yesWith('a2', 'Beispiel Ida', [fn('BOT', 1)])),
+    ]);
+    const plan = planCrewSync(
+      [
+        { id: 'd1', data: crew('d1', 'a1', 'Beispiel Ida') },
+        { id: 'd2', data: crew('d2', 'a2', 'Beispiel Ida', { vehicleId: 'v1' }) },
+      ],
+      persons,
+    );
+    expect(plan.deleteIds).toEqual(['d1']);
+    expect(plan.updates).toEqual([
+      { id: 'd2', changes: { qualifications: [qual('BOT', 1)] } },
+    ]);
+  });
+});
+
 describe('planCrewSync', () => {
   const persons = collectConfirmedPersons([
     alarm(yes('a1-max', 'Mustermann Max'), yes('a1-eva', 'Muster Eva')),
