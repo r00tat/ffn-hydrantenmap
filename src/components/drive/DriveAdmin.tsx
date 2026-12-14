@@ -2,7 +2,6 @@
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -10,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
+import GroupSwitcher from '../groups/GroupSwitcher';
 import {
   checkDriveFolder,
   getDriveConfig,
@@ -113,21 +113,12 @@ export default function DriveAdmin() {
       </Typography>
 
       <Stack spacing={2}>
-        <TextField
-          select
-          size="small"
-          label={t('group')}
-          value={groupId ?? ''}
-          onChange={(e) => setGroupId(e.target.value)}
-          disabled={groups.length === 0}
+        <GroupSwitcher
+          groups={groups}
+          value={groupId}
+          onChange={setGroupId}
           sx={{ maxWidth: 320 }}
-        >
-          {groups.map((g) => (
-            <MenuItem key={g.id} value={g.id}>
-              {g.name}
-            </MenuItem>
-          ))}
-        </TextField>
+        />
 
         <TextField
           size="small"

@@ -8,11 +8,9 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import LinearProgress from '@mui/material/LinearProgress';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -25,6 +23,7 @@ import {
   useBekleidungWaeschen,
 } from '../../hooks/useBekleidung';
 import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
+import GroupSwitcher from '../groups/GroupSwitcher';
 import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCan } from '../../hooks/usePermissions';
@@ -124,22 +123,11 @@ export default function BekleidungPage() {
             {t('subtitle')}
           </Typography>
         </Box>
-        {groups.length > 1 && (
-          <TextField
-            select
-            size="small"
-            label={t('group')}
-            value={groupId}
-            onChange={(e) => setGroupId(e.target.value)}
-            sx={{ minWidth: 200 }}
-          >
-            {groups.map((g) => (
-              <MenuItem key={g.id} value={g.id}>
-                {g.name}
-              </MenuItem>
-            ))}
-          </TextField>
-        )}
+        <GroupSwitcher
+          groups={groups}
+          value={groupId}
+          onChange={setGroupId}
+        />
       </Stack>
 
       {!permitted ? (

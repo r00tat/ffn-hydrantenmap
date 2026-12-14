@@ -18,7 +18,7 @@ Die WMS-Adressen von hier stehen zusätzlich in
 Anlegen einer eigenen Kartenebene direkt auswählbar — **wer hier eine Adresse
 ändert oder ergänzt, gehört dorthin.** Nicht in der Liste: das
 WMTS-Capabilities von basemap.at (die Import-Hilfe liest nur WMS) und der
-WISA-Kachel-Cache (hat keines).
+WISA- und eHYD-Kachel-Cache (haben keines).
 
 ## Kachelgröße der WMS-Layer
 
@@ -85,13 +85,62 @@ Weitere brauchbare IDs desselben Dienstes: `0` generalisierte Widmungen,
 `1` Widmungen/Vorrangflächen, `3` Schutz-/Sicherheitsbereiche Infrastruktur,
 `8` lineare Infrastruktur (Leitungen), `12`–`14` Gemeinden/Bezirke/Land.
 
-## WISA Hochwasser (`tiles.lfrz.gv.at/wisa_hw_risiko`)
+## WISA Hochwasser (`tiles.lfrz.gv.at/wisa-rmp2021`)
 
 Betrifft `oberflaechenwasser`, `riskareas`, `floodarea` und `floodarea_river`.
 
+### Umzug von `wisa_hw_risiko` auf `wisa-rmp2021` (Dezember 2026)
+
+Bis Ende 2026 lagen die Kacheln unter `tiles.lfrz.gv.at/wisa_hw_risiko`. Dieser
+Pfad antwortet inzwischen auf **jede** Anfrage mit `400 Bad Request` (Rumpf
+`Bad Request`, 11 Byte) — für alle Layer, alle Zoomstufen, mit oder ohne
+`Referer`/`Origin`, auch für die früher dokumentierten Beispiel-URLs. Die vier
+Ebenen blieben dadurch auf Karte und Monitor wortlos leer; Leaflet zeigt eine
+fehlgeschlagene Kachel einfach nicht an. Dass eine Ebene trotzdem noch etwas
+zeigte, kann nur aus dem Kachel-Cache des Browsers bzw. Service Workers
+gekommen sein.
+
+Der WISA-Viewer ist auf eine neue Anwendung umgezogen
+(<https://maps.wisa.bmluk.gv.at/rmp2021/>, Angular mit OpenLayers; der alte
+Link `…/gefahren-und-risikokarten-zweiter-zyklus` leitet dorthin weiter). Deren
+Konfiguration im `main-*.js` nennt den neuen Cache:
+
+```text
+urls: { geoTiles: "https://tiles.lfrz.gv.at/wisa-rmp2021", … }
+params: { LAYERS: <layer>, TILED: true, VERSION: "1.1.1" }, tileGrid: 512×512, EPSG:3857, 20 Stufen (0–19)
+```
+
+Die Layernamen sind gleich geblieben, nur der Pfad hat sich geändert. Der
+Endpunkt `POST https://maps.wisa.bmluk.gv.at/Services/TilesUrl`
+(`i=wisa_hw_risiko&m=Full&t=wisa_hw_risiko`) liefert weiterhin den **alten**
+Pfad und ist damit keine verlässliche Quelle mehr; `…/GISApp?g=wisa_hw_risiko`
+antwortet mit `400`. Bei der nächsten Störung zuerst im aktuellen Viewer
+nachsehen, welche URL er für `geoTiles` lädt.
+
+Ein `Referer` oder `Origin` ist **nicht** nötig: Der Cache liefert dieselben
+Bytes ohne Header, mit `einsatz.ffnd.at`, mit `localhost:3000` und mit der
+Domain des Viewers, und antwortet mit `Access-Control-Allow-Origin: *`. Gleiches
+gilt für den HORA-Cache `tiles.lfrz.gv.at/hora` (z. B. `LAYERS=hwrz`), der auf
+demselben Server läuft.
+
+Nachgemessen am 14.12.2026, Leaflet-Kachel um Neusiedl am See (47,95 N /
+16,84 O), 512er-Kacheln:
+
+| Layer                      | `wisa_hw_risiko` (alt) | `wisa-rmp2021` Zoom 14 / 16 / 19 | Zoom 20 |
+| -------------------------- | ---------------------- | -------------------------------- | ------- |
+| `ofa_maxd`                 | `400`                  | `200 image/png`                  | `400`   |
+| `ofa_maxv`                 | `400`                  | `200 image/png`                  | `400`   |
+| `hwrisiko_risikobewertung` | `400`                  | `200 image/png`                  | `400`   |
+| `hwrisiko_gefahren_ueff`   | `400`                  | `200 image/png`                  | `400`   |
+| `hwrisiko_apsfr`           | `400`                  | `200 image/png`                  | `400`   |
+
+### Eigenheiten des Caches
+
 **Es gibt hier keine GetCapabilities.** `tiles.lfrz.gv.at` ist kein WMS-Server,
 sondern ein vorgerenderter Kachel-Cache mit WMS-förmiger URL. Er wertet nur
-`LAYERS` und `BBOX` aus; `REQUEST` wird ignoriert. Nachgemessen:
+`LAYERS` und `BBOX` aus; `REQUEST` wird ignoriert. Nachgemessen (die Grenzen
+galten für den alten Pfad und gelten für `wisa-rmp2021` unverändert, zuletzt
+geprüft im Dezember 2026):
 
 | Anfrage                                                      | Antwort                                               |
 | ------------------------------------------------------------ | ----------------------------------------------------- |
@@ -108,46 +157,43 @@ sondern ein vorgerenderter Kachel-Cache mit WMS-förmiger URL. Er wertet nur
 
 Daraus folgt für die Konfiguration: `VERSION` 1.1.1, `SRS=EPSG:3857`,
 `tileSize` 512 und `maxNativeZoom: 19` sind **exakt** die Grenzen des Dienstes,
-kein gerundeter Schätzwert. `TILED=true` ist optional. Die BBOX wird auf das
+kein gerundeter Schätzwert — das Kachelraster des Viewers hat genau diese
+20 Stufen mit 512 px. `TILED=true` ist optional. Die BBOX wird auf das
 Kachelraster gerundet — eine um 100 m verschobene BBOX liefert byte-identisch
 dieselbe Kachel.
+
+Weil der Cache auf alles Unerwartete mit `400` antwortet, sieht ein falscher
+Pfad genauso aus wie ein falscher Layername oder eine falsche Kachelgröße. Zum
+Eingrenzen eine Kachel mit einem sicher vorhandenen Layer
+(`hwrisiko_gefahren_ueff`) abrufen: Kommt auch dort `400`, liegt es am Pfad.
 
 ### Layer-Katalog
 
 Weil es keine Capabilities gibt, ist die Layerliste nur aus dem WISA-Viewer zu
-holen. Der Viewer unter <https://maps.wisa.bmluk.gv.at/gefahren-und-risikokarten-zweiter-zyklus>
-lädt sein gesamtes Setup aus einer JS-Datei, und die Kachel-URL selbst kommt aus
-einem eigenen Endpunkt:
-
-```bash
-# liefert "//tiles.lfrz.gv.at/wisa_hw_risiko"
-curl -X POST 'https://maps.wisa.bmluk.gv.at/Services/TilesUrl' \
-  -d 'i=wisa_hw_risiko&m=Full&t=wisa_hw_risiko'
-
-# enthält die Layerliste (Suche nach "layersOrder" bzw. "SubLayer")
-curl 'https://maps.wisa.bmluk.gv.at/wisa/GIIPProvider/GISApp?g=wisa_hw_risiko'
-```
-
-Stand August 2026 verfügbar:
+holen: im `main-*.js` von <https://maps.wisa.bmluk.gv.at/rmp2021/> nach
+`layer:"` suchen. Stand Dezember 2026:
 
 | Layer                                                               | Inhalt                                                                                                               |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `ofa_maxd`                                                          | Oberflächenabfluss, maximale Fließtiefe — genutzt als „Hochwasser Oberflächenwasser"                                 |
 | `ofa_maxv`                                                          | Oberflächenabfluss, maximale Fließgeschwindigkeit                                                                    |
-| `ofa_isohypsen`                                                     | Höhenlinien der Oberflächenabflusskarte (nur Maßstab 1:10.000–1:5.000)                                               |
-| `oberflaechenabfluss`                                               | Übersicht Oberflächenabfluss                                                                                         |
-| `hwrisiko_risikobewertung`                                          | Risikobewertung — genutzt als „Hochwasser Risikogebiete"                                                             |
+| `ofa_isohypsen`                                                     | Höhenlinien der Oberflächenabflusskarte (im Viewer nur Zoom 15–16)                                                   |
+| `hwrisiko_risikobewertung`                                          | Vorläufige Risikobewertung — genutzt als „Hochwasser Risikogebiete"                                                  |
 | `hwrisiko_gefahren_ueff`                                            | Überflutungsflächen — genutzt als „Hochwasser Überflutungsgebiete"                                                   |
-| `hwrisiko_apsfr`, `hwrisiko_apsfr_gebiete`                          | Gebiete mit potenziell signifikantem Hochwasserrisiko — `hwrisiko_apsfr` genutzt als „Hochwasser Überflutung Flüsse" |
+| `hwrisiko_apsfr`                                                    | Gebiete mit potenziell signifikantem Hochwasserrisiko — genutzt als „Hochwasser Überflutung Flüsse"                  |
 | `hwrisiko_gefahren_prozess_hq{30,100,300}_{tiefe,geschw}`           | Fließtiefe bzw. -geschwindigkeit je Jährlichkeit                                                                     |
 | `hwrisiko_auswirkung_hq{30,100,300}_{betroffene,nutzung,schutzgeb}` | Betroffene, Nutzung, Schutzgebiete je Jährlichkeit                                                                   |
 | `hwrisiko_vgd`, `hwrisiko_vgd_lbl`                                  | Verwaltungsgrenzen und deren Beschriftung                                                                            |
 | `hwrisiko_gefaehrdungsgebiete`                                      | Gefährdungsgebiete                                                                                                   |
 | `verkehr`                                                           | Verkehrswege                                                                                                         |
 
-Die Domain `maps.wisa.bml.gv.at` aus den `attribution`-Links leitet inzwischen
-auf `maps.wisa.bmluk.gv.at` um (Ressortumbenennung); die alten Links
-funktionieren weiter.
+Der Viewer nennt zusätzlich `hwrisiko_riskogebiete` (Risikogebiete); der Cache
+antwortet darauf im Dezember 2026 mit `400`. `oberflaechenabfluss` und
+`hwrisiko_apsfr_gebiete` aus dem früheren Katalog gibt es nicht mehr (`400`).
+
+Die Domain `maps.wisa.bml.gv.at` leitet auf `maps.wisa.bmluk.gv.at` um
+(Ressortumbenennung); die `attribution`-Links zeigen deshalb direkt auf den
+neuen Viewer.
 
 ### Wenn echte Capabilities gebraucht werden
 
@@ -166,6 +212,89 @@ HQ30 | HQ100 | HQ300` sowie `APSFR`.
 für die gibt es nur den Kachel-Cache. Deshalb bleibt „Hochwasser
 Oberflächenwasser" an `tiles.lfrz.gv.at` gebunden, obwohl der Dienst keine
 Capabilities kennt.
+
+## eHYD Gewässernetz (`tiles.lfrz.gv.at/ehyd`)
+
+Betrifft `gewaessernetz_ehyd` („Gewässernetz (eHYD)"), auf der Karte und
+wählbar für den Monitor.
+
+### Herkunft und Layernamen
+
+eHYD (<https://ehyd.gv.at>) ist der Viewer des Hydrographischen Dienstes
+(BMLUK). Er ist wie der WISA-Viewer eine Angular-App mit OpenLayers; die
+Konfiguration im `main-*.js` nennt `geoTiles: "https://tiles.lfrz.gv.at/ehyd"`
+und baut jede Rasterebene als `GeoTilesLayer` mit
+`params: { LAYERS: <layer>, TILED: true, VERSION: "1.1.1" }`.
+
+Die Adresse des Viewers kodiert die Ansicht im Hash, z. B.
+`#/cpegel/bgrau/abl,gew,hwwarn/…`. Der erste Buchstabe jedes Abschnitts ist
+dessen Art: `c` = Karte rechts („card", `cpegel` Pegel, `cgw` Grundwasser),
+`b` = Hintergrund (`bgrau`), `a` = Zusatzebenen. **`abl` ist also `a` + `bl`,
+kein eigener Layer.** Die Kürzel der Zusatzebenen und ihre Layernamen im Cache
+(Stand Dezember 2026, Suche nach `new C({name:` im `main-*.js`):
+
+| Kürzel | `LAYERS` | Inhalt | Im Cache |
+| --- | --- | --- | --- |
+| `gew` | `gewaesser` | Gewässernetz mit Namen und Fließrichtungspfeilen, Seen flächig | `200`, **genutzt** |
+| `bl` | `bl_ehyd` | Bundeslandgrenzen | `200` |
+| `pb`, `pg`, `kg` | `pb_ehyd`, `pg_ehyd`, `kg_ehyd` | Bezirks-, Gemeinde-, Katastralgemeindegrenzen | `200` |
+| `wsg`, `wschong` | `wasserschutzgebiete`, `wasserschongebiete` | Wasserschutz-/Wasserschongebiete | `200` |
+| `ogwk`, `tgwk`, `gwgeb` | `ogwk_ehyd`, `tgwk_ehyd`, `gwg_ehyd` | Grundwasserkörper (oberflächennah, tief), Grundwassergebiete | `200` |
+| `corine`, `verkehr`, `ggr` | `corine_landcover`, `verkehr`, `gebirgsgruppen_ehyd` | Landbedeckung, Verkehrswege, Gebirgsgruppen | `200` |
+| — | `mittlerer_jahresniederschlag(2020)`, `bemessungsniederschlag`, `markierungsversuche`, `wwarn_base` | Klimatologie, Markierungsversuche, Grundkarte der Wetterwarnung | `200` |
+| `hwwarn` | — | Hochwasserwarnung | **kein Kachel-Layer** |
+
+`bl_ehyd` und die übrigen Grenzen bringen gegenüber der Basemap nichts und sind
+deshalb nicht eingebaut; Wasserschutz- und Schongebiete des Burgenlands deckt
+`schutzgebiete_bgld` bereits ab.
+
+**Die Hochwasserwarnung ist keine Rasterebene.** Der Viewer färbt Vektorflächen
+der Bundesländer und Bezirke (`https://gis.lfrz.gv.at/api/bgis/{bl,pb}_h.geojson`)
+nach der Warnstufe ein, die er alle zehn Minuten von
+`https://ehyd.gv.at/services/FloodAlert/warnFeatureData` holt (JSON mit
+Stufe `LOW`/`MEDIUM`/`HIGH`/`INFO` je Bundesland bzw. Bezirk; ohne Warnung
+`[]`). `LAYERS=hwwarn` beantwortet der Cache mit `400`. Eine eigene Ebene
+dafür müsste beides im Browser zusammenführen — beide Adressen antworten mit
+`Access-Control-Allow-Origin: *`, auch mit fremdem `Origin`.
+
+Auch Pegel und Grundwasser sind keine Kacheln, sondern GeoJSON aus
+`https://ehyd.gv.at/services/PegelAktuell` bzw. `…/GrundwasserAktuell`. Pegel
+hat die Karte bereits als eigene Ebene „Pegelstände"; das Grundwasser wäre eine
+mögliche spätere Ebene. Für das Messstellennetz und die aktuellen Messwerte
+nennt eHYD zusätzlich WMS, WFS und OGC API Features über data.gv.at und das
+INSPIRE-Geoportal (dort CC BY 4.0).
+
+### Eigenheiten
+
+Es ist derselbe Kachel-Cache wie bei WISA, mit denselben harten Grenzen:
+nur `GetMap`, `VERSION=1.1.1` mit `SRS=EPSG:3857`, nur 512×512 (256 → `400`,
+`SRS=EPSG:31287` → `400`, unbekannter Layer → `400`), `GetCapabilities` und
+`GetLegendGraphic` → `404`. `TILED=true` ändert nichts an der Antwort. Eine
+Legende gibt es deshalb nicht; die Darstellung (blaue Linien, Pfeile in
+Fließrichtung, Namen) erklärt sich selbst.
+
+Ein `Referer` oder `Origin` ist **nicht** nötig: Ohne Header, mit
+`ehyd.gv.at`, mit `einsatz.ffnd.at` und mit `localhost:3000` kommen
+byte-identische Kacheln, jeweils mit `Access-Control-Allow-Origin: *`.
+
+**Anders als WISA ist `gewaesser` maßstabsbegrenzt.** Ab Leaflet-Zoom 17
+(512er-Raster) liefert der Cache zwar `200 image/png`, aber nur eine leere,
+transparente Kachel (2005 Byte); ab Zoom 20 `400`. `maxNativeZoom` steht
+deshalb auf **16**: Darüber vergrößert Leaflet die Kacheln von Zoom 16, statt
+die Gewässer beim Hineinzoomen verschwinden zu lassen. Der Viewer selbst
+erlaubt nur bis Zoom 17 (in seiner Zählung).
+
+Nachgemessen am 14.12.2026, Leaflet-Kacheln mit 512 px, `LAYERS=gewaesser`:
+
+| Ort | Zoom 10–14 | Zoom 15 | Zoom 16 | Zoom 17–19 | Zoom 20 |
+| --- | --- | --- | --- | --- | --- |
+| Donau, Wien (48,22 N / 16,40 O) | `200`, 28–61 KB | `200`, 8,6 KB | `200`, 9,0 KB | `200`, leer | `400` |
+| Leithakanal, Bruck (48,02 N / 16,78 O) | `200`, 19–61 KB | `200`, 20 KB | `200`, 21 KB | `200`, leer | `400` |
+
+Die Quellenangabe nennt eHYD und das BMLUK. Eine Lizenz für das Gewässernetz
+selbst nennt der Viewer nicht (die Ebene hat dort keine `attributions`); CC BY
+4.0 ist auf data.gv.at nur für die Messstellen- und Messdaten ausgewiesen.
+Vorgeladen für offline wird die Ebene aus demselben Grund wie WISA nicht.
 
 ## Luftraum von Austro Control (`sdigeo-free.austrocontrol.at`)
 
@@ -275,6 +404,7 @@ deren Bedingungen es nicht untersagen. Die Auswahl steht in
 | OpenTopoMap | **nein** | Ehrenamtlich betriebene Server; gleiche Linie wie OSM. |
 | Land Burgenland (WMS) | nein | Rendert jede Kachel neu; keine Aussage zum Vorladen. |
 | WISA-Hochwasser | nein | Keine Aussage zum Vorladen; die Adressen hängen an Leaflets BBOX-Formatierung und ließen sich nicht verlässlich nachbauen. |
+| eHYD-Gewässernetz | nein | Wie WISA: derselbe Kachel-Cache, keine Aussage zum Vorladen. |
 | Austro Control (Luftraum) | nein | GeoServer rendert jede Kachel neu; keine Aussage zum Vorladen. Abrufe aus dem Browser mit `fetch()` schicken `Origin` und bekämen ohnehin `403`. |
 
 Die URL-Vorlagen in `offlineTiles.ts` müssen **exakt** denen in `tiles.ts`

@@ -32,6 +32,7 @@ import useAtemschutzGeraete, {
 } from '../../hooks/useAtemschutzGeraete';
 import useFahrtenbuchFirecalls from '../../hooks/useFahrtenbuchFirecalls';
 import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
+import GroupSwitcher from '../groups/GroupSwitcher';
 import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCan } from '../../hooks/usePermissions';
@@ -345,22 +346,11 @@ export default function FuellprotokollPage() {
         spacing={2}
         sx={{ mb: 2, flexWrap: 'wrap', alignItems: 'center', rowGap: 2 }}
       >
-        {groups.length > 1 && (
-          <TextField
-            select
-            size="small"
-            label={t('fuellprotokoll.group')}
-            value={groupId ?? ''}
-            onChange={(e) => setGroupId(e.target.value)}
-            sx={{ minWidth: 180 }}
-          >
-            {groups.map((g) => (
-              <MenuItem key={g.id} value={g.id}>
-                {g.name}
-              </MenuItem>
-            ))}
-          </TextField>
-        )}
+        <GroupSwitcher
+          groups={groups}
+          value={groupId}
+          onChange={setGroupId}
+        />
         <TextField
           select
           size="small"

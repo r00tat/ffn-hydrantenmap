@@ -3,6 +3,8 @@ import type { CrewAssignment } from '../components/firebase/firestore';
 import {
   collectConfirmedPersons,
   collectUnconfirmedRecipients,
+  confirmedCrewAssignments,
+  confirmedRecipientsKey,
   CrewRecipient,
   planCrewSync,
   visibleCrewAssignments,
@@ -68,6 +70,89 @@ describe('collectConfirmedPersons', () => {
     expect(persons.map((p) => p.ids)).toEqual([
       ['x1', 'y1'],
       ['x2', 'y2'],
+    ]);
+  });
+});
+
+const fn = (shortForm: string, order: number, bg = '#cc0000', fg = '#ffffff') => ({
+  functionId: `f-${shortForm}`,
+  name: `Qualifikation ${shortForm}`,
+  order,
+  shortForm,
+  backgroundHexColorCode: bg,
+  foregroundHexColorCode: fg,
+});
+const yesWith = (id: string, name: string, functions: ReturnType<typeof fn>[]) => ({
+  ...yes(id, name),
+  functions,
+});
+const qual = (shortForm: string, order: number, bg = '#cc0000', fg = '#ffffff') => ({
+  id: `f-${shortForm}`,
+  shortForm,
+  name: `Qualifikation ${shortForm}`,
+  order,
+  backgroundColor: bg,
+  color: fg,
+});
+
+describe('Qualifikationen aus BlaulichtSMS', () => {
+  it('sammelt die Qualifikationen einer Person über alle Alarme, nach Reihenfolge', () => {
+    const [person] = collectConfirmedPersons([
+      alarm(yesWith('a1-max', 'Mustermann Max', [fn('TLF', 3), fn('BOT', 1)])),
+      alarm(yesWith('a2-max', 'Mustermann Max', [fn('RLF', 2), fn('BOT', 1)])),
+    ]);
+    expect(person.qualifications).toEqual([qual('BOT', 1), qual('RLF', 2), qual('TLF', 3)]);
+  });
+
+  it('kommt ohne Qualifikationen mit einer leeren Liste aus', () => {
+    const [person] = collectConfirmedPersons([alarm(yes('a1', 'Beispiel Otto'))]);
+    expect(person.qualifications).toEqual([]);
+  });
+
+  it('frischt geänderte Qualifikationen am bestehenden Eintrag auf', () => {
+    const persons = collectConfirmedPersons([
+      alarm(yesWith('r1', 'Beispiel Ida', [fn('BOT', 1)])),
+    ]);
+    const plan = planCrewSync(
+      [{ id: 'd1', data: crew('d1', 'r1', 'Beispiel Ida', { vehicleId: 'v1' }) }],
+      persons,
+    );
+    expect(plan.updates).toEqual([
+      { id: 'd1', changes: { qualifications: [qual('BOT', 1)] } },
+    ]);
+  });
+
+  it('schreibt nichts, wenn die Qualifikationen schon stimmen', () => {
+    const persons = collectConfirmedPersons([
+      alarm(yesWith('r1', 'Beispiel Ida', [fn('BOT', 1)])),
+    ]);
+    const plan = planCrewSync(
+      [
+        {
+          id: 'd1',
+          data: crew('d1', 'r1', 'Beispiel Ida', { qualifications: [qual('BOT', 1)] }),
+        },
+      ],
+      persons,
+    );
+    expect(plan.updates).toEqual([]);
+  });
+
+  it('nimmt beim Zusammenführen von Duplikaten die Qualifikationen mit', () => {
+    const persons = collectConfirmedPersons([
+      alarm(yesWith('a1', 'Beispiel Ida', [fn('BOT', 1)])),
+      alarm(yesWith('a2', 'Beispiel Ida', [fn('BOT', 1)])),
+    ]);
+    const plan = planCrewSync(
+      [
+        { id: 'd1', data: crew('d1', 'a1', 'Beispiel Ida') },
+        { id: 'd2', data: crew('d2', 'a2', 'Beispiel Ida', { vehicleId: 'v1' }) },
+      ],
+      persons,
+    );
+    expect(plan.deleteIds).toEqual(['d1']);
+    expect(plan.updates).toEqual([
+      { id: 'd2', changes: { qualifications: [qual('BOT', 1)] } },
     ]);
   });
 });
@@ -220,6 +305,67 @@ describe('visibleCrewAssignments', () => {
       null,
     );
     expect(visible.map((a) => a.id)).toEqual(['d1', 'd3']);
+  });
+});
+
+describe('confirmedCrewAssignments', () => {
+  const alarms = [
+    alarm(yes('a1-max', 'Mustermann Max'), no('a1-eva', 'Muster Eva')),
+    alarm(yes('a2-ida', 'Beispiel Ida')),
+  ];
+
+  it('zeigt nur Personen mit Zusage, auch von Hand angelegte nicht', () => {
+    const result = confirmedCrewAssignments(
+      [
+        crew('d1', 'a1-max', 'Mustermann Max'),
+        crew('d2', 'a1-eva', 'Muster Eva'),
+        crew('d3', 'manual-1', 'Beispiel Otto', { source: 'manual' }),
+      ],
+      alarms,
+    );
+    expect(result.map((a) => a.id)).toEqual(['d1']);
+  });
+
+  it('behält einen von Hand angelegten Eintrag einer Person, die zugesagt hat', () => {
+    const result = confirmedCrewAssignments(
+      [crew('d1', 'manual-1', 'Beispiel Ida', { source: 'manual', vehicleId: 'v1' })],
+      alarms,
+    );
+    expect(result.map((a) => a.id)).toEqual(['d1']);
+  });
+
+  // BlaulichtSMS liefert nur aktuelle Alarme. Ist der Alarm abgelaufen (oder
+  // noch nicht geladen), tragen die gespeicherten Übernahmen aus dem Alarm.
+  it('nimmt ohne geladene Alarme die gespeicherten Zusagen, nicht die von Hand', () => {
+    const stored = [
+      crew('d1', 'r1', 'Beispiel Otto'),
+      crew('d2', 'r1', 'Beispiel Otto', { vehicleId: 'v1' }),
+      crew('d3', 'r2', 'Beispiel Ida', { source: undefined }),
+      crew('d4', 'manual-1', 'Beispiel Dora', { source: 'manual' }),
+    ];
+    expect(confirmedCrewAssignments(stored, []).map((a) => a.id)).toEqual([
+      'd2',
+      'd3',
+    ]);
+    expect(confirmedCrewAssignments(stored, undefined).map((a) => a.id)).toEqual([
+      'd2',
+      'd3',
+    ]);
+  });
+});
+
+describe('confirmedRecipientsKey', () => {
+  it('ändert sich mit einer neuen Zusage, nicht mit einer Absage', () => {
+    const before = confirmedRecipientsKey([alarm(yes('r1', 'A'), no('r2', 'B'))]);
+    expect(confirmedRecipientsKey([alarm(yes('r1', 'A'), no('r2', 'B'), no('r3', 'C'))])).toBe(before);
+    expect(confirmedRecipientsKey([alarm(yes('r1', 'A'), yes('r2', 'B'))])).not.toBe(before);
+  });
+
+  it('hängt nicht von der Reihenfolge ab und ist ohne Alarme leer', () => {
+    expect(confirmedRecipientsKey([alarm(yes('r2', 'B'), yes('r1', 'A'))])).toBe(
+      confirmedRecipientsKey([alarm(yes('r1', 'A'), yes('r2', 'B'))]),
+    );
+    expect(confirmedRecipientsKey(undefined)).toBe('');
   });
 });
 

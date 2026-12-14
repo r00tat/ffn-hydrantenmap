@@ -1022,6 +1022,7 @@
     }
   },
   "crew": {
+    "openDispatch": "Assign crew",
     "title": "Crew",
     "fromPersonList": "person list",
     "additionalPersons": "Add another person",
@@ -1256,7 +1257,10 @@
     "myBugReports": "My reports",
     "favorites": "Favorites",
     "addFavorite": "Add {name} to favorites",
-    "removeFavorite": "Remove {name} from favorites"
+    "removeFavorite": "Remove {name} from favorites",
+    "einteilung": "Assignment",
+    "monitorLinks": "Monitors",
+    "crewFunktionen": "Crew roles"
   },
   "fahrtenbuch": {
     "title": "Trip log",
@@ -5250,5 +5254,164 @@
     "resolutionChanged": "Resolution updated",
     "resolutionRemoved": "Resolution removed",
     "authorFallback": "Team"
+  },
+  "monitor": {
+    "loading": "Connecting monitor …",
+    "noFirecall": "No current operation",
+    "previewHint": "Preview “{name}” with your account",
+    "foreign": "An account without access to this monitor's group is signed in in this browser. Open the link in a private window or sign out.",
+    "failure": {
+      "notFound": "This monitor link is invalid or has been deleted.",
+      "disabled": "This monitor link is disabled.",
+      "error": "Connection to the operations map interrupted, retrying."
+    },
+    "sections": {
+      "firecall": "Operation",
+      "crew": "Crew",
+      "vehicles": "Vehicles"
+    },
+    "locations": "Operation sites",
+    "noCrew": "No crew assigned yet.",
+    "noCrewOnVehicle": "Not manned yet",
+    "withoutVehicle": "Without vehicle",
+    "persons": "{count, plural, one {# person} other {# persons}}",
+    "noVehicles": "No vehicles in this operation yet.",
+    "vehicle": "Vehicle",
+    "alarmierung": "Alerted",
+    "eintreffen": "Arrived",
+    "abruecken": "Departed"
+  },
+  "monitorAdmin": {
+    "title": "Monitors",
+    "intro": "Monitor links show the operations map on a screen in the fire station, e.g. embedded in the BlaulichtSMS dashboard. Each link automatically shows the current operation of the group “{group}” and is read-only.",
+    "manageLink": "Monitors",
+    "add": "New monitor",
+    "empty": "No monitor links yet.",
+    "noAccess": "Monitors require the permission to manage the group.",
+    "cols": {
+      "name": "Name",
+      "view": "View",
+      "lastSeen": "Last seen",
+      "active": "Active",
+      "actions": "Actions"
+    },
+    "never": "never",
+    "views": {
+      "map": "Map",
+      "details": "Operation and crew"
+    },
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "open": "Open preview",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete monitor “{name}”?",
+    "deleteText": "The link stops working. A screen still showing it reports “invalid”.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "dialogTitleNew": "New monitor",
+    "dialogTitleEdit": "Edit monitor",
+    "name": "Name",
+    "nameHelp": "E.g. “Hall left” or “Dashboard operation view”.",
+    "view": "View",
+    "mapSection": "Map",
+    "baseLayer": "Base map",
+    "overlays": "Layers",
+    "overlayNames": {
+      "firecall": "Operation with its layers",
+      "locations": "Operation sites",
+      "hydrants": "Hydrants",
+      "saugstellen": "Suction points and ponds",
+      "risikoobjekte": "Risk and hazard objects",
+      "mapLayers": "Map layers of the operation (WMS/WMTS)",
+      "liveLocations": "Live locations",
+      "route": "Route from the fire station",
+      "pegelstaende": "Water levels",
+      "wetterstationen": "Weather stations",
+      "stromausfaelle": "Power outages",
+      "verkehr": "Traffic reports",
+      "hoehenlinien": "Contour lines",
+      "streckenkilometer": "Road kilometre markers"
+    },
+    "wmsOverlays": "Additional map layers",
+    "zoom": "Zoom level at the operation site",
+    "fitItems": "Fit operation site, items and route",
+    "detailsSection": "Operation and crew",
+    "sections": "Sections",
+    "sectionNames": {
+      "firecall": "Operation data and sites",
+      "crew": "Crew per vehicle",
+      "vehicles": "Vehicles with times"
+    },
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "displaySection": "Display",
+    "theme": "Colour scheme",
+    "themes": {
+      "dark": "Dark",
+      "light": "Light",
+      "system": "System"
+    },
+    "fontScale": "Font size",
+    "maxAgeHours": "Operation counts as current for (hours)",
+    "maxAgeHelp": "After that the monitor shows the idle view.",
+    "embedHint": "Enter the link as a web page / iframe in the BlaulichtSMS dashboard. Anyone who knows the link sees the current operation — disable or delete it when no longer needed.",
+    "errors": {
+      "generic": "That did not work: {message}"
+    }
+  },
+  "crewDispatch": {
+    "title": "Vehicle assignment",
+    "vehicles": "Vehicles",
+    "vehiclesHint": "Tap to activate a vehicle for the operation, tap again to remove it.",
+    "activateFirst": "Activate a vehicle on the right first.",
+    "funktion": "Role",
+    "unassign": "Remove from vehicle",
+    "scaleDown": "Smaller people cards",
+    "scaleUp": "Larger people cards",
+    "scaleReset": "Reset size",
+    "addPerson": "Add person",
+    "filter": "Filter",
+    "filterAll": "All",
+    "summary": "{total} confirmed, {open} without a vehicle",
+    "noPersons": "No confirmations yet. Everyone who confirms in BlaulichtSMS appears here automatically.",
+    "readOnly": "Read-only access to this operation.",
+    "noFirecall": "Please select an operation first.",
+    "deactivateTitle": "Remove {name} from the operation?",
+    "deactivateText": "{count, plural, =0 {The vehicle has no crew.} one {The assigned person stays in the operation without a vehicle.} other {The # assigned persons stay in the operation without a vehicle.}}",
+    "deactivate": "Remove",
+    "cancel": "Cancel",
+    "noAlarm": "The operation has no BlaulichtSMS alarm. Add people with “Add person”.",
+    "loading": "Loading confirmations …"
+  },
+  "crewFunktionenAdmin": {
+    "title": "Crew roles",
+    "manageLink": "Crew roles",
+    "intro": "Abbreviations, colours and order of the crew roles (FM, MA, GK, ATS …) of the group “{group}”. They apply to the crew board, the crew assignment, the vehicle popup and the monitor.",
+    "noAccess": "Managing crew roles requires the permission to manage the group.",
+    "builtinHint": "The six built-in roles cannot be deleted, only hidden: driver (Maschinist) and breathing apparatus wearer are evaluated in the logbook and the breathing apparatus count. Hidden roles can no longer be selected but stay visible for people who already have them.",
+    "cols": {
+      "preview": "Preview",
+      "shortForm": "Abbreviation",
+      "name": "Name",
+      "backgroundColor": "Background",
+      "color": "Text",
+      "borderColor": "Border",
+      "hidden": "Hidden",
+      "actions": "Actions"
+    },
+    "noColor": "No colour",
+    "up": "Move up",
+    "down": "Move down",
+    "delete": "Delete",
+    "add": "Add role",
+    "reset": "Restore defaults",
+    "discard": "Discard",
+    "save": "Save",
+    "saved": "Crew roles saved.",
+    "saveFailed": "Saving failed."
+  },
+  "groupSwitcher": {
+    "label": "Group"
   }
 }

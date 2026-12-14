@@ -676,7 +676,8 @@ export function firecallAlarmIds(fc: Firecall): string[] {
   return fc.blaulichtSmsAlarmId ? [fc.blaulichtSmsAlarmId] : [];
 }
 
-export type CrewFunktion =
+/** Die sechs Grundfunktionen; ihre ID ist der ausgeschriebene Name. */
+export type BuiltinCrewFunktion =
   | 'Feuerwehrmann'
   | 'Maschinist'
   | 'Gruppenkommandant'
@@ -684,14 +685,12 @@ export type CrewFunktion =
   | 'Zugskommandant'
   | 'Einsatzleiter';
 
-export const CREW_FUNKTIONEN: CrewFunktion[] = [
-  'Feuerwehrmann',
-  'Maschinist',
-  'Gruppenkommandant',
-  'Atemschutzträger',
-  'Zugskommandant',
-  'Einsatzleiter',
-];
+/**
+ * Funktion in der Besatzung: eine Grundfunktion oder die ID einer eigenen
+ * Funktion der Gruppe. Kürzel und Farben liefert `useCrewFunktionen`
+ * (src/common/crewFunktionen.ts).
+ */
+export type CrewFunktion = BuiltinCrewFunktion | (string & {});
 
 export interface CrewAssignment {
   id?: string;
@@ -701,20 +700,25 @@ export interface CrewAssignment {
   vehicleName: string;
   funktion: CrewFunktion;
   source?: 'alarm' | 'manual'; // undefined = 'alarm' (Legacy-Einträge)
+  /**
+   * Qualifikationen aus BlaulichtSMS (BOT, RLF, TLF …) samt Farben, beim
+   * Übernehmen der Zusagen gespeichert — so zeigen Monitor und Einteilung sie
+   * auch nach Ablauf des Alarms. Fehlt bei Einträgen von Hand und älteren.
+   */
+  qualifications?: CrewQualification[];
   updatedAt?: string;
   updatedBy?: string;
 }
 
-export function funktionAbkuerzung(funktion: CrewFunktion): string {
-  const map: Record<CrewFunktion, string> = {
-    Feuerwehrmann: 'FM',
-    Maschinist: 'MA',
-    Gruppenkommandant: 'GK',
-    Atemschutzträger: 'ATS',
-    Zugskommandant: 'ZK',
-    Einsatzleiter: 'EL',
-  };
-  return map[funktion];
+/** Eine Qualifikation (in BlaulichtSMS „Funktion") eines Empfängers. */
+export interface CrewQualification {
+  id: string;
+  shortForm: string;
+  name: string;
+  /** Reihenfolge laut BlaulichtSMS. */
+  order: number;
+  backgroundColor: string;
+  color: string;
 }
 
 export function dateToYmd(date: Date) {

@@ -1,7 +1,8 @@
 'use client';
 
 import { useCrewForVehicle } from '../../hooks/useFirecall';
-import { funktionAbkuerzung } from '../firebase/firestore';
+import { DEFAULT_CREW_FUNKTION } from '../../common/crewFunktionen';
+import useCrewFunktionen from '../../hooks/useCrewFunktionen';
 
 export default function VehicleCrewPopup({
   vehicleId,
@@ -9,6 +10,7 @@ export default function VehicleCrewPopup({
   vehicleId: string;
 }) {
   const crew = useCrewForVehicle(vehicleId);
+  const funktionen = useCrewFunktionen();
 
   if (crew.length === 0) return null;
 
@@ -26,8 +28,8 @@ export default function VehicleCrewPopup({
         {crew.map((c) => (
           <span key={c.id}>
             {c.name}
-            {c.funktion !== 'Feuerwehrmann' &&
-              ` (${funktionAbkuerzung(c.funktion)})`}
+            {(c.funktion || DEFAULT_CREW_FUNKTION) !== DEFAULT_CREW_FUNKTION &&
+              ` (${funktionen.get(c.funktion).shortForm})`}
             <br />
           </span>
         ))}

@@ -104,6 +104,7 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
           vehicleName: '',
           funktion: 'Feuerwehrmann' as CrewFunktion,
           source: 'alarm' as const,
+          qualifications: r.qualifications,
           updatedAt: now,
           updatedBy: email || '',
         });

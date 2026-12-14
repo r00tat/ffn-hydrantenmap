@@ -22,6 +22,7 @@ export const APP_SHELL_PAGES: readonly string[] = [
   '/atemschutzueberwachung',
   '/einsatzmittel',
   '/einsatzorte',
+  '/einteilung',
   '/geschaeftsbuch',
   '/ebenen',
   '/chat',
@@ -102,6 +103,7 @@ export const FIRECALL_SECTION_NAMES = [
   'print',
   'sybos',
   'details',
+  'einteilung',
   'fahrtenbuch',
   'loeschwasserversorgung',
   'dammbau',
@@ -144,6 +146,7 @@ export const APP_SHELL_EXCLUDED_ROUTES: Readonly<Record<string, string>> = {
   '/fahrtenbuch/[groupId]': 'Dynamische IDs, beim Vorwärmen unbekannt.',
   '/groups/[groupId]': 'Dynamische ID; „Mitglieder und Rollen“ schreibt nur über Server Actions, also nur mit Netz.',
   '/fahrtenbuch/teilen': 'Gastseite mit Token, NetworkOnly-Regel im Worker.',
+  '/monitor': 'Monitor-Seite mit Token für das BlaulichtSMS-Dashboard, NetworkOnly-Regel im Worker.',
   '/wetter': 'Dynamische Station, die Messwerte kommen ohnehin nur online.',
   '/einsatz/[firecallId]/kostenersatz/[calculationId]':
     'Dynamische ID einer Berechnung, beim Vorwärmen unbekannt.',

@@ -13,8 +13,8 @@ import {
 } from '../../common/mapLayers';
 
 // GetCapabilities-URLs der Dienste, Layer-IDs des Landes Burgenland und die
-// Eigenheiten des WISA-Kachel-Caches (kein GetCapabilities, nur 512er-Kacheln,
-// nur WMS 1.1.1/EPSG:3857): docs/kartenlayer.md
+// Eigenheiten des WISA- und eHYD-Kachel-Caches (kein GetCapabilities, nur
+// 512er-Kacheln, nur WMS 1.1.1/EPSG:3857): docs/kartenlayer.md
 
 export interface TileOptions extends TileLayerOptions {
   [key: string]: any;
@@ -123,11 +123,16 @@ export const availableLayers: TileConfigs = {
 
   openstreetmap: {
     name: 'Openstreetmap',
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    // Ohne `a.`/`b.`/`c.`: Die Subdomains sind laut Nutzungsrichtlinie der
+    // OSM-Server veraltet (HTTP/2 macht sie überflüssig). Wer gegen die
+    // Richtlinie verstößt, bekommt eine Kachel „Access blocked" (403):
+    // https://operations.osmfoundation.org/policies/tiles/
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     options: {
       maxNativeZoom: 19,
       maxZoom: 24,
-      subdomains: ['a', 'b', 'c'],
+      // Leaflet braucht eine nicht leere Liste, auch ohne `{s}` in der URL.
+      subdomains: [''],
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     },
@@ -197,17 +202,19 @@ export const overlayLayers: TileConfigs = {
   // mit `400`. Das `tileSize` steht deshalb an jedem der vier Layer, obwohl es
   // dem Standard entspricht: Es ist hier eine Zusage des Dienstes, kein
   // Vorschlag. maxNativeZoom 19 ist ebenso die gemessene Obergrenze des
-  // Caches. Layerkatalog und Messwerte: docs/kartenlayer.md
+  // Caches. Der Cache liegt unter `wisa-rmp2021`; der frühere Pfad
+  // `wisa_hw_risiko` antwortet seit Ende 2026 auf jede Anfrage mit `400`, die
+  // Ebenen blieben dann leer. Layerkatalog und Messwerte: docs/kartenlayer.md
   oberflaechenwasser: {
     name: 'Hochwasser Oberflächenwasser',
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=ofa_maxd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1876070.7619702,6099063.7000818,1877293.7544226,6100286.6925342&WIDTH=512&HEIGHT=512
-    url: 'https://tiles.lfrz.gv.at/wisa_hw_risiko?',
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=ofa_maxd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1876070.7619702,6099063.7000818,1877293.7544226,6100286.6925342&WIDTH=512&HEIGHT=512
+    url: 'https://tiles.lfrz.gv.at/wisa-rmp2021?',
     type: 'WMS',
     options: {
       maxNativeZoom: 19,
       maxZoom: 24,
       attribution:
-        '<a href="https://maps.wisa.bml.gv.at/gefahren-und-risikokarten-zweiter-zyklus?">Wasser Informationssystem AUSTRIA</a>',
+        '<a href="https://maps.wisa.bmluk.gv.at/rmp2021/">Wasser Informationssystem AUSTRIA</a>',
       subdomains: ['neu'],
       type: 'normal',
       format: 'image/png',
@@ -223,14 +230,14 @@ export const overlayLayers: TileConfigs = {
   },
   riskareas: {
     name: 'Hochwasser Risikogebiete',
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_risikobewertung&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1876070.7619702,6099063.7000818,1877293.7544226,6100286.6925342&WIDTH=512&HEIGHT=512
-    url: 'https://tiles.lfrz.gv.at/wisa_hw_risiko?',
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_risikobewertung&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1876070.7619702,6099063.7000818,1877293.7544226,6100286.6925342&WIDTH=512&HEIGHT=512
+    url: 'https://tiles.lfrz.gv.at/wisa-rmp2021?',
     type: 'WMS',
     options: {
       maxNativeZoom: 19,
       maxZoom: 24,
       attribution:
-        '<a href="https://maps.wisa.bml.gv.at/gefahren-und-risikokarten-zweiter-zyklus?">Wasser Informationssystem AUSTRIA</a>',
+        '<a href="https://maps.wisa.bmluk.gv.at/rmp2021/">Wasser Informationssystem AUSTRIA</a>',
       subdomains: ['neu'],
       type: 'normal',
       format: 'image/png',
@@ -246,16 +253,16 @@ export const overlayLayers: TileConfigs = {
   },
   floodarea: {
     name: 'Hochwasser Überflutungsgebiete',
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_gefahren_ueff&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_vgd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_apsfr&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    url: 'https://tiles.lfrz.gv.at/wisa_hw_risiko?',
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_gefahren_ueff&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_vgd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_apsfr&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    url: 'https://tiles.lfrz.gv.at/wisa-rmp2021?',
     type: 'WMS',
     options: {
       maxNativeZoom: 19,
       maxZoom: 24,
       attribution:
-        '<a href="https://maps.wisa.bml.gv.at/gefahren-und-risikokarten-zweiter-zyklus?">Wasser Informationssystem AUSTRIA</a>',
+        '<a href="https://maps.wisa.bmluk.gv.at/rmp2021/">Wasser Informationssystem AUSTRIA</a>',
       subdomains: ['neu'],
       type: 'normal',
       format: 'image/png',
@@ -346,16 +353,16 @@ export const overlayLayers: TileConfigs = {
 
   floodarea_river: {
     name: 'Hochwasser Überflutung Flüsse',
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_gefahren_ueff&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_vgd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    // https://tiles.lfrz.gv.at/wisa_hw_risiko?LAYERS=hwrisiko_apsfr&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
-    url: 'https://tiles.lfrz.gv.at/wisa_hw_risiko?',
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_gefahren_ueff&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_vgd&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    // https://tiles.lfrz.gv.at/wisa-rmp2021?LAYERS=hwrisiko_apsfr&FORMAT=image%2Fpng&TRANSPARENT=TRUE&TILED=true&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG%3A3857&BBOX=1877293.7544226,6097840.7076294,1878516.746875,6099063.7000818&WIDTH=512&HEIGHT=512
+    url: 'https://tiles.lfrz.gv.at/wisa-rmp2021?',
     type: 'WMS',
     options: {
       maxNativeZoom: 19,
       maxZoom: 24,
       attribution:
-        '<a href="https://maps.wisa.bml.gv.at/gefahren-und-risikokarten-zweiter-zyklus?">Wasser Informationssystem AUSTRIA</a>',
+        '<a href="https://maps.wisa.bmluk.gv.at/rmp2021/">Wasser Informationssystem AUSTRIA</a>',
       subdomains: ['neu'],
       type: 'normal',
       format: 'image/png',
@@ -366,6 +373,40 @@ export const overlayLayers: TileConfigs = {
       bounds: [
         [46.35877, 8.782379],
         [49.037872, 17.189532],
+      ],
+    },
+  },
+
+  // Gewässernetz aus dem eHYD-Viewer (https://ehyd.gv.at, Kürzel `gew`).
+  // Derselbe Kachel-Cache wie bei WISA, nur unter `/ehyd`, mit denselben
+  // Grenzen: nur GetMap, VERSION 1.1.1 mit EPSG:3857, nur 512x512 (256 →
+  // `400`), kein GetCapabilities, kein Referer nötig. Anders als WISA ist der
+  // Layer maßstabsbegrenzt: ab Leaflet-Zoom 17 liefert der Cache nur noch
+  // leere Kacheln, deshalb maxNativeZoom 16 — Leaflet vergrößert darüber die
+  // Kacheln von Zoom 16, statt die Flüsse verschwinden zu lassen. Der See ist
+  // flächig gefüllt; die Ebene bleibt deshalb standardmäßig aus.
+  // Messwerte und warum die Hochwasserwarnung kein Kachel-Layer ist:
+  // docs/kartenlayer.md
+  gewaessernetz_ehyd: {
+    name: 'Gewässernetz (eHYD)',
+    // https://tiles.lfrz.gv.at/ehyd?REQUEST=GetMap&SERVICE=WMS&VERSION=1.1.1&FORMAT=image%2Fpng&STYLES=&TRANSPARENT=TRUE&LAYERS=gewaesser&TILED=true&WIDTH=512&HEIGHT=512&SRS=EPSG%3A3857&BBOX=1780677.0108589828%2C6046474.685520921%2C1800244.8900999327%2C6066042.564761871
+    url: 'https://tiles.lfrz.gv.at/ehyd?',
+    type: 'WMS',
+    description: 'Flüsse, Bäche und Seen mit Namen und Fließrichtung',
+    options: {
+      maxNativeZoom: 16,
+      maxZoom: 24,
+      attribution:
+        'Gewässernetz: <a href="https://ehyd.gv.at">eHYD</a> (BMLUK)',
+      format: 'image/png',
+      subdomains: [''],
+      layers: 'gewaesser',
+      tileSize: 512,
+      transparent: true,
+      uppercase: true,
+      bounds: [
+        [46.35, 9.5],
+        [49.05, 17.2],
       ],
     },
   },

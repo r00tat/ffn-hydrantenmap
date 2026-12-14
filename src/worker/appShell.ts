@@ -98,6 +98,7 @@ const EXCLUDED_PREFIXES = [
   '/oauth/',
   '/.well-known/',
   '/fahrtenbuch/teilen/',
+  '/monitor/',
 ];
 
 interface RouteMatch {

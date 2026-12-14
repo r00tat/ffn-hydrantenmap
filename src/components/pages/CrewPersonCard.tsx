@@ -18,13 +18,13 @@ import { useTranslations } from 'next-intl';
 import {
   CrewAssignment,
   CrewFunktion,
-  CREW_FUNKTIONEN,
   Fzg,
 } from '../firebase/firestore';
 import { getDefaultVehicles } from '../../common/defaultKostenersatzRates';
 import { OwnFleet, ownFleet } from '../../common/vehicleGroups';
 import { DEFAULT_EINSATZ_FW } from '../FirecallItems/einsatzDefaults';
 import { vehicleSelectItems } from '../FirecallItems/vehicleSelectItems';
+import CrewFunktionSelect from '../crew/CrewFunktionSelect';
 
 export interface CrewPersonCardProps {
   assignment: CrewAssignment;
@@ -65,10 +65,6 @@ export default function CrewPersonCard({
         transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
       }
     : undefined;
-
-  const handleFunktionChange = (event: SelectChangeEvent) => {
-    onFunktionChange(event.target.value as CrewFunktion);
-  };
 
   const handleVehicleChange = (event: SelectChangeEvent) => {
     const value = event.target.value;
@@ -114,21 +110,13 @@ export default function CrewPersonCard({
         </IconButton>
       )}
       <Box sx={{ flex: '1 1 0' }} />
-      <FormControl size="small" sx={{ minWidth: 120, flex: '1 1 auto' }}>
-        <Select
-          value={assignment.funktion}
-          onChange={handleFunktionChange}
-          size="small"
-          data-testid="funktion-select"
-          readOnly={readOnly}
-        >
-          {CREW_FUNKTIONEN.map((f) => (
-            <MenuItem key={f} value={f}>
-              {f}
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
+      <CrewFunktionSelect
+        value={assignment.funktion}
+        onChange={(funktion) => onFunktionChange(funktion as CrewFunktion)}
+        data-testid="funktion-select"
+        readOnly={readOnly}
+        formSx={{ minWidth: 120, flex: '1 1 auto' }}
+      />
       {showVehicleSelect && (
         <FormControl size="small" sx={{ minWidth: 120, flex: '1 1 auto' }}>
           <Select

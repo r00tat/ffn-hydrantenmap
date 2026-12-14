@@ -118,7 +118,10 @@ export async function listFirecallShareLinks(
     .where('firecall', '==', firecallId)
     .get();
 
-  const docs = snapshot.docs;
+  // Ein Monitor ist ebenfalls Nur-Lese-Gast des Einsatzes, aber kein
+  // Share-Link: Er wird unter der Gruppe verwaltet und hier nicht angeboten
+  // (docs/monitor-einbindung.md).
+  const docs = snapshot.docs.filter((doc) => !doc.data().monitorLinkId);
   if (docs.length === 0) {
     return [];
   }

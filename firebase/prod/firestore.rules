@@ -563,6 +563,21 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Monitor-Links (docs/monitor-einbindung.md): Wie beim Share-Link ist der
+    // Token die Dokument-ID und das ganze Geheimnis. Geschrieben nur über
+    // Server Actions. Lesen per `get` (nie `list`, das gäbe alle Tokens preis)
+    // darf der Monitor-Benutzer seinen eigenen Link und, für die Vorschau,
+    // wer die Gruppe verwalten darf: Ein Listener übernimmt so eine geänderte
+    // Konfiguration sofort statt erst beim Abruf alle 30 Sekunden
+    // (docs/monitor-einbindung.md).
+    match /monitorLink/{token} {
+      allow get: if request.auth != null && (
+        resource.data.monitorUid == request.auth.uid
+        || hasPerm(resource.data.groupId, 'gruppe.manage')
+      );
+      allow list, write: if false;
+    }
+
     // Passkeys werden ausschließlich über Server Actions mit dem Admin SDK
     // gelesen und geschrieben — die Ceremony-Verifikation, der Replay-Schutz
     // über `lastChallenge` und die Counter-Fortschreibung dürfen nicht am

@@ -2,15 +2,14 @@
 
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import useFahrtenbuchGroup from '../../../hooks/useFahrtenbuchGroup';
+import GroupSwitcher from '../../groups/GroupSwitcher';
 import useFirebaseLogin from '../../../hooks/useFirebaseLogin';
 import MemberRolesLink from '../../groups/MemberRolesLink';
 import {
@@ -79,21 +78,11 @@ export default function FahrtenbuchAdmin() {
           <Typography variant="h4" sx={{ flexGrow: 1 }}>
             {t('admin.title')}
           </Typography>
-          <TextField
-            select
-            size="small"
-            label={t('group')}
-            value={groupId ?? ''}
-            onChange={(e) => setGroupId(e.target.value)}
-            disabled={groups.length === 0}
-            sx={{ minWidth: 200 }}
-          >
-            {groups.map((g) => (
-              <MenuItem key={g.id} value={g.id}>
-                {g.name}
-              </MenuItem>
-            ))}
-          </TextField>
+          <GroupSwitcher
+            groups={groups}
+            value={groupId}
+            onChange={setGroupId}
+          />
         </Stack>
 
         {groups.length === 0 ||

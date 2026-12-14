@@ -1,0 +1,340 @@
+# Monitor im BlaulichtSMS-Dashboard und Einteilung am Tablet
+
+Im Feuerwehrhaus hängen Bildschirme mit dem BlaulichtSMS-Dashboard (Raspberry
+Pi, Chromium im Kiosk-Modus). Das Dashboard kann eine Webseite per iframe
+einbinden; dort läuft die Einsatzkarte über einen **Monitor-Link**
+`/monitor/<token>`. Das Ruhe- und das Einsatz-Layout des Dashboards bekommen
+je einen eigenen Link mit eigener Konfiguration, etwa „Karte" im einen und
+„Einsatz und Mannschaft" im anderen.
+
+Gefüttert wird die Detailansicht von der **Fahrzeugeinteilung** auf einem
+Tablet in der Halle (Abschnitt „Einteilung" der normalen App, angemeldet wie
+jedes andere Gerät).
+
+## Verwaltung
+
+Unter `/groups/<groupId>/monitor`: im Menü „Gruppenverwaltung → Monitore"
+(führt in die Heimatgruppe, sonst in die erste Gruppe mit `gruppe.manage`)
+und über den Knopf „Monitore" auf der Gruppenseite. Oben rechts schaltet ein
+Umschalter wie auf den anderen Gruppenseiten zwischen den Gruppen mit
+`gruppe.manage` um; er navigiert, weil die Gruppe im Pfad steht.
+Recht: `gruppe.manage` — wer die Gruppe einrichtet, richtet auch die
+Bildschirme ein. Je Link: Name, Ansicht und Konfiguration, aktiv/deaktiviert,
+zuletzt abgerufen. Den Link trägt man im BlaulichtSMS-Dashboard als Webseite
+ein.
+
+## Ablage
+
+`monitorLink/{token}` — der Token (24 Zufallsbytes, base64url, wie beim
+Fahrtenbuch-Freigabelink) ist die Dokument-ID und das ganze Geheimnis. Die
+Firestore-Regeln sperren die Sammlung; nur Server Actions lesen und schreiben
+sie ([monitorLinks.ts](../src/app/actions/monitorLinks.ts),
+[monitorSession.ts](../src/server/monitor/monitorSession.ts)).
+
+| Feld | Bedeutung |
+| --- | --- |
+| `groupId`, `name` | Gruppe und Anzeigename |
+| `config` | Ansicht und Darstellung, siehe unten. Wird beim Lesen und Schreiben durch `normalizeMonitorConfig` geschickt |
+| `disabled` | Link stillgelegt |
+| `monitorUid` | Firebase-Benutzer des Monitors |
+| `grantedFirecallId`, `grantedUntil` | Für welchen Einsatz und bis wann der Monitor-Benutzer gerade freigeschaltet ist |
+| `lastSeenAt` | Letzter Abruf, höchstens alle 5 Minuten geschrieben |
+| `route` | Zwischenspeicher der Anfahrt (Punkte als Objekte — Firestore kennt keine verschachtelten Arrays) |
+
+Die Konfiguration ([monitorLink.ts](../src/common/monitorLink.ts)):
+
+- `view`: `map` (Karte) oder `details` (Einsatz und Mannschaft).
+- `map`: Hintergrundkarte, Ebenen der App (Einsatz samt seinen Ebenen,
+  Einsatzorte, Hydranten, Saugstellen, Risiko- und Gefahrenobjekte, eigene
+  Kartenebenen des Einsatzes, Live-Standorte, Anfahrt, Pegelstände,
+  Wetterstationen, Stromausfälle, Verkehrsmeldungen, Höhenlinien,
+  Streckenkilometer), zusätzliche WMS-Ebenen (auch der Luftraum von Austro
+  Control), Zoomstufe, „einpassen".
+- `details`: Abschnitte in gewählter Reihenfolge — Einsatzdaten und
+  Einsatzorte, Mannschaft je Fahrzeug, Fahrzeuge mit Zeiten.
+- `display`: Farbschema hell, dunkel oder `system` (folgt
+  `prefers-color-scheme` des Browsers, der den Monitor anzeigt), Schriftgröße, wie lange ein Einsatz als aktuell
+  gilt (Vorgabe 12 Stunden).
+
+Die erlaubten Kartenschlüssel stehen als Liste in `monitorLink.ts`, weil die
+Server Action `tiles.ts` (Leaflet) nicht laden kann;
+`monitorLink.tiles.test.ts` prüft, dass es sie dort gibt.
+
+## Warum ein Nur-Lese-Gast und kein eigenes Recht
+
+Der Monitor ist ein **eigener Firebase-Benutzer** ohne E-Mail und ohne Gruppe,
+der für den aktuellen Einsatz als **Nur-Lese-Gast** freigeschaltet wird —
+dieselben Felder und Claims wie ein Einsatz-Gast mit Leselink (Benutzerdokument
+`firecall`, `firecallWrite: false`, `firecallExpiresAt`, dazu dieselben Claims). Damit gelten die bestehenden
+Firestore-Regeln unverändert; es gibt keine Monitor-Regel, die man falsch
+schreiben könnte, und kein Gruppenrecht, das ein Bildschirm an der Wand
+bekäme. Ohne aktuellen Einsatz fallen die Einsatz-Felder weg: Der Monitor
+liest dann nur, was jeder angemeldete Benutzer liest (Hydranten, Objekte) —
+genug für die Ruheansicht.
+
+Der Monitor-Benutzer trägt `monitorLinkId` am Benutzerdokument. Daran lässt
+`listFirecallShareLinks` ihn aus der Liste der Einsatz-Gäste weg.
+
+Deaktivieren sperrt auch den Auth-Benutzer (`disabled`, Refresh-Tokens
+widerrufen) und setzt `authorized: false`; ein laufender Monitor verliert den
+Zugang mit dem nächsten Token-Refresh, spätestens nach einer Stunde, und der
+nächste Abruf meldet „deaktiviert". Löschen entfernt Link, Benutzerdokument
+und Auth-Benutzer.
+
+## Sitzung
+
+`openMonitorSession(token, wantToken)` läuft **ohne NextAuth-Guard**: Im
+iframe einer fremden Seite schickt der Browser unser Sitzungs-Cookie
+(`SameSite=Lax`) nicht mit. Der Token ist der Ausweis. Ablauf je Abruf (alle
+30 Sekunden):
+
+1. Link lesen, deaktiviert → Abbruch.
+2. Die letzten 10 Einsätze der Gruppe lesen, den neuesten nicht gelöschten
+   im Zeitfenster `maxAgeHours` nehmen (`pickCurrentFirecall`).
+3. Nur wenn sich der Einsatz geändert hat oder der Zugang in unter einer
+   Stunde abläuft: Benutzerdokument und Claims schreiben (Zugang 2 Stunden).
+   Sonst kostet ein Abruf einen Lesevorgang am Link, eine Einsatzabfrage und
+   das Gruppendokument (Standort).
+4. Custom Token nur auf Anforderung prägen — der Client fordert es an, wenn
+   sich der Einsatz geändert hat oder das letzte älter als 45 Minuten ist.
+
+Im Browser ([useMonitorSession.ts](../src/components/monitor/useMonitorSession.ts))
+entscheidet `monitorAuthMode`, mit welchem Konto gelesen wird:
+
+- Niemand oder ein Gast angemeldet → als Monitor anmelden.
+- Ein Mitglied der Gruppe oder ein Admin öffnet den Link (Vorschau aus der
+  Verwaltung) → mit dessen Konto lesen, **nicht** abmelden. Sonst wäre nach
+  einer Vorschau die eigene Anmeldung weg.
+- Ein Mitglied einer anderen Gruppe → Hinweis auf ein privates Fenster.
+
+Nach einem Wechsel des Einsatzes meldet sich der Monitor neu an und baut
+Karte bzw. Detailansicht mit `key` frisch auf, sonst liefen die Listener
+gegen einen Claim, der nicht mehr gilt.
+
+## Einbetten: `frame-ancestors`
+
+Alle Seiten senden `X-Frame-Options: DENY`, außer `/monitor/*`: Dort steht
+`Content-Security-Policy: frame-ancestors 'self' https://dashboard.blaulichtsms.net`
+([next.config.js](../next.config.js)). Nur die CSP kann eine fremde Origin
+erlauben. Eine andere Liste kommt über `MONITOR_FRAME_ANCESTORS` (durch Leerzeichen
+oder Kommas getrennt, nur `https://`-Origins); `headers()` wird **beim Build** ausgewertet,
+die Variable muss also zum Build gesetzt sein.
+
+Die Seite ist eine öffentliche Route (`PUBLIC_ROUTE_PREFIXES`), steht nicht in
+der App-Shell und hat im Service Worker eine `NetworkOnly`-Regel: Ein
+deaktivierter Link soll nicht aus dem Cache weiterlaufen.
+
+**Referrer-Policy `strict-origin`**, nicht `no-referrer`: Der Token steht im
+Pfad und darf nicht an Kachel- und Datendienste gehen, deshalb nur die Origin.
+Ganz ohne Referer lehnt `tile.openstreetmap.org` jede Kachel mit 403 ab
+(„App is not following the tile usage policy"); auffällig wird das erst ohne
+Browser-Cache, etwa im Inkognito-Fenster.
+
+## Aussehen
+
+Der Monitor steht als Kachel im BlaulichtSMS-Dashboard neben dessen eigenen
+Kacheln (letzter Alarm, Rückmeldungen, Termine). Er übernimmt deshalb deren
+Bauweise: Hintergrund `#ededed` bzw. `#252b46` im dunklen Schema,
+abgerundete Kacheln mit Schatten, Kacheltitel in normaler Schrift über einer
+Trennlinie ([MonitorPanel.tsx](../src/components/monitor/MonitorPanel.tsx)).
+Die Kopfleiste ist die der App — blau mit roter Unterkante, Logo,
+„Einsatzkarte" und dahinter der Einsatzname —, damit klar ist, woher die
+Kachel kommt; die Uhr zeigt wie bei BlaulichtSMS Zeit und Datum.
+
+Fettdruck ist sparsam: Namen und Fahrzeuge halbfett, alles andere normal.
+Die Kennzeichen der Qualifikationen sind eckig und ohne Fettdruck wie bei
+BlaulichtSMS; die Farbe trägt die Information.
+
+In der Detailansicht bekommt die Mannschaft eine eigene, doppelt so breite
+Spalte — bei einem großen Einsatz sind es 25 Personen und mehr. Einsatz und
+Fahrzeuge stehen daneben untereinander. Jede Person ist eine Karte wie eine
+Rückmeldung bei BlaulichtSMS: Rand links grün für eine Person aus der
+Alarmierung, grau für einen Handeintrag; vor dem Namen die Funktion (GK
+grün, MA blau, ATS gelb, bei FM freier Platz), darunter die Qualifikationen.
+Die Einsatz-Kachel zeigt den Namen nicht noch einmal, sondern wie die
+Alarm-Kachel nur Zeit, Alarmtext und Einsatzorte.
+
+## Karte
+
+[MonitorMap.tsx](../src/components/monitor/MonitorMap.tsx) verwendet die
+Ebenen der App (`FirecallLayer`, `LocationsLayer`, `Clusters`,
+`LiveLocationLayer`) in einem eigenen `MapContainer` ohne Bedienung. Die
+Ebenen hängen an `LayersControl.Overlay`; das Bedienfeld wird per CSS
+ausgeblendet. Der Einsatz-Kontext kommt aus `MonitorFirecallProvider` (fester
+Einsatz, Editor-Kontext schreibgeschützt — die Vorgabe des Kontexts wäre
+bearbeitbar).
+
+Ausschnitt: ohne Einsatz der Standort der Gruppe, mit Einsatz der Einsatzort
+mit fester Zoomstufe oder alles eingepasst. Neu eingepasst wird nur, wenn sich die
+Zahl der Punkte ändert, sonst spränge die Karte bei jeder Bewegung eines
+Live-Standorts.
+
+Die **Anfahrt** routet die Routes API (`DRIVE`) vom Standort der Gruppe
+(`Group.standort`, wie beim Fahrtenbuch) zum Einsatzort. Die Geometrie liegt
+am Link, zusammen mit Ziel und Start — ohne Zwischenspeicher wäre das je
+Bildschirm ein Aufruf alle 30 Sekunden. Fällt das Routing aus, zeichnet der
+Monitor die Luftlinie gestrichelt.
+
+### Daten-Ebenen der Hauptkarte
+
+Pegelstände, Wetterstationen, Stromausfälle, Verkehrsmeldungen, Höhenlinien
+und Streckenkilometer laden ihre Daten erst, wenn sie auf der Karte liegen.
+Bis zum Monitor erkannten sie das am `overlayadd` der Karte. Das feuert für
+eine von Anfang an eingeschaltete Ebene nie: react-leaflet legt eine
+`checked`-Ebene auf die Karte, **bevor** es sie im Layer-Control einträgt,
+und das Control bemerkt nur Änderungen an Ebenen, die es schon kennt. Auf dem
+Monitor, wo die Ebenen fest eingeschaltet sind, blieben sie leer. Deshalb
+hören sie jetzt auf `add`/`remove` an ihrer eigenen `LayerGroup`
+([useOverlayVisible.ts](../src/components/Map/layers/useOverlayVisible.ts)) —
+das trifft beide Fälle.
+
+Stromausfälle, Pegelstände und Verkehrsmeldungen kommen über Server Actions
+mit `actionUserRequired`, und eine NextAuth-Sitzung hat der Monitor im iframe
+nicht. Jede dieser Actions hat eine Schwester `…ForMonitor(token, …)`, die
+statt der Sitzung den Link prüft (`monitorOverlayAllowed`: Link vorhanden,
+nicht deaktiviert, **und** die Ebene ist in seiner Konfiguration
+eingeschaltet). Welche Variante eine Ebene ruft, entscheidet der Kontext
+[LayerDataSource.tsx](../src/components/Map/layers/LayerDataSource.tsx):
+in der App die Actions mit Sitzung, im `MonitorMap` die mit Token.
+Wetterstationen, Streckenkilometer und Höhenlinien lesen öffentliche Quellen,
+die Pegel-Stammdaten (`pegelstand_stations`) und die Kartenebenen des
+Einsatzes (`call/{id}/mapLayer`) erlauben die Firestore-Regeln dem
+Nur-Lese-Gast ohnehin.
+
+Die Kartenebenen des Einsatzes erscheinen wie in der App nur, wenn sie
+dort als „Standardmäßig aktiv" (`enabled`) markiert sind.
+
+## Einteilung am Tablet
+
+[CrewDispatch.tsx](../src/components/pages/CrewDispatch.tsx), Abschnitt
+`einteilung` eines Einsatzes. Schreibt dieselben Daten wie das
+Besatzungs-Board der Einsatzübersicht — Zuordnungen in `call/{id}/crew`,
+Fahrzeuge als Elemente — und nimmt wie dieses die Zusagen aus BlaulichtSMS
+in die Mannschaft auf.
+
+Zu finden im Menü unter **Lageführung → Einteilung** und über den Knopf
+„Einteilung" im Besatzungs-Board der Einsatzübersicht. Für das Tablet taugt
+`/einteilung` ohne Einsatz-ID als fester Link: Die Seite folgt dann laufend
+dem neuesten Einsatz der Gruppen des Kontos (`useLastFirecall`), ein neuer
+Alarm erscheint ohne Neuladen. Wer auf dem Gerät in der App einen anderen
+Einsatz öffnet, bleibt bis zum Neuladen bei diesem. Die Schaltflächen sind
+64 px hoch statt der üblichen 48 px Mindestgröße: In der Halle wird im Stehen,
+oft mit Handschuhen getippt.
+
+**Eingeteilt werden die Zusagen und wer nachgetragen wurde**
+(`confirmedCrewAssignments` plus Handeinträge aus `visibleCrewAssignments`).
+Absagen und zurückgezogene Zusagen stehen nicht da. Nachtragen geht über
+„Person hinzufügen" oben — dieselbe Suche wie im Besatzungs-Board
+(`CrewPersonSearch`): Alarm-Empfänger ohne Zusage, die Personenliste der
+Gruppe oder ein frei getippter Name. Nachgetragene haben links einen grauen
+Rand statt des grünen der Zusage. Ohne BlaulichtSMS-Alarm am Einsatz zeigt die
+Seite einen Hinweis; eingeteilt wird dann nur, wer nachgetragen ist.
+
+Grundlage ist die gespeicherte Besatzung, nicht der Alarm: BlaulichtSMS
+liefert nur aktuelle Alarme, ein älterer fehlt in der Antwort. Dann (und
+solange die Alarme noch laden) gelten alle Einträge, die aus einem Alarm
+übernommen wurden (`source: 'alarm'` oder ohne `source`), als Zusagen. Erst
+mit geladenen Alarmen fällt heraus, wer seine Zusage zurückgezogen hat.
+
+Zusagen kommen über Minuten herein, während schon eingeteilt wird. Die Seite
+lädt die Alarme deshalb alle 30 Sekunden nach (`useFirecallAlarms` mit
+`refreshMs`) und gleicht die Besatzung ab, sobald sich die Menge der Zusagen
+ändert (`confirmedRecipientsKey`), nicht bei jedem Abruf. Scheitert ein
+Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
+
+- **Rechts die Fahrzeuge** aus dem Fahrzeugkatalog der Gruppe
+  (`useKostenersatzVehicles`, dieselbe Quelle wie die Schnellauswahl). Antippen
+  legt das Fahrzeug im Einsatz an, erneutes Antippen nimmt es nach Rückfrage
+  heraus; die Besatzung bleibt dann ohne Fahrzeug im Einsatz. Unter dem Namen
+  eines aktiven Fahrzeugs stehen klein die Zahl der Personen und GK, MA und
+  ATS: besetzt in den Farben der Funktion, mehrfach besetzt mit Anzahl
+  („2× ATS"), fehlend blass gestrichelt. Ein Badge am Rand ragte über die
+  Seite hinaus.
+- **Links die Mannschaft**, alphabetisch und nicht nach Zuordnung: Sonst
+  spränge die Zeile weg, die man gerade antippt. Die Karten sehen aus wie die
+  Rückmeldungen im BlaulichtSMS-Dashboard und am Monitor: Rand links grün
+  (Zusage), grau (nachgetragen) oder blau (eingeteilt), davor das Kürzel der
+  Funktion, darunter die Qualifikationen. Ohne Fahrzeug je aktivem Fahrzeug
+  eine Schaltfläche; mit Fahrzeug der Fahrzeug-Chip mit X und die Funktionen.
+  Ein Tipp auf den Chip oder das X nimmt das Fahrzeug wieder ab; eine eigene
+  Schaltfläche in Tippgröße kostete bei vielen Personen eine Zeile. FM ist
+  die Vorgabe und hat keinen Knopf: Ein zweiter Tipp auf die gewählte
+  Funktion setzt darauf zurück. Funktionen und Fahrzeuge stehen in einem
+  Raster, das mit der Karte mitgeht — in einer Zeile waren sie breiter als
+  die Karte und schoben die Fahrzeugspalte über den Rand.
+- **Größe der Personenkarten je Gerät:** „−", Prozentzahl und „+" rechts in der
+  Zeile der Filter, 70–160 % in Schritten von 10 %, ein Tipp auf die Zahl
+  setzt auf 100 % zurück. Der Faktor liegt im localStorage
+  (`crewDispatch.personScale`), weil jedes Tablet anders groß ist, und gilt je
+  Browser. Er wirkt als CSS-`zoom` nur auf die Personenkarten, nicht auf Kopf
+  und Fahrzeugspalte: Mit `zoom` wächst auch die Mindestbreite der Karten,
+  größer heißt also weniger Spalten statt Überlauf.
+- **Personal vor Fahrzeugen:** Bei einem größeren Einsatz sind es 25 Personen
+  und mehr. Die Personen stehen deshalb als kompakte Karten in mehreren
+  Spalten, die Fahrzeuge in einer schmalen Spalte rechts bzw. am Tablet im
+  Hochformat als Leiste darüber.
+- **Qualifikationen aus BlaulichtSMS** (BOT, RLF, TLF …) stehen in den dort
+  gepflegten Farben an der Person (`CrewQualificationChips`). Sie werden beim
+  Übernehmen der Zusagen am Besatzungseintrag gespeichert (`qualifications`)
+  und bei jedem Abgleich nachgezogen (`planCrewSync`) — so zeigen Monitor
+  und Einteilung sie auch nach Ablauf des Alarms. Der Monitor selbst lädt
+  keine Alarme.
+- **Filter nach Qualifikation** über der Mannschaft: je Kürzel, das unter den
+  Zusagen vorkommt, ein Knopf in der Reihenfolge von BlaulichtSMS, mehrere
+  zugleich wählbar (eine davon genügt). Wer keine der gewählten hat, wird
+  blass und grau, bleibt aber an seinem Platz und bedienbar — Ausblenden
+  oder Umsortieren ließe die Karten springen.
+- Aufbauten und Anhänger nehmen keine Personen auf (`nimmtBesatzung`) und
+  bekommen keine Schaltfläche.
+- Schaltflächen mindestens 48 Pixel hoch, für Handschuhe und schnelles
+  Antippen.
+
+Die Monitor-Detailansicht gruppiert mit `crewByVehicle`: je Fahrzeug die
+Mannschaft, Führung zuerst, auch leere Fahrzeuge — so sieht man an der Wand,
+welches Fahrzeug noch besetzt werden muss. Je Person eine kompakte Zeile
+(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Die Anzeige
+folgt Einsatz, Besatzung und Fahrzeugen über Firestore-Listener ohne
+Neuladen; die Einstellungen des Links holt die Abfrage alle 30 Sekunden.
+
+## Funktionen der Besatzung
+
+[crewFunktionen.ts](../src/common/crewFunktionen.ts): Kürzel, Name, Farben
+(Hintergrund, Schrift, Rahmen), Reihenfolge und Ausblenden der Funktionen —
+je Gruppe in `groups/{groupId}/groupConfig/crewFunktionen`, eingestellt
+unter `/groups/<groupId>/funktionen` (Menü „Gruppenverwaltung →
+Funktionen", Knopf auf der Gruppenseite). Recht `gruppe.manage` wie bei den
+Monitoren; gespeichert wird über die Server Action `saveCrewFunktionen`, die
+die Liste bereinigt. Lesen dürfen Mitglieder (Regel für `groupConfig`).
+
+Ohne Dokument gelten die Vorgaben: GK grün, MA blau, ATS gelb, ZK schwarz auf
+weiß mit schwarzem Rahmen, EL `#e200ff` mit schwarzer Schrift, FM ohne
+Kennzeichen.
+
+- **Eine Quelle für alle Anzeigen:** Besatzungs-Board, Personenkarte,
+  Fahrzeugdialog und -popup, Einteilung und Monitor lesen über
+  `useCrewFunktionen` (Kontext, ohne Firebase) und zeichnen mit
+  `CrewFunktionChip` bzw. `CrewFunktionSelect`. In der App setzt
+  `FirecallProvider` die Funktionen der Gruppe des Einsatzes (ein Listener
+  je Seite, `useGroupCrewFunktionen`). Der Monitor ist kein Mitglied und
+  bekommt die Liste mit der Sitzung vom Server; ein Gast sieht die Vorgaben.
+- **Grundfunktionen bleiben:** Ihre ID ist der ausgeschriebene Name, der
+  schon in `call/{id}/crew` als `funktion` steht — alte Einträge bleiben
+  gültig. Löschen geht nicht, nur Ausblenden: Maschinist (Fahrer im
+  Fahrtenbuch) und Atemschutzträger (Zählung) werden im Code ausgewertet.
+  Eine fehlende Grundfunktion hängt `resolveCrewFunktionen` wieder an.
+- **Eigene Funktionen** bekommen eine ID `c-…`. Wird eine gelöscht, zeigt
+  eine Person, die sie trägt, weiter ihren Wert statt still FM; Ausgeblendete
+  bleiben bei Personen, die sie schon haben, auch in der Auswahl.
+
+## Was fehlt
+
+- Der Monitor zeigt die Besatzung ohne den Abgleich mit den Zusagen aus
+  BlaulichtSMS (`visibleCrewAssignments` mit Alarmen): Dazu müsste die Sitzung
+  die Alarme laden. Das BlaulichtSMS-Dashboard zeigt die Rückmeldungen ohnehin
+  selbst.
+- Ebenen eines Einsatzes lassen sich nicht einzeln wählen; es gilt ihre
+  Sichtbarkeit (`defaultVisible`) wie in der App.
+- BlaulichtSMS erlaubt je Dashboard-Benutzer nur **eine** Sitzung. Der
+  Alarmabruf der Einsatzkarte (`fetchAlarms.ts`) meldet sich jedes Mal an —
+  verwendet der Bildschirm denselben Dashboard-Benutzer, kann er
+  herausfliegen. Für den Bildschirm einen eigenen Dashboard-Benutzer anlegen.

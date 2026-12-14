@@ -21,6 +21,7 @@ const SECTIONS: FirecallSectionRegistry = {
   print: dynamic(() => import('./PrintWrapper')),
   sybos: dynamic(() => import('./SybosWrapper')),
   details: dynamic(() => import('./EinsatzDetails')),
+  einteilung: dynamic(() => import('./CrewDispatch'), { ssr: false }),
   fahrtenbuch: dynamic(() => import('../Fahrtenbuch/EinsatzFahrtenbuchSection')),
   loeschwasserversorgung: dynamic(() => import('./LoeschwasserversorgungWrapper')),
   dammbau: dynamic(() => import('./DammbauWrapper')),

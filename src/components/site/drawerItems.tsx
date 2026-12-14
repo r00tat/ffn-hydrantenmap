@@ -4,6 +4,7 @@ import { mdiBiohazard } from '@mdi/js';
 import Icon from '@mdi/react';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
+import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import AirIcon from '@mui/icons-material/Air';
 import ApartmentIcon from '@mui/icons-material/Apartment';
 import ApiIcon from '@mui/icons-material/Api';
@@ -55,6 +56,8 @@ import ShowChartIcon from '@mui/icons-material/ShowChart';
 import SmsIcon from '@mui/icons-material/Sms';
 import StorageIcon from '@mui/icons-material/Storage';
 import TimerIcon from '@mui/icons-material/Timer';
+import TvIcon from '@mui/icons-material/Tv';
+import PaletteIcon from '@mui/icons-material/Palette';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import WarningIcon from '@mui/icons-material/Warning';
 import WaterDropIcon from '@mui/icons-material/WaterDrop';
@@ -63,6 +66,7 @@ import { useTranslations } from 'next-intl';
 import React, { useCallback } from 'react';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useFirecall } from '../../hooks/useFirecall';
+import { selectDefaultGroupId } from '../../common/homeGroup';
 import { can, memberGroupIds } from '../../common/permissions';
 import { useCan, useCanAny } from '../../hooks/usePermissions';
 import { useBugReport } from '../bugReport/BugReportProvider';
@@ -126,7 +130,7 @@ export function useDrawerItems(): {
   groups: DrawerGroup[];
   isVisible: (item: DrawerLink) => boolean;
 } {
-  const { isAdmin, isSignedIn, groupRoles } = useFirebaseLogin();
+  const { isAdmin, isSignedIn, groupRoles, homeGroup } = useFirebaseLogin();
   // Menüpunkte öffnen nur die Oberfläche; die Entscheidung treffen Server
   // Actions und Firestore-Regeln.
   const canFahrtenbuchAdmin = useCanAny('fahrtenbuch.manage');
@@ -142,6 +146,15 @@ export function useDrawerItems(): {
   const rolesGroupId = memberGroupIds({ groupRoles }).find((groupId) =>
     can({ isAdmin, groupRoles }, groupId, 'rollen.assign'),
   );
+  // Die Monitor-Links liegen je Gruppe (docs/monitor-einbindung.md); der
+  // Eintrag führt in die Heimatgruppe, sonst in die erste Gruppe mit
+  // `gruppe.manage`. Weitere Gruppen erreicht man über die Gruppenseite.
+  const monitorGroupId = selectDefaultGroupId({
+    groupIds: memberGroupIds({ groupRoles }).filter((groupId) =>
+      can({ isAdmin, groupRoles }, groupId, 'gruppe.manage'),
+    ),
+    homeGroup,
+  });
   const t = useTranslations('drawer');
   const tGeraete = useTranslations('geraete');
   const tGeraetEinsatz = useTranslations('geraetEinsatz');
@@ -198,6 +211,15 @@ export function useDrawerItems(): {
           icon: <DirectionsCarIcon />,
           href: '/einsatzmittel',
           einsatzSection: 'einsatzmittel',
+        },
+        {
+          // Fahrzeugeinteilung am Tablet in der Halle; der Monitor im
+          // BlaulichtSMS-Dashboard zeigt sie an (docs/monitor-einbindung.md).
+          id: 'einteilung',
+          text: t('einteilung'),
+          icon: <AssignmentIndIcon />,
+          href: '/einteilung',
+          einsatzSection: 'einteilung',
         },
         {
           id: 'locations',
@@ -489,6 +511,24 @@ export function useDrawerItems(): {
           href: '/personal',
           personalAdmin: true,
         },
+        ...(monitorGroupId
+          ? [
+              {
+                id: 'monitorLinks',
+                text: t('monitorLinks'),
+                icon: <TvIcon />,
+                href: `/groups/${monitorGroupId}/monitor`,
+              },
+              // Kürzel und Farben der Funktionen in der Besatzung, dieselbe
+              // Gruppe und dasselbe Recht wie die Monitore.
+              {
+                id: 'crewFunktionen',
+                text: t('crewFunktionen'),
+                icon: <PaletteIcon />,
+                href: `/groups/${monitorGroupId}/funktionen`,
+              },
+            ]
+          : []),
         {
           id: 'adminFahrtenbuch',
           text: t('adminFahrtenbuch'),

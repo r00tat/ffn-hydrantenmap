@@ -258,6 +258,14 @@ describe('CrewAssignmentBoard', () => {
     expect(screen.getByText('Besatzung')).toBeInTheDocument();
   });
 
+  it('verlinkt die Einteilung mit großen Schaltflächen für das Tablet', () => {
+    render(<CrewAssignmentBoard alarms={[mockAlarm]} />);
+    expect(screen.getByRole('link', { name: /Einteilung/ })).toHaveAttribute(
+      'href',
+      '/einsatz/test-firecall-id/einteilung',
+    );
+  });
+
   it('calls syncFromAlarms on mount with the alarm list', () => {
     render(<CrewAssignmentBoard alarms={[mockAlarm]} />);
     expect(mockSyncFromAlarms).toHaveBeenCalledWith([mockAlarm]);

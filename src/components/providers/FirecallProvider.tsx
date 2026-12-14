@@ -5,6 +5,8 @@ import {
   useLastOrSelectedFirecall,
 } from '../../hooks/useFirecall';
 import useCrewAssignments from '../../hooks/useCrewAssignments';
+import { CrewFunktionenProvider } from '../../hooks/useCrewFunktionen';
+import useGroupCrewFunktionen from '../../hooks/useGroupCrewFunktionen';
 
 export default function FirecallProvider({
   children,
@@ -15,6 +17,8 @@ export default function FirecallProvider({
   const firecallId = firecall.firecall?.id;
   const { crewAssignments, assignVehicle, updateFunktion } =
     useCrewAssignments(firecallId);
+  // Kürzel und Farben der Funktionen kommen aus der Gruppe des Einsatzes.
+  const crewFunktionen = useGroupCrewFunktionen(firecall.firecall?.group);
 
   const value: FirecallContextType = useMemo(
     () => ({
@@ -28,7 +32,7 @@ export default function FirecallProvider({
 
   return (
     <FirecallContext.Provider value={value}>
-      {children}
+      <CrewFunktionenProvider funktionen={crewFunktionen}>{children}</CrewFunktionenProvider>
     </FirecallContext.Provider>
   );
 }

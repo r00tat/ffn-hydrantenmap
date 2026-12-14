@@ -57,6 +57,7 @@ import {
 } from '../../hooks/useKostenersatzMutations';
 import { useKostenersatzEmailConfig } from '../../hooks/useKostenersatzEmailConfig';
 import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
+import GroupSwitcher from '../groups/GroupSwitcher';
 import StammdatenSettings from '../groups/StammdatenSettings';
 import KostenersatzTemplateDialog from './KostenersatzTemplateDialog';
 import KostenersatzVehicleTab from './KostenersatzVehicleTab';
@@ -568,22 +569,11 @@ export default function KostenersatzAdminSettings() {
               {groups.length === 0 || !groupId ? (
                 <Alert severity="warning">{tStammdaten('noGroup')}</Alert>
               ) : (
-                groups.length > 1 && (
-                  <TextField
-                    select
-                    size="small"
-                    label={tStammdaten('group')}
-                    value={groupId}
-                    onChange={(e) => setGroupId(e.target.value)}
-                    sx={{ minWidth: 200 }}
-                  >
-                    {groups.map((g) => (
-                      <MenuItem key={g.id} value={g.id}>
-                        {g.name}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                )
+                <GroupSwitcher
+                  groups={groups}
+                  value={groupId}
+                  onChange={setGroupId}
+                />
               )}
 
               <TextField
@@ -664,22 +654,11 @@ export default function KostenersatzAdminSettings() {
               </Typography>
             ) : (
               <>
-                {groups.length > 1 && (
-                  <TextField
-                    select
-                    size="small"
-                    label={tStammdaten('group')}
-                    value={groupId}
-                    onChange={(e) => setGroupId(e.target.value)}
-                    sx={{ minWidth: 200 }}
-                  >
-                    {groups.map((g) => (
-                      <MenuItem key={g.id} value={g.id}>
-                        {g.name}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                )}
+                <GroupSwitcher
+                  groups={groups}
+                  value={groupId}
+                  onChange={setGroupId}
+                />
                 <StammdatenSettings groupId={groupId} />
               </>
             )}

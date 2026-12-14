@@ -2,12 +2,22 @@
 import { renderHook } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import deMessages from '../../../messages/de.json';
 
-vi.mock('../../hooks/useFirebaseLogin', () => ({
-  default: () => ({ isAuthorized: true, isAdmin: true, isSignedIn: true }),
+const { login } = vi.hoisted(() => ({
+  login: {
+    current: {} as Record<string, unknown>,
+  },
 }));
+
+vi.mock('../../hooks/useFirebaseLogin', () => ({
+  default: () => login.current,
+}));
+
+beforeEach(() => {
+  login.current = { isAuthorized: true, isAdmin: true, isSignedIn: true };
+});
 vi.mock('../../hooks/useFirecall', () => ({
   useFirecall: () => ({ id: 'unknown', group: undefined }),
 }));
@@ -16,6 +26,12 @@ vi.mock('../bugReport/BugReportProvider', () => ({
 }));
 
 import { favoritableItemsById, useDrawerItems } from './drawerItems';
+
+function monitorEntry() {
+  return renderItems()
+    .groups.find((g) => g.id === 'groupManagement')
+    ?.children.find((c) => c.id === 'monitorLinks');
+}
 
 function renderItems() {
   return renderHook(() => useDrawerItems(), {
@@ -45,5 +61,43 @@ describe('drawerItems', () => {
     expect(favoritable.has('diary')).toBe(true);
     expect(favoritable.has('map')).toBe(false);
     expect(favoritable.has('details')).toBe(false);
+  });
+
+  it('führt Gruppen-Admins aus der Gruppenverwaltung zu den Monitoren der Heimatgruppe', () => {
+    login.current = {
+      isAuthorized: true,
+      isAdmin: false,
+      isSignedIn: true,
+      groupRoles: { ffa: ['gruppenadmin'], ffb: ['gruppenadmin'] },
+      homeGroup: 'ffb',
+    };
+    expect(monitorEntry()?.href).toBe('/groups/ffb/monitor');
+    // Die Funktionen der Besatzung führen in dieselbe Gruppe.
+    expect(
+      renderItems()
+        .groups.find((g) => g.id === 'groupManagement')
+        ?.children.find((c) => c.id === 'crewFunktionen')?.href,
+    ).toBe('/groups/ffb/funktionen');
+  });
+
+  it('nimmt ohne passende Heimatgruppe die erste verwaltete Gruppe', () => {
+    login.current = {
+      isAuthorized: true,
+      isAdmin: false,
+      isSignedIn: true,
+      groupRoles: { ffa: ['gruppenadmin'], ffc: [] },
+      homeGroup: 'ffc',
+    };
+    expect(monitorEntry()?.href).toBe('/groups/ffa/monitor');
+  });
+
+  it('zeigt den Eintrag nicht ohne gruppe.manage', () => {
+    login.current = {
+      isAuthorized: true,
+      isAdmin: false,
+      isSignedIn: true,
+      groupRoles: { ffa: [] },
+    };
+    expect(monitorEntry()).toBeUndefined();
   });
 });

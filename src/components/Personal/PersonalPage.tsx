@@ -1,13 +1,12 @@
 'use client';
 
 import Container from '@mui/material/Container';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
+import GroupSwitcher from '../groups/GroupSwitcher';
 import { can } from '../../common/permissions';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCanAny } from '../../hooks/usePermissions';
@@ -56,21 +55,11 @@ export default function PersonalPage() {
         <Typography variant="h4" sx={{ flexGrow: 1 }}>
           {t('title')}
         </Typography>
-        <TextField
-          select
-          size="small"
-          label={t('group')}
-          value={selected?.id ?? ''}
-          onChange={(e) => setGroupId(e.target.value)}
-          disabled={groups.length === 0}
-          sx={{ minWidth: 200 }}
-        >
-          {groups.map((g) => (
-            <MenuItem key={g.id} value={g.id}>
-              {g.name}
-            </MenuItem>
-          ))}
-        </TextField>
+        <GroupSwitcher
+          groups={groups}
+          value={selected?.id}
+          onChange={setGroupId}
+        />
       </Stack>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         {t('intro')}
