@@ -116,6 +116,7 @@ beforeEach(async () => {
       'kostenersatzRates/r1': { price: 1 },
       'kostenersatzTemplates/t1': { createdBy: 'kostenersatz@example.com', name: 'Eigene' },
       'kostenersatzTemplates/t2': { createdBy: 'jemand@example.com', name: 'Fremde' },
+      'monitorLink/tokenA': { groupId: 'ffnd', monitorUid: 'monitor-a', config: {} },
     };
     for (const g of ['ffnd', 'other']) {
       for (const c of GROUP_KOSTENERSATZ) docs[`groups/${g}/${c}/d1`] = { a: 1 };
@@ -263,6 +264,42 @@ describe('Gruppendaten (Mitgliedschaft aus dem Claim)', () => {
     await assertFails(
       setDoc(doc(db(USERS.fremd), 'groups/ffnd/atemschutzFuellung/f2'), { createdBy: 'fremd' }),
     );
+  });
+});
+
+describe('Monitor-Links (monitorLink/{token})', () => {
+  const monitor = (uid: string): Firestore =>
+    env
+      .authenticatedContext(uid, guestToken('callA', { write: false }))
+      .firestore() as unknown as Firestore;
+
+  it('der Monitor-Benutzer liest seinen eigenen Link', async () => {
+    await assertSucceeds(read(monitor('monitor-a'), 'monitorLink/tokenA'));
+  });
+
+  it('ein anderer Monitor liest ihn nicht', async () => {
+    await assertFails(read(monitor('monitor-b'), 'monitorLink/tokenA'));
+  });
+
+  it('wer die Gruppe verwaltet, liest ihn für die Vorschau', async () => {
+    await assertSucceeds(read(db(USERS.gruppenadmin), 'monitorLink/tokenA'));
+    await assertSucceeds(read(admin(), 'monitorLink/tokenA'));
+  });
+
+  it('ein Mitglied ohne gruppe.manage und Fremde lesen nicht', async () => {
+    await assertFails(read(db(USERS.mitglied), 'monitorLink/tokenA'));
+    await assertFails(read(db(USERS.fremd), 'monitorLink/tokenA'));
+  });
+
+  // Admins dürfen über `match /{document=**}` ohnehin alles.
+  it('außer Admins listet niemand die Links — die IDs sind die Tokens', async () => {
+    await assertFails(getDocs(collection(db(USERS.gruppenadmin), 'monitorLink')));
+    await assertFails(getDocs(collection(monitor('monitor-a'), 'monitorLink')));
+  });
+
+  it('geschrieben wird nur serverseitig', async () => {
+    await assertFails(write(db(USERS.gruppenadmin), 'monitorLink/tokenA'));
+    await assertFails(write(monitor('monitor-a'), 'monitorLink/tokenA'));
   });
 });
 
