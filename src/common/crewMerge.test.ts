@@ -3,6 +3,8 @@ import type { CrewAssignment } from '../components/firebase/firestore';
 import {
   collectConfirmedPersons,
   collectUnconfirmedRecipients,
+  confirmedCrewAssignments,
+  confirmedRecipientsKey,
   CrewRecipient,
   planCrewSync,
   visibleCrewAssignments,
@@ -220,6 +222,67 @@ describe('visibleCrewAssignments', () => {
       null,
     );
     expect(visible.map((a) => a.id)).toEqual(['d1', 'd3']);
+  });
+});
+
+describe('confirmedCrewAssignments', () => {
+  const alarms = [
+    alarm(yes('a1-max', 'Mustermann Max'), no('a1-eva', 'Muster Eva')),
+    alarm(yes('a2-ida', 'Beispiel Ida')),
+  ];
+
+  it('zeigt nur Personen mit Zusage, auch von Hand angelegte nicht', () => {
+    const result = confirmedCrewAssignments(
+      [
+        crew('d1', 'a1-max', 'Mustermann Max'),
+        crew('d2', 'a1-eva', 'Muster Eva'),
+        crew('d3', 'manual-1', 'Beispiel Otto', { source: 'manual' }),
+      ],
+      alarms,
+    );
+    expect(result.map((a) => a.id)).toEqual(['d1']);
+  });
+
+  it('behält einen von Hand angelegten Eintrag einer Person, die zugesagt hat', () => {
+    const result = confirmedCrewAssignments(
+      [crew('d1', 'manual-1', 'Beispiel Ida', { source: 'manual', vehicleId: 'v1' })],
+      alarms,
+    );
+    expect(result.map((a) => a.id)).toEqual(['d1']);
+  });
+
+  // BlaulichtSMS liefert nur aktuelle Alarme. Ist der Alarm abgelaufen (oder
+  // noch nicht geladen), tragen die gespeicherten Übernahmen aus dem Alarm.
+  it('nimmt ohne geladene Alarme die gespeicherten Zusagen, nicht die von Hand', () => {
+    const stored = [
+      crew('d1', 'r1', 'Beispiel Otto'),
+      crew('d2', 'r1', 'Beispiel Otto', { vehicleId: 'v1' }),
+      crew('d3', 'r2', 'Beispiel Ida', { source: undefined }),
+      crew('d4', 'manual-1', 'Beispiel Dora', { source: 'manual' }),
+    ];
+    expect(confirmedCrewAssignments(stored, []).map((a) => a.id)).toEqual([
+      'd2',
+      'd3',
+    ]);
+    expect(confirmedCrewAssignments(stored, undefined).map((a) => a.id)).toEqual([
+      'd2',
+      'd3',
+    ]);
+  });
+});
+
+describe('confirmedRecipientsKey', () => {
+  it('ändert sich mit einer neuen Zusage, nicht mit einer Absage', () => {
+    const before = confirmedRecipientsKey([alarm(yes('r1', 'A'), no('r2', 'B'))]);
+    expect(confirmedRecipientsKey([alarm(yes('r1', 'A'), no('r2', 'B'), no('r3', 'C'))])).toBe(before);
+    expect(confirmedRecipientsKey([alarm(yes('r1', 'A'), yes('r2', 'B'))])).not.toBe(before);
+  });
+
+  it('hängt nicht von der Reihenfolge ab und ist ohne Alarme leer', () => {
+    expect(confirmedRecipientsKey([alarm(yes('r2', 'B'), yes('r1', 'A'))])).toBe(
+      confirmedRecipientsKey([alarm(yes('r1', 'A'), yes('r2', 'B'))]),
+    );
+    expect(confirmedRecipientsKey(undefined)).toBe('');
   });
 });
 

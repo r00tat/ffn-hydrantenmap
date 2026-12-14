@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MONITOR_CONFIG,
   normalizeMonitorConfig,
+  monitorPaletteMode,
   pickCurrentFirecall,
 } from './monitorLink';
 
@@ -116,5 +117,28 @@ describe('pickCurrentFirecall', () => {
       pickCurrentFirecall([{ id: 'a', date: '2026-12-14T12:30:00Z' }], now, 12)
         ?.id,
     ).toBe('a');
+  });
+});
+
+describe('monitorPaletteMode', () => {
+  it('folgt bei „system" der Einstellung des Browsers', () => {
+    expect(monitorPaletteMode('system', true)).toBe('dark');
+    expect(monitorPaletteMode('system', false)).toBe('light');
+  });
+
+  it('bleibt bei festem Schema unabhängig vom Browser', () => {
+    expect(monitorPaletteMode('dark', false)).toBe('dark');
+    expect(monitorPaletteMode('light', true)).toBe('light');
+  });
+});
+
+describe('normalizeMonitorConfig: Farbschema', () => {
+  it('übernimmt „system"', () => {
+    const config = normalizeMonitorConfig(
+      { display: { theme: 'system' } },
+      BASE_LAYERS,
+      WMS_LAYERS,
+    );
+    expect(config.display.theme).toBe('system');
   });
 });

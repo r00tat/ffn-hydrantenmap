@@ -13,6 +13,7 @@ const {
   addFirecallItem,
   updateFirecallItem,
   writeAccess,
+  alarmsHook,
   state,
 } = vi.hoisted(() => ({
   assignVehicle: vi.fn(async () => {}),
@@ -22,9 +23,14 @@ const {
   addFirecallItem: vi.fn(),
   updateFirecallItem: vi.fn(async () => {}),
   writeAccess: vi.fn(() => true),
+  alarmsHook: vi.fn(),
   state: {
     crew: [] as CrewAssignment[],
     vehicles: [] as Fzg[],
+    alarmIds: ['a1'] as string[],
+    alarms: undefined as
+      | { alarmId: string; recipients: { id: string; name: string; participation: string }[] }[]
+      | undefined,
   },
 }));
 
@@ -38,9 +44,16 @@ vi.mock('../../hooks/useCrewAssignments', () => ({
   }),
 }));
 vi.mock('../../hooks/useFirecall', () => ({
-  useFirecall: () => ({ id: 'fc1', name: 'Brand', group: 'ffnd', lat: 47, lng: 16 }),
+  useFirecall: () => ({
+    id: 'fc1',
+    name: 'Brand',
+    group: 'ffnd',
+    lat: 47,
+    lng: 16,
+    blaulichtSmsAlarmIds: state.alarmIds,
+  }),
 }));
-vi.mock('../../hooks/useFirecallAlarms', () => ({ default: () => undefined }));
+vi.mock('../../hooks/useFirecallAlarms', () => ({ default: alarmsHook }));
 vi.mock('../../hooks/useVehicles', () => ({
   default: () => ({ vehicles: state.vehicles }),
 }));
@@ -48,9 +61,6 @@ vi.mock('../../hooks/useKostenersatzVehicles', () => ({
   useKostenersatzVehicles: () => ({
     vehicles: [{ name: 'KDTFA' }, { name: 'TLFA 4000' }, { name: 'RLFA 3000/100' }],
   }),
-}));
-vi.mock('../../hooks/useFahrtenbuchPersons', () => ({
-  default: () => ({ activePersons: [] }),
 }));
 vi.mock('../../hooks/useFirecallItemAdd', () => ({ default: () => addFirecallItem }));
 vi.mock('../../hooks/useFirecallItemUpdate', () => ({
@@ -72,9 +82,12 @@ function person(
     vehicleId,
     vehicleName: '',
     funktion: 'Feuerwehrmann',
-    source: 'manual',
+    source: 'alarm',
   };
 }
+
+const yes = (id: string, name: string) => ({ id, name, participation: 'yes' });
+const no = (id: string, name: string) => ({ id, name, participation: 'no' });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -84,6 +97,9 @@ beforeEach(() => {
     { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
   ] as Fzg[];
   state.crew = [person('p1', 'Anna'), person('p2', 'Bert', 'v2')];
+  state.alarmIds = ['a1'];
+  state.alarms = [{ alarmId: 'a1', recipients: [yes('p1', 'Anna'), yes('p2', 'Bert')] }];
+  alarmsHook.mockImplementation(() => state.alarms);
 });
 
 describe('CrewDispatch', () => {
@@ -128,6 +144,66 @@ describe('CrewDispatch', () => {
       ),
     );
     expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
+  });
+
+  it('zeigt nur Personen mit Zusage und bietet kein Nachtragen an', () => {
+    state.crew = [
+      person('p1', 'Anna'),
+      person('p3', 'Carla'),
+      { ...person('m1', 'Dora'), recipientId: 'manual-1', source: 'manual' },
+    ];
+    state.alarms = [
+      { alarmId: 'a1', recipients: [yes('p1', 'Anna'), no('p3', 'Carla')] },
+    ];
+    render(<CrewDispatch />);
+    expect(screen.getByText('Anna')).toBeInTheDocument();
+    expect(screen.queryByText('Carla')).not.toBeInTheDocument();
+    expect(screen.queryByText('Dora')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Person hinzufügen')).not.toBeInTheDocument();
+  });
+
+  it('zeigt nach Ablauf des Alarms die gespeicherten Zusagen', () => {
+    state.crew = [
+      person('p1', 'Anna'),
+      { ...person('m1', 'Dora'), recipientId: 'manual-1', source: 'manual' },
+    ];
+    state.alarms = [];
+    render(<CrewDispatch />);
+    expect(screen.getByText('Anna')).toBeInTheDocument();
+    expect(screen.queryByText('Dora')).not.toBeInTheDocument();
+  });
+
+  it('lädt die Zusagen alle 30 Sekunden nach', () => {
+    render(<CrewDispatch />);
+    expect(alarmsHook).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'fc1' }),
+      { refreshMs: 30_000 },
+    );
+  });
+
+  it('übernimmt eine neue Zusage in die Besatzung', () => {
+    const { rerender } = render(<CrewDispatch />);
+    expect(syncFromAlarms).toHaveBeenCalledTimes(1);
+    rerender(<CrewDispatch />);
+    expect(syncFromAlarms).toHaveBeenCalledTimes(1);
+
+    state.alarms = [
+      {
+        alarmId: 'a1',
+        recipients: [yes('p1', 'Anna'), yes('p2', 'Bert'), yes('p4', 'Emil')],
+      },
+    ];
+    rerender(<CrewDispatch />);
+    expect(syncFromAlarms).toHaveBeenCalledTimes(2);
+  });
+
+  it('weist auf einen Einsatz ohne BlaulichtSMS-Alarm hin', () => {
+    state.alarmIds = [];
+    state.alarms = undefined;
+    render(<CrewDispatch />);
+    expect(
+      screen.getByText(/Der Einsatz hat keinen BlaulichtSMS-Alarm/),
+    ).toBeInTheDocument();
   });
 
   it('zeigt ohne Schreibrecht nur an', () => {

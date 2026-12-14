@@ -22,6 +22,7 @@ import {
   type MangelStatus,
 } from '../../common/mangel';
 import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
+import GroupSwitcher from '../groups/GroupSwitcher';
 import useFahrtenbuchMangel from '../../hooks/useFahrtenbuchMangel';
 import useFahrtenbuchVehicles from '../../hooks/useFahrtenbuchVehicles';
 import { useCan } from '../../hooks/usePermissions';
@@ -149,22 +150,11 @@ export default function MangelPage() {
         <Typography variant="h4" sx={{ flexGrow: 1 }}>
           {t('title')}
         </Typography>
-        {groups.length > 1 && (
-          <TextField
-            select
-            size="small"
-            label={tFahrtenbuch('group')}
-            value={groupId ?? ''}
-            onChange={(e) => setGroupId(e.target.value)}
-            sx={{ minWidth: 180 }}
-          >
-            {groups.map((g) => (
-              <MenuItem key={g.id} value={g.id}>
-                {g.name}
-              </MenuItem>
-            ))}
-          </TextField>
-        )}
+        <GroupSwitcher
+          groups={groups}
+          value={groupId}
+          onChange={setGroupId}
+        />
         <Button
           variant="contained"
           disabled={!groupId || activeVehicles.length === 0}

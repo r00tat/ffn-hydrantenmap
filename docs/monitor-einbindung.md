@@ -13,7 +13,11 @@ jedes andere Gerät).
 
 ## Verwaltung
 
-Unter `/groups/<groupId>/monitor` (Knopf „Monitore" auf der Gruppenseite).
+Unter `/groups/<groupId>/monitor`: im Menü „Gruppenverwaltung → Monitore"
+(führt in die Heimatgruppe, sonst in die erste Gruppe mit `gruppe.manage`)
+und über den Knopf „Monitore" auf der Gruppenseite. Oben rechts schaltet ein
+Umschalter wie auf den anderen Gruppenseiten zwischen den Gruppen mit
+`gruppe.manage` um; er navigiert, weil die Gruppe im Pfad steht.
 Recht: `gruppe.manage` — wer die Gruppe einrichtet, richtet auch die
 Bildschirme ein. Je Link: Name, Ansicht und Konfiguration, aktiv/deaktiviert,
 zuletzt abgerufen. Den Link trägt man im BlaulichtSMS-Dashboard als Webseite
@@ -45,7 +49,8 @@ Die Konfiguration ([monitorLink.ts](../src/common/monitorLink.ts)):
   zusätzliche WMS-Ebenen, Zoomstufe, „einpassen".
 - `details`: Abschnitte in gewählter Reihenfolge — Einsatzdaten und
   Einsatzorte, Mannschaft je Fahrzeug, Fahrzeuge mit Zeiten.
-- `display`: hell/dunkel, Schriftgröße, wie lange ein Einsatz als aktuell
+- `display`: Farbschema hell, dunkel oder `system` (folgt
+  `prefers-color-scheme` des Browsers, der den Monitor anzeigt), Schriftgröße, wie lange ein Einsatz als aktuell
   gilt (Vorgabe 12 Stunden).
 
 Die erlaubten Kartenschlüssel stehen als Liste in `monitorLink.ts`, weil die
@@ -143,7 +148,28 @@ Monitor die Luftlinie gestrichelt.
 `einteilung` eines Einsatzes. Schreibt dieselben Daten wie das
 Besatzungs-Board der Einsatzübersicht — Zuordnungen in `call/{id}/crew`,
 Fahrzeuge als Elemente — und nimmt wie dieses die Zusagen aus BlaulichtSMS
-einmal je Alarm-Satz in die Mannschaft auf.
+in die Mannschaft auf.
+
+**Eingeteilt wird nur, wer zugesagt hat** (`confirmedCrewAssignments`). In der
+Halle zählt, wer tatsächlich kommt; wer von Hand im Besatzungs-Board steht
+oder abgesagt hat, gehört nicht auf die Fahrzeuge. Ein von Hand angelegter
+Eintrag bleibt nur, wenn er über ID oder Namen eine Zusage trifft, etwa weil
+die Person dort schon früher nachgetragen wurde. Ein Feld zum Nachtragen gibt
+es hier bewusst nicht; Personen ohne Zusage gehören ins Besatzungs-Board.
+Ohne BlaulichtSMS-Alarm am Einsatz zeigt die Seite einen Hinweis statt einer
+leeren Liste.
+
+Grundlage ist die gespeicherte Besatzung, nicht der Alarm: BlaulichtSMS
+liefert nur aktuelle Alarme, ein älterer fehlt in der Antwort. Dann (und
+solange die Alarme noch laden) gelten alle Einträge, die aus einem Alarm
+übernommen wurden (`source: 'alarm'` oder ohne `source`), als Zusagen. Erst
+mit geladenen Alarmen fällt heraus, wer seine Zusage zurückgezogen hat.
+
+Zusagen kommen über Minuten herein, während schon eingeteilt wird. Die Seite
+lädt die Alarme deshalb alle 30 Sekunden nach (`useFirecallAlarms` mit
+`refreshMs`) und gleicht die Besatzung ab, sobald sich die Menge der Zusagen
+ändert (`confirmedRecipientsKey`), nicht bei jedem Abruf. Scheitert ein
+Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
 
 - **Rechts die Fahrzeuge** aus dem Fahrzeugkatalog der Gruppe
   (`useKostenersatzVehicles`, dieselbe Quelle wie die Schnellauswahl). Antippen

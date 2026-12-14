@@ -50,6 +50,7 @@ import {
 import { zonedDayRange, zonedParts } from '../../../common/zonedDay';
 import useFahrtenbuchEntries from '../../../hooks/useFahrtenbuchEntries';
 import useFahrtenbuchGroup from '../../../hooks/useFahrtenbuchGroup';
+import GroupSwitcher from '../../groups/GroupSwitcher';
 import useFahrtenbuchVehicles from '../../../hooks/useFahrtenbuchVehicles';
 import useFirebaseLogin from '../../../hooks/useFirebaseLogin';
 import FahrtenbuchList from '../FahrtenbuchList';
@@ -370,22 +371,11 @@ export default function FahrtenbuchStatistikPage({
         <Typography variant="h4" sx={{ flexGrow: 1 }}>
           {t('stats.title')}
         </Typography>
-        {groups.length > 1 && (
-          <TextField
-            select
-            size="small"
-            label={t('group')}
-            value={groupId ?? ''}
-            onChange={(event) => setGroupId(event.target.value)}
-            sx={{ minWidth: 180 }}
-          >
-            {groups.map((group) => (
-              <MenuItem key={group.id} value={group.id}>
-                {group.name}
-              </MenuItem>
-            ))}
-          </TextField>
-        )}
+        <GroupSwitcher
+          groups={groups}
+          value={groupId}
+          onChange={setGroupId}
+        />
       </Stack>
 
       <StatsFilterBar

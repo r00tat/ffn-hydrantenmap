@@ -11,9 +11,7 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -24,6 +22,7 @@ import { browserTimeZone } from '../../common/fahrtenbuchStats';
 import useFahrtenbuchEntries from '../../hooks/useFahrtenbuchEntries';
 import useFahrtenbuchFirecalls from '../../hooks/useFahrtenbuchFirecalls';
 import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
+import GroupSwitcher from '../groups/GroupSwitcher';
 import useFahrtenbuchMangel from '../../hooks/useFahrtenbuchMangel';
 import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
 import useFahrtenbuchVehicles from '../../hooks/useFahrtenbuchVehicles';
@@ -171,22 +170,11 @@ export default function FahrtenbuchPage() {
         <Typography variant="h4" sx={{ flexGrow: 1 }}>
           {t('title')}
         </Typography>
-        {groups.length > 1 && (
-          <TextField
-            select
-            size="small"
-            label={t('group')}
-            value={groupId ?? ''}
-            onChange={(e) => setGroupId(e.target.value)}
-            sx={{ minWidth: 180 }}
-          >
-            {groups.map((g) => (
-              <MenuItem key={g.id} value={g.id}>
-                {g.name}
-              </MenuItem>
-            ))}
-          </TextField>
-        )}
+        <GroupSwitcher
+          groups={groups}
+          value={groupId}
+          onChange={setGroupId}
+        />
         {hasFirecall && (
           <Button
             variant="outlined"

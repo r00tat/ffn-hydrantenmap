@@ -31,6 +31,7 @@ import {
 } from '../../../common/geraet';
 import { expiringChargen } from '../../../common/geraetCharge';
 import useFahrtenbuchGroup from '../../../hooks/useFahrtenbuchGroup';
+import GroupSwitcher from '../../groups/GroupSwitcher';
 import useGeraete from '../../../hooks/useGeraete';
 import useFirebaseLogin from '../../../hooks/useFirebaseLogin';
 import useGeraetSets from '../../../hooks/useGeraetSets';
@@ -228,22 +229,11 @@ export default function GeraeteAdminPage() {
         <Typography variant="h4" sx={{ flexGrow: 1 }}>
           {t('title')}
         </Typography>
-        {groups.length > 1 && (
-          <TextField
-            select
-            size="small"
-            label={t('group')}
-            value={groupId ?? ''}
-            onChange={(e) => setGroupId(e.target.value)}
-            sx={{ minWidth: 180 }}
-          >
-            {groups.map((g) => (
-              <MenuItem key={g.id} value={g.id}>
-                {g.name}
-              </MenuItem>
-            ))}
-          </TextField>
-        )}
+        <GroupSwitcher
+          groups={groups}
+          value={groupId}
+          onChange={setGroupId}
+        />
         {canManage && (
           <>
             <OnlineOnly>

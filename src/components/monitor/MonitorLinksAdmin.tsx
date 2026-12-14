@@ -23,7 +23,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useNow, useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -37,6 +37,7 @@ import {
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCan } from '../../hooks/usePermissions';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
+import MonitorGroupSwitcher from './MonitorGroupSwitcher';
 import { useSnackbar } from '../providers/SnackbarProvider';
 import type { MonitorLinkDialogValue } from './MonitorLinkDialog';
 
@@ -51,6 +52,9 @@ export default function MonitorLinksAdmin({ groupId }: { groupId: string }) {
   const t = useTranslations('monitorAdmin');
   const tGroups = useTranslations('groups');
   const format = useFormatter();
+  // Mit festem Bezugspunkt, sonst warnt next-intl (ENVIRONMENT_FALLBACK);
+  // minütlich, damit „vor x Minuten" mitläuft.
+  const now = useNow({ updateInterval: 60 * 1000 });
   const canManage = useCan(groupId, 'gruppe.manage');
   const { myGroups } = useFirebaseLogin();
   const showSnackbar = useSnackbar();
@@ -148,9 +152,12 @@ export default function MonitorLinksAdmin({ groupId }: { groupId: string }) {
   if (!canManage) {
     return (
       <Container maxWidth="lg" sx={{ py: 3 }}>
-        <Typography variant="h4" gutterBottom>
-          {t('title')}
-        </Typography>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1 }}>
+          <Typography variant="h4" sx={{ flex: 1 }}>
+            {t('title')}
+          </Typography>
+          <MonitorGroupSwitcher groupId={groupId} />
+        </Stack>
         <Typography color="text.secondary">{t('noAccess')}</Typography>
       </Container>
     );
@@ -159,10 +166,15 @@ export default function MonitorLinksAdmin({ groupId }: { groupId: string }) {
   return (
     <Container maxWidth="lg" sx={{ py: 3 }}>
       {breadcrumbs}
-      <Stack direction="row" sx={{ alignItems: 'center', mb: 1 }}>
+      <Stack
+        direction="row"
+        spacing={2}
+        sx={{ alignItems: 'center', mb: 1, flexWrap: 'wrap', rowGap: 1 }}
+      >
         <Typography variant="h4" sx={{ flex: 1 }}>
           {t('title')}
         </Typography>
+        <MonitorGroupSwitcher groupId={groupId} />
         <Button
           variant="contained"
           startIcon={<AddIcon />}
@@ -206,7 +218,7 @@ export default function MonitorLinksAdmin({ groupId }: { groupId: string }) {
                   <TableCell>{t(`views.${link.config.view}`)}</TableCell>
                   <TableCell>
                     {link.lastSeenAt
-                      ? format.relativeTime(new Date(link.lastSeenAt))
+                      ? format.relativeTime(new Date(link.lastSeenAt), now)
                       : t('never')}
                   </TableCell>
                   <TableCell>

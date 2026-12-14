@@ -1257,7 +1257,8 @@
     "favorites": "Favorites",
     "addFavorite": "Add {name} to favorites",
     "removeFavorite": "Remove {name} from favorites",
-    "einteilung": "Assignment"
+    "einteilung": "Assignment",
+    "monitorLinks": "Monitors"
   },
   "fahrtenbuch": {
     "title": "Trip log",
@@ -5337,7 +5338,8 @@
     "theme": "Colour scheme",
     "themes": {
       "dark": "Dark",
-      "light": "Light"
+      "light": "Light",
+      "system": "System"
     },
     "fontScale": "Font size",
     "maxAgeHours": "Operation counts as current for (hours)",
@@ -5354,15 +5356,18 @@
     "activateFirst": "Activate a vehicle on the right first.",
     "funktion": "Role",
     "unassign": "Remove from vehicle",
-    "summary": "{total} persons, {open} without vehicle",
-    "noPersons": "No crew yet. Confirmations from BlaulichtSMS appear here automatically; add more persons below.",
-    "addPerson": "Add person",
-    "add": "Add",
+    "summary": "{total} confirmed, {open} without a vehicle",
+    "noPersons": "No confirmations yet. Everyone who confirms in BlaulichtSMS appears here automatically.",
     "readOnly": "Read-only access to this operation.",
     "noFirecall": "Please select an operation first.",
     "deactivateTitle": "Remove {name} from the operation?",
     "deactivateText": "{count, plural, =0 {The vehicle has no crew.} one {The assigned person stays in the operation without a vehicle.} other {The # assigned persons stay in the operation without a vehicle.}}",
     "deactivate": "Remove",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "noAlarm": "This operation has no BlaulichtSMS alarm. Dispatch works with the confirmations; add people without an alarm in the crew board of the operation overview.",
+    "loading": "Loading confirmations …"
+  },
+  "groupSwitcher": {
+    "label": "Group"
   }
 }

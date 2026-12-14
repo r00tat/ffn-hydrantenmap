@@ -204,6 +204,17 @@ export function useFirebaseSessionRecovery() {
       if (cancelled || auth.currentUser || isSessionRecoverySuppressed()) {
         return;
       }
+      // Im Browser ohne NextAuth-Cookie gibt es keinen der beiden Wege — der
+      // Normalfall auf der Login-Seite und auf öffentlichen Seiten wie dem
+      // Monitor im BlaulichtSMS-Dashboard, die sich selbst anmelden. Kein
+      // Versuch und kein Fehler; `attemptedRef` bleibt frei, damit ein später
+      // auftauchendes Cookie den Versuch noch auslöst.
+      if (
+        !Capacitor.isNativePlatform() &&
+        statusRef.current !== 'authenticated'
+      ) {
+        return;
+      }
 
       attemptedRef.current = true;
       console.info(

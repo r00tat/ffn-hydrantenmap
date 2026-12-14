@@ -1,9 +1,7 @@
 'use client';
 
 import CloseIcon from '@mui/icons-material/Close';
-import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import Alert from '@mui/material/Alert';
-import Autocomplete from '@mui/material/Autocomplete';
 import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -11,7 +9,6 @@ import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
@@ -19,11 +16,12 @@ import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dispatchVehicles, DispatchVehicle } from '../../common/crewDispatch';
-import { visibleCrewAssignments } from '../../common/crewMerge';
-import { normalizePersonName } from '../../common/fahrtenbuch';
+import {
+  confirmedCrewAssignments,
+  confirmedRecipientsKey,
+} from '../../common/crewMerge';
 import { nimmtBesatzung } from '../../common/vehicle-utils';
 import useCrewAssignments from '../../hooks/useCrewAssignments';
-import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
 import { useFirecall } from '../../hooks/useFirecall';
 import useFirecallAlarms from '../../hooks/useFirecallAlarms';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
@@ -36,12 +34,16 @@ import {
   CrewAssignment,
   CREW_FUNKTIONEN,
   CrewFunktion,
+  firecallAlarmIds,
   funktionAbkuerzung,
   Fzg,
 } from '../firebase/firestore';
 
 /** Mindestgröße einer Schaltfläche, damit sie auf dem Tablet sicher trifft. */
 const TOUCH = { minHeight: 48, minWidth: 64, fontSize: '1rem' };
+
+/** Wie oft die Zusagen aus BlaulichtSMS nachgeladen werden. */
+const ALARM_REFRESH_MS = 30_000;
 
 function PersonRow({
   person,
@@ -175,7 +177,10 @@ function VehicleColumn({
 /**
  * Fahrzeugeinteilung für das Tablet in der Halle (docs/monitor-einbindung.md,
  * Abschnitt „Einteilung am Tablet"). Rechts die Fahrzeuge zum Aktivieren,
- * links die Mannschaft mit einer Schaltfläche je aktivem Fahrzeug. Nach der
+ * links die Personen, die in BlaulichtSMS zugesagt haben, mit einer
+ * Schaltfläche je aktivem Fahrzeug. Die Zusagen werden laufend nachgeladen;
+ * Personen ohne Zusage lassen sich hier nicht nachtragen, dafür bleibt das
+ * Besatzungs-Board der Einsatzübersicht. Nach der
  * Zuordnung lässt sich die Funktion setzen oder das Fahrzeug wieder abnehmen.
  *
  * Schreibt dieselben Daten wie die Besatzung in der Einsatzübersicht
@@ -188,25 +193,25 @@ export default function CrewDispatch() {
   const hasFirecall = firecall.id !== 'unknown';
   const canWrite = useFirecallWriteAccess();
   const readOnly = !canWrite;
-  const {
-    crewAssignments,
-    syncFromAlarms,
-    addManualPerson,
-    assignVehicle,
-    updateFunktion,
-  } = useCrewAssignments();
-  const alarms = useFirecallAlarms(hasFirecall ? firecall : undefined);
+  const { crewAssignments, syncFromAlarms, assignVehicle, updateFunktion } =
+    useCrewAssignments();
+  const hasAlarm = hasFirecall && firecallAlarmIds(firecall).length > 0;
+  const alarms = useFirecallAlarms(hasFirecall ? firecall : undefined, {
+    refreshMs: ALARM_REFRESH_MS,
+  });
   const { vehicles } = useVehicles();
   const { vehicles: catalogue } = useKostenersatzVehicles();
-  const { activePersons } = useFahrtenbuchPersons(firecall.group);
   const addFirecallItem = useFirecallItemAdd();
   const updateFirecallItem = useFirecallItemUpdate();
   const [toDeactivate, setToDeactivate] = useState<Fzg | undefined>();
-  const [newPerson, setNewPerson] = useState('');
 
-  // Zusagen aus BlaulichtSMS einmal je Alarm-Satz übernehmen, wie im
-  // Besatzungs-Board der Einsatzübersicht.
-  const alarmKey = (alarms ?? []).map((a) => a.alarmId).sort().join(',');
+  // Zusagen aus BlaulichtSMS in die Besatzung übernehmen, wie im
+  // Besatzungs-Board der Einsatzübersicht — erneut, sobald beim Nachladen
+  // jemand neu zugesagt hat.
+  const alarmKey = `${(alarms ?? [])
+    .map((a) => a.alarmId)
+    .sort()
+    .join(',')}|${confirmedRecipientsKey(alarms)}`;
   const syncedKey = useRef<string | null>(null);
   useEffect(() => {
     if (!canWrite || !alarms?.length || syncedKey.current === alarmKey) return;
@@ -218,7 +223,7 @@ export default function CrewDispatch() {
   // weg, die man gerade antippt.
   const persons = useMemo(
     () =>
-      [...visibleCrewAssignments(crewAssignments, alarms)].sort((a, b) =>
+      [...confirmedCrewAssignments(crewAssignments, alarms)].sort((a, b) =>
         a.name.localeCompare(b.name, 'de'),
       ),
     [crewAssignments, alarms],
@@ -236,12 +241,6 @@ export default function CrewDispatch() {
       vehicleId ? crewAssignments.filter((a) => a.vehicleId === vehicleId).length : 0,
     [crewAssignments],
   );
-  const personOptions = useMemo(() => {
-    const taken = new Set(crewAssignments.map((a) => normalizePersonName(a.name)));
-    return activePersons
-      .map((p) => p.name)
-      .filter((name) => !taken.has(normalizePersonName(name)));
-  }, [activePersons, crewAssignments]);
 
   const activate = useCallback(
     (name: string) => {
@@ -275,13 +274,6 @@ export default function CrewDispatch() {
     [assignVehicle, crewAssignments, toDeactivate, updateFirecallItem],
   );
 
-  const addPerson = (name: string | null) => {
-    const value = name?.trim();
-    if (!value) return;
-    addManualPerson(value);
-    setNewPerson('');
-  };
-
   if (!hasFirecall) {
     return (
       <Box sx={{ p: 2 }}>
@@ -314,8 +306,14 @@ export default function CrewDispatch() {
           </Typography>
         </Stack>
         {readOnly && <Alert severity="info">{t('readOnly')}</Alert>}
-        {persons.length === 0 && (
-          <Typography color="text.secondary">{t('noPersons')}</Typography>
+        {!hasAlarm ? (
+          <Alert severity="info">{t('noAlarm')}</Alert>
+        ) : (
+          persons.length === 0 && (
+            <Typography color="text.secondary">
+              {alarms ? t('noPersons') : t('loading')}
+            </Typography>
+          )
         )}
         {persons.map((person) => (
           <PersonRow
@@ -332,30 +330,6 @@ export default function CrewDispatch() {
             onUnassign={() => person.id && assignVehicle(person.id, null, '')}
           />
         ))}
-        {!readOnly && (
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', pt: 1 }}>
-            <Autocomplete
-              freeSolo
-              options={personOptions}
-              inputValue={newPerson}
-              onInputChange={(_, value) => setNewPerson(value)}
-              onChange={(_, value) => addPerson(value)}
-              sx={{ flex: 1 }}
-              renderInput={(params) => (
-                <TextField {...params} label={t('addPerson')} />
-              )}
-            />
-            <Button
-              variant="outlined"
-              startIcon={<PersonAddIcon />}
-              onClick={() => addPerson(newPerson)}
-              disabled={!newPerson.trim()}
-              sx={TOUCH}
-            >
-              {t('add')}
-            </Button>
-          </Stack>
-        )}
       </Stack>
 
       <Box sx={{ order: { xs: 1, md: 2 } }}>

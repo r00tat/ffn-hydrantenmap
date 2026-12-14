@@ -27,8 +27,18 @@ export type MonitorMapOverlay = (typeof MONITOR_MAP_OVERLAYS)[number];
 export const MONITOR_DETAIL_SECTIONS = ['firecall', 'crew', 'vehicles'] as const;
 export type MonitorDetailSection = (typeof MONITOR_DETAIL_SECTIONS)[number];
 
-export const MONITOR_THEMES = ['dark', 'light'] as const;
+/** `system` folgt der Einstellung des Browsers (`prefers-color-scheme`). */
+export const MONITOR_THEMES = ['dark', 'light', 'system'] as const;
 export type MonitorTheme = (typeof MONITOR_THEMES)[number];
+
+/** Das MUI-Farbschema zu einer Einstellung des Links. */
+export function monitorPaletteMode(
+  theme: MonitorTheme,
+  prefersDark: boolean,
+): 'dark' | 'light' {
+  if (theme === 'system') return prefersDark ? 'dark' : 'light';
+  return theme;
+}
 
 export interface MonitorMapConfig {
   /** Schlüssel aus `availableLayers` (tiles.ts). */

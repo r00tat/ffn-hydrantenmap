@@ -5,11 +5,15 @@ import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import CssBaseline from '@mui/material/CssBaseline';
 import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
-import type { MonitorDisplayConfig } from '../../common/monitorLink';
+import {
+  monitorPaletteMode,
+  type MonitorDisplayConfig,
+} from '../../common/monitorLink';
 import { useFirecall } from '../../hooks/useFirecall';
 import MonitorDetails from './MonitorDetails';
 import MonitorFirecallProvider from './MonitorFirecallProvider';
@@ -18,9 +22,9 @@ import useMonitorSession from './useMonitorSession';
 // Leaflet greift beim Import auf `window` zu.
 const MonitorMap = dynamic(() => import('./MonitorMap'), { ssr: false });
 
-function monitorTheme(display: MonitorDisplayConfig) {
+function monitorTheme(display: MonitorDisplayConfig, prefersDark: boolean) {
   return createTheme({
-    palette: { mode: display.theme },
+    palette: { mode: monitorPaletteMode(display.theme, prefersDark) },
     typography: { fontSize: 14 * display.fontScale },
   });
 }
@@ -85,9 +89,13 @@ function IdleDetails() {
 export default function MonitorPage({ token }: { token: string }) {
   const t = useTranslations('monitor');
   const { session, mode, failure, ready } = useMonitorSession(token);
+  const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
   const theme = useMemo(
-    () => (session ? monitorTheme(session.config.display) : createTheme()),
-    [session],
+    () =>
+      session
+        ? monitorTheme(session.config.display, prefersDark)
+        : createTheme(),
+    [session, prefersDark],
   );
 
   let content: React.ReactNode;

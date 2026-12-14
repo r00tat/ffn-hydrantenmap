@@ -16,7 +16,6 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
 import MuiLink from '@mui/material/Link';
-import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
@@ -53,6 +52,7 @@ import {
 import { setHomeGroupForAllMembers } from '../../app/actions/homeGroup';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCan } from '../../hooks/usePermissions';
+import GroupSwitcher from './GroupSwitcher';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
 import type { MemberCandidate, MemberRow } from './memberRoles';
 import useGroupEditor from './useGroupEditor';
@@ -183,6 +183,18 @@ export default function GroupDetailPage({ groupId }: { groupId: string }) {
       ),
     [groups, isAdmin, groupRoles],
   );
+  // Die angezeigte Gruppe steht immer in der Auswahl, auch ohne
+  // `rollen.assign` dort — mit ihrem Namen statt der ID.
+  const switcherGroups = useMemo(() => {
+    const options = switchable.map(({ group: g, depth }) => ({
+      id: g.id!,
+      name: g.name,
+      depth,
+    }));
+    return options.some((g) => g.id === groupId)
+      ? options
+      : [{ id: groupId, name: groupName }, ...options];
+  }, [switchable, groupId, groupName]);
 
   const toggleRole = async (row: MemberRow, role: RoleId, enabled: boolean) => {
     setBusy(true);
@@ -337,23 +349,12 @@ export default function GroupDetailPage({ groupId }: { groupId: string }) {
             {tGroups('editGroup')}
           </Button>
         )}
-        <TextField
-          select
-          size="small"
-          label={t('group')}
-          value={switchable.some(({ group: g }) => g.id === groupId) ? groupId : ''}
-          onChange={(e) =>
-            router.push(`/groups/${encodeURIComponent(e.target.value)}`)
-          }
-          disabled={switchable.length === 0}
+        <GroupSwitcher
+          groups={switcherGroups}
+          value={groupId}
+          onChange={(id) => router.push(`/groups/${encodeURIComponent(id)}`)}
           sx={{ minWidth: 220 }}
-        >
-          {switchable.map(({ group: g, depth }) => (
-            <MenuItem key={g.id} value={g.id} sx={{ pl: 2 + depth * 2 }}>
-              {g.name}
-            </MenuItem>
-          ))}
-        </TextField>
+        />
       </Stack>
 
       <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>

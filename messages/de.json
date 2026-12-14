@@ -1257,7 +1257,8 @@
     "favorites": "Favoriten",
     "addFavorite": "{name} zu den Favoriten hinzufügen",
     "removeFavorite": "{name} aus den Favoriten entfernen",
-    "einteilung": "Einteilung"
+    "einteilung": "Einteilung",
+    "monitorLinks": "Monitore"
   },
   "fahrtenbuch": {
     "title": "Fahrtenbuch",
@@ -5337,7 +5338,8 @@
     "theme": "Farbschema",
     "themes": {
       "dark": "Dunkel",
-      "light": "Hell"
+      "light": "Hell",
+      "system": "System"
     },
     "fontScale": "Schriftgröße",
     "maxAgeHours": "Einsatz gilt als aktuell für (Stunden)",
@@ -5354,15 +5356,18 @@
     "activateFirst": "Rechts zuerst ein Fahrzeug aktivieren.",
     "funktion": "Funktion",
     "unassign": "Fahrzeug abnehmen",
-    "summary": "{total} Personen, {open} noch ohne Fahrzeug",
-    "noPersons": "Noch keine Mannschaft. Zusagen aus BlaulichtSMS erscheinen hier automatisch, weitere Personen unten hinzufügen.",
-    "addPerson": "Person hinzufügen",
-    "add": "Hinzufügen",
+    "summary": "{total} Zusagen, {open} noch ohne Fahrzeug",
+    "noPersons": "Noch keine Zusagen. Wer in BlaulichtSMS zusagt, erscheint hier automatisch.",
     "readOnly": "Nur Lesezugriff auf diesen Einsatz.",
     "noFirecall": "Bitte zuerst einen Einsatz wählen.",
     "deactivateTitle": "{name} aus dem Einsatz nehmen?",
     "deactivateText": "{count, plural, =0 {Das Fahrzeug hat keine Besatzung.} one {Die eingeteilte Person bleibt im Einsatz, ohne Fahrzeug.} other {Die # eingeteilten Personen bleiben im Einsatz, ohne Fahrzeug.}}",
     "deactivate": "Herausnehmen",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "noAlarm": "Der Einsatz hat keinen BlaulichtSMS-Alarm. Die Einteilung arbeitet mit den Zusagen; Personen ohne Alarm trägst du im Besatzungs-Board der Einsatzübersicht ein.",
+    "loading": "Zusagen werden geladen …"
+  },
+  "groupSwitcher": {
+    "label": "Gruppe"
   }
 }

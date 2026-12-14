@@ -191,6 +191,48 @@ export function visibleCrewAssignments<T extends CrewAssignment>(
   return assignments.filter((_, i) => keep.has(i));
 }
 
+/**
+ * Wie `visibleCrewAssignments`, aber nur Personen, die in BlaulichtSMS
+ * zugesagt haben — für die Einteilung am Tablet, die mit den Zusagen
+ * arbeitet.
+ *
+ * Mit geladenen Alarmen zählt die Zusage dort; von Hand angelegte Einträge
+ * bleiben nur, wenn sie über die ID oder den Namen eine Zusage treffen. Ohne
+ * geladene Alarme — BlaulichtSMS liefert nur aktuelle, ein älterer Alarm
+ * fehlt also — tragen die gespeicherten Übernahmen aus dem Alarm: alle
+ * Einträge, die nicht von Hand angelegt wurden.
+ */
+export function confirmedCrewAssignments<T extends CrewAssignment>(
+  assignments: T[],
+  alarms: CrewAlarm[] | null | undefined,
+): T[] {
+  if (!alarms?.length) {
+    return visibleCrewAssignments(assignments, null).filter(
+      (a) => !isManualEntry(a),
+    );
+  }
+  const persons = collectConfirmedPersons(alarms);
+  const visible = visibleCrewAssignments(assignments, alarms);
+  const matches = matchCrewToPersons(visible, persons);
+  return visible.filter((_, i) => matches[i] !== undefined);
+}
+
+/**
+ * Kennung des Stands der Zusagen: ändert sich, sobald jemand neu zusagt oder
+ * eine Zusage zurückzieht, nicht bei Absagen. Damit wird die Besatzung beim
+ * Nachladen der Alarme nur dann abgeglichen, wenn es etwas zu übernehmen gibt.
+ */
+export function confirmedRecipientsKey(
+  alarms: CrewAlarm[] | null | undefined,
+): string {
+  return (alarms ?? [])
+    .flatMap((a) => a.recipients)
+    .filter((r) => r.participation === 'yes')
+    .map((r) => r.id)
+    .sort()
+    .join(',');
+}
+
 export interface CrewDoc {
   id: string;
   data: CrewAssignment;

@@ -10,14 +10,12 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
 import Container from '@mui/material/Container';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import Link from 'next/link';
@@ -43,6 +41,7 @@ import useAtemschutzGeraete, {
 import useAtemschutzRechnungConfig from '../../hooks/useAtemschutzRechnungConfig';
 import useAtemschutzRechnungen from '../../hooks/useAtemschutzRechnungen';
 import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
+import GroupSwitcher from '../groups/GroupSwitcher';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import useGroupFeuerwehrName from '../../hooks/useGroupFeuerwehrName';
 import useGroupStammdaten from '../../hooks/useGroupStammdaten';
@@ -176,22 +175,11 @@ export default function VerrechnungPage() {
       </Typography>
 
       <Stack direction="row" spacing={2} sx={{ mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-        {groups.length > 1 && (
-          <TextField
-            select
-            size="small"
-            label={t('fuellprotokoll.group')}
-            value={groupId ?? ''}
-            onChange={(e) => setGroupId(e.target.value)}
-            sx={{ minWidth: 180 }}
-          >
-            {groups.map((g) => (
-              <MenuItem key={g.id} value={g.id}>
-                {g.name}
-              </MenuItem>
-            ))}
-          </TextField>
-        )}
+        <GroupSwitcher
+          groups={groups}
+          value={groupId}
+          onChange={setGroupId}
+        />
         <Button onClick={() => setEmpfaengerOffen(true)}>{t('rechnung.empfaengerNeu')}</Button>
       </Stack>
 

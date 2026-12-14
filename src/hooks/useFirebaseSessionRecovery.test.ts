@@ -179,6 +179,34 @@ describe('useFirebaseSessionRecovery', () => {
     expect(nativeSignInMock).not.toHaveBeenCalled();
   });
 
+  // Monitor im Kiosk-Browser, Login-Seite, Share-Link: kein Cookie und keine
+  // App — da gibt es nichts zurückzuholen, und ein Fehler wäre Rauschen.
+  it('versucht im Browser ohne Sitzung nichts und meldet keinen Fehler', async () => {
+    isNativePlatformMock.mockReturnValue(false);
+    useSessionMock.mockReturnValue({ status: 'unauthenticated' });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { useFirebaseSessionRecovery } = await loadHook();
+    const { result, rerender } = renderHook(() => useFirebaseSessionRecovery());
+
+    await waitFor(() => expect(authMock.authStateReady).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(sessionTokenMock).not.toHaveBeenCalled();
+    expect(signInWithCustomTokenMock).not.toHaveBeenCalled();
+    expect(result.current.error).toBeNull();
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+
+    // Kommt die Sitzung später, ist der Versuch nicht verbraucht.
+    useSessionMock.mockReturnValue({ status: 'authenticated' });
+    rerender();
+    await waitFor(() =>
+      expect(signInWithCustomTokenMock).toHaveBeenCalledWith(
+        authMock,
+        'custom-from-session'
+      )
+    );
+  });
+
   it('ruehrt nichts an, wenn der Client schon einen Benutzer hat', async () => {
     authMock.currentUser = { uid: 'already-here' };
     const { useFirebaseSessionRecovery } = await loadHook();
