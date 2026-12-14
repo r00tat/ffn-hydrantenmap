@@ -14,6 +14,7 @@ import {
   AccordionSummary,
   Autocomplete,
   Box,
+  Button,
   ButtonBase,
   FormControl,
   IconButton,
@@ -31,7 +32,9 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import NextLink from 'next/link';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
@@ -60,7 +63,7 @@ import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
 import useCrewAssignments, {
   BlaulichtSmsRecipient,
 } from '../../hooks/useCrewAssignments';
-import { useFirecall } from '../../hooks/useFirecall';
+import { useFirecall, useFirecallId } from '../../hooks/useFirecall';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
 import useFirecallItemUpdate from '../../hooks/useFirecallItemUpdate';
 import useVehicles from '../../hooks/useVehicles';
@@ -269,6 +272,7 @@ export default function CrewAssignmentBoard({
   const { vehicles } = useVehicles();
   const { vehicles: kostenersatzVehicles } = useKostenersatzVehicles();
   const firecall = useFirecall();
+  const firecallId = useFirecallId();
   // Die Personenliste der Gruppe des Einsatzes: Auswahlquelle beim Hinzufügen
   // und Maßstab für die angezeigte Schreibweise der Namen.
   const { activePersons } = useFahrtenbuchPersons(firecall?.group);
@@ -692,6 +696,20 @@ export default function CrewAssignmentBoard({
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
         {!hideTitle && <Typography variant="h5">{t('title')}</Typography>}
+        {/* Die Einteilung mit großen Schaltflächen fürs Tablet in der Halle;
+            hier verlinkt, weil sie im Menü unter „Lageführung" leicht
+            übersehen wird. */}
+        {canWrite && (
+          <Button
+            component={NextLink}
+            href={`/einsatz/${firecallId}/einteilung`}
+            variant="outlined"
+            size="small"
+            startIcon={<AssignmentIndIcon />}
+          >
+            {t('openDispatch')}
+          </Button>
+        )}
         {canWrite && (
         <Autocomplete
           freeSolo

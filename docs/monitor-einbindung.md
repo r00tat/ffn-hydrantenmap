@@ -206,6 +206,11 @@ Besatzungs-Board der Einsatzübersicht — Zuordnungen in `call/{id}/crew`,
 Fahrzeuge als Elemente — und nimmt wie dieses die Zusagen aus BlaulichtSMS
 in die Mannschaft auf.
 
+Zu finden im Menü unter **Lageführung → Einteilung** und über den Knopf
+„Einteilung" im Besatzungs-Board der Einsatzübersicht. Die Schaltflächen sind
+64 px hoch statt der üblichen 48 px Mindestgröße: In der Halle wird im Stehen,
+oft mit Handschuhen getippt.
+
 **Eingeteilt wird nur, wer zugesagt hat** (`confirmedCrewAssignments`). In der
 Halle zählt, wer tatsächlich kommt; wer von Hand im Besatzungs-Board steht
 oder abgesagt hat, gehört nicht auf die Fahrzeuge. Ein von Hand angelegter

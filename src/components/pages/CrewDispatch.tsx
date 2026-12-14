@@ -40,8 +40,11 @@ import {
   Fzg,
 } from '../firebase/firestore';
 
-/** Mindestgröße einer Schaltfläche, damit sie auf dem Tablet sicher trifft. */
-const TOUCH = { minHeight: 48, minWidth: 64, fontSize: '1rem' };
+/**
+ * Größe einer Schaltfläche: deutlich über dem Mindestmaß von 48 px, weil am
+ * Tablet in der Halle mit Handschuhen und im Stehen getippt wird.
+ */
+const TOUCH = { minHeight: 64, minWidth: 88, fontSize: '1.15rem', px: 2 };
 
 /** Wie oft die Zusagen aus BlaulichtSMS nachgeladen werden. */
 const ALARM_REFRESH_MS = 30_000;
@@ -91,7 +94,7 @@ function PersonRow({
         direction="row"
         sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5 }}
       >
-        <Typography variant="subtitle1" sx={{ fontWeight: 700, mr: 'auto' }}>
+        <Typography variant="h6" sx={{ fontWeight: 500, mr: 'auto' }}>
           {person.name}
         </Typography>
         <CrewQualificationChips qualifications={person.qualifications} />
@@ -130,7 +133,7 @@ function PersonRow({
                   color="error"
                   onClick={onUnassign}
                   aria-label={t('unassign')}
-                  sx={{ width: 48, height: 48, ml: 'auto' }}
+                  sx={{ width: 64, height: 64, ml: 'auto' }}
                 >
                   <CloseIcon />
                 </IconButton>
@@ -368,7 +371,7 @@ export default function CrewDispatch() {
           sx={{
             display: 'grid',
             gap: 1,
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 22rem), 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 26rem), 1fr))',
           }}
         >
           {persons.map((person) => (
