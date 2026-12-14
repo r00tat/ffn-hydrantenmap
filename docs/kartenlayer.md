@@ -18,7 +18,7 @@ Die WMS-Adressen von hier stehen zusätzlich in
 Anlegen einer eigenen Kartenebene direkt auswählbar — **wer hier eine Adresse
 ändert oder ergänzt, gehört dorthin.** Nicht in der Liste: das
 WMTS-Capabilities von basemap.at (die Import-Hilfe liest nur WMS) und der
-WISA-Kachel-Cache (hat keines).
+WISA- und eHYD-Kachel-Cache (haben keines).
 
 ## Kachelgröße der WMS-Layer
 
@@ -213,6 +213,89 @@ für die gibt es nur den Kachel-Cache. Deshalb bleibt „Hochwasser
 Oberflächenwasser" an `tiles.lfrz.gv.at` gebunden, obwohl der Dienst keine
 Capabilities kennt.
 
+## eHYD Gewässernetz (`tiles.lfrz.gv.at/ehyd`)
+
+Betrifft `gewaessernetz_ehyd` („Gewässernetz (eHYD)"), auf der Karte und
+wählbar für den Monitor.
+
+### Herkunft und Layernamen
+
+eHYD (<https://ehyd.gv.at>) ist der Viewer des Hydrographischen Dienstes
+(BMLUK). Er ist wie der WISA-Viewer eine Angular-App mit OpenLayers; die
+Konfiguration im `main-*.js` nennt `geoTiles: "https://tiles.lfrz.gv.at/ehyd"`
+und baut jede Rasterebene als `GeoTilesLayer` mit
+`params: { LAYERS: <layer>, TILED: true, VERSION: "1.1.1" }`.
+
+Die Adresse des Viewers kodiert die Ansicht im Hash, z. B.
+`#/cpegel/bgrau/abl,gew,hwwarn/…`. Der erste Buchstabe jedes Abschnitts ist
+dessen Art: `c` = Karte rechts („card", `cpegel` Pegel, `cgw` Grundwasser),
+`b` = Hintergrund (`bgrau`), `a` = Zusatzebenen. **`abl` ist also `a` + `bl`,
+kein eigener Layer.** Die Kürzel der Zusatzebenen und ihre Layernamen im Cache
+(Stand Dezember 2026, Suche nach `new C({name:` im `main-*.js`):
+
+| Kürzel | `LAYERS` | Inhalt | Im Cache |
+| --- | --- | --- | --- |
+| `gew` | `gewaesser` | Gewässernetz mit Namen und Fließrichtungspfeilen, Seen flächig | `200`, **genutzt** |
+| `bl` | `bl_ehyd` | Bundeslandgrenzen | `200` |
+| `pb`, `pg`, `kg` | `pb_ehyd`, `pg_ehyd`, `kg_ehyd` | Bezirks-, Gemeinde-, Katastralgemeindegrenzen | `200` |
+| `wsg`, `wschong` | `wasserschutzgebiete`, `wasserschongebiete` | Wasserschutz-/Wasserschongebiete | `200` |
+| `ogwk`, `tgwk`, `gwgeb` | `ogwk_ehyd`, `tgwk_ehyd`, `gwg_ehyd` | Grundwasserkörper (oberflächennah, tief), Grundwassergebiete | `200` |
+| `corine`, `verkehr`, `ggr` | `corine_landcover`, `verkehr`, `gebirgsgruppen_ehyd` | Landbedeckung, Verkehrswege, Gebirgsgruppen | `200` |
+| — | `mittlerer_jahresniederschlag(2020)`, `bemessungsniederschlag`, `markierungsversuche`, `wwarn_base` | Klimatologie, Markierungsversuche, Grundkarte der Wetterwarnung | `200` |
+| `hwwarn` | — | Hochwasserwarnung | **kein Kachel-Layer** |
+
+`bl_ehyd` und die übrigen Grenzen bringen gegenüber der Basemap nichts und sind
+deshalb nicht eingebaut; Wasserschutz- und Schongebiete des Burgenlands deckt
+`schutzgebiete_bgld` bereits ab.
+
+**Die Hochwasserwarnung ist keine Rasterebene.** Der Viewer färbt Vektorflächen
+der Bundesländer und Bezirke (`https://gis.lfrz.gv.at/api/bgis/{bl,pb}_h.geojson`)
+nach der Warnstufe ein, die er alle zehn Minuten von
+`https://ehyd.gv.at/services/FloodAlert/warnFeatureData` holt (JSON mit
+Stufe `LOW`/`MEDIUM`/`HIGH`/`INFO` je Bundesland bzw. Bezirk; ohne Warnung
+`[]`). `LAYERS=hwwarn` beantwortet der Cache mit `400`. Eine eigene Ebene
+dafür müsste beides im Browser zusammenführen — beide Adressen antworten mit
+`Access-Control-Allow-Origin: *`, auch mit fremdem `Origin`.
+
+Auch Pegel und Grundwasser sind keine Kacheln, sondern GeoJSON aus
+`https://ehyd.gv.at/services/PegelAktuell` bzw. `…/GrundwasserAktuell`. Pegel
+hat die Karte bereits als eigene Ebene „Pegelstände"; das Grundwasser wäre eine
+mögliche spätere Ebene. Für das Messstellennetz und die aktuellen Messwerte
+nennt eHYD zusätzlich WMS, WFS und OGC API Features über data.gv.at und das
+INSPIRE-Geoportal (dort CC BY 4.0).
+
+### Eigenheiten
+
+Es ist derselbe Kachel-Cache wie bei WISA, mit denselben harten Grenzen:
+nur `GetMap`, `VERSION=1.1.1` mit `SRS=EPSG:3857`, nur 512×512 (256 → `400`,
+`SRS=EPSG:31287` → `400`, unbekannter Layer → `400`), `GetCapabilities` und
+`GetLegendGraphic` → `404`. `TILED=true` ändert nichts an der Antwort. Eine
+Legende gibt es deshalb nicht; die Darstellung (blaue Linien, Pfeile in
+Fließrichtung, Namen) erklärt sich selbst.
+
+Ein `Referer` oder `Origin` ist **nicht** nötig: Ohne Header, mit
+`ehyd.gv.at`, mit `einsatz.ffnd.at` und mit `localhost:3000` kommen
+byte-identische Kacheln, jeweils mit `Access-Control-Allow-Origin: *`.
+
+**Anders als WISA ist `gewaesser` maßstabsbegrenzt.** Ab Leaflet-Zoom 17
+(512er-Raster) liefert der Cache zwar `200 image/png`, aber nur eine leere,
+transparente Kachel (2005 Byte); ab Zoom 20 `400`. `maxNativeZoom` steht
+deshalb auf **16**: Darüber vergrößert Leaflet die Kacheln von Zoom 16, statt
+die Gewässer beim Hineinzoomen verschwinden zu lassen. Der Viewer selbst
+erlaubt nur bis Zoom 17 (in seiner Zählung).
+
+Nachgemessen am 14.12.2026, Leaflet-Kacheln mit 512 px, `LAYERS=gewaesser`:
+
+| Ort | Zoom 10–14 | Zoom 15 | Zoom 16 | Zoom 17–19 | Zoom 20 |
+| --- | --- | --- | --- | --- | --- |
+| Donau, Wien (48,22 N / 16,40 O) | `200`, 28–61 KB | `200`, 8,6 KB | `200`, 9,0 KB | `200`, leer | `400` |
+| Leithakanal, Bruck (48,02 N / 16,78 O) | `200`, 19–61 KB | `200`, 20 KB | `200`, 21 KB | `200`, leer | `400` |
+
+Die Quellenangabe nennt eHYD und das BMLUK. Eine Lizenz für das Gewässernetz
+selbst nennt der Viewer nicht (die Ebene hat dort keine `attributions`); CC BY
+4.0 ist auf data.gv.at nur für die Messstellen- und Messdaten ausgewiesen.
+Vorgeladen für offline wird die Ebene aus demselben Grund wie WISA nicht.
+
 ## Luftraum von Austro Control (`sdigeo-free.austrocontrol.at`)
 
 Betrifft `luftraum_austrocontrol` („Luftraum Austro Control (keine
@@ -321,6 +404,7 @@ deren Bedingungen es nicht untersagen. Die Auswahl steht in
 | OpenTopoMap | **nein** | Ehrenamtlich betriebene Server; gleiche Linie wie OSM. |
 | Land Burgenland (WMS) | nein | Rendert jede Kachel neu; keine Aussage zum Vorladen. |
 | WISA-Hochwasser | nein | Keine Aussage zum Vorladen; die Adressen hängen an Leaflets BBOX-Formatierung und ließen sich nicht verlässlich nachbauen. |
+| eHYD-Gewässernetz | nein | Wie WISA: derselbe Kachel-Cache, keine Aussage zum Vorladen. |
 | Austro Control (Luftraum) | nein | GeoServer rendert jede Kachel neu; keine Aussage zum Vorladen. Abrufe aus dem Browser mit `fetch()` schicken `Origin` und bekämen ohnehin `403`. |
 
 Die URL-Vorlagen in `offlineTiles.ts` müssen **exakt** denen in `tiles.ts`

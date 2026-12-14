@@ -13,8 +13,8 @@ import {
 } from '../../common/mapLayers';
 
 // GetCapabilities-URLs der Dienste, Layer-IDs des Landes Burgenland und die
-// Eigenheiten des WISA-Kachel-Caches (kein GetCapabilities, nur 512er-Kacheln,
-// nur WMS 1.1.1/EPSG:3857): docs/kartenlayer.md
+// Eigenheiten des WISA- und eHYD-Kachel-Caches (kein GetCapabilities, nur
+// 512er-Kacheln, nur WMS 1.1.1/EPSG:3857): docs/kartenlayer.md
 
 export interface TileOptions extends TileLayerOptions {
   [key: string]: any;
@@ -368,6 +368,40 @@ export const overlayLayers: TileConfigs = {
       bounds: [
         [46.35877, 8.782379],
         [49.037872, 17.189532],
+      ],
+    },
+  },
+
+  // Gewässernetz aus dem eHYD-Viewer (https://ehyd.gv.at, Kürzel `gew`).
+  // Derselbe Kachel-Cache wie bei WISA, nur unter `/ehyd`, mit denselben
+  // Grenzen: nur GetMap, VERSION 1.1.1 mit EPSG:3857, nur 512x512 (256 →
+  // `400`), kein GetCapabilities, kein Referer nötig. Anders als WISA ist der
+  // Layer maßstabsbegrenzt: ab Leaflet-Zoom 17 liefert der Cache nur noch
+  // leere Kacheln, deshalb maxNativeZoom 16 — Leaflet vergrößert darüber die
+  // Kacheln von Zoom 16, statt die Flüsse verschwinden zu lassen. Der See ist
+  // flächig gefüllt; die Ebene bleibt deshalb standardmäßig aus.
+  // Messwerte und warum die Hochwasserwarnung kein Kachel-Layer ist:
+  // docs/kartenlayer.md
+  gewaessernetz_ehyd: {
+    name: 'Gewässernetz (eHYD)',
+    // https://tiles.lfrz.gv.at/ehyd?REQUEST=GetMap&SERVICE=WMS&VERSION=1.1.1&FORMAT=image%2Fpng&STYLES=&TRANSPARENT=TRUE&LAYERS=gewaesser&TILED=true&WIDTH=512&HEIGHT=512&SRS=EPSG%3A3857&BBOX=1780677.0108589828%2C6046474.685520921%2C1800244.8900999327%2C6066042.564761871
+    url: 'https://tiles.lfrz.gv.at/ehyd?',
+    type: 'WMS',
+    description: 'Flüsse, Bäche und Seen mit Namen und Fließrichtung',
+    options: {
+      maxNativeZoom: 16,
+      maxZoom: 24,
+      attribution:
+        'Gewässernetz: <a href="https://ehyd.gv.at">eHYD</a> (BMLUK)',
+      format: 'image/png',
+      subdomains: [''],
+      layers: 'gewaesser',
+      tileSize: 512,
+      transparent: true,
+      uppercase: true,
+      bounds: [
+        [46.35, 9.5],
+        [49.05, 17.2],
       ],
     },
   },

@@ -296,6 +296,7 @@ export const MONITOR_WMS_LAYER_KEYS = [
   'riskareas',
   'floodarea',
   'floodarea_river',
+  'gewaessernetz_ehyd',
   'naturgefahren_bgld',
   'schutzgebiete_bgld',
   'luftraum_austrocontrol',
