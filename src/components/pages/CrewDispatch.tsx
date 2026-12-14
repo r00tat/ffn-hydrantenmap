@@ -115,6 +115,9 @@ function PersonRow({
             <Chip
               color="primary"
               label={assigned.name}
+              // Der ganze Chip nimmt ab, nicht nur das X: Der Name ist die
+              // größere Fläche zum Tippen.
+              onClick={readOnly ? undefined : onUnassign}
               onDelete={readOnly ? undefined : onUnassign}
               deleteIcon={
                 <CloseIcon aria-label={t('unassign')} titleAccess={t('unassign')} />

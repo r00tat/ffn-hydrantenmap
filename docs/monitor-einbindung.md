@@ -249,9 +249,9 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
 - **Links die Mannschaft**, alphabetisch und nicht nach Zuordnung: Sonst
   spränge die Zeile weg, die man gerade antippt. Ohne Fahrzeug je aktivem
   Fahrzeug eine Schaltfläche; mit Fahrzeug die Funktion als Schaltflächen und
-  ein X im Fahrzeug-Chip, das das Fahrzeug wieder abnimmt — als eigene
-  Schaltfläche in Tippgröße kostete es bei vielen Personen eine Zeile. FM ist die Vorgabe und hat
-  keinen Knopf: Ein zweiter Tipp auf die gewählte Funktion setzt darauf
+  den Fahrzeug-Chip mit X; ein Tipp auf den Chip oder das X nimmt das
+  Fahrzeug wieder ab. Eine eigene Schaltfläche in Tippgröße kostete bei
+  vielen Personen eine Zeile. FM ist die Vorgabe und hat keinen Knopf: Ein zweiter Tipp auf die gewählte Funktion setzt darauf
   zurück.
 - **Personal vor Fahrzeugen:** Bei einem größeren Einsatz sind es 25 Personen
   und mehr. Die Personen stehen deshalb als kompakte Karten in mehreren

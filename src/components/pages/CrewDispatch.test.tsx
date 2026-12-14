@@ -129,6 +129,12 @@ describe('CrewDispatch', () => {
     expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
   });
 
+  it('nimmt das Fahrzeug auch per Tipp auf den Fahrzeugnamen ab', () => {
+    render(<CrewDispatch />);
+    fireEvent.click(screen.getByText('TLFA 4000', { selector: '.MuiChip-label' }));
+    expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
+  });
+
   describe('Filter nach Qualifikation', () => {
     const q = (id: string, shortForm: string, order: number) => ({
       id,
