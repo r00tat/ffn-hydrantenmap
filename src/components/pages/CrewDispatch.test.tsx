@@ -153,6 +153,19 @@ describe('CrewDispatch', () => {
     expect(updateFunktion).toHaveBeenCalledWith('p2', 'Feuerwehrmann');
   });
 
+  it('ordnet die Fahrzeuge wie das Besatzungs-Board: eigene vor fremden', () => {
+    state.vehicles = [
+      { id: 'v9', name: 'RTW', type: 'vehicle', fw: 'Rotes Kreuz' },
+      { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
+    ] as Fzg[];
+    render(<CrewDispatch />);
+    const annaRow = screen.getByText('Anna').closest('.MuiPaper-root')!;
+    const labels = Array.from(annaRow.querySelectorAll('button')).map(
+      (b) => b.textContent,
+    );
+    expect(labels).toEqual(['TLFA 4000', 'RTW']);
+  });
+
   it('aktiviert ein Fahrzeug aus dem Katalog', () => {
     render(<CrewDispatch />);
     fireEvent.click(screen.getByRole('button', { name: 'RLFA 3000/100' }));

@@ -55,4 +55,33 @@ describe('MonitorCrewList', () => {
     );
     expect(screen.getByText('BOT')).toBeInTheDocument();
   });
+
+  it('hält bei FM den Platz der Funktion frei, damit die Namen fluchten', () => {
+    render(
+      <MonitorCrewList
+        crew={[
+          person('p1', 'Mustermann Max', { funktion: 'Gruppenkommandant' }),
+          person('p2', 'Beispiel Otto'),
+        ]}
+      />,
+    );
+    expect(screen.getByTestId('funktion-placeholder')).toBeInTheDocument();
+  });
+
+  it('färbt GK grün, MA blau und ATS gelb', () => {
+    render(
+      <MonitorCrewList
+        crew={[
+          person('p1', 'A', { funktion: 'Gruppenkommandant' }),
+          person('p2', 'B', { funktion: 'Maschinist' }),
+          person('p3', 'C', { funktion: 'Atemschutzträger' }),
+        ]}
+      />,
+    );
+    const bg = (label: string) =>
+      getComputedStyle(screen.getByText(label).closest('.MuiChip-root')!).backgroundColor;
+    expect(bg('GK')).toBe('rgb(46, 125, 50)');
+    expect(bg('MA')).toBe('rgb(21, 101, 192)');
+    expect(bg('ATS')).toBe('rgb(249, 168, 37)');
+  });
 });

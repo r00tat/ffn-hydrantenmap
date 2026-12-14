@@ -8,8 +8,10 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useContext, useMemo } from 'react';
 import { crewByVehicle } from '../../common/crewByVehicle';
 import type { MonitorDetailsConfig } from '../../common/monitorLink';
+import { sortVehiclesOwnFirst } from '../../common/vehicleGroups';
 import { FirecallContext, useFirecall } from '../../hooks/useFirecall';
 import useFirecallLocations from '../../hooks/useFirecallLocations';
+import useOwnFleet from '../../hooks/useOwnFleet';
 import useVehicles from '../../hooks/useVehicles';
 import { Fzg } from '../firebase/firestore';
 import MonitorCrewList from './MonitorCrewList';
@@ -83,9 +85,12 @@ function CrewSection() {
   const t = useTranslations('monitor');
   const { crewAssignments } = useContext(FirecallContext);
   const { vehicles } = useVehicles();
+  const fleet = useOwnFleet();
+  // Reihenfolge wie im Besatzungs-Board: eigene Fahrzeuge vorne, fremde nach
+  // Feuerwehr (`groupVehiclesByFw`).
   const grouped = useMemo(
-    () => crewByVehicle<Fzg>(vehicles, crewAssignments),
-    [vehicles, crewAssignments],
+    () => crewByVehicle<Fzg>(sortVehiclesOwnFirst(vehicles, fleet), crewAssignments),
+    [vehicles, fleet, crewAssignments],
   );
 
   return (
@@ -183,11 +188,7 @@ const SECTION_COMPONENTS = {
   vehicles: VehiclesSection,
 } as const;
 
-export default function MonitorDetails({
-  config,
-}: {
-  config: MonitorDetailsConfig;
-}) {
+export default function MonitorDetails({ config }: { config: MonitorDetailsConfig }) {
   return (
     <Box
       sx={{

@@ -17,13 +17,16 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dispatchVehicles, DispatchVehicle } from '../../common/crewDispatch';
 import { confirmedCrewAssignments, confirmedRecipientsKey } from '../../common/crewMerge';
+import { CREW_FUNKTION_COLORS } from '../../common/crewFunktionColors';
 import { nimmtBesatzung } from '../../common/vehicle-utils';
+import { sortVehiclesOwnFirst } from '../../common/vehicleGroups';
 import useCrewAssignments from '../../hooks/useCrewAssignments';
 import { useFirecall } from '../../hooks/useFirecall';
 import useFirecallAlarms from '../../hooks/useFirecallAlarms';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
 import useFirecallItemUpdate from '../../hooks/useFirecallItemUpdate';
 import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
+import useOwnFleet from '../../hooks/useOwnFleet';
 import { useKostenersatzVehicles } from '../../hooks/useKostenersatzVehicles';
 import useVehicles from '../../hooks/useVehicles';
 import CrewQualificationChips from '../crew/CrewQualificationChips';
@@ -109,7 +112,13 @@ function PersonRow({
             >
               {SELECTABLE_FUNKTIONEN.map((funktion) => (
                 <Tooltip key={funktion} title={funktion}>
-                  <ToggleButton value={funktion} sx={TOUCH}>
+                  <ToggleButton
+                    value={funktion}
+                    sx={{
+                      ...TOUCH,
+                      '&.Mui-selected, &.Mui-selected:hover': CREW_FUNKTION_COLORS[funktion] ?? {},
+                    }}
+                  >
                     {funktionAbkuerzung(funktion)}
                   </ToggleButton>
                 </Tooltip>
@@ -266,7 +275,17 @@ export default function CrewDispatch() {
       ),
     [crewAssignments, alarms],
   );
-  const crewVehicles = useMemo(() => vehicles.filter((v) => v.id && nimmtBesatzung(v)), [vehicles]);
+  const fleet = useOwnFleet();
+  // Dieselbe Reihenfolge wie das Besatzungs-Board: eigene Fahrzeuge vorne,
+  // fremde nach Feuerwehr (`groupVehiclesByFw`).
+  const crewVehicles = useMemo(
+    () =>
+      sortVehiclesOwnFirst(
+        vehicles.filter((v) => v.id && nimmtBesatzung(v)),
+        fleet,
+      ),
+    [vehicles, fleet],
+  );
   const entries = useMemo(() => dispatchVehicles(catalogue, vehicles), [catalogue, vehicles]);
   const crewCount = useCallback(
     (vehicleId?: string) =>
