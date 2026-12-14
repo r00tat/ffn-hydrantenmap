@@ -262,8 +262,8 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
   Funktion setzt darauf zurück. Funktionen und Fahrzeuge stehen in einem
   Raster, das mit der Karte mitgeht — in einer Zeile waren sie breiter als
   die Karte und schoben die Fahrzeugspalte über den Rand.
-- **Größe der Personenkarten je Gerät:** „−", Prozentzahl und „+" neben der
-  Zusammenfassung, 70–160 % in Schritten von 10 %, ein Tipp auf die Zahl
+- **Größe der Personenkarten je Gerät:** „−", Prozentzahl und „+" rechts in der
+  Zeile der Filter, 70–160 % in Schritten von 10 %, ein Tipp auf die Zahl
   setzt auf 100 % zurück. Der Faktor liegt im localStorage
   (`crewDispatch.personScale`), weil jedes Tablet anders groß ist, und gilt je
   Browser. Er wirkt als CSS-`zoom` nur auf die Personenkarten, nicht auf Kopf

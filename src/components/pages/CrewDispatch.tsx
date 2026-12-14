@@ -68,6 +68,12 @@ const TOUCH_GRID = {
 /** Breite des Funktionskürzels vor dem Namen; bei FM bleibt sie leer. */
 const FUNKTION_WIDTH = '3.25rem';
 
+/**
+ * Höhe der Funktionsknöpfe an der Person: niedriger als die übrigen
+ * Schaltflächen, sonst nehmen sie bei vielen Personen zu viel Platz.
+ */
+const FUNKTION_BUTTON_HEIGHT = 48;
+
 /** Höhe einer Zeile kleiner Qualifikations-Chips. */
 const QUALIFICATION_ROW_HEIGHT = 24;
 
@@ -205,9 +211,10 @@ function PersonRow({
                       aria-label={funktion.name}
                       sx={{
                         width: '100%',
-                        minHeight: TOUCH.minHeight,
-                        fontSize: TOUCH.fontSize,
+                        height: FUNKTION_BUTTON_HEIGHT,
+                        fontSize: '1.05rem',
                         px: 0.5,
+                        py: 0,
                         '&.Mui-selected, &.Mui-selected:hover': {
                           fontWeight: 700,
                           ...crewFunktionChipSx(funktion),
@@ -676,7 +683,6 @@ export default function CrewDispatch() {
           <Typography color="text.secondary">
             {t('summary', { total: persons.length, open: unassignedCount })}
           </Typography>
-          <ScaleControl scale={personScale} onChange={setPersonScale} />
           {/* Dieselbe Suche wie im Besatzungs-Board: wer abgesagt hat oder
               nicht alarmiert wurde und trotzdem kommt. */}
           {canWrite && (
@@ -691,14 +697,24 @@ export default function CrewDispatch() {
             />
           )}
         </Stack>
-        {filterOptions.length > 0 && (
-          <QualificationFilter
-            options={filterOptions}
-            selected={filter}
-            onToggle={toggleFilter}
-            onReset={() => setFilter(new Set())}
-          />
-        )}
+        {/* Filter links, rechts darunter unter der Suche die Größe der
+            Personenkarten — in einer Zeile, damit der Kopf nicht wächst. */}
+        <Stack
+          direction="row"
+          sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}
+        >
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            {filterOptions.length > 0 && (
+              <QualificationFilter
+                options={filterOptions}
+                selected={filter}
+                onToggle={toggleFilter}
+                onReset={() => setFilter(new Set())}
+              />
+            )}
+          </Box>
+          <ScaleControl scale={personScale} onChange={setPersonScale} />
+        </Stack>
         {readOnly && <Alert severity="info">{t('readOnly')}</Alert>}
         {!hasAlarm ? (
           <Alert severity="info">{t('noAlarm')}</Alert>
