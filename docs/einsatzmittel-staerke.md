@@ -90,6 +90,15 @@ bestehender Einsatz nach dem Reload richtig, ohne dass Daten nachgezogen werden
 müssen. Ein gepflegter Wert hat Vorrang: Wer ein Einsatzmittel ausdrücklich
 einordnet, will nicht, dass ein Wort im Namen die Einordnung wieder umwirft.
 
+Auch der **Fahrzeugkatalog** (Kostenersatz → Fahrzeuge, `kostenersatzVehicles`)
+trägt das Feld `kategorie`, mit derselben Ableitung aus dem Namen, wenn es fehlt.
+Wo ein Einsatzmittel aus dem Katalog entsteht — Chip-Leiste, Besatzungs-Board,
+Schnellerfassung, Fahrzeugeinteilung —, gibt `catalogueKategorie()` die gepflegte
+Art an das neue Element mit. Ohne Pflege bleibt das Feld am Element leer, und es
+gilt wie bisher der Name.
+Die Einteilungsregeln filtern Anhänger und Aufbauten über dieselbe Art aus dem
+Katalog, nicht über den Namen allein — „Mulde" verrät nichts.
+
 ## Fremdorganisation und Farbe
 
 Ein Einsatzmittel trägt zwei weitere Felder: `fremd` (Schaltfeld, `'true'`/`'false'`

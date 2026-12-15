@@ -15,6 +15,10 @@
  *   bleiben für die Besatzungszuordnung stehen, sind aber weder Fahrer noch
  *   Atemschutzträger und bekommen keine Bekleidung — gleich, was in den beiden
  *   Qualifikationen steht.
+ * - **Reserve** fehlt → `false`. Mitglieder im Reservestand rücken nicht
+ *   mehr aus. Sie behalten ihre Qualifikationen und bleiben Mitglied (etwa für
+ *   die Bekleidung), stehen aber weder als Fahrer noch für Atemschutz, im
+ *   Füllprotokoll oder beim Hinzufügen zum Einsatz zur Auswahl.
  *
  * Siehe docs/personal.md.
  */
@@ -24,10 +28,15 @@ export interface PersonQualifications {
   kraftfahrer?: boolean;
   atemschutztraeger?: boolean;
   extern?: boolean;
+  reserve?: boolean;
 }
 
 export function isExtern(person: PersonQualifications): boolean {
   return person.extern === true;
+}
+
+export function isReserve(person: PersonQualifications): boolean {
+  return person.reserve === true;
 }
 
 export function isKraftfahrer(person: PersonQualifications): boolean {
@@ -43,16 +52,24 @@ export function memberPersons<T extends PersonQualifications>(persons: T[]): T[]
   return persons.filter((p) => p.active !== false && !isExtern(p));
 }
 
+/**
+ * Wer im Einsatz zur Auswahl steht — Hinzufügen zur Besatzung, Füllprotokoll:
+ * aktiv und nicht in der Reserve. Externe bleiben, sie kommen über BlaulichtSMS.
+ */
+export function onDutyPersons<T extends PersonQualifications>(persons: T[]): T[] {
+  return persons.filter((p) => p.active !== false && !isReserve(p));
+}
+
 /** Die Personen, die als Fahrer zur Auswahl stehen. */
 export function driverPersons<T extends PersonQualifications>(persons: T[]): T[] {
-  return persons.filter(isKraftfahrer);
+  return persons.filter((p) => isKraftfahrer(p) && !isReserve(p));
 }
 
 /** Die Personen, die für Atemschutz vorgeschlagen werden. */
 export function atemschutzPersons<T extends PersonQualifications>(
   persons: T[],
 ): T[] {
-  return persons.filter(isAtemschutztraeger);
+  return persons.filter((p) => isAtemschutztraeger(p) && !isReserve(p));
 }
 
 /** Die Felder, die sich in der Personalliste direkt umschalten lassen. */
@@ -61,6 +78,7 @@ export const PERSON_FLAG_FIELDS = [
   'kraftfahrer',
   'atemschutztraeger',
   'extern',
+  'reserve',
 ] as const;
 
 export type PersonFlagField = (typeof PERSON_FLAG_FIELDS)[number];

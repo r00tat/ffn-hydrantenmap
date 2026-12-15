@@ -1,3 +1,4 @@
+import type { ServiceArea } from '../../common/crewProposal/serviceArea';
 import type { GeoPositionObject } from '../../common/geo';
 import { NON_TENANT_GROUP_IDS } from '../../common/tenantGroups';
 import { ApiException } from '../api/errors';
@@ -16,6 +17,12 @@ export interface Group {
    * übersteht und „nie gesetzt“ von „bewusst geleert“ unterscheidbar macht.
    */
   standort?: GeoPositionObject | null;
+  /**
+   * Einsatzgebiet: Polygon und Umkreis um den Standort. Entscheidet in der
+   * Ausrückeordnung, ob ein Alarm überörtlich ist
+   * (docs/einteilung-vorschlag.md). `null` = bewusst zurückgesetzt.
+   */
+  einsatzgebiet?: ServiceArea | null;
   /**
    * Name der eigenen Feuerwehr, z.B. „Neusiedl am See" — bewusst getrennt von
    * `name`. Der Gruppenname ist ein Verwaltungsbegriff („FF Neusiedl am See",

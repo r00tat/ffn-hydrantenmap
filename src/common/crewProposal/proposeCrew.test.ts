@@ -1,0 +1,363 @@
+import { describe, expect, it } from 'vitest';
+import type { EinteilungRules } from './einteilungRules';
+import { proposeCrew, type ProposalPerson, type ProposalVehicle } from './proposeCrew';
+
+const EL = 'Einsatzleiter';
+const MA = 'Maschinist';
+const GK = 'Gruppenkommandant';
+const FM = 'Feuerwehrmann';
+
+function person(
+  id: string,
+  qualifications: string[],
+  options: Partial<ProposalPerson> = {},
+): ProposalPerson {
+  return {
+    id,
+    name: `Person ${id}`,
+    vehicleId: null,
+    funktion: FM,
+    qualifications,
+    personRanks: {},
+    ...options,
+  };
+}
+
+const KDTF: ProposalVehicle = { id: 'v-kdtf', name: 'KDTF', seats: 3 };
+const RLFA: ProposalVehicle = { id: 'v-rlfa', name: 'RLFA', seats: 9 };
+const TMB: ProposalVehicle = { id: 'v-tmb', name: 'TMB', seats: 3 };
+
+const rules: EinteilungRules = {
+  stages: [
+    {
+      funktion: EL,
+      qualifications: [
+        { shortForm: 'KDT', rank: 1 },
+        { shortForm: 'KDTSTV', rank: 2 },
+        { shortForm: 'ZKDT', rank: 3 },
+      ],
+      oncePerFirecall: true,
+      vehiclePreference: ['KDTF', 'RLFA'],
+      replaces: GK,
+    },
+    { funktion: MA, qualifications: [{ shortForm: 'MA', rank: 1 }] },
+    {
+      funktion: GK,
+      qualifications: [
+        { shortForm: 'GK', rank: 1 },
+        { shortForm: 'ZKDT', rank: 1 },
+      ],
+    },
+  ],
+  vehicles: [
+    { vehicleName: 'KDTF', positions: [{ funktion: GK }] },
+    {
+      vehicleName: 'RLFA',
+      positions: [
+        { funktion: GK },
+        { funktion: MA, qualifications: [{ shortForm: 'RLF', rank: 1 }] },
+      ],
+    },
+    {
+      vehicleName: 'TMB',
+      positions: [{ funktion: MA, qualifications: [{ shortForm: 'TMB', rank: 1 }] }],
+      seatQualifications: [
+        { shortForm: 'TMB', rank: 1 },
+        { shortForm: 'KOR', rank: 1 },
+      ],
+    },
+  ],
+};
+
+function placeOf(result: ReturnType<typeof proposeCrew>, personId: string) {
+  const a = result.assignments.find((x) => x.personId === personId);
+  return a ? `${a.vehicleName}/${a.funktion}` : undefined;
+}
+
+describe('proposeCrew — Einsatzleiter', () => {
+  it('nimmt den Kommandanten vor Stellvertreter und Zugskommandant', () => {
+    const result = proposeCrew({
+      vehicles: [KDTF, RLFA],
+      persons: [person('z', ['ZKDT']), person('s', ['KDTSTV']), person('k', ['KDT'])],
+      rules,
+    });
+    expect(placeOf(result, 'k')).toBe(`KDTF/${EL}`);
+  });
+
+  it('nimmt ohne Kommandanten den Stellvertreter', () => {
+    const result = proposeCrew({
+      vehicles: [KDTF],
+      persons: [person('z', ['ZKDT']), person('s', ['KDTSTV'])],
+      rules,
+    });
+    expect(placeOf(result, 's')).toBe(`KDTF/${EL}`);
+  });
+
+  it('lässt den GK auf dem Fahrzeug des Einsatzleiters entfallen', () => {
+    const result = proposeCrew({ vehicles: [KDTF], persons: [person('k', ['KDT'])], rules });
+    expect(placeOf(result, 'k')).toBe(`KDTF/${EL}`);
+    expect(result.open).toEqual([]);
+  });
+
+  it('setzt den EL ins nächste Fahrzeug der Vorzugsliste, wenn das KDTF nicht aktiv ist', () => {
+    const result = proposeCrew({ vehicles: [TMB, RLFA], persons: [person('k', ['KDT'])], rules });
+    expect(placeOf(result, 'k')).toBe(`RLFA/${EL}`);
+  });
+
+  it('besetzt keinen zweiten EL, wenn schon einer eingeteilt ist', () => {
+    const result = proposeCrew({
+      vehicles: [KDTF, RLFA],
+      persons: [
+        person('s', ['KDTSTV'], { vehicleId: RLFA.id, funktion: EL }),
+        person('k', ['KDT']),
+      ],
+      rules,
+    });
+    expect(placeOf(result, 'k')).not.toBe(`KDTF/${EL}`);
+    expect(result.assignments.filter((a) => a.funktion === EL)).toEqual([]);
+  });
+});
+
+describe('proposeCrew — Positionen', () => {
+  it('schont knappe Personen für spätere Stufen', () => {
+    // a kann MA (RLF) und GK, b nur MA (RLF). MA kommt vor GK — trotzdem wird
+    // b Maschinist, sonst fehlte der GK.
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [person('a', ['RLF', 'GK']), person('b', ['RLF'])],
+      rules,
+    });
+    expect(placeOf(result, 'b')).toBe(`RLFA/${MA}`);
+    expect(placeOf(result, 'a')).toBe(`RLFA/${GK}`);
+  });
+
+  it('bevorzugt die Person mit besserem Rang in der Qualifikation', () => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [person('a', ['RLF']), person('b', ['RLF'], { personRanks: { RLF: 1 } })],
+      rules,
+    });
+    expect(placeOf(result, 'b')).toBe(`RLFA/${MA}`);
+  });
+
+  it('wertet den Rang der Qualifikation vor dem Rang der Person', () => {
+    const result = proposeCrew({
+      vehicles: [KDTF],
+      persons: [person('k', ['KDT']), person('s', ['KDTSTV'], { personRanks: { KDTSTV: 1 } })],
+      rules,
+    });
+    expect(placeOf(result, 'k')).toBe(`KDTF/${EL}`);
+  });
+
+  it('macht niemanden durch einen Rang in der App berechtigt', () => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [person('a', [], { personRanks: { RLF: 1 } })],
+      rules,
+    });
+    // Ohne besetzbare Position füllt der Aufruf Sitzplätze: a fährt mit,
+    // aber nicht als Maschinist.
+    expect(placeOf(result, 'a')).toBe(`RLFA/${FM}`);
+    expect(result.open).toContainEqual({ vehicleName: 'RLFA', funktion: MA, kind: 'position' });
+  });
+
+  it('lässt Eingeteilte stehen und rechnet ihre Position ein', () => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [
+        person('fix', ['RLF'], { vehicleId: RLFA.id, funktion: MA }),
+        person('b', ['RLF', 'GK']),
+      ],
+      rules,
+    });
+    expect(placeOf(result, 'fix')).toBeUndefined();
+    expect(placeOf(result, 'b')).toBe(`RLFA/${GK}`);
+  });
+
+  it('meldet offene Positionen', () => {
+    const result = proposeCrew({ vehicles: [RLFA], persons: [], rules });
+    // Nach Fahrzeug, dann in der Reihenfolge der Stufen.
+    expect(result.open).toEqual([
+      { vehicleName: 'RLFA', funktion: EL, kind: 'position' },
+      { vehicleName: 'RLFA', funktion: MA, kind: 'position' },
+      { vehicleName: 'RLFA', funktion: GK, kind: 'position' },
+    ]);
+  });
+
+  it('liefert bei gleicher Eingabe dasselbe Ergebnis', () => {
+    const input = {
+      vehicles: [KDTF, RLFA],
+      persons: [person('a', ['RLF', 'GK']), person('b', ['GK']), person('c', ['ZKDT'])],
+      rules,
+    };
+    expect(proposeCrew(input)).toEqual(proposeCrew(input));
+  });
+});
+
+describe('proposeCrew — Sitzplätze', () => {
+  it('füllt erst dann Sitzplätze, wenn keine Position mehr zu besetzen ist', () => {
+    const first = proposeCrew({
+      vehicles: [RLFA],
+      persons: [person('m', ['RLF']), person('g', ['GK']), person('x', [])],
+      rules,
+    });
+    expect(first.mode).toBe('positions');
+    expect(placeOf(first, 'x')).toBeUndefined();
+
+    const second = proposeCrew({
+      vehicles: [RLFA],
+      persons: [
+        person('m', ['RLF'], { vehicleId: RLFA.id, funktion: MA }),
+        person('g', ['GK'], { vehicleId: RLFA.id, funktion: GK }),
+        person('x', []),
+      ],
+      rules,
+    });
+    expect(second.mode).toBe('seats');
+    expect(placeOf(second, 'x')).toBe(`RLFA/${FM}`);
+  });
+
+  it('füllt nicht über die Sitzplätze hinaus und lässt Fahrzeuge ohne Sitzplatzzahl aus', () => {
+    const small: ProposalVehicle = { id: 'v-small', name: 'KLF', seats: 2 };
+    const noSeats: ProposalVehicle = { id: 'v-none', name: 'MTF' };
+    const result = proposeCrew({
+      vehicles: [small, noSeats],
+      persons: [person('a', []), person('b', []), person('c', [])],
+      rules,
+    });
+    expect(result.mode).toBe('seats');
+    expect(result.assignments.map((a) => a.vehicleName)).toEqual(['KLF', 'KLF']);
+  });
+
+  it('setzt auf die TMB nur Personen mit TMB oder KOR', () => {
+    const result = proposeCrew({
+      vehicles: [TMB],
+      persons: [
+        person('fahrer', ['TMB'], { vehicleId: TMB.id, funktion: MA }),
+        person('korb', ['KOR']),
+        person('ohne', []),
+      ],
+      rules,
+    });
+    expect(result.mode).toBe('seats');
+    expect(placeOf(result, 'korb')).toBe(`TMB/${FM}`);
+    expect(placeOf(result, 'ohne')).toBeUndefined();
+    expect(result.open).toContainEqual({ vehicleName: 'TMB', funktion: FM, kind: 'seat' });
+  });
+});
+
+describe('proposeCrew – Erklärung', () => {
+  it('nennt je Einteilung Stufe, Kürzel und beide Ränge', () => {
+    const proposal = proposeCrew({
+      vehicles: [KDTF],
+      persons: [person('a', ['KDTSTV'], { personRanks: { KDTSTV: 2 } }), person('b', ['ZKDT'])],
+      rules,
+    });
+    const el = proposal.assignments.find((a) => a.funktion === EL);
+    expect(el?.personId).toBe('a');
+    expect(el?.reason).toEqual({
+      stageIndex: 0,
+      shortForm: 'KDTSTV',
+      qualificationRank: 2,
+      personRank: 2,
+      candidates: 2,
+    });
+  });
+
+  it('meldet Positionen, die eine frühere Stufe ersetzt', () => {
+    const proposal = proposeCrew({
+      vehicles: [KDTF],
+      persons: [person('a', ['KDT']), person('b', ['GK'])],
+      rules,
+    });
+    expect(proposal.replaced).toEqual([{ vehicleName: 'KDTF', funktion: GK, by: EL }]);
+  });
+});
+
+describe('proposeCrew – Ausrückeordnung', () => {
+  const RLF: ProposalVehicle = { id: 'v-rlf', name: 'RLFA', seats: 4 };
+  const VF: ProposalVehicle = { id: 'v-vf', name: 'VF-KAT', seats: 9 };
+  const orderRules = (vehicleOrder: string[]): EinteilungRules => ({
+    stages: [{ funktion: MA, qualifications: [{ shortForm: 'MA', rank: 1 }] }],
+    vehicles: [
+      { vehicleName: 'RLFA', positions: [{ funktion: MA }] },
+      { vehicleName: 'VF-KAT', positions: [{ funktion: MA }] },
+    ],
+    vehicleOrder,
+  });
+
+  it('besetzt bei Knappheit zuerst das Fahrzeug weiter vorne', () => {
+    const persons = [person('a', ['MA'])];
+    const first = proposeCrew({
+      vehicles: [VF, RLF],
+      persons,
+      rules: orderRules(['RLFA', 'VF-KAT']),
+    });
+    expect(first.assignments.map((a) => a.vehicleName)).toEqual(['RLFA']);
+    const reversed = proposeCrew({
+      vehicles: [RLF, VF],
+      persons,
+      rules: orderRules(['VF-KAT', 'RLFA']),
+    });
+    expect(reversed.assignments.map((a) => a.vehicleName)).toEqual(['VF-KAT']);
+  });
+
+  it('setzt die Reihenfolge der Fahrzeuge über den Rang der Qualifikation', () => {
+    const rules: EinteilungRules = {
+      stages: [{ funktion: MA, qualifications: [{ shortForm: 'MA', rank: 1 }] }],
+      vehicles: [
+        {
+          vehicleName: 'RLFA',
+          positions: [
+            {
+              funktion: MA,
+              qualifications: [
+                { shortForm: 'RLF', rank: 1 },
+                { shortForm: 'MA', rank: 2 },
+              ],
+            },
+          ],
+        },
+        { vehicleName: 'VF-KAT', positions: [{ funktion: MA }] },
+      ],
+      vehicleOrder: ['RLFA'],
+    };
+    const proposal = proposeCrew({ vehicles: [RLF, VF], persons: [person('a', ['MA'])], rules });
+    expect(proposal.assignments.map((a) => a.vehicleName)).toEqual(['RLFA']);
+  });
+
+  it('besetzt trotzdem so viele Positionen wie möglich', () => {
+    const rules: EinteilungRules = {
+      ...orderRules(['RLFA', 'VF-KAT']),
+      vehicles: [
+        {
+          vehicleName: 'RLFA',
+          positions: [{ funktion: MA, qualifications: [{ shortForm: 'RLF', rank: 1 }] }],
+        },
+        { vehicleName: 'VF-KAT', positions: [{ funktion: MA }] },
+      ],
+    };
+    const proposal = proposeCrew({
+      vehicles: [RLF, VF],
+      persons: [person('a', ['RLF', 'MA']), person('b', ['MA'])],
+      rules,
+    });
+    expect(
+      Object.fromEntries(proposal.assignments.map((a) => [a.vehicleName, a.personId])),
+    ).toEqual({
+      RLFA: 'a',
+      'VF-KAT': 'b',
+    });
+  });
+
+  it('füllt freie Sitzplätze zuerst auf dem Fahrzeug weiter vorne', () => {
+    const rules: EinteilungRules = {
+      stages: [{ funktion: MA, qualifications: [{ shortForm: 'MA', rank: 1 }] }],
+      vehicles: [],
+      vehicleOrder: ['RLFA', 'VF-KAT'],
+    };
+    const proposal = proposeCrew({ vehicles: [VF, RLF], persons: [person('a', [])], rules });
+    expect(proposal.mode).toBe('seats');
+    expect(proposal.assignments.map((a) => a.vehicleName)).toEqual(['RLFA']);
+  });
+});

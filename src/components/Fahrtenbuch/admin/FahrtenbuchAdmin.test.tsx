@@ -22,7 +22,7 @@ vi.mock('../../../hooks/useFahrtenbuchGroup', () => ({
 // Die Reiterinhalte sind hier nicht Gegenstand des Tests und ziehen sonst
 // Firestore-Listener nach sich.
 vi.mock('./VehicleAdmin', () => ({ default: () => <div>VehicleAdmin</div> }));
-vi.mock('./GroupSettings', () => ({ default: () => <div>GroupSettings</div> }));
+vi.mock('../../groups/GroupLocationLink', () => ({ default: () => <div /> }));
 vi.mock('./MangelNotificationSettings', () => ({ default: () => <div /> }));
 vi.mock('./WeeklyReportSendSection', () => ({ default: () => <div /> }));
 vi.mock('./MangelMigration', () => ({ default: () => <div /> }));

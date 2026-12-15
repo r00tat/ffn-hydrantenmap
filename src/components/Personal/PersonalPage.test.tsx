@@ -25,6 +25,7 @@ vi.mock('./PersonalAdmin', () => ({
   default: ({ groupId }: { groupId: string }) => <div>PersonalAdmin {groupId}</div>,
 }));
 
+
 import PersonalPage from './PersonalPage';
 
 beforeEach(() => vi.clearAllMocks());
@@ -69,5 +70,17 @@ describe('PersonalPage', () => {
     expect(
       screen.getByText('Du hast keine Berechtigung für diese Seite.'),
     ).toBeInTheDocument();
+  });
+
+  it('führt nur die Personalliste, ohne Reiter (Regeln unter „Ausrückeordnung")', () => {
+    firebaseLoginMock.mockReturnValue({
+      isAuthorized: true,
+      isAdmin: false,
+      groupRoles: { ffnd: ['gruppenadmin'] },
+    });
+
+    renderWithIntl(<PersonalPage />);
+
+    expect(screen.queryByRole('tab')).toBeNull();
   });
 });

@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react';
 import useFahrtenbuchGroup from '../../../hooks/useFahrtenbuchGroup';
 import GroupSwitcher from '../../groups/GroupSwitcher';
 import useFirebaseLogin from '../../../hooks/useFirebaseLogin';
+import GroupLocationLink from '../../groups/GroupLocationLink';
 import MemberRolesLink from '../../groups/MemberRolesLink';
 import {
   canAdministerFahrtenbuch,
@@ -19,7 +20,6 @@ import {
 } from './adminTabs';
 import FahrtenbuchAdminGuard from './FahrtenbuchAdminGuard';
 import FahrtenbuchImport from './FahrtenbuchImport';
-import GroupSettings from './GroupSettings';
 import MangelMigration from './MangelMigration';
 import MangelNotificationSettings from './MangelNotificationSettings';
 import ShareLinkSection from './ShareLinkSection';
@@ -143,7 +143,9 @@ export default function FahrtenbuchAdmin() {
                   alignItems: 'start',
                 }}
               >
-                <GroupSettings groupId={groupId} />
+                {/* Eigene Feuerwehr und Standort gelten für die ganze Gruppe
+                    und liegen deshalb unter der Gruppe. */}
+                <GroupLocationLink groupId={groupId} />
                 <MangelNotificationSettings groupId={groupId} />
                 {/* Gerätemeister vergibt die Rollen-Ansicht der Gruppe, nicht
                     mehr eine eigene Auswahl hier. */}

@@ -17,7 +17,7 @@ import {
   requiresDriver,
   type FahrtZweck,
 } from '../../common/fahrtenbuch';
-import { driverPersons } from '../../common/personal';
+import { driverPersons, onDutyPersons } from '../../common/personal';
 import CounterFields from './CounterFields';
 import { vehicleSelectItems } from './vehicleSelectItems';
 import {
@@ -42,8 +42,9 @@ export default function FahrtenbuchEntryFields({
 }: FahrtenbuchEntryFieldsProps) {
   const t = useTranslations('fahrtenbuch');
   const format = useFormatter();
-  // Als Fahrer stehen nur Kraftfahrer zur Wahl; Zusatzfahrer und die
-  // Zuordnung einer frei getippten Person bleiben bei allen Personen.
+  // Als Fahrer stehen nur Kraftfahrer zur Wahl, als Zusatzfahrer alle außer
+  // der Reserve. Die Zuordnung eines getippten Namens bleibt bei allen
+  // Personen, damit eine bestehende Fahrt ihren Bezug behält.
   const driverOptions = useMemo(
     () => driverPersons(persons).map((p) => p.name),
     [persons],
@@ -125,7 +126,7 @@ export default function FahrtenbuchEntryFields({
                 <Autocomplete
                   multiple
                   freeSolo
-                  options={persons.map((p) => p.name)}
+                  options={onDutyPersons(persons).map((p) => p.name)}
                   value={form.coDrivers.map((ref) => ref.name)}
                   onChange={(_, values) =>
                     form.changeCoDrivers(

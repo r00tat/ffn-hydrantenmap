@@ -9,6 +9,7 @@ import AirIcon from '@mui/icons-material/Air';
 import ApartmentIcon from '@mui/icons-material/Apartment';
 import ApiIcon from '@mui/icons-material/Api';
 import BadgeIcon from '@mui/icons-material/Badge';
+import FireTruckIcon from '@mui/icons-material/FireTruck';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import BiotechIcon from '@mui/icons-material/Biotech';
@@ -509,6 +510,15 @@ export function useDrawerItems(): {
           text: t('personal'),
           icon: <BadgeIcon />,
           href: '/personal',
+          personalAdmin: true,
+        },
+        // Eigener Menüpunkt, obwohl Teil der Einteilungsregeln: gesucht wird
+        // sie bei einer Alarmstufe, nicht beim Personalstand.
+        {
+          id: 'ausrueckeordnung',
+          text: t('ausrueckeordnung'),
+          icon: <FireTruckIcon />,
+          href: '/ausrueckeordnung',
           personalAdmin: true,
         },
         ...(monitorGroupId

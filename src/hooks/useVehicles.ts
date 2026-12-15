@@ -9,16 +9,29 @@ import {
   TacticalUnit,
   filterActiveItems,
 } from '../components/firebase/firestore';
-import useFirebaseCollection from './useFirebaseCollection';
+import { useFirebaseCollectionState } from './useFirebaseCollection';
 import { useFirecallId } from './useFirecall';
 import { useHistoryPathSegments } from './useMapEditor';
 
-export default function useVehicles() {
+export interface UseVehiclesOptions {
+  /**
+   * Auch Metadaten-Änderungen abonnieren, damit `synced` nach dem Abgleich mit
+   * dem Server auf `true` wechselt. Nur wer darauf wartet, braucht das — etwa
+   * die Einteilung, bevor sie selbst Fahrzeuge aktiviert.
+   */
+  trackSync?: boolean;
+}
+
+export default function useVehicles({ trackSync = false }: UseVehiclesOptions = {}) {
   const firecallId = useFirecallId();
   // console.info(`firecall id ${firecallId}`);
   const historyPathSegments = useHistoryPathSegments();
 
-  const firecallItems = useFirebaseCollection<FirecallItem>({
+  const {
+    records: firecallItems,
+    loading,
+    fromCache,
+  } = useFirebaseCollectionState<FirecallItem>({
     collectionName: FIRECALL_COLLECTION_ID,
     pathSegments: [
       firecallId,
@@ -27,6 +40,7 @@ export default function useVehicles() {
     ],
     // queryConstraints: [where('type', '==', 'vehicle')],
     filterFn: filterActiveItems,
+    includeMetadataChanges: trackSync,
   });
 
   const vehicles = useMemo(
@@ -75,5 +89,7 @@ export default function useVehicles() {
     otherItems,
     displayItems,
     firecallItems,
+    /** Geladen und vom Server bestätigt, nicht nur aus dem lokalen Cache. */
+    synced: !loading && !fromCache,
   };
 }

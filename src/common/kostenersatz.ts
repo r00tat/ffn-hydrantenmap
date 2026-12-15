@@ -5,6 +5,8 @@
  * Landesgesetzblatt Nr. 77/2023
  */
 
+import type { EinsatzmittelKategorie } from './vehicle-utils';
+
 // ============================================================================
 // Rate & Version Types
 // ============================================================================
@@ -200,6 +202,12 @@ export interface KostenersatzVehicle {
   rateId: string; // e.g., "2.01", "2.05"
   description?: string; // e.g., "Kommando Neusiedl am See"
   sortOrder: number; // For consistent display order
+  /**
+   * Art des Einsatzmittels. Fehlt sie, gilt die Ableitung aus dem Namen
+   * (`einsatzmittelKategorie`). Wird beim Anlegen im Einsatz mitgegeben, damit
+   * Anhänger und Aufbauten keine Besatzung aufnehmen.
+   */
+  kategorie?: EinsatzmittelKategorie;
 }
 
 // ============================================================================

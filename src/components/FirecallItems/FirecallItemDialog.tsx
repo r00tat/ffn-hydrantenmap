@@ -58,6 +58,8 @@ import ItemDataFields, { ItemDataFieldsHandle } from './ItemDataFields';
 import VehicleCrewSection from './VehicleCrewSection';
 import VehicleUnitSelect from './VehicleUnitSelect';
 import VehicleQuickAddChips from './VehicleQuickAddChips';
+import { catalogueKategorie } from '../../common/vehicle-utils';
+import { useKostenersatzVehicles } from '../../hooks/useKostenersatzVehicles';
 
 export interface FirecallItemDialogOptions {
   onClose: (item?: FirecallItem) => void;
@@ -93,6 +95,7 @@ export default function FirecallItemDialog({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [quickAddSelected, setQuickAddSelected] = useState<string[]>([]);
+  const { vehicles: catalogue } = useKostenersatzVehicles();
   const historyPathSegments = useHistoryPathSegments();
 
   // Load siblings for z-order operations (only when editing existing items)
@@ -174,6 +177,7 @@ export default function FirecallItemDialog({
         ({
           type: 'vehicle',
           name,
+          ...catalogueKategorie(catalogue, name),
           fw: 'Neusiedl am See',
           datum: new Date().toISOString(),
           layer: item.layer || '',
@@ -181,7 +185,7 @@ export default function FirecallItemDialog({
     );
     setOpen(false);
     onCloseMultiple(items);
-  }, [quickAddSelected, onCloseMultiple, item.layer]);
+  }, [quickAddSelected, onCloseMultiple, item.layer, catalogue]);
 
   const handleFileUploadComplete = useCallback(
     async (refs: StorageReference[]) => {

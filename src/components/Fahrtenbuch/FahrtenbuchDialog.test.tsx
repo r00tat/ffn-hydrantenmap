@@ -610,4 +610,16 @@ describe('FahrtenbuchDialog — Zusatzfahrer', () => {
     await user.click(screen.getByLabelText('Zusatzfahrer'));
     expect(await screen.findByRole('option', { name: 'Berta Beispiel' })).toBeInTheDocument();
   });
+
+  it('bietet Personen in Reserve nicht als Zusatzfahrer an', async () => {
+    const user = userEvent.setup();
+    const reserve: FahrtenbuchPerson = { ...anna, id: 'p4', name: 'Rudi Reserve', reserve: true };
+    renderWithIntl(
+      <FahrtenbuchDialog {...baseProps} vehicleId="v1" persons={[anna, reserve]} />,
+    );
+
+    await user.click(screen.getByLabelText('Zusatzfahrer'));
+    expect(await screen.findByRole('option', { name: 'Anna Bauer' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Rudi Reserve' })).toBeNull();
+  });
 });

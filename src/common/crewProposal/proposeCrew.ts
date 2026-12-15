@@ -1,0 +1,380 @@
+import { DEFAULT_CREW_FUNKTION } from '../crewFunktionen';
+import {
+  DEFAULT_QUALIFICATION_RANK,
+  rankOf,
+  type EinteilungRules,
+  type QualificationRank,
+} from './einteilungRules';
+import { solveAssignment } from './hungarian';
+
+/**
+ * Einteilungsvorschlag: besetzt die aktiven Fahrzeuge nach den Regeln der
+ * Gruppe (docs/einteilung-vorschlag.md). Reine Funktion ohne Firebase.
+ *
+ * Die Stufen (EL, MA, GK …) werden der Reihe nach besetzt, jede für sich
+ * exakt mit der Ungarischen Methode. Die Kosten sind gestuft: zuerst so viele
+ * Positionen wie möglich, dann der Rang der Qualifikation, dann der Rang der
+ * Person, dann wer für spätere Stufen knapp ist. Sind keine Positionen mehr
+ * zu besetzen, füllt der nächste Aufruf die Sitzplätze.
+ */
+
+export interface ProposalVehicle {
+  id: string;
+  name: string;
+  /** Sitzplätze insgesamt; ohne Angabe werden keine aufgefüllt. */
+  seats?: number;
+}
+
+export interface ProposalPerson {
+  id: string;
+  name: string;
+  vehicleId: string | null;
+  funktion: string;
+  /** Kürzel laut BlaulichtSMS am Alarm — nur sie machen berechtigt. */
+  qualifications: string[];
+  /** Rang der Person je Kürzel aus dem Personal. */
+  personRanks: Record<string, number>;
+}
+
+/** Warum eine Person eine Position bekam — für die Erklärung im Testlauf. */
+export interface AssignmentReason {
+  /** Index der Stufe; fehlt bei Sitzplätzen. */
+  stageIndex?: number;
+  /** Das Kürzel, über das die Person passte; fehlt bei freien Sitzplätzen. */
+  shortForm?: string;
+  qualificationRank?: number;
+  personRank?: number;
+  /** Wie viele für diese Stufe überhaupt in Frage kamen. */
+  candidates?: number;
+}
+
+export interface ProposalAssignment {
+  personId: string;
+  vehicleId: string;
+  vehicleName: string;
+  funktion: string;
+  reason?: AssignmentReason;
+}
+
+/** Eine Position, die wegfiel, weil eine frühere Stufe sie ersetzt. */
+export interface ReplacedSlot {
+  vehicleName: string;
+  funktion: string;
+  by: string;
+}
+
+export interface OpenSlot {
+  vehicleName: string;
+  funktion: string;
+  kind: 'position' | 'seat';
+}
+
+export interface CrewProposal {
+  mode: 'positions' | 'seats';
+  assignments: ProposalAssignment[];
+  open: OpenSlot[];
+  replaced: ReplacedSlot[];
+}
+
+export interface ProposalInput {
+  vehicles: ProposalVehicle[];
+  persons: ProposalPerson[];
+  rules: EinteilungRules;
+}
+
+/**
+ * Ersatzspalte „bleibt offen": teurer als jede echte Besetzung, auch auf dem
+ * letzten Fahrzeug der Ausrückeordnung.
+ */
+const UNFILLED_COST = 1e13;
+/** Nicht berechtigt: teurer als „bleibt offen", wird also nie gewählt. */
+const FORBIDDEN_COST = 1e14;
+/**
+ * Je Platz in der Ausrückeordnung — über jedem Rang, weil das vordere Fahrzeug
+ * zuerst besetzt wird (docs/einteilung-vorschlag.md). Da besetzbare
+ * Positionen ein Matroid bilden, kostet das nie eine Position insgesamt.
+ */
+const VEHICLE_WEIGHT = 1e9;
+const QUALIFICATION_WEIGHT = 100_000;
+const PERSON_WEIGHT = 1_000;
+const MAX_SCARCITY = 999;
+
+interface Slot {
+  stageIndex: number;
+  funktion: string;
+  vehicleIndex: number;
+  qualifications: QualificationRank[];
+  filledBy?: string;
+  removed?: boolean;
+}
+
+/**
+ * Bester Rang einer Person für eine Rangliste: das kleinste Paar aus Rang der
+ * Qualifikation und Rang der Person in ihr. `undefined`, wenn sie keine der
+ * Qualifikationen hat.
+ */
+function rankFor(
+  person: ProposalPerson,
+  list: readonly QualificationRank[],
+): [number, number, string] | undefined {
+  let best: [number, number, string] | undefined;
+  for (const entry of list) {
+    if (!person.qualifications.includes(entry.shortForm)) continue;
+    const pair: [number, number, string] = [
+      rankOf(entry),
+      Math.min(
+        person.personRanks[entry.shortForm] ?? DEFAULT_QUALIFICATION_RANK,
+        DEFAULT_QUALIFICATION_RANK,
+      ),
+      entry.shortForm,
+    ];
+    if (!best || pair[0] < best[0] || (pair[0] === best[0] && pair[1] < best[1])) best = pair;
+  }
+  return best;
+}
+
+function reasonFor(person: ProposalPerson, list: readonly QualificationRank[]): AssignmentReason {
+  const rank = rankFor(person, list);
+  return rank ? { shortForm: rank[2], qualificationRank: rank[0], personRank: rank[1] } : {};
+}
+
+function byName(a: ProposalPerson, b: ProposalPerson): number {
+  return a.name.localeCompare(b.name, 'de') || a.id.localeCompare(b.id);
+}
+
+/**
+ * Ordnet Slots Kandidaten exakt zu. `extraCost` erlaubt die Knappheit; das
+ * Ergebnis je Slot die Person oder `undefined`.
+ */
+function matchSlots(
+  slots: readonly { qualifications: QualificationRank[]; priority?: number }[],
+  candidates: readonly ProposalPerson[],
+  extraCost: (person: ProposalPerson) => number = () => 0,
+): (ProposalPerson | undefined)[] {
+  if (!slots.length) return [];
+  const matrix = slots.map((slot, slotIndex) => [
+    ...candidates.map((person) => {
+      const rank = rankFor(person, slot.qualifications);
+      return rank
+        ? (slot.priority ?? 0) * VEHICLE_WEIGHT +
+            rank[0] * QUALIFICATION_WEIGHT +
+            rank[1] * PERSON_WEIGHT +
+            extraCost(person)
+        : FORBIDDEN_COST;
+    }),
+    // Je Slot eine eigene Ersatzspalte, damit jeder offen bleiben kann.
+    ...slots.map((_, i) => (i === slotIndex ? UNFILLED_COST : FORBIDDEN_COST)),
+  ]);
+  return solveAssignment(matrix).map((column, slotIndex) =>
+    column < candidates.length && matrix[slotIndex][column] < UNFILLED_COST
+      ? candidates[column]
+      : undefined,
+  );
+}
+
+export function proposeCrew({ vehicles, persons, rules }: ProposalInput): CrewProposal {
+  const vehicleIndex = new Map(vehicles.map((v, i) => [v.id, i]));
+  const isFixed = (p: ProposalPerson) => p.vehicleId !== null && vehicleIndex.has(p.vehicleId);
+  const fixed = persons.filter(isFixed);
+  const free = new Set(persons.filter((p) => !isFixed(p)).sort(byName));
+  const assignments: ProposalAssignment[] = [];
+  const replaced: ReplacedSlot[] = [];
+  const rulesOf = (index: number) =>
+    rules.vehicles.find((v) => v.vehicleName === vehicles[index].name);
+  // Platz in der Ausrückeordnung; nicht genannte Fahrzeuge gleichrangig danach.
+  const order = rules.vehicleOrder ?? [];
+  const priorityOf = (index: number) => {
+    const at = order.indexOf(vehicles[index].name);
+    return at >= 0 ? at : order.length;
+  };
+
+  // --- Slots aufbauen ---
+  const slots: Slot[] = [];
+  rules.stages.forEach((stage, stageIndex) => {
+    if (stage.oncePerFirecall) {
+      if (fixed.some((p) => p.funktion === stage.funktion)) return;
+      const preferred = (stage.vehiclePreference ?? [])
+        .map((name) => vehicles.findIndex((v) => v.name === name))
+        .find((i) => i >= 0);
+      const target = preferred ?? (vehicles.length ? 0 : undefined);
+      if (target === undefined) return;
+      slots.push({
+        stageIndex,
+        funktion: stage.funktion,
+        vehicleIndex: target,
+        qualifications: stage.qualifications,
+      });
+      return;
+    }
+    vehicles.forEach((_, index) => {
+      for (const position of rulesOf(index)?.positions ?? []) {
+        if (position.funktion !== stage.funktion) continue;
+        for (let n = 0; n < (position.count ?? 1); n++) {
+          slots.push({
+            stageIndex,
+            funktion: stage.funktion,
+            vehicleIndex: index,
+            qualifications: position.qualifications ?? stage.qualifications,
+          });
+        }
+      }
+    });
+  });
+
+  // Eingeteilte belegen die Positionen ihrer Funktion auf ihrem Fahrzeug.
+  for (const p of fixed) {
+    const slot = slots.find(
+      (s) =>
+        !s.filledBy &&
+        s.funktion === p.funktion &&
+        s.vehicleIndex === vehicleIndex.get(p.vehicleId!),
+    );
+    if (slot) slot.filledBy = p.id;
+  }
+
+  const open = (s: Slot) => !s.filledBy && !s.removed;
+  const funktionOnVehicle = (funktion: string, index: number) =>
+    fixed.some((p) => p.funktion === funktion && vehicleIndex.get(p.vehicleId!) === index) ||
+    assignments.some((a) => a.funktion === funktion && vehicleIndex.get(a.vehicleId) === index);
+
+  // --- Stufen der Reihe nach ---
+  rules.stages.forEach((stage, stageIndex) => {
+    const stageSlots = slots.filter((s) => s.stageIndex === stageIndex && open(s));
+    const candidates = [...free].filter((p) =>
+      stageSlots.some((s) => rankFor(p, s.qualifications)),
+    );
+    const later = slots.filter((s) => s.stageIndex > stageIndex && open(s));
+    const eligibleCount = later.map(
+      (s) => [...free].filter((p) => rankFor(p, s.qualifications)).length,
+    );
+    const scarcity = (person: ProposalPerson) => {
+      let sum = 0;
+      later.forEach((s, i) => {
+        if (eligibleCount[i] > 0 && rankFor(person, s.qualifications)) sum += 1 / eligibleCount[i];
+      });
+      return Math.min(MAX_SCARCITY, Math.round(sum * 100));
+    };
+
+    const weighted = stageSlots.map((s) => ({ ...s, priority: priorityOf(s.vehicleIndex) }));
+    matchSlots(weighted, candidates, scarcity).forEach((person, i) => {
+      if (!person) return;
+      const slot = stageSlots[i];
+      slot.filledBy = person.id;
+      free.delete(person);
+      const vehicle = vehicles[slot.vehicleIndex];
+      assignments.push({
+        personId: person.id,
+        vehicleId: vehicle.id,
+        vehicleName: vehicle.name,
+        funktion: slot.funktion,
+        reason: {
+          stageIndex,
+          ...reasonFor(person, slot.qualifications),
+          candidates: candidates.length,
+        },
+      });
+    });
+
+    // Wer diese Funktion fährt, ersetzt dort die genannte (EL statt GK).
+    if (stage.replaces) {
+      vehicles.forEach((_, index) => {
+        if (!funktionOnVehicle(stage.funktion, index)) return;
+        const replacedSlot = slots.find(
+          (s) => open(s) && s.funktion === stage.replaces && s.vehicleIndex === index,
+        );
+        if (!replacedSlot) return;
+        replacedSlot.removed = true;
+        replaced.push({
+          vehicleName: vehicles[index].name,
+          funktion: replacedSlot.funktion,
+          by: stage.funktion,
+        });
+      });
+    }
+  });
+
+  const openSlots: (OpenSlot & { order: [number, number] })[] = slots.filter(open).map((s) => ({
+    vehicleName: vehicles[s.vehicleIndex].name,
+    funktion: s.funktion,
+    kind: 'position' as const,
+    order: [s.vehicleIndex, s.stageIndex],
+  }));
+
+  let mode: CrewProposal['mode'] = 'positions';
+  if (!assignments.length) {
+    mode = 'seats';
+    const freeSeats = vehicles.map((v, index) =>
+      v.seats === undefined
+        ? 0
+        : Math.max(
+            0,
+            v.seats - fixed.filter((p) => vehicleIndex.get(p.vehicleId!) === index).length,
+          ),
+    );
+    const seatTo = (index: number, person: ProposalPerson, reason: AssignmentReason = {}) => {
+      free.delete(person);
+      freeSeats[index]--;
+      assignments.push({
+        personId: person.id,
+        vehicleId: vehicles[index].id,
+        vehicleName: vehicles[index].name,
+        funktion: DEFAULT_CREW_FUNKTION,
+        reason,
+      });
+    };
+
+    // Zuerst Sitzplätze mit Anforderung (TMB: nur TMB oder Korbfahrer).
+    const restricted = vehicles
+      .map((_, index) => index)
+      .filter((index) => rulesOf(index)?.seatQualifications?.length);
+    const seatSlots = restricted.flatMap((index) =>
+      Array.from({ length: freeSeats[index] }, () => ({
+        vehicleIndex: index,
+        qualifications: rulesOf(index)!.seatQualifications!,
+        priority: priorityOf(index),
+      })),
+    );
+    matchSlots(seatSlots, [...free]).forEach((person, i) => {
+      const slot = seatSlots[i];
+      if (person) {
+        seatTo(slot.vehicleIndex, person, reasonFor(person, slot.qualifications));
+      } else {
+        openSlots.push({
+          vehicleName: vehicles[slot.vehicleIndex].name,
+          funktion: DEFAULT_CREW_FUNKTION,
+          kind: 'seat',
+          order: [slot.vehicleIndex, Number.MAX_SAFE_INTEGER],
+        });
+      }
+    });
+
+    // Dann die übrigen Sitzplätze: zuerst das Fahrzeug weiter vorne in der
+    // Ausrückeordnung, unter gleichrangigen das mit den meisten freien.
+    const unrestricted = vehicles
+      .map((_, index) => index)
+      .filter((index) => !restricted.includes(index));
+    for (const person of [...free]) {
+      let target: number | undefined;
+      for (const index of unrestricted) {
+        if (freeSeats[index] <= 0) continue;
+        if (
+          target === undefined ||
+          priorityOf(index) < priorityOf(target) ||
+          (priorityOf(index) === priorityOf(target) && freeSeats[index] > freeSeats[target])
+        ) {
+          target = index;
+        }
+      }
+      if (target === undefined) break;
+      seatTo(target, person);
+    }
+  }
+
+  openSlots.sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1]);
+  return {
+    mode,
+    assignments,
+    open: openSlots.map(({ order: _order, ...slot }) => slot),
+    replaced,
+  };
+}

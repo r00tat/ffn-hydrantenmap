@@ -69,11 +69,9 @@ export default function PersonalPage() {
         <Typography color="text.secondary">{t('noGroups')}</Typography>
       ) : (
         // `key` verwirft Dialog-, Such- und Meldungszustand beim Gruppenwechsel.
-        <PersonalAdmin
-          key={selected.id}
-          groupId={selected.id}
-          groupName={selected.name}
-        />
+        // Einteilungsregeln und Rang je Qualifikation stehen auf der Seite
+        // „Ausrückeordnung".
+        <PersonalAdmin key={selected.id} groupId={selected.id} groupName={selected.name} />
       )}
     </Container>
   );

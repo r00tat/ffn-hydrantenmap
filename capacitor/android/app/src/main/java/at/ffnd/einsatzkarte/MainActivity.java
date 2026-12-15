@@ -241,6 +241,30 @@ public class MainActivity extends BridgeActivity {
                 return true; // wir haben den Crash behandelt, App nicht killen
             }
         });
+
+        openStartPath(getIntent());
+    }
+
+    /**
+     * Ein App-Shortcut (shortcuts.xml) startet die App mitten auf einer Seite,
+     * etwa „Einteilung" auf {@code /einteilung}. Capacitor lädt beim Start immer
+     * die Server-URL; danach führt dieser Aufruf auf die Seite des Shortcuts.
+     * Läuft die App schon (singleTask), kommt der Intent über onNewIntent.
+     */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        openStartPath(intent);
+    }
+
+    private void openStartPath(Intent intent) {
+        if (intent == null || bridge == null) return;
+        String url = StartPath.resolve(bridge.getAppUrl(), intent.getStringExtra(StartPath.EXTRA));
+        if (url == null) return;
+        // Nur einmal: ein recreate() nach einem Renderer-Absturz soll die
+        // zuletzt offene Seite nicht wieder gegen den Shortcut tauschen.
+        intent.removeExtra(StartPath.EXTRA);
+        bridge.getWebView().loadUrl(url);
     }
 
     /**

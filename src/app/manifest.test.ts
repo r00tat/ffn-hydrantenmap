@@ -56,6 +56,28 @@ describe('Web-Manifest', () => {
     ]);
   });
 
+  it('bietet die Einteilung als Shortcut der installierten App an', () => {
+    vi.stubEnv('NEXT_PUBLIC_FIRESTORE_DB', '');
+    expect(manifest().shortcuts).toEqual([
+      {
+        name: 'Fahrzeugeinteilung',
+        short_name: 'Einteilung',
+        description: 'Fahrzeugeinteilung des aktuellen Einsatzes',
+        url: '/einteilung',
+        icons: [
+          { src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png' },
+        ],
+      },
+    ]);
+  });
+
+  it('nimmt für den Shortcut in dev das Icon mit DEV-Band', () => {
+    vi.stubEnv('NEXT_PUBLIC_FIRESTORE_DB', 'ffndev');
+    expect(manifest().shortcuts?.[0].icons?.[0].src).toBe(
+      '/brand/dev/icon-192.png',
+    );
+  });
+
   it('liefert in dev die Icons mit DEV-Band', () => {
     vi.stubEnv('NEXT_PUBLIC_FIRESTORE_DB', 'ffndev');
     const sources = manifest().icons?.map((icon) => icon.src);

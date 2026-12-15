@@ -11,14 +11,14 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { defaultPosition } from '../../../hooks/constants';
-import useFahrtenbuchGroupStandort from '../../../hooks/useFahrtenbuchGroupStandort';
-import useGroupFeuerwehrName from '../../../hooks/useGroupFeuerwehrName';
-import LocationMapPicker from '../../Einsatzorte/LocationMapPicker';
+import { defaultPosition } from '../../hooks/constants';
+import useFahrtenbuchGroupStandort from '../../hooks/useFahrtenbuchGroupStandort';
+import useGroupFeuerwehrName from '../../hooks/useGroupFeuerwehrName';
+import LocationMapPicker from '../Einsatzorte/LocationMapPicker';
 import {
   saveFahrtenbuchGroupFeuerwehrName,
   saveFahrtenbuchGroupStandort,
-} from '../stammdatenActions';
+} from '../Fahrtenbuch/stammdatenActions';
 
 /**
  * Stellen nach dem Komma, mit denen eine auf der Karte gewählte Position in die

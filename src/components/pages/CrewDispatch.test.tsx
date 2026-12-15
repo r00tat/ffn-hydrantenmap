@@ -15,8 +15,14 @@ const {
   updateFirecallItem,
   writeAccess,
   alarmsHook,
+  updateAssignment,
+  showSnackbar,
+  rulesState,
+  catalogState,
+  persistDispatchOrder,
   state,
 } = vi.hoisted(() => ({
+  persistDispatchOrder: vi.fn(),
   assignVehicle: vi.fn(async () => {}),
   updateFunktion: vi.fn(async () => {}),
   addManualPerson: vi.fn(),
@@ -26,9 +32,15 @@ const {
   updateFirecallItem: vi.fn(async () => {}),
   writeAccess: vi.fn(() => true),
   alarmsHook: vi.fn(),
+  updateAssignment: vi.fn(async () => {}),
+  showSnackbar: vi.fn(),
+  rulesState: { rules: undefined as unknown },
+  // Kürzel aus dem aktuellen BlaulichtSMS-Stand, je Name (`useCrewQualifications`).
+  catalogState: { byName: {} as Record<string, unknown> },
   state: {
     crew: [] as CrewAssignment[],
     vehicles: [] as Fzg[],
+    synced: false,
     alarmIds: ['a1'] as string[],
     alarms: undefined as
       | { alarmId: string; recipients: { id: string; name: string; participation: string }[] }[]
@@ -44,8 +56,17 @@ vi.mock('../../hooks/useCrewAssignments', () => ({
     addPersonFromRecipient,
     assignVehicle,
     updateFunktion,
+    updateAssignment,
   }),
 }));
+vi.mock('./usePersistDispatchOrder', () => ({ default: persistDispatchOrder }));
+vi.mock('../../hooks/useCrewQualifications', () => ({
+  default: () => catalogState.byName,
+}));
+vi.mock('../../hooks/useEinteilungRules', () => ({
+  default: () => ({ rules: rulesState.rules, loaded: true }),
+}));
+vi.mock('../providers/SnackbarProvider', () => ({ useSnackbar: () => showSnackbar }));
 vi.mock('../../hooks/useFirecall', () => ({
   useFirecall: () => ({
     id: 'fc1',
@@ -57,12 +78,21 @@ vi.mock('../../hooks/useFirecall', () => ({
   }),
 }));
 vi.mock('../../hooks/useFirecallAlarms', () => ({ default: alarmsHook }));
+vi.mock('../../hooks/useFahrtenbuchGroupStandort', () => ({
+  default: () => ({ standort: { lat: 47.9484, lng: 16.8484 }, configured: true }),
+}));
+vi.mock('../../hooks/useGroupServiceArea', () => ({ default: () => undefined }));
 vi.mock('../../hooks/useVehicles', () => ({
-  default: () => ({ vehicles: state.vehicles }),
+  default: () => ({ vehicles: state.vehicles, synced: state.synced }),
 }));
 vi.mock('../../hooks/useKostenersatzVehicles', () => ({
   useKostenersatzVehicles: () => ({
-    vehicles: [{ name: 'KDTFA' }, { name: 'TLFA 4000' }, { name: 'RLFA 3000/100' }],
+    vehicles: [
+      { name: 'KDTFA' },
+      { name: 'TLFA 4000' },
+      { name: 'RLFA 3000/100' },
+      { name: 'Mulde', kategorie: 'aufbau' },
+    ],
   }),
 }));
 vi.mock('../../hooks/useFirecallItemAdd', () => ({ default: () => addFirecallItem }));
@@ -120,9 +150,12 @@ beforeEach(() => {
     { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
   ] as Fzg[];
   state.crew = [person('p1', 'Anna'), person('p2', 'Bert', 'v2')];
+  state.synced = false;
   state.alarmIds = ['a1'];
   state.alarms = [{ alarmId: 'a1', recipients: [yes('p1', 'Anna'), yes('p2', 'Bert')] }];
   alarmsHook.mockImplementation(() => state.alarms);
+  rulesState.rules = undefined;
+  catalogState.byName = {};
 });
 
 describe('CrewDispatch', () => {
@@ -242,14 +275,29 @@ describe('CrewDispatch', () => {
       ];
     });
 
-    it('bietet die Qualifikationen der Zusagen in der Reihenfolge von BlaulichtSMS an', () => {
+    it('bietet die Qualifikationen der Zusagen samt Anzahl in der Reihenfolge von BlaulichtSMS an', () => {
       render(<CrewDispatch />);
       const bar = screen.getByRole('group', { name: 'Filter' });
       expect(within(bar).getAllByRole('button').map((b) => b.textContent)).toEqual([
-        'Alle',
-        'ATS',
-        'RLF',
+        'Alle 3',
+        'ATS 1',
+        'RLF 2',
       ]);
+    });
+
+    it('zählt auch Personen, die von Hand ergänzt wurden', () => {
+      state.crew = [
+        ...state.crew,
+        {
+          ...person('m1', 'Dora'),
+          recipientId: 'manual-m1',
+          source: 'manual',
+          qualifications: [q('q1', 'ATS', 1)],
+        },
+      ];
+      render(<CrewDispatch />);
+      const bar = screen.getByRole('group', { name: 'Filter' });
+      expect(within(bar).getByRole('button', { name: 'ATS 2' })).toBeInTheDocument();
     });
 
     it('blendet Personen ohne die Qualifikation ab, ohne sie zu verschieben', () => {
@@ -258,18 +306,18 @@ describe('CrewDispatch', () => {
       expect(before).toEqual(['Anna', 'Bert', 'Carl']);
       const bar = screen.getByRole('group', { name: 'Filter' });
 
-      fireEvent.click(within(bar).getByRole('button', { name: 'ATS' }));
+      fireEvent.click(within(bar).getByRole('button', { name: 'ATS 1' }));
       expect(card('Bert')).not.toHaveAttribute('data-dimmed');
       expect(card('Anna')).toHaveAttribute('data-dimmed', 'true');
       expect(card('Carl')).toHaveAttribute('data-dimmed', 'true');
       expect(names()).toEqual(before);
 
       // Mehrere Filter: wer eine davon hat, bleibt hervorgehoben.
-      fireEvent.click(within(bar).getByRole('button', { name: 'RLF' }));
+      fireEvent.click(within(bar).getByRole('button', { name: 'RLF 2' }));
       expect(card('Anna')).not.toHaveAttribute('data-dimmed');
       expect(card('Carl')).toHaveAttribute('data-dimmed', 'true');
 
-      fireEvent.click(within(bar).getByRole('button', { name: 'Alle' }));
+      fireEvent.click(within(bar).getByRole('button', { name: 'Alle 3' }));
       expect(card('Carl')).not.toHaveAttribute('data-dimmed');
     });
 
@@ -367,6 +415,15 @@ describe('CrewDispatch', () => {
     fireEvent.click(screen.getByRole('button', { name: 'RLFA 3000/100' }));
     expect(addFirecallItem).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'vehicle', name: 'RLFA 3000/100' }),
+    );
+    expect(addFirecallItem.mock.calls[0][0]).not.toHaveProperty('kategorie');
+  });
+
+  it('gibt beim Aktivieren die Art aus dem Katalog mit', () => {
+    render(<CrewDispatch />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mulde' }));
+    expect(addFirecallItem).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Mulde', kategorie: 'aufbau' }),
     );
   });
 
@@ -471,5 +528,413 @@ describe('CrewDispatch', () => {
     expect(
       screen.queryByRole('button', { name: 'Fahrzeug abnehmen' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('CrewDispatch — Hinweise und Filter', () => {
+  const qual = (shortForm: string) => ({
+    id: shortForm,
+    shortForm,
+    name: shortForm,
+    order: 1,
+    backgroundColor: '#000000',
+    color: '#ffffff',
+  });
+
+  it('weist ohne aktives Fahrzeug einmal über der Liste darauf hin, nicht je Person', () => {
+    state.vehicles = [];
+    render(<CrewDispatch />);
+    expect(screen.getAllByText('Rechts zuerst ein Fahrzeug aktivieren.')).toHaveLength(1);
+  });
+
+  it('löscht nach Rückfrage alle Zuordnungen und bietet Rückgängig an', async () => {
+    state.crew = [
+      person('p1', 'Anna'),
+      { ...person('p2', 'Bert', 'v2'), vehicleName: 'TLFA 4000', funktion: 'Maschinist' },
+    ];
+    render(<CrewDispatch />);
+    fireEvent.click(screen.getByRole('button', { name: 'Alle Zuordnungen löschen' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Eine Person wird von ihrem Fahrzeug genommen');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Löschen' }));
+    // Anna war nirgends zugeordnet und bleibt unberührt.
+    expect(updateAssignment).toHaveBeenCalledTimes(1);
+    expect(updateAssignment).toHaveBeenCalledWith('p2', {
+      vehicleId: null,
+      vehicleName: '',
+      funktion: 'Feuerwehrmann',
+    });
+    const [message, , action] = showSnackbar.mock.calls[0] as unknown as [
+      string,
+      string,
+      { onClick: () => void },
+    ];
+    expect(message).toBe('Eine Zuordnung gelöscht');
+    // Noch nicht angekommen: Bert steht noch auf dem TLFA, also nichts zurück.
+    updateAssignment.mockClear();
+    action.onClick();
+    expect(updateAssignment).not.toHaveBeenCalled();
+  });
+
+  it('bietet das Löschen ohne Zuordnung nicht an', () => {
+    state.crew = [person('p1', 'Anna')];
+    render(<CrewDispatch />);
+    expect(screen.getByRole('button', { name: 'Alle Zuordnungen löschen' })).toBeDisabled();
+  });
+
+  it('nennt bei „Alle“ die Zahl der Zusagen', () => {
+    state.crew = [
+      { ...person('p1', 'Anna'), qualifications: [qual('ATS')] },
+      person('p2', 'Bert', 'v2'),
+    ];
+    render(<CrewDispatch />);
+    const filter = screen.getByRole('group', { name: 'Filter' });
+    expect(within(filter).getByRole('button', { name: /Alle/ })).toHaveTextContent('Alle 2');
+  });
+
+  it('ergänzt fehlende Kürzel aus dem aktuellen BlaulichtSMS-Stand', () => {
+    catalogState.byName = { Anna: [qual('ATS')] };
+    render(<CrewDispatch />);
+    const filter = screen.getByRole('group', { name: 'Filter' });
+    expect(within(filter).getByRole('button', { name: /ATS/ })).toHaveTextContent('ATS 1');
+  });
+});
+
+describe('CrewDispatch — Vorschlag', () => {
+  const rules = {
+    stages: [{ funktion: 'Maschinist', qualifications: [{ shortForm: 'TLF', rank: 1 }] }],
+    vehicles: [{ vehicleName: 'TLFA 4000', positions: [{ funktion: 'Maschinist' }] }],
+  };
+
+  function withQualification(p: CrewAssignment, shortForm: string): CrewAssignment {
+    return {
+      ...p,
+      qualifications: [
+        { id: shortForm, shortForm, name: shortForm, order: 1, backgroundColor: '#000000', color: '#ffffff' },
+      ],
+    };
+  }
+
+  it('ist ohne Einteilungsregeln deaktiviert', () => {
+    render(<CrewDispatch />);
+    expect(screen.getByRole('button', { name: 'Vorschlag' })).toBeDisabled();
+  });
+
+  it('teilt nach den Regeln ein und bietet Rückgängig an', () => {
+    rulesState.rules = rules;
+    state.crew = [withQualification(person('p1', 'Anna'), 'TLF'), person('p2', 'Bert', 'v2')];
+    render(<CrewDispatch />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
+    expect(updateAssignment).toHaveBeenCalledWith('p1', {
+      vehicleId: 'v2',
+      vehicleName: 'TLFA 4000',
+      funktion: 'Maschinist',
+    });
+    const [message, severity, action] = showSnackbar.mock.calls[0] as unknown as [
+      string,
+      string,
+      { label: string; onClick: () => void },
+    ];
+    expect(message).toBe('Vorschlag: 1 Funktion besetzt, 0 offen');
+    expect(severity).toBe('success');
+    expect(action.label).toBe('Rückgängig');
+  });
+
+  it('stellt mit Rückgängig den vorigen Stand her, nicht aber von Hand Geändertes', () => {
+    rulesState.rules = rules;
+    state.crew = [withQualification(person('p1', 'Anna'), 'TLF'), person('p2', 'Bert', 'v2')];
+    const { rerender } = render(<CrewDispatch />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
+    const undo = (showSnackbar.mock.calls[0] as unknown as [string, string, { onClick: () => void }])[2];
+
+    // Der Vorschlag ist angekommen: Anna steht als MA auf dem TLFA.
+    state.crew = [
+      { ...withQualification(person('p1', 'Anna', 'v2'), 'TLF'), vehicleName: 'TLFA 4000', funktion: 'Maschinist' },
+      person('p2', 'Bert', 'v2'),
+    ];
+    rerender(<CrewDispatch />);
+    updateAssignment.mockClear();
+    undo.onClick();
+    expect(updateAssignment).toHaveBeenCalledWith('p1', {
+      vehicleId: null,
+      vehicleName: '',
+      funktion: 'Feuerwehrmann',
+    });
+
+    // Inzwischen von Hand umgesetzt: bleibt.
+    state.crew = [
+      { ...withQualification(person('p1', 'Anna', 'v1'), 'TLF'), vehicleName: 'KDTFA', funktion: 'Maschinist' },
+      person('p2', 'Bert', 'v2'),
+    ];
+    rerender(<CrewDispatch />);
+    updateAssignment.mockClear();
+    undo.onClick();
+    expect(updateAssignment).not.toHaveBeenCalled();
+  });
+
+  describe('Ausrückeordnung', () => {
+    const dispatchRules = {
+      ...rules,
+      vehicles: [
+        { vehicleName: 'TLFA 4000', positions: [{ funktion: 'Maschinist' }] },
+        { vehicleName: 'RLFA 3000/100', positions: [{ funktion: 'Maschinist' }] },
+      ],
+      dispatchOrders: [
+        { id: 'std', name: 'Standard', levels: [], vehicles: ['TLFA 4000'] },
+        { id: 'b3', name: 'Brand groß', levels: ['B3'], vehicles: ['RLFA 3000/100', 'TLFA 4000'] },
+        {
+          id: 'ueb',
+          name: 'Überörtlich',
+          levels: [],
+          ueberoertlich: true,
+          vehicles: ['KDTFA', 'TLFA 4000'],
+        },
+      ],
+    };
+
+    function alarmWith(text: string, coordinates?: { lat: number; lon: number }) {
+      state.alarms = [
+        {
+          alarmId: 'a1',
+          alarmText: text,
+          ...(coordinates ? { geolocation: { coordinates } } : {}),
+          recipients: [yes('p1', 'Anna'), yes('p2', 'Bert')],
+        } as (typeof state.alarms & object)[number],
+      ];
+    }
+
+    it('wählt die Regel nach Alarmstufe und aktiviert ihre Fahrzeuge', () => {
+      rulesState.rules = dispatchRules;
+      alarmWith('Neusiedl am See/Sirene/B3/Gebäudebrand/Neusiedl am See/Hauptplatz/1');
+      render(<CrewDispatch />);
+      expect(screen.getByRole('combobox', { name: 'Ausrückeordnung' })).toHaveTextContent(
+        'Brand groß',
+      );
+      expect(screen.getByText('Alarmstufe B3')).toBeInTheDocument();
+      expect(screen.getByRole('switch', { name: 'überörtlich' })).not.toBeChecked();
+      fireEvent.click(screen.getByRole('button', { name: '1 Fahrzeug aktivieren' }));
+      expect(addFirecallItem).toHaveBeenCalledTimes(1);
+      expect(addFirecallItem).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'RLFA 3000/100', type: 'vehicle' }),
+      );
+    });
+
+    it('nimmt bei einer BMA ohne Ortsnamen die Koordinaten des Alarms', () => {
+      rulesState.rules = dispatchRules;
+      state.alarms = [
+        {
+          alarmId: 'a1',
+          alarmText: 'Neusiedl am See/SA1/BMA/Hotel Beispiel/Seestraße/40',
+          geolocation: { coordinates: { lat: 47.9455, lon: 16.8425 } },
+          recipients: [yes('p1', 'Anna'), yes('p2', 'Bert')],
+        } as (typeof state.alarms & object)[number],
+      ];
+      render(<CrewDispatch />);
+      expect(screen.getByRole('switch', { name: 'überörtlich' })).not.toBeChecked();
+      expect(screen.getByText('laut Umkreis um das Feuerwehrhaus')).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Ausrückeordnung' })).toHaveTextContent(
+        'Standard',
+      );
+    });
+
+    it('zeigt die Fahrzeuge in der Reihenfolge der Ausrückeordnung', () => {
+      rulesState.rules = dispatchRules;
+      alarmWith('Neusiedl am See/Sirene/B3/Gebäudebrand/Neusiedl am See/Hauptplatz/1');
+      render(<CrewDispatch />);
+      const column = screen.getByRole('heading', { name: 'Fahrzeuge' }).parentElement!;
+      const names = Array.from(column.querySelectorAll('button')).map((b) =>
+        b.getAttribute('aria-label'),
+      );
+      // Erst die der Regel, wie dort gereiht, dann der Rest wie im Katalog.
+      expect(names).toEqual(['RLFA 3000/100', 'TLFA 4000', 'KDTFA', 'Mulde']);
+    });
+
+    it('erkennt überörtlich an den Koordinaten und lässt es umschalten', () => {
+      rulesState.rules = dispatchRules;
+      // Rund 5 km vom Feuerwehrhaus, ohne den eigenen Ort im Text.
+      alarmWith('Neusiedl am See/Sirene/B2/Brand/Nachbarort/Neustift/1', { lat: 47.915, lon: 16.89 });
+      render(<CrewDispatch />);
+      const combobox = screen.getByRole('combobox', { name: 'Ausrückeordnung' });
+      expect(combobox).toHaveTextContent('Überörtlich');
+      fireEvent.click(screen.getByRole('switch', { name: 'überörtlich' }));
+      expect(combobox).toHaveTextContent('Standard');
+      expect(screen.getByText('von Hand')).toBeInTheDocument();
+    });
+
+    describe('automatisch ausrücken', () => {
+      const b3 = 'Neusiedl am See/Sirene/B3/Gebäudebrand/Neusiedl am See/Hauptplatz/1';
+
+      it('aktiviert ohne Fahrzeuge die der Regel und schlägt vor, sobald sie da sind', () => {
+        rulesState.rules = dispatchRules;
+        state.synced = true;
+        state.vehicles = [];
+        state.crew = [withQualification(person('p1', 'Anna'), 'TLF')];
+        alarmWith(b3);
+        const { rerender } = render(<CrewDispatch />);
+        expect(addFirecallItem.mock.calls.map(([item]) => (item as Fzg).name)).toEqual([
+          'RLFA 3000/100',
+          'TLFA 4000',
+        ]);
+        expect(showSnackbar).toHaveBeenCalledWith(
+          'Ausrückeordnung „Brand groß“: 2 Fahrzeuge aktiviert',
+          'info',
+        );
+        expect(updateAssignment).not.toHaveBeenCalled();
+
+        // Die Fahrzeuge sind angekommen: Anna kommt als MA aufs RLFA.
+        state.vehicles = [
+          { id: 'v3', name: 'RLFA 3000/100', type: 'vehicle' },
+          { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
+        ] as Fzg[];
+        rerender(<CrewDispatch />);
+        expect(updateAssignment).toHaveBeenCalledWith('p1', {
+          vehicleId: 'v3',
+          vehicleName: 'RLFA 3000/100',
+          funktion: 'Maschinist',
+        });
+        expect(addFirecallItem).toHaveBeenCalledTimes(2);
+      });
+
+      it('wartet mit dem Vorschlag auf die erste Zusage', () => {
+        rulesState.rules = dispatchRules;
+        state.synced = true;
+        state.vehicles = [
+          { id: 'v3', name: 'RLFA 3000/100', type: 'vehicle' },
+          { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
+        ] as Fzg[];
+        // Erst nach dem Aktivieren vorhanden — sonst gäbe es nichts zu tun.
+        const vehiclesLater = state.vehicles;
+        state.vehicles = [];
+        state.crew = [];
+        alarmWith(b3);
+        state.alarms![0].recipients = [];
+        const { rerender } = render(<CrewDispatch />);
+        state.vehicles = vehiclesLater;
+        rerender(<CrewDispatch />);
+        expect(updateAssignment).not.toHaveBeenCalled();
+
+        state.crew = [withQualification(person('p1', 'Anna'), 'TLF')];
+        alarmWith(b3);
+        rerender(<CrewDispatch />);
+        expect(updateAssignment).toHaveBeenCalledWith('p1', expect.objectContaining({ vehicleId: 'v3' }));
+      });
+
+      it('tut nichts, wenn schon ein Fahrzeug aktiv ist', () => {
+        rulesState.rules = dispatchRules;
+        state.synced = true;
+        alarmWith(b3);
+        render(<CrewDispatch />);
+        expect(addFirecallItem).not.toHaveBeenCalled();
+      });
+
+      it('tut nichts, solange die Fahrzeuge nicht vom Server bestätigt sind', () => {
+        rulesState.rules = dispatchRules;
+        state.vehicles = [];
+        alarmWith(b3);
+        render(<CrewDispatch />);
+        expect(addFirecallItem).not.toHaveBeenCalled();
+      });
+
+      it('rückt je Einsatz und Gerät nur einmal automatisch aus', () => {
+        rulesState.rules = dispatchRules;
+        state.synced = true;
+        state.vehicles = [];
+        alarmWith(b3);
+        const first = render(<CrewDispatch />);
+        first.unmount();
+        addFirecallItem.mockClear();
+        // Neu geöffnet, die Fahrzeuge wurden inzwischen wieder herausgenommen.
+        render(<CrewDispatch />);
+        expect(addFirecallItem).not.toHaveBeenCalled();
+      });
+
+      it('rückt mit „Vorschlag“ erst aus, wenn kein Fahrzeug aktiv ist', () => {
+        rulesState.rules = dispatchRules;
+        state.synced = true;
+        state.vehicles = [];
+        state.crew = [withQualification(person('p1', 'Anna'), 'TLF')];
+        alarmWith(b3);
+        // Automatisch ist auf diesem Gerät schon ausgerückt worden.
+        localStorage.setItem('einteilung.autoDispatch.fc1', 'früher');
+        const { rerender } = render(<CrewDispatch />);
+        expect(addFirecallItem).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
+        expect(addFirecallItem.mock.calls.map(([item]) => (item as Fzg).name)).toEqual([
+          'RLFA 3000/100',
+          'TLFA 4000',
+        ]);
+        expect(updateAssignment).not.toHaveBeenCalled();
+
+        state.vehicles = [
+          { id: 'v3', name: 'RLFA 3000/100', type: 'vehicle' },
+          { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
+        ] as Fzg[];
+        rerender(<CrewDispatch />);
+        expect(updateAssignment).toHaveBeenCalledWith('p1', {
+          vehicleId: 'v3',
+          vehicleName: 'RLFA 3000/100',
+          funktion: 'Maschinist',
+        });
+      });
+
+      it('tut ohne Schreibrecht nichts', () => {
+        writeAccess.mockReturnValue(false);
+        rulesState.rules = dispatchRules;
+        state.synced = true;
+        state.vehicles = [];
+        alarmWith(b3);
+        render(<CrewDispatch />);
+        expect(addFirecallItem).not.toHaveBeenCalled();
+      });
+    });
+
+    it('besetzt nach der Reihenfolge der gewählten Regel', () => {
+      rulesState.rules = dispatchRules;
+      state.vehicles = [
+        { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
+        { id: 'v3', name: 'RLFA 3000/100', type: 'vehicle' },
+      ] as Fzg[];
+      state.crew = [withQualification(person('p1', 'Anna'), 'TLF')];
+      alarmWith('Neusiedl am See/Sirene/B3/Gebäudebrand/Neusiedl am See/Hauptplatz/1');
+      render(<CrewDispatch />);
+      fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
+      expect(updateAssignment).toHaveBeenCalledWith('p1', {
+        vehicleId: 'v3',
+        vehicleName: 'RLFA 3000/100',
+        funktion: 'Maschinist',
+      });
+    });
+  });
+
+  it('meldet offene Positionen', () => {
+    rulesState.rules = rules;
+    render(<CrewDispatch />);
+    // Für den MA hat niemand TLF: Der Knopf füllt gleich die Sitzplätze.
+    fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge auffüllen' }));
+    expect(screen.getByText('Offen: MA TLFA 4000')).toBeInTheDocument();
+  });
+
+  it('heißt „Fahrzeuge auffüllen“, sobald die Funktionen besetzt sind', () => {
+    rulesState.rules = rules;
+    state.crew = [withQualification(person('p1', 'Anna'), 'TLF'), person('p2', 'Bert', 'v2')];
+    const { rerender } = render(<CrewDispatch />);
+    expect(screen.getByRole('button', { name: 'Vorschlag' })).toBeInTheDocument();
+
+    // Der erste Vorschlag ist angekommen: Anna fährt MA auf dem TLFA.
+    state.crew = [
+      { ...withQualification(person('p1', 'Anna', 'v2'), 'TLF'), vehicleName: 'TLFA 4000', funktion: 'Maschinist' },
+      person('p2', 'Bert', 'v2'),
+    ];
+    rerender(<CrewDispatch />);
+    expect(screen.getByRole('button', { name: 'Fahrzeuge auffüllen' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Vorschlag' })).not.toBeInTheDocument();
+  });
+
+  it('heißt ohne aktives Fahrzeug „Vorschlag“, weil er erst ausrückt', () => {
+    rulesState.rules = rules;
+    state.vehicles = [];
+    render(<CrewDispatch />);
+    expect(screen.getByRole('button', { name: 'Vorschlag' })).toBeInTheDocument();
   });
 });

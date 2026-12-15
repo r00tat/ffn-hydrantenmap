@@ -44,6 +44,7 @@ export const APP_SHELL_PAGES: readonly string[] = [
   '/geraete',
   '/bekleidung',
   '/personal',
+  '/ausrueckeordnung',
   '/kennzeichen',
   '/rettungskarten',
   '/risikoobjekte',

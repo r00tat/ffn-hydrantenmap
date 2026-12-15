@@ -630,6 +630,14 @@ export interface Firecall {
    */
   fahrtenbuchEntryCount?: number;
   /**
+   * Die Ausrückeordnung, nach der die Fahrzeugeinteilung den Einsatz besetzt:
+   * Name und Fahrzeuge in ihrer Reihenfolge. Geschrieben von der Einteilung,
+   * sobald sie die Regel bestimmt oder jemand umschaltet; gelesen vom Monitor,
+   * der die Einteilungsregeln der Gruppe nicht lesen darf
+   * (docs/einteilung-vorschlag.md).
+   */
+  dispatchOrder?: { name: string; vehicles: string[] };
+  /**
    * Leiter des Atemschutzsammelplatzes und das Füllpersonal.
    *
    * Zwei Felder am Einsatz und keine eigene Collection: Es sind zwei Angaben,

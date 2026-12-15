@@ -15,6 +15,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { useTranslations } from 'next-intl';
 import { FormEvent, useCallback, useMemo, useRef, useState } from 'react';
+import { catalogueKategorie } from '../../common/vehicle-utils';
 import useFirecall from '../../hooks/useFirecall';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
 import { useKostenersatzVehicles } from '../../hooks/useKostenersatzVehicles';
@@ -127,6 +128,10 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
         },
       );
       if (!item) return false;
+      // Die Art aus dem Katalog: Anhänger und Aufbauten nehmen keine Besatzung auf.
+      if (item.type === 'vehicle' && !(item as Fzg).kategorie) {
+        Object.assign(item, catalogueKategorie(fleet, item.name));
+      }
       let id: string | undefined;
       try {
         id = (await addFirecallItem(item))?.id;
@@ -149,6 +154,7 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
       arrived,
       ats,
       firecall,
+      fleet,
       fremd,
       fw,
       kind,

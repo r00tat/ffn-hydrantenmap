@@ -59,7 +59,7 @@ import { useFirecall, useFirecallId } from '../../hooks/useFirecall';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
 import useFirecallItemUpdate from '../../hooks/useFirecallItemUpdate';
 import useVehicles from '../../hooks/useVehicles';
-import { nimmtBesatzung } from '../../common/vehicle-utils';
+import { catalogueKategorie, nimmtBesatzung } from '../../common/vehicle-utils';
 import {
   groupVehiclesByFw,
   OwnFleet,
@@ -261,6 +261,7 @@ export default function CrewAssignmentBoard({
       addFirecallItem({
         type: 'vehicle',
         name: vehicle.name,
+        ...catalogueKategorie(kostenersatzVehicles, vehicle.name),
         fw: 'Neusiedl am See',
         datum: new Date().toISOString(),
         lat: firecall?.lat ?? 0,

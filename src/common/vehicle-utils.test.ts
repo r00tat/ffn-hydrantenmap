@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  catalogueKategorie,
   countCrewByVehicle,
   einsatzmittelKategorie,
   einsatzmittelStaerke,
@@ -226,5 +227,25 @@ describe('nimmtBesatzung', () => {
     expect(nimmtBesatzung({ name: 'WLA Bergung', kategorie: 'fahrzeug' })).toBe(
       true,
     );
+  });
+});
+
+describe('catalogueKategorie', () => {
+  const catalogue = [
+    { name: 'Mulde', kategorie: 'aufbau' as const },
+    { name: 'TLFA 4000' },
+  ];
+
+  it('gibt die gepflegte Art des Katalogs mit', () => {
+    expect(catalogueKategorie(catalogue, 'Mulde')).toEqual({ kategorie: 'aufbau' });
+  });
+
+  it('lässt die Art ohne Pflege oder ohne Katalogeintrag weg', () => {
+    expect(catalogueKategorie(catalogue, 'TLFA 4000')).toEqual({});
+    expect(catalogueKategorie(catalogue, 'Unbekannt')).toEqual({});
+  });
+
+  it('nimmt mit der gepflegten Art keine Besatzung auf, auch wenn der Name nichts verrät', () => {
+    expect(nimmtBesatzung({ name: 'Mulde', ...catalogueKategorie(catalogue, 'Mulde') })).toBe(false);
   });
 });

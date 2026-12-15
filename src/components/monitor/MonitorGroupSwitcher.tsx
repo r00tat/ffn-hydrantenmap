@@ -16,7 +16,7 @@ export default function MonitorGroupSwitcher({
   section = 'monitor',
 }: {
   groupId: string;
-  section?: 'monitor' | 'funktionen';
+  section?: 'monitor' | 'funktionen' | 'standort';
 }) {
   const router = useRouter();
   const { groups, setGroupId } = useFahrtenbuchGroup('gruppe.manage');

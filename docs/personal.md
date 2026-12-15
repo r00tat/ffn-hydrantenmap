@@ -13,11 +13,11 @@ Inzwischen lesen sie drei Bereiche:
 
 | Bereich | Wozu | Welche Personen |
 | --- | --- | --- |
-| Fahrtenbuch | Fahrer, Zusatzfahrer, „Gefahren bin ich" | Fahrer: aktive **Kraftfahrer**; Zusatzfahrer: alle aktiven |
+| Fahrtenbuch | Fahrer, Zusatzfahrer, „Gefahren bin ich" | Fahrer: aktive **Kraftfahrer** ohne Reserve; Zusatzfahrer: alle aktiven ohne Reserve |
 | Bekleidung | Ausgabe an eine Person | alle (inaktive markiert) |
-| Atemschutz | Namensvorschläge für Trupps und ASSP | aktive **Atemschutzträger**, plus Mannschaft und Eingetipptes |
-| Füllprotokoll | „Gefüllt von" | alle aktiven — wer füllt, muss kein Atemschutzträger sein |
-| Besatzung | Anzeigename zur BlaulichtSMS-Empfänger-ID | alle aktiven |
+| Atemschutz | Namensvorschläge für Trupps und ASSP | aktive **Atemschutzträger** ohne Reserve, plus Mannschaft und Eingetipptes |
+| Füllprotokoll | „Gefüllt von" | alle aktiven ohne Reserve — wer füllt, muss kein Atemschutzträger sein |
+| Besatzung | Anzeigename zur BlaulichtSMS-Empfänger-ID; „Person hinzufügen" | Anzeigename: alle aktiven; Hinzufügen: aktive ohne Reserve |
 
 Bis zur Seite „Personal" wurde die Liste an zwei Stellen gepflegt: im Reiter
 „Personen" der Fahrtenbuch-Verwaltung und über „Neue Person" in der
@@ -30,7 +30,7 @@ gewonnen außer einem schöneren Namen.
 
 ## Qualifikationen
 
-Drei optionale Felder, ausgelegt nur in
+Vier optionale Felder, ausgelegt nur in
 [src/common/personal.ts](../src/common/personal.ts):
 
 - **`kraftfahrer`** fehlt → **ja**. Vor dem Feld stand jede aktive Person in der
@@ -56,6 +56,24 @@ Drei optionale Felder, ausgelegt nur in
   Markierung etwas bekommen hat, muss es zurückgeben können. In der
   Personalliste sind Externe wie Inaktive ausgeblendet, bis sie eingeblendet
   werden.
+- **`reserve`** fehlt → **nein**. Mitglieder im Reservestand rücken nicht mehr
+  aus, bleiben aber Mitglied. Deshalb **nicht** `active: false`: Inaktiv heißt
+  ausgeschieden und nimmt die Person überall heraus, auch aus der Bekleidung,
+  wo Reservisten ihre Ausrüstung meist noch haben — und Ausgeschiedene wären
+  nicht mehr von Reservisten zu unterscheiden. Anders als `extern` bleiben die
+  Qualifikationen gültig und sichtbar (`isKraftfahrer` prüft `reserve`
+  **nicht**); die Reserve wirkt nur auf die **Auswahl**: `driverPersons` und
+  `atemschutzPersons` lassen Reservisten aus, ebenso `onDutyPersons` (aktiv und
+  nicht in der Reserve) für die Zusatzfahrer im Fahrtenbuch, für „Gefüllt von"
+  im Füllprotokoll und für „Person
+  hinzufügen" in Besatzung und Einteilung — dort auch Alarm-Empfänger, die
+  über BlaulichtSMS-ID oder Namen als Reservist erkennbar sind. Der Gast-Link
+  des Fahrtenbuchs bekommt für Reservisten `kraftfahrer: false`. Der
+  Einteilungsvorschlag teilt sie nie ein
+  ([einteilung-vorschlag.md](einteilung-vorschlag.md)). Wer doch in der
+  Besatzung steht, wird weiter mit Namen angezeigt. Die Übersicht zählt
+  Reservisten bei den Aktiven mit, nicht aber als Kraftfahrer oder
+  Atemschutzträger.
 
 Gefiltert wird nur die **Auswahl**, nicht die Eingabe: Fahrer und
 Truppmitglieder bleiben frei eintippbar (Auswärtige, Fahrer ohne
@@ -65,6 +83,13 @@ Berechtigung.
 
 Der Fahrtenbuch-Link für Gäste bekommt `kraftfahrer` mit
 (`toShareLinkPerson`), sonst nichts weiter vom Personaleintrag.
+
+Die Qualifikationen aus BlaulichtSMS (`KDT`, `RLF`, `TMB` …) pflegt die App
+**nicht**. Am Personaleintrag steht nur `qualifikationRang` — Kürzel → Rang der
+Person innerhalb dieser Qualifikation — für den Einteilungsvorschlag,
+gepflegt im Reiter „Rang je Qualifikation" auf `/ausrueckeordnung`. Warum der Rang dort
+liegt und BlaulichtSMS trotzdem allein über die Berechtigung entscheidet:
+[einteilung-vorschlag.md](einteilung-vorschlag.md).
 
 ## Wer pflegt
 
@@ -91,8 +116,13 @@ an dem die Berechtigung hängt.
 Beides steht am Personaleintrag und wird im Personendialog gepflegt:
 
 - **BlaulichtSMS-ID** (`blaulichtSmsRecipientId`) — von Hand oder über den
-  CSV-Import der Teilnehmerliste. Über sie findet die Besatzung eines Einsatzes
-  die Person zum Alarm-Empfänger.
+  CSV-Import der Teilnehmerliste. **Achtung:** Die Empfänger-IDs in den Alarmen
+  des Dashboards sind je Alarm neu vergeben und stimmen nicht mit dieser ID
+  überein (geprüft an zwei Einsätzen vom Dezember 2026: keine einzige gemeinsame
+  ID, weder untereinander noch mit dem Personalstand). Wer einen
+  Alarm-Empfänger einer Person zuordnet, nimmt deshalb `findPersonForRecipient`:
+  erst die ID, sonst den Namen, wenn er eindeutig ist (Reihenfolge von Vor- und
+  Nachname egal).
 - **Benutzerkonten** (`userIds`) — einzeln im Dialog oder für alle über
   „Bestehende Benutzer zuordnen". Die Auswahl im Dialog liefert
   `listPersonUserCandidates` mit demselben Zuschnitt wie der Vorschlag

@@ -2,8 +2,8 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultPosition } from '../../../hooks/constants';
-import { renderWithIntl } from '../../../test-utils/intlRender';
+import { defaultPosition } from '../../hooks/constants';
+import { renderWithIntl } from '../../test-utils/intlRender';
 
 // `stammdatenActions` ist eine 'use server'/'server-only'-Datei und lässt sich
 // im Test nicht laden.
@@ -13,7 +13,7 @@ const { saveFahrtenbuchGroupStandort, saveFahrtenbuchGroupFeuerwehrName } =
     saveFahrtenbuchGroupFeuerwehrName: vi.fn(),
   }));
 
-vi.mock('../stammdatenActions', () => ({
+vi.mock('../Fahrtenbuch/stammdatenActions', () => ({
   saveFahrtenbuchGroupStandort,
   saveFahrtenbuchGroupFeuerwehrName,
 }));
@@ -22,7 +22,7 @@ const { useFahrtenbuchGroupStandort } = vi.hoisted(() => ({
   useFahrtenbuchGroupStandort: vi.fn(),
 }));
 
-vi.mock('../../../hooks/useFahrtenbuchGroupStandort', () => ({
+vi.mock('../../hooks/useFahrtenbuchGroupStandort', () => ({
   default: useFahrtenbuchGroupStandort,
 }));
 
@@ -32,14 +32,14 @@ const { useGroupFeuerwehrName } = vi.hoisted(() => ({
   useGroupFeuerwehrName: vi.fn(),
 }));
 
-vi.mock('../../../hooks/useGroupFeuerwehrName', () => ({
+vi.mock('../../hooks/useGroupFeuerwehrName', () => ({
   default: useGroupFeuerwehrName,
 }));
 
 // Leaflet braucht ein echtes Layout und lädt Kartenkacheln; hier zählt nur, mit
 // welcher Ausgangsposition der Picker geöffnet wird und was mit dem Ergebnis
 // passiert.
-vi.mock('../../Einsatzorte/LocationMapPicker', () => ({
+vi.mock('../Einsatzorte/LocationMapPicker', () => ({
   default: ({
     open,
     onConfirm,
