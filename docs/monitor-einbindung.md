@@ -151,6 +151,10 @@ Fahrzeuge stehen daneben untereinander. Jede Person ist eine Karte wie eine
 Rückmeldung bei BlaulichtSMS: Rand links grün für eine Person aus der
 Alarmierung, grau für einen Handeintrag; vor dem Namen die Funktion (GK
 grün, MA blau, ATS gelb, bei FM freier Platz), darunter die Qualifikationen.
+Über den Fahrzeugen steht die Funktionsübersicht wie im BlaulichtSMS-Dashboard:
+je Qualifikation ein Kennzeichen mit der Anzahl der Personen („ATS 6"),
+gezählt über alle Personen der Mannschaft, Zusagen wie Handeinträge, je
+Person und Kürzel einmal (`countQualifications`).
 Die Einsatz-Kachel zeigt den Namen nicht noch einmal, sondern wie die
 Alarm-Kachel nur Zeit, Alarmtext und Einsatzorte.
 
@@ -218,8 +222,33 @@ Zu finden im Menü unter **Lageführung → Einteilung** und über den Knopf
 dem neuesten Einsatz der Gruppen des Kontos (`useLastFirecall`), ein neuer
 Alarm erscheint ohne Neuladen. Wer auf dem Gerät in der App einen anderen
 Einsatz öffnet, bleibt bis zum Neuladen bei diesem. Die Schaltflächen sind
-64 px hoch statt der üblichen 48 px Mindestgröße: In der Halle wird im Stehen,
-oft mit Handschuhen getippt.
+am großen Bildschirm 64 px hoch statt der üblichen 48 px Mindestgröße: In der
+Halle wird im Stehen, oft mit Handschuhen getippt.
+
+**Direkt in die Einteilung starten.** Ein Link, den Chrome mit „Zum
+Startbildschirm hinzufügen" anlegt, führt nicht auf `/einteilung`: Die Seite
+ist installierbar, Chrome macht daraus die installierte Web-App, und die
+startet immer mit `start_url` (`/`). Deshalb gibt es den Einstieg als
+**App-Shortcut**, in beiden Apps gleich zu bedienen: lange auf das App-Icon
+tippen, „Einteilung" wählen oder auf den Startbildschirm ziehen, dann liegt
+dort ein eigenes Icon.
+
+- Web-App: `shortcuts` im Manifest ([manifest.ts](../src/app/manifest.ts)).
+  Eine schon installierte Web-App übernimmt neue Shortcuts erst, wenn Chrome
+  das Manifest neu einliest (das dauert bis zu einem Tag) oder nach
+  einer Neuinstallation.
+- Android-App: statischer Shortcut in
+  [shortcuts.xml](../capacitor/android/app/src/main/res/xml/shortcuts.xml).
+  Er trägt nur den Pfad als Extra, nicht die ganze Adresse, damit er auch
+  einer in den Einstellungen überschriebenen Server-URL folgt.
+  `MainActivity.openStartPath` hängt ihn an den Ursprung der Server-URL
+  ([StartPath.java](../capacitor/android/app/src/main/java/at/ffnd/einsatzkarte/StartPath.java))
+  und lädt die Seite nach dem Start. Läuft die App schon, kommt der Aufruf
+  über `onNewIntent`.
+
+Ein Android-Widget wäre für den Einstieg kein Gewinn gegenüber dem
+Shortcut. Es lohnte sich erst, wenn es selbst etwas anzeigen soll, etwa den
+laufenden Einsatz.
 
 **Eingeteilt werden die Zusagen und wer nachgetragen wurde**
 (`confirmedCrewAssignments` plus Handeinträge aus `visibleCrewAssignments`).
@@ -273,6 +302,15 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
   und mehr. Die Personen stehen deshalb als kompakte Karten in mehreren
   Spalten, die Fahrzeuge in einer schmalen Spalte rechts bzw. am Tablet im
   Hochformat als Leiste darüber.
+- **Kompakter am Tablet:** Unter dem Breakpoint `xl` (1536 px) sind die
+  Personenkarten kleiner (`CARD` in `CrewDispatch.tsx`): mindestens 20 statt
+  26 rem breit, der Name 1,35 statt 1,6 rem, die Fahrzeugknöpfe 48 statt
+  64 px hoch, die Funktionsknöpfe mindestens 2,75 statt 4,5 rem breit, damit
+  alle Funktionen in einer Zeile stehen; mit `auto-fit` teilen sie sich die
+  ganze Kartenbreite. Ein Tablet mit 1280 px Breite bekommt so drei Spalten statt
+  zwei, und die Karten werden kürzer. Am großen Bildschirm war die Größe
+  passend, deshalb bleibt sie dort; nicht unter 48 px, weil mit
+  Handschuhen getippt wird.
 - **Qualifikationen aus BlaulichtSMS** (BOT, RLF, TLF …) stehen in den dort
   gepflegten Farben an der Person (`CrewQualificationChips`). Sie werden beim
   Übernehmen der Zusagen am Besatzungseintrag gespeichert (`qualifications`)
@@ -283,15 +321,25 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
   Zusagen vorkommt, ein Knopf in der Reihenfolge von BlaulichtSMS, mehrere
   zugleich wählbar (eine davon genügt). Wer keine der gewählten hat, wird
   blass und grau, bleibt aber an seinem Platz und bedienbar — Ausblenden
-  oder Umsortieren ließe die Karten springen.
+  oder Umsortieren ließe die Karten springen. Jeder Knopf nennt die Anzahl
+  der Personen mit dieser Qualifikation, Zusagen wie von Hand Ergänzte — der
+  Filter ist zugleich die Funktionsübersicht, eine zweite Zeile Kennzeichen
+  wäre doppelt.
 - Aufbauten und Anhänger nehmen keine Personen auf (`nimmtBesatzung`) und
   bekommen keine Schaltfläche.
+- **Vorschlag:** Der Knopf „Vorschlag" besetzt die aktiven Fahrzeuge nach den
+  Einteilungsregeln der Gruppe — erst die Funktionen, beim nächsten Druck die
+  Sitzplätze — und lässt sich rückgängig machen. Regeln, Ränge und Algorithmus:
+  [einteilung-vorschlag.md](einteilung-vorschlag.md).
 - Schaltflächen mindestens 48 Pixel hoch, für Handschuhe und schnelles
   Antippen.
 
 Die Monitor-Detailansicht gruppiert mit `crewByVehicle`: je Fahrzeug die
 Mannschaft, Führung zuerst, auch leere Fahrzeuge — so sieht man an der Wand,
-welches Fahrzeug noch besetzt werden muss. Je Person eine kompakte Zeile
+welches Fahrzeug noch besetzt werden muss. Die Fahrzeuge stehen in der Reihenfolge
+der Ausrückeordnung, die die Einteilung am Einsatz ablegt (`dispatchOrder`,
+siehe [einteilung-vorschlag.md](einteilung-vorschlag.md)); die übrigen und
+ohne Ausrückeordnung alle wie im Besatzungs-Board, eigene vor fremden. Je Person eine kompakte Zeile
 (`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Die Anzeige
 folgt Einsatz, Besatzung und Fahrzeugen über Firestore-Listener ohne
 Neuladen; die Einstellungen des Links holt die Abfrage alle 30 Sekunden.
@@ -305,6 +353,9 @@ unter `/groups/<groupId>/funktionen` (Menü „Gruppenverwaltung →
 Funktionen", Knopf auf der Gruppenseite). Recht `gruppe.manage` wie bei den
 Monitoren; gespeichert wird über die Server Action `saveCrewFunktionen`, die
 die Liste bereinigt. Lesen dürfen Mitglieder (Regel für `groupConfig`).
+Die Reihenfolge ändert sich per Drag & Drop am Griff links (dnd-kit wie in
+den Ranglisten der Einteilungsregeln; am Touchscreen kurz halten, damit
+die Seite weiter scrollt) oder mit den Pfeilen.
 
 Ohne Dokument gelten die Vorgaben: GK grün, MA blau, ATS gelb, ZK schwarz auf
 weiß mit schwarzem Rahmen, EL `#e200ff` mit schwarzer Schrift, FM ohne

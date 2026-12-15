@@ -83,7 +83,7 @@ describe('PersonalAdmin', () => {
     renderWithIntl(<PersonalAdmin groupId="ffnd" groupName="FF Neusiedl" />);
 
     expect(
-      screen.getByText('2 aktiv · 1 Kraftfahrer · 1 Atemschutzträger · 1 extern'),
+      screen.getByText('2 aktiv, davon 0 Reserve · 1 Kraftfahrer · 1 Atemschutzträger · 1 extern'),
     ).toBeInTheDocument();
   });
 
@@ -109,6 +109,30 @@ describe('PersonalAdmin', () => {
     await user.click(within(row('Muster Anna')).getByRole('checkbox', { name: /Extern/ }));
 
     expect(setPersonFlag).toHaveBeenCalledWith('ffnd', 'p1', 'extern', true);
+  });
+
+  it('markiert eine Person in der Liste als Reserve', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<PersonalAdmin groupId="ffnd" groupName="FF Neusiedl" />);
+
+    await user.click(within(row('Muster Anna')).getByRole('checkbox', { name: /Reserve/ }));
+
+    expect(setPersonFlag).toHaveBeenCalledWith('ffnd', 'p1', 'reserve', true);
+  });
+
+  it('zählt Reservisten weder als Kraftfahrer noch als Atemschutzträger', () => {
+    personsMock.mockReturnValue({
+      persons: [anna, { ...bernd, reserve: true }, clara, gustav],
+    });
+    renderWithIntl(<PersonalAdmin groupId="ffnd" groupName="FF Neusiedl" />);
+
+    expect(
+      screen.getByText('2 aktiv, davon 1 Reserve · 1 Kraftfahrer · 0 Atemschutzträger · 1 extern'),
+    ).toBeInTheDocument();
+    // Die Qualifikation bleibt am Eintrag sichtbar.
+    expect(
+      within(row('Beispiel Bernd')).getByRole('checkbox', { name: /Atemschutzträger/ }),
+    ).toBeChecked();
   });
 
   it('filtert über die Suche nach Name und BlaulichtSMS-ID', async () => {

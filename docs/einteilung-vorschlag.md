@@ -1,0 +1,411 @@
+# Einteilungsvorschlag
+
+Der Knopf „Vorschlag" in der Fahrzeugeinteilung (`CrewDispatch`, siehe
+[monitor-einbindung.md](monitor-einbindung.md), „Einteilung am Tablet") besetzt
+die aktiven Fahrzeuge mit den Personen der Einteilung. Grundlage sind die
+Qualifikationen aus BlaulichtSMS und die **Einteilungsregeln** der Gruppe,
+gepflegt auf der Seite „Ausrückeordnung" (`/ausrueckeordnung`, eigener
+Menüpunkt, Recht `personal.manage`) in den Reitern „Ausrückeordnung",
+„Einteilungsregeln" und „Rang je Qualifikation". Diese waren früher Reiter von
+„Personal"; dort steht jetzt nur der Personalstand. Gesucht werden sie aber,
+wenn es um das Ausrücken geht, nicht beim Pflegen der Personen.
+
+Code: `src/common/crewProposal/` (rein, ohne Firebase), Server Actions in
+`src/app/groups/einteilungRulesActions.ts`, Oberfläche in
+`src/components/Personal/einteilung/`.
+
+## Begriffe
+
+- **Qualifikation:** Kürzel aus BlaulichtSMS an der Person (`KDT`, `RLF`,
+  `TMB`, `KOR` …). Kommt mit der Zusage in `CrewAssignment.qualifications`.
+- **Funktion:** Funktion der Besatzung (Maschinist, Gruppenkommandant …), je
+  Gruppe eingestellt (`groupConfig/crewFunktionen`).
+- **Stufe:** eine Funktion, die der Vorschlag besetzt, samt Rangliste der
+  Qualifikationen, die sie erlauben. Stufen werden in ihrer Reihenfolge besetzt.
+- **Position:** Platz einer Funktion an einem Fahrzeug (z. B. 4 × ATS am RLFA).
+- **Sitzplatz:** Platz bis zur Sitzzahl des Fahrzeugs, ohne eigene Funktion.
+
+## BlaulichtSMS ist die einzige Quelle der Berechtigung
+
+Berechtigt für eine Position ist nur, wer am **aktuellen Alarm** eine passende
+Qualifikation hat. Die App pflegt Qualifikationen nicht — zwei Listen liefen
+sonst auseinander, und BlaulichtSMS ist die Liste, die die Feuerwehr ohnehin
+aktuell hält.
+
+Was BlaulichtSMS nicht kennt, steht in der App: die Ranglisten der Funktionen,
+die Positionen je Fahrzeug und der Rang einer Person innerhalb einer
+Qualifikation. Ein Eintrag in der App macht **niemanden berechtigt**, er legt
+nur die Reihenfolge fest.
+
+Die Dashboard-Schnittstelle von BlaulichtSMS hat keine Mitgliederliste. Jeder
+Alarm trägt aber alle Empfänger mit ihren Qualifikationen.
+`loadBlaulichtSmsQualifications` baut daraus den Katalog (Kürzel, Name, Farben)
+und je Empfänger seine Qualifikationen aus dem jüngsten Alarm, in dem er
+vorkommt (`buildQualificationCatalog`).
+
+Daraus folgt eine Lücke: eine neue Qualifikation — neu in BlaulichtSMS
+angelegt oder neu bei einer Person — taucht erst mit dem nächsten Alarm auf.
+Deshalb lassen sich Kürzel **von Hand** eintragen und Personen einem Kürzel
+hinzufügen, das sie laut Alarm noch nicht haben. Beides ist mit „noch in keinem
+Alarm" markiert. Das Kürzel muss genau wie in BlaulichtSMS geschrieben sein,
+sonst greift es nie.
+
+Am Besatzungseintrag stehen die Kürzel nur, wenn sie beim Übernehmen der
+Zusagen mitkamen (`qualifications`). Ältere Einträge haben keine, und ein
+Alarm, der nicht mehr in der Liste des Dashboards steht, liefert keine nach.
+Die Einteilung ergänzt fehlende deshalb **über den Namen** aus dem aktuellen
+Stand von BlaulichtSMS (`loadCrewQualifications`, `useCrewQualifications`,
+`fillMissingQualifications`): je Name die Kürzel aus dem jüngsten Alarm, in
+dem die Person vorkommt. Über den Namen, weil die Empfänger-ID je Alarm neu
+ist. Gespeichert wird nichts, und gespeicherte Kürzel haben Vorrang.
+
+## Zwei Ränge und eine Reihenfolge
+
+1. **Rang der Qualifikation** in der Rangliste einer Stufe oder Position:
+   welche Qualifikation bevorzugt wird. Beispiel Einsatzleiter: `KDT` 1,
+   `KDTSTV` 2, `ZKDT` 3. Gleicher Rang heißt gleichwertig.
+2. **Rang der Person innerhalb einer Qualifikation** (`qualifikationRang` am
+   Personaleintrag): wer unter allen mit demselben Kürzel bevorzugt wird. Er
+   gilt überall, wo das Kürzel zählt.
+3. **Reihenfolge der Stufen:** in welcher Reihenfolge die Funktionen besetzt
+   werden (z. B. EL, MA, GK, ATS). Sie ist strikt — eine spätere Stufe kann eine
+   frühere nicht verdrängen.
+
+In der Verwaltung gibt es für den Rang der Qualifikation **kein Zahlenfeld**:
+Die Reihenfolge der Liste ist der Rang (oben = 1), verschoben wird per Drag &
+Drop am Griff, und „gleichwertig wie darüber" fasst Einträge zu einem Rang
+zusammen. Gespeichert werden weiter Zahlen, dicht vergeben (1, 2, 2, 3 …;
+`toRankRows`/`fromRankRows`). Auch beim Lesen wird jede Liste so durchnummeriert
+(`sanitizeRankList`): Einträge ohne Rang aus der Zeit vor dieser Bedienung
+zeigte der Editor als „1.", der Vorschlag rechnete mit 99 — der Testlauf hat
+das sichtbar gemacht. Ein Zahlenfeld neben Pfeilen zum Sortieren hatte
+zwei Bedienungen für dieselbe Sache, von denen nur eine wirkte.
+
+Den Rang der Person pflegt die Verwaltung dagegen **als Tabelle** wie die
+Personalliste, im eigenen Reiter „Rang je Qualifikation" (die Tabelle ist breit
+und teilt mit den Ranglisten nur die Kürzel): eine Zeile je Person (ausrückend, ohne Reserve und Externe),
+eine Spalte je Kürzel aus den Regeln, auf Wunsch alle Kürzel. Leer heißt 99.
+Farbig hinterlegt ist eine Zelle, wenn die Person das Kürzel laut BlaulichtSMS
+hat; eintragen lässt sich ein Rang in jede Zelle, etwa nach einer Ausbildung,
+die erst der nächste Alarm zeigt. Vorgabe ist „Nur mit Qualifikation" — wer
+weder ein Kürzel im Alarm noch einen Rang hat, steht nur über die Suche oder
+mit ausgeschaltetem Schalter in der Liste. Eine Liste je Qualifikation mit
+„Person hinzufügen" zeigte immer nur ein Kürzel und versteckte, wer schon
+welche Ränge hat.
+
+Der Rang hängt an der Qualifikation und nicht an der Person, weil die
+Rangfolge fachlich so gedacht ist: „Einsatzleiter ist zuerst der Kommandant,
+dann der Stellvertreter, dann die Zugskommandanten". Der Personenrang kam
+dazu, um unter Gleichen zu entscheiden (welcher der RLF-Maschinisten zuerst).
+
+Fehlt ein Rang, gilt `DEFAULT_QUALIFICATION_RANK` = 99: erlaubt, aber nach
+allen mit Rang. Ein fester hoher Wert statt „ans Ende der Liste", damit das
+Ergebnis nicht von der Länge der Liste abhängt. Die Person der Einteilung und
+der Alarm-Empfänger werden über `findPersonForRecipient` mit dem
+Personaleintrag verbunden — erst über die BlaulichtSMS-ID, sonst über den
+eindeutigen Namen, weil die Empfänger-IDs der Alarme je Alarm neu sind
+([personal.md](personal.md)). Ohne Verbindung (Name doppelt oder anders
+geschrieben) gilt überall Personenrang 99.
+
+## Regeln
+
+Ablage `groups/{groupId}/groupConfig/einteilung`, lesen Mitglieder der Gruppe,
+schreiben nur `saveEinteilungRules` mit `personal.manage`. Die Ränge der
+Personen schreibt `savePersonQualificationRanks` (ebenfalls `personal.manage`)
+an `groups/{groupId}/person/{id}`. Beides wird bereinigt gespeichert
+(`sanitizeEinteilungRules`, `sanitizePersonRanks`).
+
+- **Stufe:** Funktion, Rangliste, optional „einmal je Einsatz" mit einer
+  Vorzugsliste von Fahrzeugen, optional „ersetzt Funktion".
+- **Fahrzeug:** Positionen (Funktion, Anzahl, optional eigene Rangliste),
+  Sitzzahl, optional eine Rangliste für die übrigen Sitzplätze.
+
+Eine Position zählt nur, wenn ihre Funktion eine Stufe ist — sonst wüsste der
+Vorschlag nicht, wann sie dran ist. Am Fahrzeug ist trotzdem **jede** Funktion
+wählbar: Fehlt die Stufe, hängt die Verwaltung sie hinten an (etwa
+Maschinist, wenn nur EL und GK angelegt sind), und eine Position mit eigener
+Rangliste (MA mit `TMB` an der TMB, MA mit `TLF` am TLF) braucht an der Stufe
+keine. Wer eine Stufe entfernt, entfernt ihre Positionen mit.
+
+Die Fahrzeuge sind eine **Liste mit `vehicleName`** und keine Map, weil Namen
+wie „RLFA 3000/100" als Feldname in Firestore ungeeignet sind. Schlüssel ist der
+Name aus dem Fahrzeugkatalog. Anhänger und Aufbauten fehlen in der Auswahl; die
+Art steht im Katalog (Kostenersatz → Fahrzeuge), ohne Pflege gilt der Name
+([einsatzmittel-staerke.md](einsatzmittel-staerke.md)).
+
+Die **Sitzzahl** steht in den Regeln, weil in der Einteilung aktivierte
+Fahrzeuge keine Besatzung tragen. Ohne Angabe gilt die Stärke am
+Fahrzeugeintrag ([einsatzmittel-staerke.md](einsatzmittel-staerke.md)); ist
+auch die unbekannt, wird das Fahrzeug nicht aufgefüllt.
+
+**Einmal je Einsatz** (Einsatzleiter): Es gibt nur eine Position. Sie liegt
+auf dem ersten aktiven Fahrzeug der Vorzugsliste, sonst auf dem ersten aktiven
+Fahrzeug. Normalerweise fährt der EL im KDTF; rückt das nicht aus, wandert die
+Position weiter, statt offen zu bleiben.
+
+**Ersetzt** (EL ersetzt GK): Auf dem Fahrzeug mit dem Einsatzleiter braucht es
+keinen Gruppenkommandanten. Das wirkt nur auf noch offene Positionen; deshalb
+muss die ersetzende Stufe vor der ersetzten stehen.
+
+**Rangliste der übrigen Sitzplätze** (TMB): Die Hubrettung braucht einen
+Maschinisten mit `TMB` (Position MA mit eigener Rangliste) und darüber hinaus
+nur Leute mit `TMB` oder `KOR` — `KOR` ist Korbfahrer ohne C-Schein. Eine
+eigene Funktion „Korbfahrer" braucht es dafür nicht.
+
+## Algorithmus
+
+`proposeCrew` arbeitet in zwei Modi.
+
+**Positionen.** Die Stufen werden der Reihe nach besetzt. Je Stufe werden alle
+offenen Positionen dieser Funktion gleichzeitig mit den freien, berechtigten
+Personen zugeordnet — exakt, mit der ungarischen Methode (`hungarian.ts`).
+Gierig Position für Position wäre einfacher, nähme aber dem zweiten Fahrzeug
+den einzigen passenden Maschinisten weg, nur weil das erste Fahrzeug zuerst
+dran war.
+
+Kosten je Paar (Person, Position):
+
+```text
+Rang der Qualifikation × 100000 + Rang der Person × 1000 + Knappheit
+```
+
+Die Stufen der Kosten bilden die Prioritäten ab: zuerst möglichst viele
+Positionen besetzen (eine leere Position kostet 10⁸), dann die bessere
+Qualifikation, dann die bevorzugte Person, zuletzt die Knappheit. Die
+**Knappheit** (0–999) misst, wie dringend eine Person in späteren Stufen
+gebraucht wird: Summe über offene spätere Positionen, für die sie berechtigt
+ist, von 1 / Anzahl der dort Berechtigten. So wird bei Gleichstand nicht der
+einzige freie GK zum Maschinisten.
+
+Reservisten (`reserve` am Personaleintrag, [personal.md](personal.md)) teilt
+der Vorschlag nie ein; wer schon auf einem Fahrzeug steht, bleibt dort und
+belegt seinen Platz.
+
+Bereits Eingeteilte **bleiben**, wo sie sind, und belegen ihre Position. Der
+Vorschlag ergänzt, er räumt nicht um — am Tablet wird oft schon von Hand
+eingeteilt, bevor jemand den Knopf drückt.
+
+**Sitzplätze.** Hat ein Druck keine Funktion mehr besetzt, füllt der nächste
+die Sitzplätze mit Feuerwehrmännern auf: zuerst die Plätze mit Anforderung
+(TMB), dann die übrigen, jeweils auf das Fahrzeug mit den meisten freien
+Plätzen. Getrennte Drücke, weil die Funktionen das Wichtige sind und die
+Verteilung der übrigen Mannschaft oft vor Ort entschieden wird.
+
+Gleiche Eingabe, gleiches Ergebnis: Personen gehen nach Name, Positionen nach
+Fahrzeugreihenfolge in die Matrix.
+
+
+### Ausrückeordnung
+
+Welche Fahrzeuge ausrücken, hängt an der Alarmstufe und daran, ob der Einsatz
+im eigenen Ort liegt. `dispatchOrders` in den Regeln ist deshalb eine **Liste
+von Regeln** (`src/common/crewProposal/dispatchOrder.ts`), je Regel ein Name,
+die Alarmstufen (`B1`–`B4`, `T1`–`T3`, `G1`–`G3`, `BMA`, `BOOT`; leer: jede),
+„überörtlich" (ja, nein oder egal) und die Fahrzeuge in der Reihenfolge, in der
+sie besetzt werden. Gepflegt im Reiter „Ausrückeordnung" auf
+`/ausrueckeordnung`; gespeichert wird dort nur dieses Feld
+(`saveDispatchOrders`, mit `merge`), und `saveEinteilungRules` schreibt
+umgekehrt nur Stufen und Fahrzeuge. So überschreibt keiner der beiden Reiter,
+was im anderen gerade gespeichert wurde.
+
+**Welche Regel gilt** (`selectDispatchOrder`): Unter den passenden die
+genaueste — eine Stufe zählt mehr als der Merker „überörtlich", bei
+Gleichstand die obere. Eine Regel ohne Stufe und mit „egal" ist damit der
+Standard. Bewusst keine feste Priorität von Hand: Wer „B3" und „überörtlich"
+anlegt, meint fast immer, dass die B3-Regel bei einem B3 gilt.
+
+**Alarmstufe und überörtlich** liest `dispatchContext` aus dem LSZ-Text des
+Hauptalarms (`pickPrimaryAlarm`), sonst aus Beschreibung oder Name des
+Einsatzes, dazu aus den Koordinaten des Alarms bzw. des Einsatzes. Die Stufe
+wie bei `extractAlarmLevel`. Für „überörtlich" gilt der Reihe nach:
+
+1. **Alarmtext:** Steht die alarmierte Feuerwehr (erstes Segment) in einem
+   Segment nach der Stufe, ist der Einsatz örtlich. An welcher Stelle der Ort
+   steht, ist nicht fest — `…/B1/Neusiedl am See/Deggendorfstraße/…` und
+   `…/B1/Mistkübelbrand/Seestraße/Neusiedl am See/…` kommen beide vor. Fehlt
+   der Ort, heißt das nicht „überörtlich": Ein BMA-Alarm nennt oft nur Objekt
+   und Straße (`…/SA1/BMA/Hotel …/Seestraße …`). Eine frühere Fassung prüfte
+   fest das fünfte Segment und hielt solche Alarme für überörtlich.
+2. **Einsatzgebiet** (`src/common/crewProposal/serviceArea.ts`): Mit
+   Koordinaten entscheidet das Polygon `einsatzgebiet.polygon` am
+   Gruppendokument, ohne Polygon der Umkreis `einsatzgebiet.radiusM` um den
+   Standort der Gruppe (Vorgabe 4 km). Gepflegt unter
+   `/groups/<id>/standort` (`saveGroupServiceArea`, `gruppe.manage`), dort
+   auch Name der eigenen Feuerwehr und Standort, die früher in der
+   Fahrtenbuch-Verwaltung lagen. Die Punkte liegen als `{lat, lng}`-Objekte,
+   weil Firestore keine Arrays in Arrays kennt.
+   Zeichnen im Kartendialog (`ServiceAreaMapDialog`): Klick auf die Karte
+   hängt einen Punkt an, Klick auf eine Kante setzt ihn in die nächste Kante
+   ein (`insertOnNearestEdge`), Klick auf einen Punkt entfernt ihn,
+   „Rückgängig" nimmt jede Änderung zurück. Als Vorlage dient die
+   Gemeindegrenze aus OpenStreetMap (`findMunicipalityBoundaries`, Nominatim
+   mit `polygon_geojson` und `polygon_threshold` ≈ 20 m, über den Server
+   wegen des eigenen User-Agents). Ein „Ortsgebiet" im Sinn der
+   Straßenverkehrsordnung gibt es in OSM nicht als Fläche; die Gemeinde
+   umfasst auch Felder und Seefläche, was für die Frage „eigener Einsatz?"
+   eher passt. Bei einem Multipolygon gilt der größte Teil, Löcher fallen
+   weg, mehr als 400 Punkte werden ausgedünnt (`MAX_POLYGON_POINTS`).
+   „Gebiet speichern" im Kartendialog speichert sofort samt Umkreis. Vorher
+   übernahm er nur in den Entwurf, und wer den zweiten Knopf übersah, hatte
+   kein Gebiet — der Einsatz zählte dann still nach dem Umkreis.
+3. **Ohne Ortsangabe und Koordinaten** örtlich.
+
+Woher die Entscheidung kommt (`basis`: Alarmtext, Einsatzgebiet, Umkreis,
+keine Angabe, von Hand), zeigt die Leiste neben dem Schalter — sonst ist
+nicht nachzuvollziehen, warum eine Regel gewählt wurde. Beides lässt sich
+in der Einteilung umschalten — der Merker schaltet die Regel mit, die Auswahl
+der Regel ist zusätzlich frei. Die Wahl bleibt nur auf dem Gerät und nur bis
+zum Neuladen; als Wahl gespeichert wird sie nicht, weil sie nur den nächsten
+Vorschlag lenkt.
+
+Am Einsatz steht trotzdem, **welche** Regel gilt (`dispatchOrder`: Name und
+Fahrzeuge in ihrer Reihenfolge, `usePersistDispatchOrder`). Der Monitor zeigt
+die Fahrzeuge danach, darf als Nur-Lese-Gast aber `groupConfig` nicht lesen
+und kann die Regel also nicht selbst bestimmen. Geschrieben wird, sobald die
+Einteilung die Regel bestimmt hat (Regeln und Alarm geladen) und wenn sie sich
+dort ändert — nicht schon, weil am Einsatz eine andere steht. Sonst schrieben
+sich zwei Tablets mit verschiedener Wahl gegenseitig um; so gilt die letzte
+Änderung.
+
+**In der Einteilung** zeigt eine Leiste (`DispatchOrderBar`) die gewählte
+Regel; „n Fahrzeuge aktivieren" legt die Fahrzeuge der Regel an, die im
+Einsatz noch fehlen. Der Vorschlag rechnet mit der Reihenfolge der Regel
+(`withDispatchOrder` setzt sie als `vehicleOrder`, das nur Eingabe des
+Algorithmus ist und nicht gespeichert wird). Fahrzeuge, die nicht in der Regel
+stehen, aber aktiv sind, kommen gleichrangig danach; ohne Regel sind alle
+gleichrangig. Angezeigt werden die Fahrzeuge in derselben Reihenfolge
+(`sortByDispatchOrder`): die der Regel vorne in ihrer Reihenfolge, der Rest
+in der bisherigen dahinter.
+
+**Automatisch ausrücken** (`useAutoDispatch`): Ist beim Öffnen der Einteilung
+noch kein Fahrzeug aktiv, das Personen aufnimmt, aktiviert die Einteilung die
+Fahrzeuge der gewählten Regel selbst. Sind sie angekommen und hat mindestens
+eine Person zugesagt, läuft der Vorschlag einmal von selbst — mit Rückgängig
+wie beim Knopf. Spätere Zusagen teilt der Knopf ein, nicht die Automatik.
+Bedingungen und warum:
+
+- **Nur mit Schreibrecht und Einteilungsregeln**, also nie am Monitor.
+- **Erst wenn Regeln, Alarm und Fahrzeuge geladen sind und die Fahrzeugliste
+  vom Server bestätigt ist** (`useVehicles({ trackSync: true })`, `synced`).
+  Ein leerer Stand aus dem lokalen Cache heißt nicht „keine Fahrzeuge" — beim
+  ersten Öffnen eines frisch angelegten Einsatzes ist der Cache leer, und ein
+  anderes Gerät kann schon aktiviert haben. Offline rückt deshalb nichts
+  automatisch aus; der Knopf „n Fahrzeuge aktivieren" geht weiter.
+- **Einmal je Einsatz und Gerät** (Merker `einteilung.autoDispatch.<id>` im
+  localStorage). Wer danach alle Fahrzeuge herausnimmt, bekommt sie nicht beim
+  nächsten Öffnen wieder.
+- Der Vorschlag wartet auf alle aktivierten Fahrzeuge, die Personen aufnehmen.
+  Nimmt jemand vorher eines heraus, teilt er selbst ein — die Automatik
+  schlägt dann nichts mehr vor.
+
+Der **Knopf „Vorschlag"** geht denselben Weg, wenn noch kein Fahrzeug aktiv
+ist, das Personen aufnimmt: erst die Fahrzeuge der Regel aktivieren, dann
+vorschlagen, sobald sie da sind. Das gilt auch, wenn das automatische
+Ausrücken auf dem Gerät schon gelaufen ist — sonst hätte der Vorschlag keinen
+Platz und meldete nur „nichts einzuteilen".
+
+Der Testlauf zeigt dasselbe: Die Schaltflächen der Fahrzeuge zeigen nur die
+Auswahl — was du antippst, sonst die Fahrzeuge des vergangenen Einsatzes; bei
+einem Alarm keine. Ist nichts gewählt, rechnet er mit den Fahrzeugen der Regel
+und sagt das dazu, ohne sie als gewählt zu markieren: So bleibt sichtbar, was
+die Ausrückeordnung von sich aus täte.
+
+Die frühere einzelne Reihenfolge (`vehicleOrder` im Dokument) liest
+`sanitizeEinteilungRules` als Regel „Standard" für alle Alarme; das nächste
+Speichern im Reiter räumt das alte Feld ab.
+
+In den Kosten der Ungarischen Methode liegt der Platz in der Ordnung **über**
+dem Rang der Qualifikation (`VEHICLE_WEIGHT`): Das vordere Fahrzeug bekommt
+seinen Maschinisten auch dann, wenn dort nur die zweite Wahl passt und am
+hinteren die erste. Die Zahl der besetzten Positionen leidet darunter nicht:
+Welche Positionen sich gemeinsam besetzen lassen, bildet ein Matroid
+(Transversalmatroid), und eine gewichtete Auswahl darin hat immer die volle
+Größe. Die Ersatzspalte „bleibt offen" ist deshalb teurer als jede Besetzung
+auf dem letzten Fahrzeug. Bei den Sitzplätzen mit Anforderung wirkt die
+Ordnung genauso, die freien Sitzplätze füllen zuerst das vordere Fahrzeug,
+unter gleichrangigen das mit den meisten freien Plätzen.
+
+„Einmal je Einsatz" (EL) behält seinen eigenen Vorzug je Stufe.
+
+## Bedienung
+
+Der Vorschlag wird **direkt eingetragen** (lokale Schreibwege, also auch
+offline) und nicht erst als Vorschau gezeigt — am Tablet zählt jeder Tipp. Die
+Snackbar bietet „Rückgängig". Es stellt nur Personen zurück, deren Stand noch
+dem Vorschlag entspricht; was inzwischen jemand von Hand umgesetzt hat, bleibt.
+Offene Positionen stehen in einem Hinweis über der Einteilung.
+
+Der Knopf heißt nach dem, was der nächste Druck tut: „Vorschlag", solange
+noch Funktionen zu besetzen sind, danach „Fahrzeuge auffüllen" für die
+Sitzplätze. Dafür rechnet die Einteilung den Vorschlag bei jeder Änderung
+einmal trocken (`proposeCrew(...).mode`) — billig bei einer Mannschaft, und
+anders als ein Merker „schon einmal gedrückt" stimmt der Name so auch nach
+„Alle Zuordnungen löschen", nach Handänderungen und auf einem zweiten
+Tablet. Findet sich für offene Funktionen niemand, heißt er schon beim
+ersten Mal „Fahrzeuge auffüllen". Ohne aktives Fahrzeug bleibt es bei
+„Vorschlag", weil er dann erst ausrückt.
+
+Ohne Regeln ist der Knopf deaktiviert, im Nur-Lese-Modus und am Monitor fehlt
+er.
+
+Neben den Knöpfen für die Kartengröße löscht „Alle Zuordnungen löschen" nach
+einer Rückfrage alle Zuordnungen: Fahrzeug weg, Funktion zurück auf FM. Die
+Fahrzeuge bleiben aktiv, damit ein neuer Vorschlag gleich wieder Platz hat.
+Rückgängig wirkt wie beim Vorschlag nur auf Personen, die seither niemand
+angefasst hat.
+
+## Ablauf und Testlauf
+
+Neben den Regeln steht eine Seitenleiste (`EinteilungPreview`) mit zwei Teilen,
+beide aus dem aktuellen, auch **ungespeicherten** Stand:
+
+- **Ablauf:** die Stufen als Kette in ihrer Reihenfolge, je Stufe die Rangliste
+  („→" sonst, „=" gleichwertig), „einmal je Einsatz" samt Vorzug, „ersetzt" und
+  darunter jede Position als eigene Zeile mit Fahrzeug, Anzahl und der
+  Rangliste, die dort **wirklich gilt** — die eigene am Fahrzeug oder, mit
+  „(wie Stufe)" markiert, die der Stufe. Ist beides leer, steht dort rot
+  „bleibt immer offen". Das war in der Praxis die unauffälligste Lücke: eine
+  Stufe ohne eigene Liste, deren Fahrzeuge fast alle eine eigene haben, bis auf
+  eines. Eine Stufe ohne Position an einem Fahrzeug ist als „bleibt leer"
+  markiert. Am Ende die Sitzplätze des zweiten Drucks.
+- **Testlauf:** `simulateProposal` rechnet die Regeln an einem der letzten
+  zehn Alarme mit Zusagen (`alarms` aus `loadBlaulichtSmsQualifications`):
+  alle mit „ja" stehen ohne Fahrzeug da, die gewählten Fahrzeuge sind aktiv
+  (bei einem Einsatz seine Fahrzeuge, bei einem Alarm die des Einsatzes, der
+  aus ihm entstand — über `blaulichtSmsAlarmIds` am Einsatz, deshalb lädt der
+  Server auch Einsätze, die nur Fahrzeuge und keine Besatzung haben; zur Wahl
+  stehen sie nicht. Ist keines gewählt, die der Ausrückeordnung, die zum
+  Alarm passt, ohne sie die mit Regeln. Die Fahrzeuge stehen in der
+  Reihenfolge der Ausrückeordnung, „überörtlich" wird wie am Tablet aus Text
+  und Einsatzgebiet bestimmt). Regel und „überörtlich" lassen sich wie am Tablet umschalten. Gerechnet wird wie am Tablet, erst die Positionen,
+  dann mit ihnen als fix die Sitzplätze. Je Einteilung steht der Grund
+  daneben (`reason` an `ProposalAssignment`: Stufe, Kürzel, Rang der
+  Qualifikation, Personenrang, Zahl der Kandidaten), dazu offene Positionen,
+  was „ersetzt" weggenommen hat (`replaced`), wer ohne Platz blieb und wer als
+  Reserve nicht mitgerechnet wurde. Der Testlauf läuft im Browser und schreibt
+  nichts.
+- **Vergangene Einsätze im Testlauf:** Neben den Alarmen, die das Dashboard
+  noch liefert, stehen die letzten 20 Einsätze der Gruppe mit Einteilung zur
+  Wahl (`loadFirecallSamples`, `personal.manage`). Die Personen kommen aus der
+  Einteilung des Einsatzes, die Fahrzeuge aus seinen Einsatzmitteln
+  (vorgewählt, soweit sie Personen aufnehmen). Die **Kürzel kommen aus dem
+  aktuellen BlaulichtSMS-Stand** (`firecallToSample`, über Empfänger-ID oder
+  eindeutigen Namen), weil die Frage lautet: „Wie teilten die heutigen Regeln
+  die Leute von damals ein?" — und weil am Einsatz nur gespeichert ist, was
+  beim Übernehmen der Zusagen galt. Wer im aktuellen Stand nicht vorkommt,
+  behält die Kürzel vom Einsatz. Manuell eingetragene Personen ohne Kürzel
+  zählen mit, besetzen aber nur freie Sitzplätze.
+
+Eine Grafik-Bibliothek gibt es dafür nicht: Die Kette ist eine Liste mit
+Linie, gebaut aus MUI, damit sie mit Chips und Farben der Funktionen
+übereinstimmt und auf dem Tablet ohne weitere Abhängigkeit läuft.
+
+## Was fehlt
+
+- **Mehrere Tablets gleichzeitig:** Öffnen zwei Geräte die Einteilung eines
+  neuen Einsatzes im selben Moment, können beide automatisch aktivieren, bevor
+  sie das Fahrzeug des anderen sehen — dann stehen die Fahrzeuge doppelt da.
+  Ein Merker am Einsatz statt im Gerät würde das verhindern, braucht aber eine
+  Transaktion am Server und ist bei einem Tablet je Wache bisher nicht nötig.
+- Der Katalog hängt an den Alarmen, die das Dashboard gerade liefert. Ohne
+  Alarme bleibt nur die Eingabe von Hand.

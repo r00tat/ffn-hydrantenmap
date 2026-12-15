@@ -718,6 +718,7 @@ describe('Qualifikationen am Personalstand', () => {
       kraftfahrer: false,
       atemschutztraeger: true,
       extern: true,
+      reserve: true,
     });
 
     expect(setMock).toHaveBeenCalledWith(
@@ -725,6 +726,7 @@ describe('Qualifikationen am Personalstand', () => {
         kraftfahrer: false,
         atemschutztraeger: true,
         extern: true,
+        reserve: true,
       }),
       { merge: true },
     );
@@ -737,6 +739,17 @@ describe('Qualifikationen am Personalstand', () => {
     expect(payload).not.toHaveProperty('kraftfahrer');
     expect(payload).not.toHaveProperty('atemschutztraeger');
     expect(payload).not.toHaveProperty('extern');
+    expect(payload).not.toHaveProperty('reserve');
+  });
+
+  it('markiert eine Person als Reserve', async () => {
+    const result = await setPersonFlag('ffnd', 'p1', 'reserve', true);
+
+    expect(result).toEqual({ success: true, id: 'p1' });
+    expect(setMock).toHaveBeenCalledWith(
+      expect.objectContaining({ reserve: true }),
+      { merge: true },
+    );
   });
 
   it('markiert eine Person als extern', async () => {

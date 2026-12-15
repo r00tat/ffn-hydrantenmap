@@ -5,6 +5,9 @@ import Typography from '@mui/material/Typography';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useContext, useMemo } from 'react';
 import { crewByVehicle } from '../../common/crewByVehicle';
+import { sortByDispatchOrder } from '../../common/crewProposal/dispatchOrder';
+import { countQualifications } from '../../common/crewQualificationCounts';
+import CrewQualificationSummary from '../crew/CrewQualificationSummary';
 import type { MonitorDetailSection, MonitorDetailsConfig } from '../../common/monitorLink';
 import { sortVehiclesOwnFirst } from '../../common/vehicleGroups';
 import { FirecallContext, useFirecall } from '../../hooks/useFirecall';
@@ -93,16 +96,37 @@ function VehicleHeading({ name, count }: { name: string; count?: number }) {
 function CrewSection() {
   const t = useTranslations('monitor');
   const { crewAssignments } = useContext(FirecallContext);
+  const firecall = useFirecall();
   const { vehicles } = useVehicles();
   const fleet = useOwnFleet();
-  // Reihenfolge wie im Besatzungs-Board: eigene Fahrzeuge vorne, fremde nach
-  // Feuerwehr (`groupVehiclesByFw`).
+  // Reihenfolge wie in der Fahrzeugeinteilung: die Fahrzeuge der
+  // Ausrückeordnung vorne, wie dort gereiht; sonst wie im Besatzungs-Board
+  // eigene vorne, fremde nach Feuerwehr (`groupVehiclesByFw`).
+  const dispatchOrder = firecall.dispatchOrder;
   const grouped = useMemo(
-    () => crewByVehicle<Fzg>(sortVehiclesOwnFirst(vehicles, fleet), crewAssignments),
-    [vehicles, fleet, crewAssignments],
+    () =>
+      crewByVehicle<Fzg>(
+        sortByDispatchOrder(
+          sortVehiclesOwnFirst(vehicles, fleet),
+          (v) => v.name,
+          dispatchOrder,
+        ),
+        crewAssignments,
+      ),
+    [vehicles, fleet, crewAssignments, dispatchOrder],
   );
   const total =
     grouped.unassigned.length + grouped.vehicles.reduce((sum, { crew }) => sum + crew.length, 0);
+  // Funktionsübersicht über alle, die der Monitor zeigt: Zusagen aus
+  // BlaulichtSMS und Einträge von Hand.
+  const qualificationCounts = useMemo(
+    () =>
+      countQualifications([
+        ...grouped.unassigned,
+        ...grouped.vehicles.flatMap(({ crew }) => crew),
+      ]),
+    [grouped],
+  );
 
   return (
     <MonitorPanel
@@ -112,6 +136,11 @@ function CrewSection() {
       {grouped.vehicles.length === 0 && grouped.unassigned.length === 0 && (
         <Typography color="text.secondary">{t('noCrew')}</Typography>
       )}
+      <CrewQualificationSummary
+        counts={qualificationCounts}
+        label={t('qualificationSummary')}
+        sx={{ mb: 2 }}
+      />
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {grouped.vehicles.map(({ vehicle, crew }) => (
           <Box key={vehicle.id}>

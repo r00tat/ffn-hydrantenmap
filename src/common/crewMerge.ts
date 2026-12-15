@@ -54,7 +54,7 @@ export interface ConfirmedPerson {
   qualifications: CrewQualification[];
 }
 
-function toQualification(f: CrewRecipientFunction): CrewQualification {
+export function toQualification(f: CrewRecipientFunction): CrewQualification {
   return {
     id: f.functionId,
     shortForm: f.shortForm,

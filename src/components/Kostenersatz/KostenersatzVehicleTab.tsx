@@ -25,6 +25,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import FormControl from '@mui/material/FormControl';
+import FormHelperText from '@mui/material/FormHelperText';
 import IconButton from '@mui/material/IconButton';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
@@ -48,6 +49,11 @@ import {
   KostenersatzVehicle,
 } from '../../common/kostenersatz';
 import { generateVehicleId } from '../../common/defaultKostenersatzRates';
+import {
+  einsatzmittelKategorie,
+  EINSATZMITTEL_KATEGORIEN,
+  type EinsatzmittelKategorie,
+} from '../../common/vehicle-utils';
 import { useKostenersatzVehicles } from '../../hooks/useKostenersatzVehicles';
 import {
   useKostenersatzVehicleUpsert,
@@ -71,6 +77,7 @@ function SortableTableRow({
   onDelete,
   disabled,
 }: SortableTableRowProps) {
+  const t = useTranslations('kostenersatz.vehicleTab');
   const tCommon = useTranslations('common');
   const {
     attributes,
@@ -106,6 +113,14 @@ function SortableTableRow({
         <Typography sx={{ fontWeight: 500 }}>{vehicle.name}</Typography>
       </TableCell>
       <TableCell>{vehicle.description || '-'}</TableCell>
+      <TableCell>
+        <Typography
+          variant="body2"
+          color={vehicle.kategorie ? 'text.primary' : 'text.secondary'}
+        >
+          {t(`kategorie.${einsatzmittelKategorie(vehicle)}`)}
+        </Typography>
+      </TableCell>
       <TableCell>
         <Typography variant="body2" color="text.secondary">
           {vehicle.rateId} - {getRateDescription(vehicle.rateId)}
@@ -165,6 +180,7 @@ export default function KostenersatzVehicleTab({
   const [formName, setFormName] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formRateId, setFormRateId] = useState('');
+  const [formKategorie, setFormKategorie] = useState<EinsatzmittelKategorie | ''>('');
 
   // Filter rates to categories 2, 4, 8
   const vehicleRates = rates.filter((r) =>
@@ -176,6 +192,7 @@ export default function KostenersatzVehicleTab({
     setFormName('');
     setFormDescription('');
     setFormRateId('');
+    setFormKategorie('');
     setDialogOpen(true);
   };
 
@@ -184,6 +201,7 @@ export default function KostenersatzVehicleTab({
     setFormName(vehicle.name);
     setFormDescription(vehicle.description || '');
     setFormRateId(vehicle.rateId);
+    setFormKategorie(vehicle.kategorie ?? '');
     setDialogOpen(true);
   };
 
@@ -206,6 +224,7 @@ export default function KostenersatzVehicleTab({
         description: formDescription.trim() || undefined,
         rateId: formRateId,
         sortOrder,
+        kategorie: formKategorie || undefined,
       });
       handleCloseDialog();
     } catch (error) {
@@ -320,6 +339,7 @@ export default function KostenersatzVehicleTab({
               <TableCell sx={{ width: 40 }} />
               <TableCell>{t('cols.name')}</TableCell>
               <TableCell>{t('cols.description')}</TableCell>
+              <TableCell>{t('cols.kategorie')}</TableCell>
               <TableCell>{t('cols.rate')}</TableCell>
               <TableCell align="center" sx={{ width: 100 }}>
                 {t('cols.actions')}
@@ -343,7 +363,7 @@ export default function KostenersatzVehicleTab({
             </SortableContext>
             {vehicles.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} align="center">
+                <TableCell colSpan={6} align="center">
                   <Typography color="text.secondary">
                     {t('noVehicles')}
                   </Typography>
@@ -382,6 +402,27 @@ export default function KostenersatzVehicleTab({
               fullWidth
               placeholder={t('descriptionPlaceholder')}
             />
+            <FormControl fullWidth>
+              <InputLabel id="vehicle-kategorie-label">{t('cols.kategorie')}</InputLabel>
+              <Select
+                labelId="vehicle-kategorie-label"
+                value={formKategorie}
+                onChange={(e) => setFormKategorie(e.target.value as EinsatzmittelKategorie | '')}
+                label={t('cols.kategorie')}
+              >
+                <MenuItem value="">
+                  {t('kategorieFromName', {
+                    kategorie: t(`kategorie.${einsatzmittelKategorie({ name: formName })}`),
+                  })}
+                </MenuItem>
+                {EINSATZMITTEL_KATEGORIEN.map((k) => (
+                  <MenuItem key={k} value={k}>
+                    {t(`kategorie.${k}`)}
+                  </MenuItem>
+                ))}
+              </Select>
+              <FormHelperText>{t('kategorieHint')}</FormHelperText>
+            </FormControl>
             <FormControl fullWidth required>
               <InputLabel>{t('cols.rate')}</InputLabel>
               <Select

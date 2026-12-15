@@ -33,6 +33,7 @@ import useAtemschutzGeraete, {
 import useFahrtenbuchFirecalls from '../../hooks/useFahrtenbuchFirecalls';
 import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
 import GroupSwitcher from '../groups/GroupSwitcher';
+import { onDutyPersons } from '../../common/personal';
 import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCan } from '../../hooks/usePermissions';
@@ -172,12 +173,13 @@ export default function FuellprotokollPage() {
   // permission-denied. Die Einsatzmannschaft hat an der Füllstation ohnehin
   // nichts zu suchen; die gepflegten Personen der Gruppe sind hier die
   // richtige Quelle.
+  // Ohne Reservisten (docs/personal.md).
   const { activePersons } = useFahrtenbuchPersons(groupId);
   const suggestions = useMemo(
     () =>
       [
         ...new Set(
-          (activePersons ?? []).map((p) => p.name?.trim()).filter((n): n is string => !!n),
+          onDutyPersons(activePersons ?? []).map((p) => p.name?.trim()).filter((n): n is string => !!n),
         ),
       ].sort((a, b) => a.localeCompare(b, 'de')),
     [activePersons],

@@ -52,6 +52,8 @@ export interface EntryFormPerson {
   /** Fehlt das Feld, darf die Person fahren — siehe `src/common/personal.ts`. */
   kraftfahrer?: boolean;
   extern?: boolean;
+  /** Reservestand: weder als Fahrer noch als Zusatzfahrer vorgeschlagen. */
+  reserve?: boolean;
 }
 
 export interface EntryFormSubmitResult {

@@ -130,6 +130,18 @@ export interface FahrtenbuchPerson {
    * Fehlt das Feld, nein — siehe `src/common/personal.ts`.
    */
   extern?: boolean;
+  /**
+   * Im Reservestand: rückt nicht mehr aus, bleibt aber Mitglied. Fehlt das
+   * Feld, nein — siehe `src/common/personal.ts`.
+   */
+  reserve?: boolean;
+  /**
+   * Rang der Person innerhalb einer Qualifikation (Kürzel aus BlaulichtSMS →
+   * 1 = bevorzugt) für den Einteilungsvorschlag. Macht niemanden berechtigt —
+   * das tun nur die Qualifikationen am Alarm. Geschrieben nur per Server
+   * Action (docs/einteilung-vorschlag.md).
+   */
+  qualifikationRang?: Record<string, number>;
   /** Aus dem BlaulichtSMS-CSV-Export übernommen, im Dialog korrigierbar. */
   phone?: string;
   email?: string;
@@ -671,6 +683,28 @@ export function normalizePersonName(name: string): string {
   const normalized = normalizeName(name);
   if (!normalized) return '';
   return normalized.split(' ').sort().join(' ');
+}
+
+/**
+ * Der Personaleintrag zu einem Empfänger aus BlaulichtSMS: zuerst über die
+ * BlaulichtSMS-ID, sonst über den Namen, wenn er eindeutig ist.
+ *
+ * Die ID allein trägt nicht: Die Empfänger-IDs der Dashboard-Alarme sind je
+ * Alarm neu vergeben und stimmen nicht mit der ID aus dem CSV-Export der
+ * Teilnehmerliste überein, die am Personaleintrag steht. Der Name kommt als
+ * „Nachname Vorname" und wird deshalb über `normalizePersonName` verglichen.
+ */
+export function findPersonForRecipient<
+  T extends { name: string; blaulichtSmsRecipientId?: string },
+>(persons: readonly T[], recipient: { recipientId?: string; name: string }): T | undefined {
+  if (recipient.recipientId) {
+    const byId = persons.find((p) => p.blaulichtSmsRecipientId === recipient.recipientId);
+    if (byId) return byId;
+  }
+  const normalized = normalizePersonName(recipient.name);
+  if (!normalized) return undefined;
+  const byName = persons.filter((p) => normalizePersonName(p.name) === normalized);
+  return byName.length === 1 ? byName[0] : undefined;
 }
 
 /**

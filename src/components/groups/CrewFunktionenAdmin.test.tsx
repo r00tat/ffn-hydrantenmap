@@ -8,11 +8,16 @@ import { renderWithIntl as render } from '../../test-utils/intlRender';
 const { saveMock, canMock, state } = vi.hoisted(() => ({
   // Wie der Listener: Nach dem Speichern liest die Seite den neuen Stand.
   saveMock: vi.fn(async (req: { groupId: string; funktionen: CrewFunktionDef[] }) => {
-    state.stored = req.funktionen;
+    if (!state.listenerLate) state.stored = req.funktionen;
     return { success: true };
   }),
   canMock: vi.fn(() => true),
-  state: { stored: undefined as unknown },
+  state: {
+    stored: undefined as unknown,
+    // Der Listener meldet sich erst nach der Antwort der Server Action.
+    listenerLate: false,
+    cache: undefined as { stored: unknown; list: CrewFunktionDef[] } | undefined,
+  },
 }));
 
 vi.mock('../../app/groups/crewFunktionenActions', () => ({
@@ -23,12 +28,18 @@ vi.mock('../../hooks/useFirebaseLogin', () => ({
   default: () => ({ myGroups: [{ id: 'g1', name: 'FF Musterdorf' }] }),
 }));
 vi.mock('../../hooks/useGroupCrewFunktionen', () => ({
-  default: () => resolveCrewFunktionen(state.stored),
+  // Wie der echte Hook: eine neue Liste nur bei einem neuen Snapshot.
+  default: () => {
+    if (!state.cache || state.cache.stored !== state.stored) {
+      state.cache = { stored: state.stored, list: resolveCrewFunktionen(state.stored) };
+    }
+    return state.cache.list;
+  },
 }));
 vi.mock('../monitor/MonitorGroupSwitcher', () => ({ default: () => null }));
 vi.mock('../providers/SnackbarProvider', () => ({ useSnackbar: () => vi.fn() }));
 
-const { default: CrewFunktionenAdmin } = await import('./CrewFunktionenAdmin');
+const { default: CrewFunktionenAdmin, moveById } = await import('./CrewFunktionenAdmin');
 
 const rows = () => screen.getAllByTestId('crew-funktion-row');
 const row = (shortForm: string) =>
@@ -41,6 +52,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   canMock.mockReturnValue(true);
   state.stored = undefined;
+  state.listenerLate = false;
+  state.cache = undefined;
 });
 
 describe('CrewFunktionenAdmin', () => {
@@ -95,6 +108,30 @@ describe('CrewFunktionenAdmin', () => {
     expect(saved().map((f) => f.id).slice(-2)).toEqual(['Einsatzleiter', 'Zugskommandant']);
   });
 
+  it('bietet je Zeile einen Griff zum Ziehen an', () => {
+    render(<CrewFunktionenAdmin groupId="g1" />);
+    for (const r of screen.getAllByTestId('crew-funktion-row')) {
+      expect(within(r).getByLabelText('Zum Verschieben ziehen')).toBeInTheDocument();
+    }
+  });
+
+  it('springt nach dem Speichern nicht auf den alten Stand zurück', async () => {
+    state.listenerLate = true;
+    const { rerender } = render(<CrewFunktionenAdmin groupId="g1" />);
+    const order = () =>
+      rows().map((r) => (within(r).getByLabelText('Kürzel') as HTMLInputElement).value);
+    fireEvent.click(within(row('EL')).getByRole('button', { name: 'Nach oben' }));
+    const moved = order();
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(saveMock).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Speichern' })).toBeDisabled());
+    expect(order()).toEqual(moved);
+    // Jetzt kommt der Snapshot an.
+    state.stored = saved();
+    rerender(<CrewFunktionenAdmin groupId="g1" />);
+    expect(order()).toEqual(moved);
+  });
+
   it('blendet eine Funktion aus', async () => {
     render(<CrewFunktionenAdmin groupId="g1" />);
     fireEvent.click(within(row('ZK')).getByRole('checkbox', { name: 'Ausgeblendet' }));
@@ -115,5 +152,20 @@ describe('CrewFunktionenAdmin', () => {
     canMock.mockReturnValue(false);
     render(<CrewFunktionenAdmin groupId="g1" />);
     expect(screen.queryAllByTestId('crew-funktion-row')).toHaveLength(0);
+  });
+});
+
+describe('moveById', () => {
+  const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const ids = (l: { id: string }[]) => l.map((e) => e.id);
+
+  it('setzt das gezogene Element an die Stelle des Ziels', () => {
+    expect(ids(moveById(list, 'c', 'a'))).toEqual(['c', 'a', 'b']);
+    expect(ids(moveById(list, 'a', 'c'))).toEqual(['b', 'c', 'a']);
+  });
+
+  it('lässt die Liste bei unbekanntem Ziel unverändert', () => {
+    expect(ids(moveById(list, 'a', undefined))).toEqual(['a', 'b', 'c']);
+    expect(ids(moveById(list, 'x', 'b'))).toEqual(['a', 'b', 'c']);
   });
 });

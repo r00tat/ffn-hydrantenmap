@@ -342,8 +342,9 @@ export default function Datenschutz() {
             eingeschaltet wird
           </li>
           <li>
-            <b>OpenStreetMap Foundation</b> (Nominatim) – Adresssuche; dabei
-            wird der eingegebene Suchbegriff übermittelt
+            <b>OpenStreetMap Foundation</b> (Nominatim) – Adresssuche und
+            Suche nach Gemeindegrenzen; dabei wird der eingegebene Suchbegriff
+            übermittelt
           </li>
         </ul>
         Berechtigte können einem Einsatz zusätzlich eigene Kartendienste (WMS

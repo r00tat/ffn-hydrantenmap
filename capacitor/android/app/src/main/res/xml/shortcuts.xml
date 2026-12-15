@@ -1,8 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fahrzeugeinteilung am Tablet: lange auf das App-Icon tippen und den
+         Eintrag als eigenes Icon auf den Startbildschirm ziehen. Die Seite
+         folgt selbst immer dem aktuellen Einsatz. Den Pfad wertet
+         MainActivity.openStartPath aus (StartPath). -->
+    <shortcut
+        android:shortcutId="einteilung"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_einteilung"
+        android:shortcutShortLabel="@string/shortcut_einteilung_short"
+        android:shortcutLongLabel="@string/shortcut_einteilung_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="at.ffnd.einsatzkarte"
+            android:targetClass="at.ffnd.einsatzkarte.MainActivity">
+            <extra
+                android:name="at.ffnd.einsatzkarte.START_PATH"
+                android:value="/einteilung" />
+        </intent>
+    </shortcut>
     <shortcut
         android:shortcutId="settings"
         android:enabled="true"
+        android:icon="@drawable/ic_shortcut_settings"
         android:shortcutShortLabel="@string/settings_label">
         <intent
             android:action="android.intent.action.VIEW"

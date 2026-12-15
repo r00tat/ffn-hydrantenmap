@@ -380,7 +380,7 @@ Der Dialog verhält sich nach `waehleFuellstation`:
   „neusiedl-am-see" sind dieselbe Wehr.
 
 Die eigene Wehr steht als `feuerwehrName` am Gruppendokument, gepflegt unter
-`/admin/fahrtenbuch` (`saveFahrtenbuchGroupFeuerwehrName`, Gruppen-Admin).
+`/groups/<id>/standort` (`saveFahrtenbuchGroupFeuerwehrName`, Gruppen-Admin).
 Bewusst getrennt vom Gruppennamen: Der ist ein Verwaltungsbegriff („FF Neusiedl
 am See"), die `feuerwehr`-Felder der Stammdaten tragen die Schreibweise des
 Sybos-Exports. Ein Vergleich über `name` ginge still schief und markierte jede

@@ -109,6 +109,34 @@ export function hatEigeneBesatzung(kategorie: EinsatzmittelKategorie): boolean {
 }
 
 /**
+ * Fahrzeuge des Katalogs, die Personen aufnehmen, in Katalogreihenfolge —
+ * die Auswahl der Einteilungsregeln und der Ausrückeordnung. Namen aus `keep`
+ * (schon in den Regeln gespeichert) bleiben auch ohne Katalogeintrag, damit
+ * nichts unsichtbar wird.
+ */
+export function crewVehicleNames(
+  catalogue: readonly { name: string; kategorie?: EinsatzmittelKategorie }[],
+  keep: readonly string[] = [],
+): string[] {
+  const names = catalogue.filter((v) => nimmtBesatzung(v)).map((v) => v.name);
+  for (const name of keep) if (!names.includes(name)) names.push(name);
+  return names;
+}
+
+/**
+ * Die im Fahrzeugkatalog gepflegte Art für ein neues Einsatzmittel dieses
+ * Namens — als Objekt zum Einstreuen, leer ohne Pflege. Ohne gepflegte Art
+ * entscheidet weiter der Name, das Feld bleibt dann am Element leer.
+ */
+export function catalogueKategorie(
+  catalogue: readonly { name: string; kategorie?: EinsatzmittelKategorie }[],
+  name: string,
+): { kategorie?: EinsatzmittelKategorie } {
+  const kategorie = catalogue.find((v) => v.name === name)?.kategorie;
+  return kategorie && EINSATZMITTEL_KATEGORIEN.includes(kategorie) ? { kategorie } : {};
+}
+
+/**
  * Ob dem Einsatzmittel Personen zugeordnet werden können — die Frage am
  * Personal-Board, gestellt am Datensatz statt an der Kategorie.
  */

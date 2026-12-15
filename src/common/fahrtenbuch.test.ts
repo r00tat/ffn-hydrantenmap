@@ -17,6 +17,7 @@ import {
   FAHRTENBUCH_VEHICLE_KATEGORIEN,
   kategorieAusName,
   normalizeName,
+  findPersonForRecipient,
   normalizePersonName,
   personDisplayName,
   PROPELLANTS,
@@ -807,5 +808,32 @@ describe('Betriebsmittel', () => {
     expect(isPropellant('benzin')).toBe(true);
     expect(isPropellant('adblue')).toBe(false);
     expect(isPropellant('oel')).toBe(false);
+  });
+});
+
+describe('findPersonForRecipient', () => {
+  const persons = [
+    { id: 'p1', name: 'Max Mustermann', blaulichtSmsRecipientId: 'csv-1' },
+    { id: 'p2', name: 'Ida Beispiel' },
+    { id: 'p3', name: 'Otto Gleich' },
+    { id: 'p4', name: 'Gleich Otto' },
+  ];
+
+  it('findet die Person über die BlaulichtSMS-ID', () => {
+    expect(findPersonForRecipient(persons, { recipientId: 'csv-1', name: 'Anders Name' })?.id).toBe('p1');
+  });
+
+  it('nimmt sonst den Namen, auch in umgekehrter Reihenfolge — die IDs im Alarm sind je Alarm neu', () => {
+    expect(findPersonForRecipient(persons, { recipientId: 'alarm-xyz', name: 'Beispiel Ida' })?.id).toBe('p2');
+    expect(findPersonForRecipient(persons, { name: 'Mustermann Max' })?.id).toBe('p1');
+  });
+
+  it('verknüpft bei mehrdeutigem Namen niemanden', () => {
+    expect(findPersonForRecipient(persons, { name: 'Gleich Otto' })).toBeUndefined();
+  });
+
+  it('findet ohne Treffer niemanden', () => {
+    expect(findPersonForRecipient(persons, { recipientId: 'x', name: 'Unbekannt Uwe' })).toBeUndefined();
+    expect(findPersonForRecipient(persons, { name: '' })).toBeUndefined();
   });
 });

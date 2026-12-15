@@ -5,6 +5,8 @@
     <string name="package_name">at.ffnd.einsatzkarte</string>
     <string name="custom_url_scheme">at.ffnd.einsatzkarte</string>
     <string name="settings_label">Einstellungen</string>
+    <string name="shortcut_einteilung_short">Einteilung</string>
+    <string name="shortcut_einteilung_long">Fahrzeugeinteilung</string>
     <string name="settings_url_label">Server-URL (Override)</string>
     <string name="settings_url_hint">Leer lassen für Produktions-URL. Nach dem Speichern App komplett beenden und neu starten.</string>
     <string name="settings_save">Speichern</string>

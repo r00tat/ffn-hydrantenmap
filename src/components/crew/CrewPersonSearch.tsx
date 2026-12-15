@@ -8,6 +8,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { BlaulichtSmsAlarm } from '../../app/blaulicht-sms/actions';
 import { collectUnconfirmedRecipients } from '../../common/crewMerge';
 import { normalizePersonName, type FahrtenbuchPerson } from '../../common/fahrtenbuch';
+import { isReserve, onDutyPersons } from '../../common/personal';
 import type { BlaulichtSmsRecipient } from '../../hooks/useCrewAssignments';
 import type { CrewAssignment } from '../firebase/firestore';
 
@@ -61,8 +62,16 @@ export default function CrewPersonSearch({
     // ohne das stünde derselbe Mensch zweimal in der Auswahl.
     const takenNames = new Set(crewAssignments.map((a) => normalizePersonName(a.name)));
     const options: CrewPersonOption[] = [];
+    // Reservisten rücken nicht aus: weder aus dem Alarm (über die
+    // BlaulichtSMS-ID oder den Namen) noch aus der Personenliste.
+    const reserve = activePersons.filter(isReserve);
+    const reserveIds = new Set(reserve.map((p) => p.blaulichtSmsRecipientId).filter(Boolean));
+    const reserveNames = new Set(reserve.map((p) => normalizePersonName(p.name)));
 
     for (const recipient of collectUnconfirmedRecipients(alarms ?? [], crewAssignments)) {
+      if (reserveIds.has(recipient.id) || reserveNames.has(normalizePersonName(recipient.name))) {
+        continue;
+      }
       options.push({
         key: `recipient:${recipient.id}`,
         name: recipient.name,
@@ -73,7 +82,7 @@ export default function CrewPersonSearch({
 
     // Der Alarm-Empfänger hat Vorrang: Über ihn ist die Person eindeutig
     // identifiziert, über den Namen nur wahrscheinlich.
-    for (const person of activePersons) {
+    for (const person of onDutyPersons(activePersons)) {
       const normalized = normalizePersonName(person.name);
       if (!normalized || takenNames.has(normalized)) continue;
       takenNames.add(normalized);

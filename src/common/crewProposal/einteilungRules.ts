@@ -1,0 +1,289 @@
+/**
+ * Einteilungsregeln einer Gruppe: welche Funktionen der Vorschlag in welcher
+ * Reihenfolge besetzt (Stufen), wer sie übernehmen kann (Ranglisten der
+ * BlaulichtSMS-Qualifikationen) und welche Positionen und Sitzplätze jedes
+ * Fahrzeug hat. Abgelegt unter `groups/{groupId}/groupConfig/einteilung`,
+ * geschrieben nur per Server Action (docs/einteilung-vorschlag.md).
+ *
+ * Die Regeln kommen aus dem Browser und aus Firestore; beide Wege laufen durch
+ * `resolveEinteilungRules`, damit der Algorithmus nur bereinigte Daten sieht.
+ */
+
+import { sanitizeDispatchOrders, type DispatchOrder } from './dispatchOrder';
+
+/** Dokument unter `groups/{groupId}/groupConfig/`. */
+export const EINTEILUNG_DOC_ID = 'einteilung';
+
+/**
+ * Rang, wenn keiner angegeben ist — an einer Qualifikation in einer Rangliste
+ * wie am Rang einer Person: erlaubt, aber nach allen mit Rang.
+ */
+export const DEFAULT_QUALIFICATION_RANK = 99;
+
+export const MAX_POSITION_COUNT = 20;
+export const MAX_SEATS = 30;
+
+/**
+ * Ein Eintrag einer Rangliste: welche Qualifikation (Kürzel aus BlaulichtSMS)
+ * eine Funktion bzw. Position erlaubt und wie bevorzugt sie ist. Der Rang
+ * hängt an der Qualifikation in dieser einen Liste; 1 ist der beste, gleicher
+ * Rang heißt gleichwertig.
+ */
+export interface QualificationRank {
+  shortForm: string;
+  rank?: number;
+}
+
+export interface EinteilungStage {
+  /** ID einer Funktion der Besatzung (`CrewFunktion`). */
+  funktion: string;
+  /** Wer die Funktion übernehmen kann, nach Rang. */
+  qualifications: QualificationRank[];
+  /** Nur eine Position je Einsatz, etwa der Einsatzleiter. */
+  oncePerFirecall?: boolean;
+  /** Bei `oncePerFirecall`: Fahrzeugnamen in Vorzugsreihenfolge. */
+  vehiclePreference?: string[];
+  /** Diese Funktion entfällt auf dem Fahrzeug, das diese Stufe besetzt. */
+  replaces?: string;
+}
+
+export interface VehiclePosition {
+  funktion: string;
+  /** Anzahl gleicher Positionen; fehlt sie, eine. */
+  count?: number;
+  /** Eigene Rangliste; ohne sie gilt die der Stufe. */
+  qualifications?: QualificationRank[];
+}
+
+export interface VehicleRules {
+  /**
+   * Name aus dem Fahrzeugkatalog. Als Liste gespeichert statt als Feldname,
+   * weil Namen wie „RLFA 3000/100" als Schlüssel eines Dokuments taugen nicht.
+   */
+  vehicleName: string;
+  positions: VehiclePosition[];
+  /**
+   * Sitzplätze insgesamt, mit Führung. In der Einteilung aktivierte Fahrzeuge
+   * tragen keine Besatzung, deshalb steht die Zahl hier.
+   */
+  seats?: number;
+  /** Anforderung an alle übrigen Sitzplätze; ohne Liste darf jeder sitzen. */
+  seatQualifications?: QualificationRank[];
+}
+
+export interface EinteilungRules {
+  stages: EinteilungStage[];
+  vehicles: VehicleRules[];
+  /** Ausrückeordnungen je Alarmstufe (`dispatchOrder.ts`). */
+  dispatchOrders?: DispatchOrder[];
+  /**
+   * Reihenfolge der Fahrzeuge für **diesen** Vorschlag, vorne zuerst besetzt —
+   * die Fahrzeuge der gewählten Ausrückeordnung (`withDispatchOrder`). Gilt in
+   * jeder Stufe vor dem Rang der Qualifikation und für die freien Sitzplätze.
+   * Fehlende Fahrzeuge kommen gleichrangig danach. Wird nicht gespeichert.
+   */
+  vehicleOrder?: string[];
+}
+
+/** Die Regeln mit der Reihenfolge einer Ausrückeordnung für den Vorschlag. */
+export function withDispatchOrder(
+  rules: EinteilungRules,
+  order: DispatchOrder | undefined,
+): EinteilungRules {
+  return order?.vehicles.length ? { ...rules, vehicleOrder: order.vehicles } : rules;
+}
+
+export const EMPTY_EINTEILUNG_RULES: EinteilungRules = { stages: [], vehicles: [] };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function cleanString(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+function boundedInt(value: unknown, min: number, max: number): number | undefined {
+  const number = typeof value === 'string' && value.trim() ? Number(value) : value;
+  return typeof number === 'number' && Number.isInteger(number) && number >= min && number <= max
+    ? number
+    : undefined;
+}
+
+/** Rang eines Eintrags; fehlt er oder ist er ungültig, 99. */
+export function rankOf(entry: QualificationRank): number {
+  return boundedInt(entry.rank, 1, DEFAULT_QUALIFICATION_RANK) ?? DEFAULT_QUALIFICATION_RANK;
+}
+
+/**
+ * Eine Zeile der Rangliste in der Verwaltung: Der Rang ergibt sich aus der
+ * Reihenfolge, `tied` fasst einen Eintrag mit dem darüber zu einem Rang
+ * zusammen (gleichwertig).
+ */
+export interface RankRow {
+  shortForm: string;
+  tied: boolean;
+}
+
+/** Gespeicherte Rangliste → Zeilen, nach Rang sortiert (stabil). */
+export function toRankRows(list: readonly QualificationRank[]): RankRow[] {
+  const sorted = list
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => rankOf(a.entry) - rankOf(b.entry) || a.index - b.index)
+    .map(({ entry }) => entry);
+  return sorted.map((entry, i) => ({
+    shortForm: entry.shortForm,
+    tied: i > 0 && rankOf(entry) === rankOf(sorted[i - 1]),
+  }));
+}
+
+/** Zeilen → Rangliste mit dichten Rängen: 1, 2, 2, 3 … */
+export function fromRankRows(rows: readonly RankRow[]): QualificationRank[] {
+  let rank = 0;
+  return rows.map((row, i) => {
+    if (i === 0 || !row.tied) rank += 1;
+    return { shortForm: row.shortForm, rank };
+  });
+}
+
+/**
+ * Rangliste bereinigen: Kürzel getrimmt, leere und doppelte weg, dann dicht
+ * durchnummeriert (1, 2, 2, 3 …) — so, wie der Editor sie zeigt. Einträge ohne
+ * Rang (aus der Zeit vor der Drag-&-Drop-Liste) rücken ans Ende, bekommen aber
+ * einen Rang statt 99. Sonst zeigte der Editor „1." und der Vorschlag rechnete
+ * mit 99.
+ */
+export function sanitizeRankList(value: unknown): QualificationRank[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const result: QualificationRank[] = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) continue;
+    const shortForm = cleanString(raw.shortForm);
+    if (!shortForm || seen.has(shortForm)) continue;
+    seen.add(shortForm);
+    const rank = boundedInt(raw.rank, 1, DEFAULT_QUALIFICATION_RANK);
+    result.push(rank === undefined ? { shortForm } : { shortForm, rank });
+  }
+  return fromRankRows(toRankRows(result));
+}
+
+function uniqueNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.map(cleanString).filter((v): v is string => !!v))];
+}
+
+function sanitizeStage(raw: unknown): EinteilungStage | undefined {
+  if (!isRecord(raw)) return undefined;
+  const funktion = cleanString(raw.funktion);
+  if (!funktion) return undefined;
+  const stage: EinteilungStage = {
+    funktion,
+    qualifications: sanitizeRankList(raw.qualifications),
+  };
+  if (raw.oncePerFirecall === true) {
+    stage.oncePerFirecall = true;
+    const preference = uniqueNames(raw.vehiclePreference);
+    if (preference.length) stage.vehiclePreference = preference;
+  }
+  const replaces = cleanString(raw.replaces);
+  if (replaces && replaces !== funktion) stage.replaces = replaces;
+  return stage;
+}
+
+function sanitizePosition(raw: unknown, stageFunktionen: ReadonlySet<string>): VehiclePosition | undefined {
+  if (!isRecord(raw)) return undefined;
+  const funktion = cleanString(raw.funktion);
+  if (!funktion || !stageFunktionen.has(funktion)) return undefined;
+  const position: VehiclePosition = { funktion };
+  const count = boundedInt(raw.count, 1, MAX_POSITION_COUNT);
+  if (count !== undefined && count > 1) position.count = count;
+  const qualifications = sanitizeRankList(raw.qualifications);
+  if (qualifications.length) position.qualifications = qualifications;
+  return position;
+}
+
+function sanitizeVehicle(raw: unknown, stageFunktionen: ReadonlySet<string>): VehicleRules | undefined {
+  if (!isRecord(raw)) return undefined;
+  const vehicleName = cleanString(raw.vehicleName);
+  if (!vehicleName) return undefined;
+  const vehicle: VehicleRules = {
+    vehicleName,
+    positions: Array.isArray(raw.positions)
+      ? raw.positions
+          .map((p) => sanitizePosition(p, stageFunktionen))
+          .filter((p): p is VehiclePosition => !!p)
+      : [],
+  };
+  const seats = boundedInt(raw.seats, 1, MAX_SEATS);
+  if (seats !== undefined) vehicle.seats = seats;
+  const seatQualifications = sanitizeRankList(raw.seatQualifications);
+  if (seatQualifications.length) vehicle.seatQualifications = seatQualifications;
+  return vehicle;
+}
+
+/** Regeln aus Firestore oder dem Browser bereinigen, auch eine leere Liste. */
+export function sanitizeEinteilungRules(stored: unknown): EinteilungRules {
+  if (!isRecord(stored)) return { stages: [], vehicles: [] };
+  const stages: EinteilungStage[] = [];
+  for (const raw of Array.isArray(stored.stages) ? stored.stages : []) {
+    const stage = sanitizeStage(raw);
+    if (stage && !stages.some((s) => s.funktion === stage.funktion)) stages.push(stage);
+  }
+  const stageFunktionen = new Set(stages.map((s) => s.funktion));
+  const vehicles: VehicleRules[] = [];
+  for (const raw of Array.isArray(stored.vehicles) ? stored.vehicles : []) {
+    const vehicle = sanitizeVehicle(raw, stageFunktionen);
+    if (vehicle && !vehicles.some((v) => v.vehicleName === vehicle.vehicleName)) {
+      vehicles.push(vehicle);
+    }
+  }
+  let dispatchOrders = sanitizeDispatchOrders(stored.dispatchOrders);
+  // Früher eine einzige Reihenfolge: wird zur Regel für alle.
+  const legacyOrder = uniqueNames(stored.vehicleOrder);
+  if (!dispatchOrders.length && legacyOrder.length) {
+    dispatchOrders = [{ id: 'standard', name: 'Standard', levels: [], vehicles: legacyOrder }];
+  }
+  return dispatchOrders.length ? { stages, vehicles, dispatchOrders } : { stages, vehicles };
+}
+
+/** Regeln für den Vorschlag; `undefined` ohne Dokument oder ohne Stufe. */
+export function resolveEinteilungRules(stored: unknown): EinteilungRules | undefined {
+  const rules = sanitizeEinteilungRules(stored);
+  return rules.stages.length ? rules : undefined;
+}
+
+/**
+ * Für Firestore: bereinigt und ohne `undefined`-Felder — der Browser-Client
+ * schreibt ohne `ignoreUndefinedProperties`, der Admin-SDK ebenso nicht.
+ */
+export function toStoredEinteilungRules(rules: unknown): EinteilungRules {
+  return JSON.parse(JSON.stringify(sanitizeEinteilungRules(rules))) as EinteilungRules;
+}
+
+/** Rang einer Person je Kürzel (1–99); ungültige Einträge fallen weg. */
+export function sanitizePersonRanks(value: unknown): Record<string, number> {
+  if (!isRecord(value)) return {};
+  const result: Record<string, number> = {};
+  for (const [key, raw] of Object.entries(value)) {
+    const shortForm = key.trim();
+    const rank = boundedInt(raw, 1, DEFAULT_QUALIFICATION_RANK);
+    if (shortForm && rank !== undefined) result[shortForm] = rank;
+  }
+  return result;
+}
+
+/** Alle Kürzel, die in den Regeln schon stehen — auch ohne Alarm auswählbar. */
+export function usedShortForms(rules: EinteilungRules): string[] {
+  return [
+    ...rules.stages.flatMap((s) => s.qualifications),
+    ...rules.vehicles.flatMap((v) => [
+      ...(v.seatQualifications ?? []),
+      ...v.positions.flatMap((p) => p.qualifications ?? []),
+    ]),
+  ]
+    .map((q) => q.shortForm)
+    .filter(Boolean);
+}

@@ -33,6 +33,7 @@ import {
   isAtemschutztraeger,
   isExtern,
   isKraftfahrer,
+  isReserve,
   memberPersons,
   type PersonFlagField,
 } from '../../common/personal';
@@ -88,6 +89,7 @@ export default function PersonalAdmin({
   const [kraftfahrer, setKraftfahrer] = useState(true);
   const [atemschutztraeger, setAtemschutztraeger] = useState(false);
   const [extern, setExtern] = useState(false);
+  const [reserve, setReserve] = useState(false);
   const [recipientId, setRecipientId] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -134,10 +136,14 @@ export default function PersonalAdmin({
 
   const activePersons = persons.filter((p) => p.active !== false);
   const members = memberPersons(persons);
+  // Kraftfahrer und Atemschutzträger nur, wer ausrückt — Reservisten
+  // behalten die Qualifikation, zählen aber nicht mit.
+  const onDuty = members.filter((p) => !isReserve(p));
   const summary = t('summary', {
     active: members.length,
-    drivers: members.filter(isKraftfahrer).length,
-    atemschutz: members.filter(isAtemschutztraeger).length,
+    reserve: members.length - onDuty.length,
+    drivers: onDuty.filter(isKraftfahrer).length,
+    atemschutz: onDuty.filter(isAtemschutztraeger).length,
     extern: activePersons.filter(isExtern).length,
   });
 
@@ -170,6 +176,7 @@ export default function PersonalAdmin({
     setKraftfahrer(person?.kraftfahrer !== false);
     setAtemschutztraeger(person?.atemschutztraeger === true);
     setExtern(person ? isExtern(person) : false);
+    setReserve(person ? isReserve(person) : false);
     setRecipientId(person?.blaulichtSmsRecipientId ?? '');
     setPhone(person?.phone ?? '');
     setEmail(person?.email ?? '');
@@ -185,6 +192,7 @@ export default function PersonalAdmin({
         kraftfahrer,
         atemschutztraeger,
         extern,
+        reserve,
         blaulichtSmsRecipientId: recipientId,
         phone,
         email,
@@ -349,6 +357,7 @@ export default function PersonalAdmin({
                 <TableCell align="center">{t('kraftfahrer')}</TableCell>
                 <TableCell align="center">{t('atemschutztraeger')}</TableCell>
                 <TableCell align="center">{t('extern')}</TableCell>
+                <TableCell align="center">{t('reserve')}</TableCell>
                 <TableCell />
               </TableRow>
             </TableHead>
@@ -388,6 +397,7 @@ export default function PersonalAdmin({
                     isExtern(person),
                   )}
                   {flagCell(person, 'extern', isExtern(person), t('extern'))}
+                  {flagCell(person, 'reserve', isReserve(person), t('reserve'))}
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                     <Tooltip title={tFb('admin.editPerson')}>
                       <span>
@@ -538,6 +548,16 @@ export default function PersonalAdmin({
                 label={t('extern')}
               />
               <FormHelperText sx={{ mt: -0.5, ml: 4 }}>{t('externHint')}</FormHelperText>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={reserve}
+                    onChange={(e) => setReserve(e.target.checked)}
+                  />
+                }
+                label={t('reserve')}
+              />
+              <FormHelperText sx={{ mt: -0.5, ml: 4 }}>{t('reserveHint')}</FormHelperText>
             </div>
           </Stack>
         </DialogContent>

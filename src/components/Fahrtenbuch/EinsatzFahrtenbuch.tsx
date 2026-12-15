@@ -31,7 +31,7 @@ import {
   estimatedDistance,
   isKmCounter,
 } from '../../common/fahrtenbuchAutoFill';
-import { driverPersons } from '../../common/personal';
+import { driverPersons, onDutyPersons } from '../../common/personal';
 import useFahrtenbuchEntries from '../../hooks/useFahrtenbuchEntries';
 import useFahrtenbuchGroupStandort from '../../hooks/useFahrtenbuchGroupStandort';
 import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
@@ -509,7 +509,7 @@ export function EinsatzFahrtenbuchView({
                       multiple
                       freeSolo
                       size="small"
-                      options={persons.map((p) => p.name)}
+                      options={onDutyPersons(persons).map((p) => p.name)}
                       value={(row.coDrivers ?? []).map((ref) => ref.name)}
                       sx={{ mb: 2 }}
                       onChange={(_, values) =>

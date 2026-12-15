@@ -635,6 +635,22 @@ describe('EinsatzFahrtenbuchView — Zusatzfahrer', () => {
     });
   });
 
+  it('bietet Personen in Reserve nicht als Zusatzfahrer an', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <EinsatzFahrtenbuchView
+        {...baseProps}
+        persons={[...persons, { id: 'p4', name: 'Rudi Reserve', reserve: true }]}
+        rows={[row()]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Details bearbeiten' }));
+    await user.click(screen.getByLabelText('Zusatzfahrer'));
+    expect(await screen.findByRole('option', { name: 'Anna Bauer' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Rudi Reserve' })).toBeNull();
+  });
+
   it('bietet die Personen der Gruppe als Fahrer zur Auswahl', async () => {
     // Vorher ein reines Textfeld — der Maschinist war zwar vorbelegt, aber wer
     // ihn korrigieren musste, tippte den Namen neu und verlor die Verknüpfung

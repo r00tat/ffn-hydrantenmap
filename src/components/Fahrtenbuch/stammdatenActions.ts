@@ -181,6 +181,7 @@ export async function saveFahrtenbuchPerson(
     | 'kraftfahrer'
     | 'atemschutztraeger'
     | 'extern'
+    | 'reserve'
   >,
 ): Promise<StammdatenResult> {
   try {
@@ -190,7 +191,7 @@ export async function saveFahrtenbuchPerson(
     // der sie nicht kennt (etwa ein älterer Client), darf die gepflegten
     // Werte beim Bearbeiten nicht zurücksetzen.
     const qualifications: Partial<
-      Pick<FahrtenbuchPerson, 'kraftfahrer' | 'atemschutztraeger' | 'extern'>
+      Pick<FahrtenbuchPerson, 'kraftfahrer' | 'atemschutztraeger' | 'extern' | 'reserve'>
     > = {};
     if (typeof data.kraftfahrer === 'boolean') {
       qualifications.kraftfahrer = data.kraftfahrer;
@@ -200,6 +201,9 @@ export async function saveFahrtenbuchPerson(
     }
     if (typeof data.extern === 'boolean') {
       qualifications.extern = data.extern;
+    }
+    if (typeof data.reserve === 'boolean') {
+      qualifications.reserve = data.reserve;
     }
     const payload = {
       name: data.name.trim(),
@@ -235,7 +239,7 @@ export async function saveFahrtenbuchPerson(
 
 /**
  * Schaltet ein einzelnes Merkmal einer Person um — aktiv, Kraftfahrer,
- * Atemschutzträger. Für die Schalter direkt in der Personalliste, damit
+ * Atemschutzträger, extern, Reserve. Für die Schalter direkt in der Personalliste, damit
  * niemand für einen Haken den ganzen Dialog öffnen und dabei womöglich einen
  * gleichzeitig geänderten Namen überschreiben muss.
  */

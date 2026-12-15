@@ -5,7 +5,9 @@ import {
   isAtemschutztraeger,
   isExtern,
   isKraftfahrer,
+  isReserve,
   memberPersons,
+  onDutyPersons,
 } from './personal';
 
 describe('isKraftfahrer', () => {
@@ -78,5 +80,35 @@ describe('Externe', () => {
       'Muster Anna',
     ]);
     expect(memberPersons(persons).map((p) => p.name)).toEqual(['Muster Anna']);
+  });
+});
+
+describe('Reserve', () => {
+  const persons = [
+    { name: 'Muster Anna', atemschutztraeger: true },
+    { name: 'Ruhig Rudi', reserve: true, atemschutztraeger: true },
+    { name: 'Alt Otto', active: false },
+    { name: 'Gast Gustav', extern: true },
+  ];
+
+  it('gilt ohne Angabe als nicht in der Reserve', () => {
+    expect(isReserve({})).toBe(false);
+    expect(isReserve({ reserve: true })).toBe(true);
+  });
+
+  it('behält die Qualifikationen, steht aber weder als Fahrer noch für Atemschutz zur Auswahl', () => {
+    const rudi = persons[1];
+    expect(isKraftfahrer(rudi)).toBe(true);
+    expect(isAtemschutztraeger(rudi)).toBe(true);
+    expect(driverPersons(persons).map((p) => p.name)).not.toContain('Ruhig Rudi');
+    expect(atemschutzPersons(persons).map((p) => p.name)).toEqual(['Muster Anna']);
+  });
+
+  it('bleibt Mitglied (Bekleidung)', () => {
+    expect(memberPersons(persons).map((p) => p.name)).toEqual(['Muster Anna', 'Ruhig Rudi']);
+  });
+
+  it('fehlt unter den Personen für den Einsatz, Externe bleiben', () => {
+    expect(onDutyPersons(persons).map((p) => p.name)).toEqual(['Muster Anna', 'Gast Gustav']);
   });
 });

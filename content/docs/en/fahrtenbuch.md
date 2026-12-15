@@ -13,7 +13,7 @@ The trip log records every journey of a fire brigade's vehicles — operation, d
 - **Statistics with drill-down** Kilometres, trips, time on the road and consumption per period, purpose, vehicle and driver — from the chart down to the single trip
 - **Defect management** Status *open*, *in progress*, *resolved* with resolution date and an unchangeable note history; a page across all vehicles, open-defect count on the vehicle card
 - **Defects and consumables** Defect reported from within a trip, refuelled amounts per consumable
-- **Master data in the admin area** Vehicles, persons, fire station location, import from cost recovery and Alarm SMS
+- **Master data in the admin area** Vehicles, persons, import from cost recovery and Alarm SMS; the fire station location is kept with the group
 - **PDF import** Take over trips from an earlier PDF export
 
 ## How it works
@@ -170,7 +170,7 @@ A vehicle of the operation that is missing from the trip log master data gets no
 
 - The operation belongs to a group and you are a member of that group
 - The operation has coordinates (incident site on the map)
-- The **fire station location** is maintained in the group's trip log settings — otherwise the default location is used
+- The **fire station location** is maintained with the group under **Location & service area** — otherwise the default location is used
 - The vehicle has an odometer with a known start reading
 
 If routing is unavailable, the distance is estimated from the straight line and the trip is marked as estimated. If coordinates are missing entirely, the end reading stays empty and has to be entered.
@@ -218,7 +218,7 @@ How exact are the figures? Only counters with a start and an end reading are sum
 The admin area under **Trip log** has four tabs:
 
 - **Vehicles** Name, registration, active/decommissioned, counter preset, consumables, note. **Import vehicles** takes the vehicles over from the cost recovery inventory; the per-vehicle QR code lives here as well
-- **Settings** The fire station location as the starting point for operation mileage, via coordinates or by picking it on the map; below it the **defect notification** with the email recipients for reported defects, and the **defect import** that creates an open defect from every existing trip that reported one (running it again creates no duplicates)
+- **Settings** A link to the group's **Location & service area** (the own fire brigade's name and the fire station location as the starting point for operation mileage, via coordinates or by picking it on the map); below it the **defect notification** with the email recipients for reported defects, and the **defect import** that creates an open defect from every existing trip that reported one (running it again creates no duplicates)
 - **Trip log link** Create, regenerate or delete the link for entry without signing in
 - **Trip log import** Take over trips from a PDF export
 

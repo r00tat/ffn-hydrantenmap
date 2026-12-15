@@ -156,6 +156,34 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
     [firecallId, email]
   );
 
+  /**
+   * Fahrzeug und Funktion in einem Schreibvorgang — für den
+   * Einteilungsvorschlag und sein Rückgängig.
+   */
+  const updateAssignment = useCallback(
+    async (
+      assignmentId: string,
+      change: { vehicleId: string | null; vehicleName: string; funktion: CrewFunktion },
+    ) => {
+      if (!firecallId || firecallId === 'unknown') return;
+      const docRef = doc(
+        firestore,
+        FIRECALL_COLLECTION_ID,
+        firecallId,
+        FIRECALL_CREW_COLLECTION_ID,
+        assignmentId
+      );
+      updateDocLocal(docRef, {
+        vehicleId: change.vehicleId,
+        vehicleName: change.vehicleName,
+        funktion: change.funktion,
+        updatedAt: new Date().toISOString(),
+        updatedBy: email || '',
+      });
+    },
+    [firecallId, email]
+  );
+
   const addManualPerson = useCallback(
     async (name: string) => {
       if (!crewCollectionRef || !name.trim()) return;
@@ -221,6 +249,7 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
     addPersonFromRecipient,
     assignVehicle,
     updateFunktion,
+    updateAssignment,
     removeAssignment,
   };
 }

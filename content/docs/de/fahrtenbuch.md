@@ -13,7 +13,7 @@ Das Fahrtenbuch führt je Feuerwehr die Fahrten aller Fahrzeuge — Einsatz, Üb
 - **Statistik mit Drill-down** Kilometer, Fahrten, Fahrzeit und Verbrauch je Zeitraum, Zweck, Fahrzeug und Fahrer — vom Diagramm bis zur einzelnen Fahrt
 - **Mängelverwaltung** Status *Offen*, *In Arbeit*, *Behoben* mit Behebungsdatum und unveränderlichem Notizverlauf; eigene Seite über alle Fahrzeuge, Anzahl offener Mängel auf der Fahrzeugkarte
 - **Defekte und Betriebsmittel** Defektmeldung aus der Fahrt heraus, Tankmengen je Betriebsmittel
-- **Stammdaten im Admin-Bereich** Fahrzeuge, Personen, Standort des Feuerwehrhauses, Import aus Kostenersatz und Alarm SMS
+- **Stammdaten im Admin-Bereich** Fahrzeuge, Personen, Import aus Kostenersatz und Alarm SMS; der Standort des Feuerwehrhauses steht bei der Gruppe
 - **PDF-Import** Fahrten aus einem früheren PDF-Export übernehmen
 
 ## Wie es funktioniert
@@ -170,7 +170,7 @@ Fehlt ein Fahrzeug des Einsatzes in den Fahrtenbuch-Stammdaten, bekommt es keine
 
 - Der Einsatz gehört zu einer Gruppe und du bist Mitglied dieser Gruppe
 - Der Einsatz hat Koordinaten (Einsatzort auf der Karte)
-- Der **Standort des Feuerwehrhauses** ist in den Fahrtenbuch-Einstellungen der Gruppe gepflegt — sonst wird der Standardstandort verwendet
+- Der **Standort des Feuerwehrhauses** ist bei der Gruppe unter **Standort & Einsatzgebiet** gepflegt — sonst wird der Standardstandort verwendet
 - Das Fahrzeug hat einen Kilometerzähler mit bekanntem Startstand
 
 Fehlt das Routing, wird aus der Luftlinie geschätzt und die Fahrt als geschätzt gekennzeichnet. Fehlen die Koordinaten ganz, bleibt der Endstand leer und muss eingetragen werden.
@@ -218,7 +218,7 @@ Wie genau sind die Zahlen? Summiert werden nur Zähler mit Start- und Endstand; 
 Der Admin-Bereich unter **Fahrtenbuch** hat vier Reiter:
 
 - **Fahrzeuge** Name, Kennzeichen, aktiv/stillgelegt, Zähler-Vorlage, Betriebsmittel, Notiz. Über **Fahrzeuge importieren** lassen sich die Fahrzeuge aus dem Kostenersatz-Bestand übernehmen; je Fahrzeug gibt es hier auch den QR-Code
-- **Einstellungen** Standort des Feuerwehrhauses als Startpunkt der Einsatzkilometer, per Koordinaten oder Auswahl auf der Karte; darunter die **Mangel-Benachrichtigung** mit den E-Mail-Empfängern für gemeldete Defekte und die **Mängel-Übernahme**, die aus jeder bestehenden Fahrt mit gemeldetem Defekt einen offenen Mangel anlegt (mehrfaches Ausführen erzeugt keine Duplikate)
+- **Einstellungen** ein Verweis auf **Standort & Einsatzgebiet** der Gruppe (Name der eigenen Feuerwehr und Standort des Feuerwehrhauses als Startpunkt der Einsatzkilometer, per Koordinaten oder Auswahl auf der Karte); darunter die **Mangel-Benachrichtigung** mit den E-Mail-Empfängern für gemeldete Defekte und die **Mängel-Übernahme**, die aus jeder bestehenden Fahrt mit gemeldetem Defekt einen offenen Mangel anlegt (mehrfaches Ausführen erzeugt keine Duplikate)
 - **Fahrtenbuch-Link** Link für die Erfassung ohne Anmeldung erzeugen, neu erzeugen oder löschen
 - **Fahrtenbuch-Import** Fahrten aus einem PDF-Export übernehmen
 

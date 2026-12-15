@@ -5,7 +5,7 @@ import type {
   FahrtenbuchVehicleKategorie,
   FuelType,
 } from './fahrtenbuch';
-import { isKraftfahrer } from './personal';
+import { isKraftfahrer, isReserve } from './personal';
 
 /** Top-Level-Collection; die Dokument-ID ist der Token. */
 export const FAHRTENBUCH_SHARE_LINK_COLLECTION_ID = 'fahrtenbuchShareLink';
@@ -181,6 +181,7 @@ export function toShareLinkPerson(person: FahrtenbuchPerson): ShareLinkPerson {
   return {
     id: person.id ?? '',
     name: person.name,
-    kraftfahrer: isKraftfahrer(person),
+    // Wer in der Reserve ist, steht auch im Gast-Formular nicht als Fahrer zur Wahl.
+    kraftfahrer: isKraftfahrer(person) && !isReserve(person),
   };
 }
