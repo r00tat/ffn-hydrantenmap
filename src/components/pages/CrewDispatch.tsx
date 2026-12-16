@@ -122,9 +122,8 @@ const CARD = {
   minWidth: { xs: '20rem', xl: '26rem' },
   nameFontSize: { xs: '1.35rem', xl: '1.6rem' },
   gap: { xs: 0.5, xl: 1 },
-  // Das Fahrzeug fast so groß wie der Name: kleiner ging es neben ihm unter.
-  vehicleChipHeight: { xs: 50, xl: 60 },
-  vehicleChipFontSize: { xs: '1.3rem', xl: '1.45rem' },
+  vehicleChipHeight: { xs: 44, xl: 52 },
+  vehicleChipFontSize: { xs: '1.05rem', xl: '1.15rem' },
   vehicleButtonHeight: { xs: 48, xl: TOUCH.minHeight },
   vehicleButtonFontSize: { xs: '1.05rem', xl: TOUCH.fontSize },
   vehicleButtonMinWidth: { xs: '5.5rem', xl: '6.5rem' },
@@ -1344,10 +1343,20 @@ export default function CrewDispatch() {
             <Stack spacing={2}>
               {personGroups.map((group) => (
                 <Box key={group.key} data-testid="dispatch-group">
+                  {/* Das Fahrzeug als deutliche Überschrift mit Linie: Die
+                      Gruppen sollen sich auf einen Blick trennen lassen. */}
                   <Typography
                     component="h3"
-                    variant="h6"
-                    sx={{ fontWeight: 500, mb: 0.5 }}
+                    variant="h5"
+                    color={group.key === '__none__' ? 'text.secondary' : 'primary'}
+                    sx={{
+                      fontWeight: 700,
+                      fontSize: { xs: '1.6rem', xl: '1.9rem' },
+                      mb: 1,
+                      pb: 0.5,
+                      borderBottom: 3,
+                      borderColor: group.key === '__none__' ? 'divider' : 'primary.main',
+                    }}
                   >
                     {`${group.name} · ${group.crew.length}`}
                   </Typography>
