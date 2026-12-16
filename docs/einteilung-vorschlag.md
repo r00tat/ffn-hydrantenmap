@@ -82,9 +82,16 @@ der Testlauf zählt sie nicht als Teilnehmer.
 Der Monitor liest die Besatzung ungefiltert aus Firestore. Deshalb löscht der
 Abgleich (`planCrewSync` mit `collectHiddenRecipients`) aus dem Alarm
 übernommene Einträge eines ausgeblendeten Empfängers, auch mit Fahrzeug. Von
-Hand angelegte Einträge bleiben — die hat jemand bewusst eingetragen. Ein
-schon laufender Einsatz wird beim nächsten Abgleich bereinigt, also sobald
-die Einteilung oder das Besatzungs-Board offen ist.
+Hand angelegte Einträge bleiben — die hat jemand bewusst eingetragen.
+
+Die Markierung am Alarm reicht dafür nicht: BlaulichtSMS liefert nur aktuelle
+Alarme, bei einem älteren Einsatz fehlt der Alarm, und die übernommenen
+Einträge der Tablets stünden weiter in der Besatzung. Deshalb zählt zusätzlich
+die **Namensliste selbst** (`collectHiddenRecipients(alarms, names)`,
+`isHiddenCrewEntry`): Der Abgleich am Server für den Monitor räumt damit auch
+ohne geladenen Alarm ab, und die Einteilung blendet die Einträge über die
+Regeln aus, bevor jemand abgeglichen hat. Wirksam wird das beim nächsten
+Abgleich — am Monitor innerhalb seines Takts.
 
 ### Wie oft die Zusagen kommen
 

@@ -3,6 +3,7 @@ import type { CrewAssignment } from '../components/firebase/firestore';
 import {
   collectConfirmedPersons,
   collectHiddenRecipients,
+  isHiddenCrewEntry,
   collectUnconfirmedRecipients,
   confirmedCrewAssignments,
   confirmedRecipientsKey,
@@ -422,6 +423,17 @@ describe('ausgeblendete Empfänger (Tablets)', () => {
     );
     expect(plan.deleteIds).toEqual(['d2', 'd3']);
     expect(plan.create).toEqual([]);
+  });
+
+  it('erkennt Tablets auch ohne geladenen Alarm an der Namensliste', () => {
+    const hidden = collectHiddenRecipients(null, ['rlfa tablet']);
+    expect(isHiddenCrewEntry(crew('d1', 'x', 'RLFA Tablet'), hidden)).toBe(true);
+    expect(
+      isHiddenCrewEntry(crew('d2', 'manual-1', 'RLFA Tablet', { source: 'manual' }), hidden),
+    ).toBe(false);
+    expect(isHiddenCrewEntry(crew('d3', 'y', 'Mustermann Max'), hidden)).toBe(false);
+    const plan = planCrewSync([{ id: 'd1', data: crew('d1', 'x', 'RLFA Tablet') }], [], hidden);
+    expect(plan.deleteIds).toEqual(['d1']);
   });
 
   it('zeigt übernommene Einträge der Tablets nicht mehr an', () => {

@@ -22,6 +22,8 @@ import { dispatchVehicles, DispatchVehicle } from '../../common/crewDispatch';
 import {
   confirmedCrewAssignments,
   confirmedRecipientsKey,
+  collectHiddenRecipients,
+  isHiddenCrewEntry,
   isManualEntry,
   visibleCrewAssignments,
 } from '../../common/crewMerge';
@@ -658,6 +660,8 @@ export default function CrewDispatch() {
   const { rules, loaded: rulesLoaded } = useEinteilungRules(
     hasFirecall ? firecall.group : undefined,
   );
+  // Ausgeblendete BlaulichtSMS-Empfänger (Tablets), auch ohne geladenen Alarm.
+  const hiddenNames = rules?.hiddenRecipients;
   // Ersetzte Funktionen laut Regel (EL statt GK) für die Anzeige am Fahrzeug.
   const replacedBy = useMemo(() => {
     const map = new Map<string, string[]>();
@@ -703,8 +707,8 @@ export default function CrewDispatch() {
   useEffect(() => {
     if (!canWrite || !alarms?.length || syncedKey.current === alarmKey) return;
     syncedKey.current = alarmKey;
-    void syncFromAlarms(alarms);
-  }, [alarms, alarmKey, canWrite, syncFromAlarms]);
+    void syncFromAlarms(alarms, hiddenNames);
+  }, [alarms, alarmKey, canWrite, syncFromAlarms, hiddenNames]);
 
   // Zusagen aus BlaulichtSMS und wer hier oder im Besatzungs-Board von Hand
   // nachgetragen wurde; Absagen und zurückgezogene Zusagen nicht.
@@ -718,7 +722,12 @@ export default function CrewDispatch() {
     crewAssignments,
   );
   const persons = useMemo(() => {
-    const confirmed = confirmedCrewAssignments(crewAssignments, alarms);
+    // Tablets auch dann ausblenden, wenn der Alarm nicht mehr geladen wird
+    // und ihr übernommener Eintrag noch in der Besatzung steht.
+    const hidden = collectHiddenRecipients(alarms, hiddenNames);
+    const confirmed = confirmedCrewAssignments(crewAssignments, alarms).filter(
+      (a) => !isHiddenCrewEntry(a, hidden),
+    );
     const added = visibleCrewAssignments(crewAssignments, alarms).filter(
       (a) => isManualEntry(a) && !confirmed.includes(a),
     );
@@ -726,7 +735,7 @@ export default function CrewDispatch() {
       [...confirmed, ...added].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       catalogQualifications,
     );
-  }, [crewAssignments, alarms, catalogQualifications]);
+  }, [crewAssignments, alarms, catalogQualifications, hiddenNames]);
   const { activePersons } = useFahrtenbuchPersons(hasFirecall ? firecall.group : undefined);
   const fleet = useOwnFleet();
   // Dieselbe Reihenfolge wie das Besatzungs-Board: eigene Fahrzeuge vorne,

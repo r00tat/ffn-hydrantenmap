@@ -58,7 +58,7 @@ export async function loadCredentials(
  * monitor (tablets etc., `groupConfig/einteilung.hiddenRecipients`). A failed
  * read hides nothing rather than failing the whole fetch.
  */
-async function loadHiddenRecipients(groupId: string): Promise<string[]> {
+export async function loadHiddenRecipients(groupId: string): Promise<string[]> {
   try {
     const doc = await firestore
       .collection(GROUP_COLLECTION_ID)

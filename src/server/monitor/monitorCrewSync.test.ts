@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-const { state, syncMock, alarmsMock } = vi.hoisted(() => ({
+const { state, syncMock, alarmsMock, hiddenMock } = vi.hoisted(() => ({
+  hiddenMock: vi.fn(async (_groupId: string) => [] as string[]),
   state: {
     link: undefined as Record<string, unknown> | undefined,
     firecall: undefined as Record<string, unknown> | undefined,
@@ -25,6 +26,9 @@ vi.mock('../firebase/admin', () => ({
 }));
 vi.mock('../blaulichtsms/alarmCache', () => ({
   fetchBlaulichtSmsAlarmsCached: (groupId: string) => alarmsMock(groupId),
+}));
+vi.mock('../blaulichtsms/fetchAlarms', () => ({
+  loadHiddenRecipients: (groupId: string) => hiddenMock(groupId),
 }));
 vi.mock('../crew/syncCrewFromAlarms', () => ({
   syncCrewFromAlarms: (...args: unknown[]) => syncMock(...args),
@@ -60,6 +64,7 @@ describe('syncMonitorCrewForToken', () => {
       'fc1',
       [{ alarmId: 'a1', recipients: [] }],
       'Monitor Feuerwehrhaus',
+      [],
     );
   });
 
@@ -89,5 +94,12 @@ describe('syncMonitorCrewForToken', () => {
     state.firecall = { group: 'ffnd' };
     await syncMonitorCrewForToken(TOKEN, NOW + 10_000);
     expect(syncMock).not.toHaveBeenCalled();
+  });
+
+  it('räumt Tablets auch ab, wenn BlaulichtSMS den Alarm nicht mehr liefert', async () => {
+    hiddenMock.mockResolvedValue(['RLFA Tablet']);
+    alarmsMock.mockResolvedValue([]);
+    await syncMonitorCrewForToken(TOKEN, NOW);
+    expect(syncMock).toHaveBeenCalledWith('fc1', [], 'Monitor Feuerwehrhaus', ['RLFA Tablet']);
   });
 });

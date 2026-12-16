@@ -333,11 +333,17 @@ export interface HiddenRecipients {
   keys: ReadonlySet<string>;
 }
 
+/**
+ * Ausgeblendete Empfänger aus den Alarmen und aus der Namensliste der Gruppe
+ * (`hiddenRecipients`). Die Liste trägt auch, wenn BlaulichtSMS den Alarm
+ * nicht mehr liefert — dann stehen die Tablets noch in der Besatzung.
+ */
 export function collectHiddenRecipients(
   alarms: CrewAlarm[] | null | undefined,
+  names: readonly string[] = [],
 ): HiddenRecipients {
   const ids = new Set<string>();
-  const keys = new Set<string>();
+  const keys = new Set(names.map(normalizePersonName).filter(Boolean));
   for (const r of (alarms ?? []).flatMap((a) => a.recipients)) {
     if (!r.hidden) continue;
     ids.add(r.id);
@@ -345,6 +351,17 @@ export function collectHiddenRecipients(
     if (key) keys.add(key);
   }
   return { ids, keys };
+}
+
+/** Ein aus dem Alarm übernommener Eintrag eines ausgeblendeten Empfängers. */
+export function isHiddenCrewEntry(
+  a: Pick<CrewAssignment, 'recipientId' | 'name' | 'source'>,
+  hidden: HiddenRecipients,
+): boolean {
+  return (
+    !isManualEntry(a) &&
+    (hidden.ids.has(a.recipientId) || hidden.keys.has(normalizePersonName(a.name)))
+  );
 }
 
 /**
@@ -371,10 +388,7 @@ export function planCrewSync(
   // fallen weg — sonst blieben sie am Monitor stehen, der die Besatzung
   // ungefiltert liest. Von Hand Angelegtes bleibt.
   const isHidden = (a: CrewAssignment, i: number) =>
-    !!hidden &&
-    matches[i] === undefined &&
-    !isManualEntry(a) &&
-    (hidden.ids.has(a.recipientId) || hidden.keys.has(normalizePersonName(a.name)));
+    !!hidden && matches[i] === undefined && isHiddenCrewEntry(a, hidden);
 
   const groups = new Map<string, number[]>();
   keys.forEach((key, i) => {

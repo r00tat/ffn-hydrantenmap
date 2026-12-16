@@ -57,12 +57,12 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
   // assigned alarms — über den normalisierten Namen, weil BlaulichtSMS die
   // Empfänger-ID je Alarm vergibt (#835) — und führt Duplikate zusammen.
   const syncFromAlarms = useCallback(
-    async (alarms: BlaulichtSmsAlarm[]) => {
+    async (alarms: BlaulichtSmsAlarm[], hiddenNames: readonly string[] = []) => {
       if (!crewCollectionRef) return;
 
       const confirmed = collectConfirmedPersons(alarms);
-      const hidden = collectHiddenRecipients(alarms);
-      if (confirmed.length === 0 && hidden.ids.size === 0) return;
+      const hidden = collectHiddenRecipients(alarms, hiddenNames);
+      if (confirmed.length === 0 && hidden.ids.size === 0 && hidden.keys.size === 0) return;
 
       // Read current state directly from Firestore
       const snapshot = await getDocs(

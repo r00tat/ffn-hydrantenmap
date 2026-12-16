@@ -502,6 +502,15 @@ describe('CrewDispatch', () => {
     expect(assignVehicle).not.toHaveBeenCalled();
   });
 
+  it('blendet Tablets der Regeln aus, auch ohne geladenen Alarm', () => {
+    rulesState.rules = { stages: [], vehicles: [], hiddenRecipients: ['RLFA Tablet'] };
+    state.crew = [person('p1', 'Anna'), person('p9', 'RLFA Tablet')];
+    state.alarms = undefined as never;
+    render(<CrewDispatch />);
+    expect(screen.getAllByText('Anna').length).toBeGreaterThan(0);
+    expect(screen.queryByText('RLFA Tablet')).not.toBeInTheDocument();
+  });
+
   it('zeigt Zusagen und nachgetragene Personen, keine Absagen', () => {
     state.crew = [
       person('p1', 'Anna'),

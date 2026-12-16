@@ -7,6 +7,7 @@ import {
   firecallAlarmIds,
 } from '../../components/firebase/firestore';
 import { fetchBlaulichtSmsAlarmsCached } from '../blaulichtsms/alarmCache';
+import { loadHiddenRecipients } from '../blaulichtsms/fetchAlarms';
 import { syncCrewFromAlarms } from '../crew/syncCrewFromAlarms';
 import { firestore } from '../firebase/admin';
 
@@ -58,11 +59,15 @@ export async function syncMonitorCrewForToken(token: unknown, now: number): Prom
     const ids = firecallAlarmIds(firecall);
     if (ids.length === 0) return;
 
-    const alarms = (await fetchBlaulichtSmsAlarmsCached(link.groupId)).filter((a) =>
-      ids.includes(a.alarmId),
-    );
-    if (alarms.length === 0) return;
-    await syncCrewFromAlarms(firecallId, alarms, `Monitor ${link.name}`);
+    // Die Namensliste räumt Tablets auch ab, wenn BlaulichtSMS den Alarm
+    // nicht mehr liefert (nur aktuelle Alarme) — dann ohne neue Zusagen.
+    const [allAlarms, hiddenNames] = await Promise.all([
+      fetchBlaulichtSmsAlarmsCached(link.groupId),
+      loadHiddenRecipients(link.groupId),
+    ]);
+    const alarms = allAlarms.filter((a) => ids.includes(a.alarmId));
+    if (alarms.length === 0 && hiddenNames.length === 0) return;
+    await syncCrewFromAlarms(firecallId, alarms, `Monitor ${link.name}`, hiddenNames);
   } catch (err) {
     console.error('monitor crew sync failed', err);
   }

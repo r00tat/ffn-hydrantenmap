@@ -29,10 +29,11 @@ export async function syncCrewFromAlarms(
   firecallId: string,
   alarms: CrewAlarm[],
   editor: string,
+  hiddenNames: readonly string[] = [],
 ): Promise<number> {
   const persons = collectConfirmedPersons(alarms);
-  const hidden = collectHiddenRecipients(alarms);
-  if (persons.length === 0 && hidden.ids.size === 0) return 0;
+  const hidden = collectHiddenRecipients(alarms, hiddenNames);
+  if (persons.length === 0 && hidden.ids.size === 0 && hidden.keys.size === 0) return 0;
 
   const crew = firestore
     .collection(FIRECALL_COLLECTION_ID)

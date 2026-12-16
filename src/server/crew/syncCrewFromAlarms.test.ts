@@ -86,4 +86,13 @@ describe('syncCrewFromAlarms', () => {
     expect(await syncCrewFromAlarms('fc1', alarms, 'monitor')).toBe(1);
     expect(state.writes).toEqual([['delete', 'd1']]);
   });
+
+  it('löscht Tablets der Namensliste auch ohne Alarm', async () => {
+    state.docs = [
+      { id: 'd1', data: { recipientId: 'r2', name: 'RLFA Tablet', source: 'alarm' } },
+      { id: 'd2', data: { recipientId: 'r3', name: 'Mustermann Max', source: 'alarm' } },
+    ];
+    expect(await syncCrewFromAlarms('fc1', [], 'monitor', ['RLFA Tablet'])).toBe(1);
+    expect(state.writes).toEqual([['delete', 'd1']]);
+  });
 });
