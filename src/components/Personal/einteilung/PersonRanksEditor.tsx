@@ -13,11 +13,12 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+import TableSortLabel from '@mui/material/TableSortLabel';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { savePersonQualificationRanks } from '../../../app/groups/einteilungRulesActions';
 import {
   DEFAULT_QUALIFICATION_RANK,
@@ -45,6 +46,55 @@ function tint(color: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Sortierschlüssel „Nachname Vorname": Die Namen im Personalstand sind
+ * gemischt — aus BlaulichtSMS übernommen „Nachname Vorname", von Hand gepflegt
+ * meist „Vorname Nachname". Mit Namen aus BlaulichtSMS gilt der, wie in der
+ * Einteilung; sonst wandert das letzte Wort nach vorne.
+ */
+export function lastNameKey(name: string, blaulichtSmsName?: string): string {
+  if (blaulichtSmsName) return blaulichtSmsName;
+  const words = name.trim().split(/\s+/);
+  return words.length > 1 ? [words.at(-1), ...words.slice(0, -1)].join(' ') : name.trim();
+}
+
+/** Abstand unten, wie das `py` der Seite. */
+const BOTTOM_GAP = 24;
+const MIN_TABLE_HEIGHT = 320;
+
+function scrollParentOf(element: HTMLElement): HTMLElement | undefined {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === 'auto' || overflowY === 'scroll') return node;
+  }
+  return undefined;
+}
+
+/**
+ * Höhe, mit der die Tabelle genau bis zum unteren Rand des scrollenden
+ * Bereichs reicht. Mit einer festen Höhe (70vh) scrollte die Seite außen und
+ * die Tabelle innen; so scrollt nur die Tabelle, Kopfzeile und Namensspalte
+ * bleiben stehen.
+ */
+function useFitHeight(element: HTMLElement | null): number | undefined {
+  const [height, setHeight] = useState<number>();
+  useLayoutEffect(() => {
+    if (!element) return;
+    const parent = scrollParentOf(element);
+    const update = () => {
+      const parentTop = parent ? parent.getBoundingClientRect().top : 0;
+      const scrolled = parent ? parent.scrollTop : window.scrollY;
+      const offset = element.getBoundingClientRect().top - parentTop + scrolled;
+      const visible = parent ? parent.clientHeight : window.innerHeight;
+      setHeight(Math.max(MIN_TABLE_HEIGHT, Math.floor(visible - offset - BOTTOM_GAP)));
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [element]);
+  return height;
 }
 
 function parseRank(raw: string): number | undefined {
@@ -85,28 +135,34 @@ export default function PersonRanksEditor({
   const [showAllColumns, setShowAllColumns] = useState(false);
   const [onlyQualified, setOnlyQualified] = useState(true);
   const [search, setSearch] = useState('');
+  /** Kürzel, nach dessen Rang sortiert wird; sonst nach Nachnamen. */
+  const [sortBy, setSortBy] = useState<string>();
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const tableHeight = useFitHeight(container);
 
   // Wer ausrückt: aktiv, nicht in der Reserve, nicht extern.
   const active = useMemo(
     () =>
-      onDutyPersons([...persons])
-        .filter((p): p is Person => !!p.id && !isExtern(p))
-        .sort((a, b) => a.name.localeCompare(b.name, 'de')),
+      onDutyPersons([...persons]).filter((p): p is Person => !!p.id && !isExtern(p)),
     [persons],
   );
 
   // Kürzel je Person laut den Alarmen — über ID oder eindeutigen Namen, die
   // Empfänger-IDs der Alarme sind je Alarm neu (findPersonForRecipient).
-  const alarmShortForms = useMemo(() => {
+  const { alarmShortForms, sortedActive } = useMemo(() => {
     const byPerson = new Map<string, Set<string>>();
+    const recipientName = new Map<string, string>();
     for (const recipient of recipients) {
       const person = findPersonForRecipient(active, recipient);
       if (!person) continue;
       const set = byPerson.get(person.id) ?? new Set<string>();
       recipient.shortForms.forEach((sf) => set.add(sf));
       byPerson.set(person.id, set);
+      if (recipient.name.trim()) recipientName.set(person.id, recipient.name.trim());
     }
-    return byPerson;
+    const key = (p: Person) => lastNameKey(p.name, recipientName.get(p.id));
+    const sorted = [...active].sort((a, b) => key(a).localeCompare(key(b), 'de'));
+    return { alarmShortForms: byPerson, sortedActive: sorted };
   }, [active, recipients]);
 
   const columns = useMemo(() => {
@@ -125,7 +181,19 @@ export default function PersonRanksEditor({
     !!alarmShortForms.get(person.id)?.has(shortForm);
 
   const words = search.trim().toLocaleLowerCase('de').split(/\s+/).filter(Boolean);
-  const rows = active.filter((person) => {
+  // Sortiert wird nach dem gespeicherten Rang, nicht dem gerade getippten:
+  // Sonst spränge die Zeile weg, in der man schreibt. Mit Qualifikation im
+  // Alarm, aber ohne Rang gilt die Vorgabe; ohne Qualifikation ans Ende.
+  const sortRank = (person: Person, shortForm: string) =>
+    sanitizePersonRanks(person.qualifikationRang)[shortForm] ??
+    (hasInAlarm(person, shortForm) ? DEFAULT_QUALIFICATION_RANK : Number.POSITIVE_INFINITY);
+  const ordered = sortBy
+    ? sortedActive
+        .map((person, index) => ({ person, index, rank: sortRank(person, sortBy) }))
+        .sort((a, b) => a.rank - b.rank || a.index - b.index)
+        .map(({ person }) => person)
+    : sortedActive;
+  const rows = ordered.filter((person) => {
     const name = person.name.toLocaleLowerCase('de');
     if (!words.every((word) => name.includes(word))) return false;
     // Mit Suche immer alle Treffer — so lässt sich auch jemand ohne bekannte
@@ -211,7 +279,12 @@ export default function PersonRanksEditor({
       {columns.length === 0 ? (
         <Typography color="text.secondary">{t('noQualificationColumns')}</Typography>
       ) : (
-        <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: '70vh' }}>
+        <TableContainer
+          ref={setContainer}
+          component={Paper}
+          variant="outlined"
+          sx={{ maxHeight: tableHeight ?? '70vh' }}
+        >
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
@@ -221,8 +294,23 @@ export default function PersonRanksEditor({
                   {t('person')}
                 </TableCell>
                 {columns.map((sf) => (
-                  <TableCell key={sf} align="center" sx={{ px: 0.5 }}>
-                    <QualificationChip shortForm={sf} catalog={catalog} />
+                  <TableCell
+                    key={sf}
+                    align="center"
+                    sx={{ px: 0.5 }}
+                    sortDirection={sortBy === sf ? 'asc' : false}
+                  >
+                    {/* Ein Klick sortiert nach dieser Qualifikation, der
+                        nächste wieder nach Namen. */}
+                    <TableSortLabel
+                      active={sortBy === sf}
+                      direction="asc"
+                      aria-label={t('sortByQualification', { qualification: sf })}
+                      onClick={() => setSortBy((current) => (current === sf ? undefined : sf))}
+                      sx={{ '& .MuiTableSortLabel-icon': { mx: 0.25 } }}
+                    >
+                      <QualificationChip shortForm={sf} catalog={catalog} />
+                    </TableSortLabel>
                   </TableCell>
                 ))}
               </TableRow>

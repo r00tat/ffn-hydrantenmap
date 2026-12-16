@@ -5578,7 +5578,8 @@
     "flowDispatchOrders": "Ausrückeordnung (die genaueste passende Regel gilt):",
     "flowDispatchOrder": "{name} ({when}): {list}",
     "flowDispatchAnyLevel": "jede Stufe",
-    "testAutoVehicles": "Kein Fahrzeug gewählt – wie am Tablet die Fahrzeuge der Ausrückeordnung „{name}“."
+    "testAutoVehicles": "Kein Fahrzeug gewählt – wie am Tablet die Fahrzeuge der Ausrückeordnung „{name}“.",
+    "sortByQualification": "Nach {qualification} sortieren"
   },
   "groupLocation": {
     "manageLink": "Standort & Einsatzgebiet",

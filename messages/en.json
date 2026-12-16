@@ -5578,7 +5578,8 @@
     "flowDispatchOrders": "Dispatch order (the most specific matching rule applies):",
     "flowDispatchOrder": "{name} ({when}): {list}",
     "flowDispatchAnyLevel": "any level",
-    "testAutoVehicles": "No vehicle selected – as on the tablet, the vehicles of dispatch order “{name}”."
+    "testAutoVehicles": "No vehicle selected – as on the tablet, the vehicles of dispatch order “{name}”.",
+    "sortByQualification": "Sort by {qualification}"
   },
   "groupLocation": {
     "manageLink": "Location & service area",

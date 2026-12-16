@@ -23,6 +23,7 @@ vi.mock('../../../app/groups/einteilungRulesActions', () => ({
     recipients: [
       { recipientId: 'r1', name: 'Muster Max', shortForms: ['KDT'] },
       { recipientId: 'alarm-uuid-2', name: 'Beispiel Erika', shortForms: ['TLF'] },
+      { recipientId: 'r6', name: 'Zach Olga', shortForms: ['KDT'] },
     ],
   }),
 }));
@@ -48,6 +49,9 @@ vi.mock('../../../hooks/useFahrtenbuchPersons', () => ({
       { id: 'p2', name: 'Erika Beispiel', active: true, qualifikationRang: { KDT: 2 } },
       { id: 'p3', name: 'Hans Probe', active: true },
       { id: 'p4', name: 'Rita Reserve', active: true, reserve: true },
+      { id: 'p5', name: 'Anton Zeller', active: true, qualifikationRang: { TLF: 1 } },
+      // Gepflegt wie in BlaulichtSMS, „Nachname Vorname“.
+      { id: 'p6', name: 'Zach Olga', blaulichtSmsRecipientId: 'r6', active: true },
     ],
   }),
 }));
@@ -77,6 +81,53 @@ describe('PersonRanksTab', () => {
     // Ohne bekannte Qualifikation und Reserve nicht in der Vorgabe.
     expect(screen.queryByLabelText('Rang von Hans Probe in KDT')).toBeNull();
     expect(screen.queryByLabelText(/Rita Reserve/)).toBeNull();
+  });
+
+  function rowNames() {
+    return screen
+      .getAllByLabelText(/^Rang von .* in KDT$/)
+      .map((input) => input.getAttribute('aria-label')!.replace(/^Rang von (.*) in KDT$/, '$1'));
+  }
+
+  it('sortiert nach Nachnamen', async () => {
+    renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+    await screen.findByLabelText('Rang von Max Muster in KDT');
+    fireEvent.click(screen.getByLabelText('Nur mit Qualifikation'));
+    // Gepflegt als „Vorname Nachname“: das letzte Wort zählt.
+    expect(rowNames()).toEqual(['Erika Beispiel', 'Max Muster', 'Hans Probe', 'Zach Olga', 'Anton Zeller']);
+  });
+
+  it('nimmt den Namen aus BlaulichtSMS, wenn die Person zugeordnet ist', async () => {
+    renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+    await screen.findByLabelText('Rang von Max Muster in KDT');
+    fireEvent.click(screen.getByLabelText('Nur mit Qualifikation'));
+    // Nach dem letzten Wort stünde „Olga“ vor „Probe“; BlaulichtSMS sagt
+    // „Zach Olga“, also Nachname Zach.
+    expect(rowNames().slice(-2)).toEqual(['Zach Olga', 'Anton Zeller']);
+  });
+
+  it('sortiert per Klick nach einer Qualifikation, ein zweiter Klick wieder nach Namen', async () => {
+    renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+    await screen.findByLabelText('Rang von Max Muster in KDT');
+    fireEvent.click(screen.getByLabelText('Nur mit Qualifikation'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nach TLF sortieren' }));
+    // Zeller hat Rang 1, Beispiel TLF laut Alarm (Vorgabe 50), der Rest ohne TLF.
+    expect(rowNames()).toEqual(['Anton Zeller', 'Erika Beispiel', 'Max Muster', 'Hans Probe', 'Zach Olga']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nach TLF sortieren' }));
+    expect(rowNames()).toEqual(['Erika Beispiel', 'Max Muster', 'Hans Probe', 'Zach Olga', 'Anton Zeller']);
+  });
+
+  it('sortiert beim Tippen nicht um, erst nach dem Speichern', async () => {
+    renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+    await screen.findByLabelText('Rang von Max Muster in KDT');
+    fireEvent.click(screen.getByRole('button', { name: 'Nach KDT sortieren' }));
+    const before = rowNames();
+    fireEvent.change(screen.getByLabelText('Rang von Max Muster in KDT'), {
+      target: { value: '1' },
+    });
+    expect(rowNames()).toEqual(before);
   });
 
   it('findet Personen ohne Qualifikation über die Suche und den Schalter', async () => {
