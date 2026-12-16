@@ -5475,7 +5475,7 @@
     "whoCanHere": "Who can take this position",
     "oncePerFirecall": "once per operation",
     "vehiclePreference": "Vehicles in order of preference",
-    "vehiclePreferenceHint": "The first active vehicle of the list, otherwise the first active one",
+    "vehiclePreferenceHint": "The first active vehicle of the list, otherwise the first of the dispatch order",
     "replaces": "replaces",
     "replacesHint": "is dropped on the vehicle of this function; with several, the first open one",
     "replacesNone": "nothing",

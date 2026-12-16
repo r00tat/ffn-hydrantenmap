@@ -5475,7 +5475,7 @@
     "whoCanHere": "Wer kann diese Position übernehmen",
     "oncePerFirecall": "einmal je Einsatz",
     "vehiclePreference": "Fahrzeuge in Vorzugsreihenfolge",
-    "vehiclePreferenceHint": "Das erste aktive Fahrzeug der Liste, sonst das erste aktive",
+    "vehiclePreferenceHint": "Das erste aktive Fahrzeug der Liste, sonst das erste der Ausrückeordnung",
     "replaces": "ersetzt",
     "replacesHint": "entfällt auf dem Fahrzeug dieser Funktion; bei mehreren die erste offene",
     "replacesNone": "nichts",
