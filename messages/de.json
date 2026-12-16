@@ -5611,6 +5611,18 @@
     "noGroups": "Du bist in keiner Gruppe, deren Ausrückeordnung du verwalten darfst.",
     "tabOrder": "Ausrückeordnung",
     "tabRules": "Einteilungsregeln",
-    "tabRanks": "Rang je Qualifikation"
+    "tabRanks": "Rang je Qualifikation",
+    "tabHidden": "Ausgeblendet"
+  },
+  "hiddenRecipients": {
+    "intro": "BlaulichtSMS-Empfänger, die keine Personen sind – etwa Tablets in den Fahrzeugen. Sie erscheinen nicht in der Besatzung, der Fahrzeugeinteilung und am Monitor; in der Alarmübersicht bleiben sie sichtbar. Erkannt wird am Namen.",
+    "label": "Ausgeblendete Empfänger",
+    "helper": "Aus den letzten Alarmen wählen oder einen Namen eintippen und mit Enter übernehmen.",
+    "unavailable": "BlaulichtSMS ist gerade nicht erreichbar – Namen lassen sich eintippen.",
+    "loading": "Lade …",
+    "save": "Speichern",
+    "discard": "Verwerfen",
+    "saved": "Ausgeblendete Empfänger gespeichert",
+    "saveFailed": "Speichern fehlgeschlagen"
   }
 }

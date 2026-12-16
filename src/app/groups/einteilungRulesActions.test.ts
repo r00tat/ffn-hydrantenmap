@@ -44,6 +44,7 @@ const {
   loadBlaulichtSmsQualifications,
   loadFirecallSamples,
   saveDispatchOrders,
+  saveHiddenRecipients,
 } = await import('./einteilungRulesActions');
 
 beforeEach(() => {
@@ -176,5 +177,29 @@ describe('saveDispatchOrders', () => {
     const result = await saveDispatchOrders({ groupId: 'g1', dispatchOrders: [] });
     expect(result.success).toBe(false);
     expect(setMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('saveHiddenRecipients', () => {
+  it('verlangt personal.manage in der Gruppe', async () => {
+    permissionRequiredMock.mockRejectedValue(new Error('forbidden'));
+    const result = await saveHiddenRecipients({ groupId: 'g1', names: ['Tablet'] });
+    expect(result.success).toBe(false);
+    expect(permissionRequiredMock).toHaveBeenCalledWith('g1', 'personal.manage');
+    expect(setMock).not.toHaveBeenCalled();
+  });
+
+  it('speichert die Namen bereinigt und nur dieses Feld', async () => {
+    await saveHiddenRecipients({ groupId: 'g1', names: [' Tablet TLFA ', 'tablet tlfa', 'Tablet KDTFA'] });
+    const [, data, options] = setMock.mock.calls[0] as unknown as [string, Record<string, unknown>, unknown];
+    expect(data.hiddenRecipients).toEqual(['Tablet KDTFA', 'Tablet TLFA']);
+    expect(data).not.toHaveProperty('stages');
+    expect(options).toEqual({ merge: true });
+  });
+
+  it('entfernt das Feld bei einer leeren Liste', async () => {
+    await saveHiddenRecipients({ groupId: 'g1', names: [] });
+    const [, data] = setMock.mock.calls[0] as unknown as [string, Record<string, unknown>];
+    expect(data.hiddenRecipients).toBe('DELETE');
   });
 });

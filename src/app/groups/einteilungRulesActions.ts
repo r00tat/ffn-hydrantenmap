@@ -14,6 +14,7 @@ import {
   buildQualificationCatalog,
   type QualificationCatalog,
 } from '../../common/crewProposal/qualificationCatalog';
+import { sanitizeHiddenRecipients } from '../../common/hiddenRecipients';
 import { fetchBlaulichtSmsAlarms } from '../../server/blaulichtsms/fetchAlarms';
 import type { FirecallCrewSample } from '../../common/crewProposal/firecallSamples';
 import {
@@ -88,6 +89,33 @@ export async function saveDispatchOrders(request: {
     return { success: true };
   } catch (err) {
     console.error('saveDispatchOrders failed', err);
+    return { success: false, error: 'saveFailed' };
+  }
+}
+
+/**
+ * Ausgeblendete BlaulichtSMS-Empfänger (Tablets) speichern; die übrigen Regeln
+ * bleiben unberührt. Eine leere Liste entfernt das Feld.
+ */
+export async function saveHiddenRecipients(request: {
+  groupId: string;
+  names: string[];
+}): Promise<EinteilungActionResult> {
+  try {
+    const { groupId } = request;
+    const session = await actionPermissionRequired(groupId, 'personal.manage');
+    const names = sanitizeHiddenRecipients(request.names);
+    await einteilungRulesRef(groupId).set(
+      {
+        hiddenRecipients: names.length ? names : deleteField(),
+        updatedAt: new Date().toISOString(),
+        updatedBy: editor(session),
+      },
+      { merge: true },
+    );
+    return { success: true };
+  } catch (err) {
+    console.error('saveHiddenRecipients failed', err);
     return { success: false, error: 'saveFailed' };
   }
 }

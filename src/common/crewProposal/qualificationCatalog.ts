@@ -93,7 +93,8 @@ export function buildQualificationCatalog(alarms: readonly BlaulichtSmsAlarm[]):
   for (const alarm of newestFirst) {
     if (samples.length >= MAX_ALARM_SAMPLES) break;
     const participants = (alarm.recipients ?? [])
-      .filter((r) => r.participation === 'yes')
+      // Ausgeblendete Empfänger (Tablets) sind keine Mannschaft.
+      .filter((r) => r.participation === 'yes' && !(r as { hidden?: boolean }).hidden)
       .map((r) => ({
         recipientId: r.id,
         name: r.name,

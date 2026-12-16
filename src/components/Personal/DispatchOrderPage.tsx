@@ -13,6 +13,7 @@ import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCanAny } from '../../hooks/usePermissions';
 import GroupSwitcher from '../groups/GroupSwitcher';
 import EinteilungRulesAdmin from './einteilung/EinteilungRulesAdmin';
+import HiddenRecipientsTab from './einteilung/HiddenRecipientsTab';
 import PersonRanksTab from './einteilung/PersonRanksTab';
 import VehicleOrderTab from './einteilung/VehicleOrderTab';
 
@@ -28,7 +29,7 @@ export default function DispatchOrderPage() {
   const { groups: allGroups, groupId, setGroupId } = useFahrtenbuchGroup();
   const { isAdmin, groupRoles } = useFirebaseLogin();
   const canManageAny = useCanAny('personal.manage');
-  const [tab, setTab] = useState<'order' | 'rules' | 'ranks'>('order');
+  const [tab, setTab] = useState<'order' | 'rules' | 'ranks' | 'hidden'>('order');
   const groups = useMemo(
     () => allGroups.filter((g) => can({ isAdmin, groupRoles }, g.id, 'personal.manage')),
     [allGroups, isAdmin, groupRoles],
@@ -62,14 +63,17 @@ export default function DispatchOrderPage() {
             <Tab value="order" label={t('tabOrder')} />
             <Tab value="rules" label={t('tabRules')} />
             <Tab value="ranks" label={t('tabRanks')} />
+            <Tab value="hidden" label={t('tabHidden')} />
           </Tabs>
           {/* `key` verwirft den Zustand beim Gruppenwechsel. */}
           {tab === 'order' ? (
             <VehicleOrderTab key={selected.id} groupId={selected.id} />
           ) : tab === 'rules' ? (
             <EinteilungRulesAdmin key={selected.id} groupId={selected.id} />
-          ) : (
+          ) : tab === 'ranks' ? (
             <PersonRanksTab key={selected.id} groupId={selected.id} />
+          ) : (
+            <HiddenRecipientsTab key={selected.id} groupId={selected.id} />
           )}
         </>
       ) : (

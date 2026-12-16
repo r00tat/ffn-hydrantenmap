@@ -59,6 +59,33 @@ Stand von BlaulichtSMS (`loadCrewQualifications`, `useCrewQualifications`,
 dem die Person vorkommt. Über den Namen, weil die Empfänger-ID je Alarm neu
 ist. Gespeichert wird nichts, und gespeicherte Kürzel haben Vorrang.
 
+### Ausgeblendete Empfänger (Tablets)
+
+In BlaulichtSMS stehen auch Geräte als Empfänger, etwa die Tablets in den
+Fahrzeugen. Sie sind keine Personen und auch nicht im Personalstand, sagen
+aber zu und landeten so in der Besatzung, der Einteilung und am Monitor.
+
+Die Liste pflegt der Reiter „Ausgeblendet" auf `/ausrueckeordnung`
+(`HiddenRecipientsTab`, Recht `personal.manage`), gespeichert als Namen in
+`groupConfig/einteilung.hiddenRecipients` über `saveHiddenRecipients` — wie
+die Ausrückeordnungen nur dieses Feld. Erkannt wird **am normalisierten
+Namen**, weil BlaulichtSMS die Empfänger-ID je Alarm neu vergibt.
+
+Gefiltert wird an der Quelle: `fetchBlaulichtSmsAlarms` liest die Liste mit
+dem Admin-SDK und markiert passende Empfänger mit `hidden: true`
+(`markHiddenRecipients`). Markiert statt entfernt, weil die Alarmübersicht
+und die Alarmkarten am Einsatz alle Empfänger zeigen sollen — dort sieht man
+weiterhin, ob ein Tablet alarmiert wurde. `crewMerge` übergeht markierte
+Empfänger bei Zusagen, bei „weitere Person" und im Schlüssel der Zusagen;
+der Testlauf zählt sie nicht als Teilnehmer.
+
+Der Monitor liest die Besatzung ungefiltert aus Firestore. Deshalb löscht der
+Abgleich (`planCrewSync` mit `collectHiddenRecipients`) aus dem Alarm
+übernommene Einträge eines ausgeblendeten Empfängers, auch mit Fahrzeug. Von
+Hand angelegte Einträge bleiben — die hat jemand bewusst eingetragen. Ein
+schon laufender Einsatz wird beim nächsten Abgleich bereinigt, also sobald
+die Einteilung oder das Besatzungs-Board offen ist.
+
 ## Zwei Ränge und eine Reihenfolge
 
 1. **Rang der Qualifikation** in der Rangliste einer Stufe oder Position:
@@ -347,6 +374,10 @@ ersten Mal „Fahrzeuge auffüllen". Ohne aktives Fahrzeug bleibt es bei
 
 Ohne Regeln ist der Knopf deaktiviert, im Nur-Lese-Modus und am Monitor fehlt
 er.
+
+Ein aktives Fahrzeug ohne Besatzung verschwindet beim Antippen sofort — es
+geht nichts verloren. Hat es Besatzung, fragt die Einteilung nach; die
+Mannschaft fällt dann auf „ohne Fahrzeug" zurück.
 
 Neben den Knöpfen für die Kartengröße löscht „Alle Zuordnungen löschen" nach
 einer Rückfrage alle Zuordnungen: Fahrzeug weg, Funktion zurück auf FM. Die

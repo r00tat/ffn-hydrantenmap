@@ -32,6 +32,8 @@ export interface BlaulichtSmsAlarm {
     comment: string;
     participation: 'yes' | 'no' | 'unknown' | 'pending';
     participationMessage: string | null;
+    /** Vom Server gesetzt: steht auf der Liste der ausgeblendeten Empfänger. */
+    hidden?: boolean;
     functions: {
       functionId: string;
       name: string;

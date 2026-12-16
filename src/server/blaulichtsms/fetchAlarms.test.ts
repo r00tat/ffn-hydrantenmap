@@ -3,9 +3,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 const getMock = vi.fn();
+const rulesGetMock = vi.fn(async () => ({ data: () => undefined }));
 vi.mock('../firebase/admin', () => ({
   firestore: {
-    collection: () => ({ doc: () => ({ get: getMock }) }),
+    collection: () => ({
+      doc: () => ({
+        get: getMock,
+        collection: () => ({ doc: () => ({ get: rulesGetMock }) }),
+      }),
+    }),
   },
 }));
 vi.mock('./encryption', () => ({
@@ -46,6 +52,36 @@ describe('fetchBlaulichtSmsAlarms', () => {
     (fetch as any).mockResolvedValue({ ok: false, status: 401, statusText: 'no' });
     await expect(fetchBlaulichtSmsAlarms('ffnd')).rejects.toBeInstanceOf(ApiException);
     await expect(fetchBlaulichtSmsAlarms('ffnd')).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('marks recipients on the hidden list of the group', async () => {
+    getMock.mockResolvedValue(
+      firestoreDoc({ username: 'u', passwordEncrypted: 'x', customerId: 'c' }),
+    );
+    rulesGetMock.mockResolvedValueOnce({
+      data: () => ({ hiddenRecipients: ['Tablet TLFA'] }),
+    } as never);
+    (fetch as any)
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ sessionId: 's' }) })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          alarms: [
+            {
+              alarmId: 'a1',
+              recipients: [
+                { id: 'r1', name: 'Mustermann Max', participation: 'yes' },
+                { id: 'r2', name: 'Tablet TLFA', participation: 'yes' },
+              ],
+            },
+          ],
+        }),
+      });
+    const [alarm] = await fetchBlaulichtSmsAlarms('ffnd');
+    expect(alarm.recipients.map((r) => (r as { hidden?: boolean }).hidden)).toEqual([
+      undefined,
+      true,
+    ]);
   });
 
   it('returns alarms on success', async () => {

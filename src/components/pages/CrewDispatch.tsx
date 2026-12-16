@@ -878,11 +878,9 @@ export default function CrewDispatch() {
 
   // Wie im Besatzungs-Board: Die Mannschaft bleibt, sie fällt auf „ohne
   // Fahrzeug" zurück; das Fahrzeug wird weich gelöscht.
-  const deactivate = useCallback(
-    async (confirmed: boolean) => {
-      const vehicle = toDeactivate;
-      setToDeactivate(undefined);
-      if (!confirmed || !vehicle?.id) return;
+  const removeVehicle = useCallback(
+    async (vehicle: Fzg) => {
+      if (!vehicle.id) return;
       await Promise.all(
         crewAssignments
           .filter((a) => a.vehicleId === vehicle.id && a.id)
@@ -890,7 +888,26 @@ export default function CrewDispatch() {
       );
       await updateFirecallItem({ ...vehicle, deleted: true });
     },
-    [assignVehicle, crewAssignments, toDeactivate, updateFirecallItem],
+    [assignVehicle, crewAssignments, updateFirecallItem],
+  );
+
+  // Ohne Besatzung geht nichts verloren, also ohne Rückfrage.
+  const requestDeactivate = useCallback(
+    (vehicle: Fzg) => {
+      if (crewOf(vehicle.id).length === 0) void removeVehicle(vehicle);
+      else setToDeactivate(vehicle);
+    },
+    [crewOf, removeVehicle],
+  );
+
+  const deactivate = useCallback(
+    async (confirmed: boolean) => {
+      const vehicle = toDeactivate;
+      setToDeactivate(undefined);
+      if (!confirmed || !vehicle) return;
+      await removeVehicle(vehicle);
+    },
+    [removeVehicle, toDeactivate],
   );
 
   // Alle Zuordnungen lösen: Fahrzeug weg, Funktion zurück auf FM. Die
@@ -1118,7 +1135,7 @@ export default function CrewDispatch() {
           crewOf={crewOf}
           readOnly={readOnly}
           onActivate={activate}
-          onDeactivate={setToDeactivate}
+          onDeactivate={requestDeactivate}
         />
       </Box>
 

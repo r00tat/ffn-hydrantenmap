@@ -442,6 +442,19 @@ describe('CrewDispatch', () => {
     expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
   });
 
+  it('nimmt ein Fahrzeug ohne Besatzung ohne Rückfrage heraus', async () => {
+    render(<CrewDispatch />);
+    const buttons = screen.getAllByRole('button', { name: 'KDTFA' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    await vi.waitFor(() =>
+      expect(updateFirecallItem).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'v1', deleted: true }),
+      ),
+    );
+    expect(screen.queryByRole('button', { name: 'Herausnehmen' })).not.toBeInTheDocument();
+    expect(assignVehicle).not.toHaveBeenCalled();
+  });
+
   it('zeigt Zusagen und nachgetragene Personen, keine Absagen', () => {
     state.crew = [
       person('p1', 'Anna'),

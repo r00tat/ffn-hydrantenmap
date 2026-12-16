@@ -5611,6 +5611,18 @@
     "noGroups": "You are not in any group whose dispatch order you may manage.",
     "tabOrder": "Dispatch order",
     "tabRules": "Assignment rules",
-    "tabRanks": "Rank per qualification"
+    "tabRanks": "Rank per qualification",
+    "tabHidden": "Hidden"
+  },
+  "hiddenRecipients": {
+    "intro": "BlaulichtSMS recipients that are not people, such as tablets in the vehicles. They do not appear in the crew, the vehicle assignment or on the monitor; the alarm overview still shows them. Matched by name.",
+    "label": "Hidden recipients",
+    "helper": "Pick from the latest alarms or type a name and press Enter.",
+    "unavailable": "BlaulichtSMS is currently unreachable – you can type names.",
+    "loading": "Loading …",
+    "save": "Save",
+    "discard": "Discard",
+    "saved": "Hidden recipients saved",
+    "saveFailed": "Saving failed"
   }
 }
