@@ -22,6 +22,7 @@ import useFirebaseLogin from './useFirebaseLogin';
 import { BlaulichtSmsAlarm } from '../app/blaulicht-sms/actions';
 import {
   collectConfirmedPersons,
+  collectHiddenRecipients,
   CrewRecipient,
   planCrewSync,
 } from '../common/crewMerge';
@@ -56,11 +57,12 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
   // assigned alarms — über den normalisierten Namen, weil BlaulichtSMS die
   // Empfänger-ID je Alarm vergibt (#835) — und führt Duplikate zusammen.
   const syncFromAlarms = useCallback(
-    async (alarms: BlaulichtSmsAlarm[]) => {
+    async (alarms: BlaulichtSmsAlarm[], hiddenNames: readonly string[] = []) => {
       if (!crewCollectionRef) return;
 
       const confirmed = collectConfirmedPersons(alarms);
-      if (confirmed.length === 0) return;
+      const hidden = collectHiddenRecipients(alarms, hiddenNames);
+      if (confirmed.length === 0 && hidden.ids.size === 0 && hidden.keys.size === 0) return;
 
       // Read current state directly from Firestore
       const snapshot = await getDocs(
@@ -68,7 +70,8 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
       );
       const plan = planCrewSync(
         snapshot.docs.map((d) => ({ id: d.id, data: d.data() })),
-        confirmed
+        confirmed,
+        hidden
       );
 
       const crewDoc = (id: string) =>

@@ -3,7 +3,7 @@ import 'server-only';
 
 import { actionUserRequired } from '../auth';
 import { firestore } from '../../server/firebase/admin';
-import { fetchBlaulichtSmsAlarms } from '../../server/blaulichtsms/fetchAlarms';
+import { fetchBlaulichtSmsAlarmsCached } from '../../server/blaulichtsms/alarmCache';
 import { ApiException } from '../api/errors';
 import { isAuthorizedForFirecall } from './groupFilter';
 import type { BlaulichtSmsAlarm } from '../../common/blaulichtsms';
@@ -24,7 +24,7 @@ export async function getBlaulichtSmsAlarms(
   }
 
   try {
-    return await fetchBlaulichtSmsAlarms(groupId);
+    return await fetchBlaulichtSmsAlarmsCached(groupId);
   } catch (err) {
     // A 404 means the group simply has no BlaulichtSMS config — a normal,
     // expected state that was silent before. Only log unexpected failures.

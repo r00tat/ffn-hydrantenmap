@@ -34,6 +34,11 @@ export interface CrewRecipient {
   name: string;
   participation: 'yes' | 'no' | 'unknown' | 'pending';
   functions?: readonly CrewRecipientFunction[];
+  /**
+   * Ausgeblendet, etwa ein Tablet (`hiddenRecipients.ts`): zählt weder als
+   * Zusage noch als weitere Person.
+   */
+  hidden?: boolean;
 }
 
 /** Was von einem BlaulichtSMS-Alarm gebraucht wird. */
@@ -130,7 +135,7 @@ export function collectConfirmedPersons(
   for (const alarm of alarms) {
     const claimedInAlarm = new Set<number>();
     for (const r of alarm.recipients) {
-      if (r.participation !== 'yes') continue;
+      if (r.participation !== 'yes' || r.hidden) continue;
       const key = normalizePersonName(r.name);
       let index = byId.get(r.id);
       if (index === undefined && key) {
@@ -297,7 +302,7 @@ export function confirmedRecipientsKey(
 ): string {
   return (alarms ?? [])
     .flatMap((a) => a.recipients)
-    .filter((r) => r.participation === 'yes')
+    .filter((r) => r.participation === 'yes' && !r.hidden)
     .map((r) => r.id)
     .sort()
     .join(',');
@@ -322,6 +327,43 @@ export interface CrewSyncPlan {
   create: ConfirmedPerson[];
 }
 
+/** IDs und normalisierte Namen der ausgeblendeten Empfänger aller Alarme. */
+export interface HiddenRecipients {
+  ids: ReadonlySet<string>;
+  keys: ReadonlySet<string>;
+}
+
+/**
+ * Ausgeblendete Empfänger aus den Alarmen und aus der Namensliste der Gruppe
+ * (`hiddenRecipients`). Die Liste trägt auch, wenn BlaulichtSMS den Alarm
+ * nicht mehr liefert — dann stehen die Tablets noch in der Besatzung.
+ */
+export function collectHiddenRecipients(
+  alarms: CrewAlarm[] | null | undefined,
+  names: readonly string[] = [],
+): HiddenRecipients {
+  const ids = new Set<string>();
+  const keys = new Set(names.map(normalizePersonName).filter(Boolean));
+  for (const r of (alarms ?? []).flatMap((a) => a.recipients)) {
+    if (!r.hidden) continue;
+    ids.add(r.id);
+    const key = normalizePersonName(r.name);
+    if (key) keys.add(key);
+  }
+  return { ids, keys };
+}
+
+/** Ein aus dem Alarm übernommener Eintrag eines ausgeblendeten Empfängers. */
+export function isHiddenCrewEntry(
+  a: Pick<CrewAssignment, 'recipientId' | 'name' | 'source'>,
+  hidden: HiddenRecipients,
+): boolean {
+  return (
+    !isManualEntry(a) &&
+    (hidden.ids.has(a.recipientId) || hidden.keys.has(normalizePersonName(a.name)))
+  );
+}
+
 /**
  * Was `syncFromAlarms` an der Besatzung ändern muss.
  *
@@ -334,15 +376,29 @@ export interface CrewSyncPlan {
 export function planCrewSync(
   docs: CrewDoc[],
   persons: ConfirmedPerson[],
+  hidden?: HiddenRecipients,
 ): CrewSyncPlan {
   const assignments = docs.map((d) => d.data);
   const matches = matchCrewToPersons(assignments, persons);
   const keys = groupKeys(assignments, persons);
 
-  const groups = new Map<string, number[]>();
-  keys.forEach((key, i) => groups.set(key, [...(groups.get(key) ?? []), i]));
-
   const plan: CrewSyncPlan = { deleteIds: [], updates: [], create: [] };
+
+  // Aus dem Alarm übernommene Einträge ausgeblendeter Empfänger (Tablets)
+  // fallen weg — sonst blieben sie am Monitor stehen, der die Besatzung
+  // ungefiltert liest. Von Hand Angelegtes bleibt.
+  const isHidden = (a: CrewAssignment, i: number) =>
+    !!hidden && matches[i] === undefined && isHiddenCrewEntry(a, hidden);
+
+  const groups = new Map<string, number[]>();
+  keys.forEach((key, i) => {
+    if (isHidden(assignments[i], i)) {
+      plan.deleteIds.push(docs[i].id);
+      return;
+    }
+    groups.set(key, [...(groups.get(key) ?? []), i]);
+  });
+
   for (const indices of groups.values()) {
     const entries = indices.map((i) => assignments[i]);
     const keeperPos = pickKeeper(entries);
@@ -408,7 +464,7 @@ export function collectUnconfirmedRecipients(
   const result: CrewRecipient[] = [];
   for (const alarm of alarms) {
     for (const r of alarm.recipients) {
-      if (r.participation === 'yes' || takenIds.has(r.id)) continue;
+      if (r.participation === 'yes' || r.hidden || takenIds.has(r.id)) continue;
       const key = normalizePersonName(r.name);
       if (key && takenKeys.has(key)) continue;
       takenIds.add(r.id);

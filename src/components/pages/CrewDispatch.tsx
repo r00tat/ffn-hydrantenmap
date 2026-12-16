@@ -22,6 +22,8 @@ import { dispatchVehicles, DispatchVehicle } from '../../common/crewDispatch';
 import {
   confirmedCrewAssignments,
   confirmedRecipientsKey,
+  collectHiddenRecipients,
+  isHiddenCrewEntry,
   isManualEntry,
   visibleCrewAssignments,
 } from '../../common/crewMerge';
@@ -57,6 +59,7 @@ import useVehicles from '../../hooks/useVehicles';
 import CrewFunktionChip from '../crew/CrewFunktionChip';
 import CrewPersonSearch from '../crew/CrewPersonSearch';
 import CrewQualificationChips from '../crew/CrewQualificationChips';
+import { alarmRefreshMs } from '../../common/alarmRefresh';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
 import { useSnackbar } from '../providers/SnackbarProvider';
 import DispatchOrderBar, { NO_DISPATCH_ORDER } from './DispatchOrderBar';
@@ -119,7 +122,6 @@ const CARD = {
 const CONFIRMED_COLOR = '#088a08';
 
 /** Wie oft die Zusagen aus BlaulichtSMS nachgeladen werden. */
-const ALARM_REFRESH_MS = 30_000;
 
 const DEFAULT_FUNKTION: CrewFunktion = DEFAULT_CREW_FUNKTION;
 
@@ -477,12 +479,14 @@ function VehicleColumn({
   readOnly,
   onActivate,
   onDeactivate,
+  replacedBy,
 }: {
   entries: DispatchVehicle<Fzg>[];
   crewOf: (vehicleId?: string) => CrewAssignment[];
   readOnly: boolean;
   onActivate: (name: string) => void;
   onDeactivate: (vehicle: Fzg) => void;
+  replacedBy: ReadonlyMap<string, readonly string[]>;
 }) {
   const t = useTranslations('crewDispatch');
   return (
@@ -536,7 +540,11 @@ function VehicleColumn({
               {entry.name}
             </Box>
             {entry.active && entry.vehicle && (
-              <VehicleCrewSummary vehicleId={entry.vehicle.id!} crew={crewOf(entry.vehicle.id)} />
+              <VehicleCrewSummary
+                vehicleId={entry.vehicle.id!}
+                crew={crewOf(entry.vehicle.id)}
+                replacedBy={replacedBy}
+              />
             )}
           </Button>
         ))}
@@ -547,12 +555,41 @@ function VehicleColumn({
 
 /** Funktionen, deren Besetzung am Fahrzeug klein angezeigt wird. */
 const SUMMARY_FUNKTIONEN = ['Gruppenkommandant', 'Maschinist', 'Atemschutzträger'];
+/** Zusätzlich angezeigt, aber nur wenn besetzt — fehlend wäre sie Lärm. */
+const SUMMARY_IF_PRESENT = ['Einsatzleiter'];
+
+/**
+ * Welche Funktionen am Fahrzeug klein erscheinen und wie oft sie besetzt sind.
+ * Ersetzt laut Regel eine Funktion eine andere (EL statt GK, `replaces`) und
+ * ist sie am Fahrzeug, fehlt die ersetzte nicht, sondern entfällt.
+ */
+export function vehicleSummaryEntries(
+  crew: Pick<CrewAssignment, 'funktion'>[],
+  replacedBy: ReadonlyMap<string, readonly string[]>,
+): { id: string; count: number }[] {
+  const count = (id: string) => crew.filter((c) => c.funktion === id).length;
+  const extra = [...new Set([...SUMMARY_IF_PRESENT, ...[...replacedBy.values()].flat()])]
+    .filter((id) => !SUMMARY_FUNKTIONEN.includes(id) && count(id) > 0);
+  const base = SUMMARY_FUNKTIONEN.filter(
+    (id) => count(id) > 0 || !(replacedBy.get(id) ?? []).some((sub) => count(sub) > 0),
+  );
+  return [...extra, ...base].map((id) => ({ id, count: count(id) }));
+}
 
 /**
  * Unter dem Fahrzeugnamen: Zahl der eingeteilten Personen und klein, ob GK,
- * MA und ATS besetzt sind — besetzt in ihren Farben, fehlend blass.
+ * MA und ATS besetzt sind — besetzt in ihren Farben, fehlend blass. Ein EL
+ * steht dabei, wenn er am Fahrzeug ist, und ersetzt laut Regel den GK.
  */
-function VehicleCrewSummary({ vehicleId, crew }: { vehicleId: string; crew: CrewAssignment[] }) {
+function VehicleCrewSummary({
+  vehicleId,
+  crew,
+  replacedBy,
+}: {
+  vehicleId: string;
+  crew: CrewAssignment[];
+  replacedBy: ReadonlyMap<string, readonly string[]>;
+}) {
   const funktionen = useCrewFunktionen();
   return (
     <Box
@@ -565,9 +602,8 @@ function VehicleCrewSummary({ vehicleId, crew }: { vehicleId: string; crew: Crew
       <Box component="span" data-testid="vehicle-crew-count" sx={{ fontWeight: 700, mr: 0.5 }}>
         {crew.length}
       </Box>
-      {SUMMARY_FUNKTIONEN.map((id) => {
+      {vehicleSummaryEntries(crew, replacedBy).map(({ id, count }) => {
         const def = funktionen.get(id);
-        const count = crew.filter((c) => c.funktion === id).length;
         const present = count > 0;
         return (
           <Box
@@ -624,13 +660,24 @@ export default function CrewDispatch() {
   const { rules, loaded: rulesLoaded } = useEinteilungRules(
     hasFirecall ? firecall.group : undefined,
   );
+  // Ausgeblendete BlaulichtSMS-Empfänger (Tablets), auch ohne geladenen Alarm.
+  const hiddenNames = rules?.hiddenRecipients;
+  // Ersetzte Funktionen laut Regel (EL statt GK) für die Anzeige am Fahrzeug.
+  const replacedBy = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const stage of rules?.stages ?? []) {
+      if (stage.replaces) map.set(stage.replaces, [...(map.get(stage.replaces) ?? []), stage.funktion]);
+    }
+    return map;
+  }, [rules]);
   const funktionen = useCrewFunktionen();
   const showSnackbar = useSnackbar();
   const [openSlots, setOpenSlots] = useState<OpenSlot[]>([]);
   const hasAlarm = hasFirecall && firecallAlarmIds(firecall).length > 0;
-  const alarms = useFirecallAlarms(hasFirecall ? firecall : undefined, {
-    refreshMs: ALARM_REFRESH_MS,
-  });
+  // Kurz nach dem Alarm öfter, danach seltener (`alarmRefreshMs`).
+  const alarmTime = firecall.date;
+  const refreshMs = useCallback((now: number) => alarmRefreshMs(alarmTime, now), [alarmTime]);
+  const alarms = useFirecallAlarms(hasFirecall ? firecall : undefined, { refreshMs });
   const { vehicles, synced: vehiclesSynced } = useVehicles({ trackSync: true });
   const { vehicles: catalogue } = useKostenersatzVehicles();
   const addFirecallItem = useFirecallItemAdd();
@@ -660,8 +707,8 @@ export default function CrewDispatch() {
   useEffect(() => {
     if (!canWrite || !alarms?.length || syncedKey.current === alarmKey) return;
     syncedKey.current = alarmKey;
-    void syncFromAlarms(alarms);
-  }, [alarms, alarmKey, canWrite, syncFromAlarms]);
+    void syncFromAlarms(alarms, hiddenNames);
+  }, [alarms, alarmKey, canWrite, syncFromAlarms, hiddenNames]);
 
   // Zusagen aus BlaulichtSMS und wer hier oder im Besatzungs-Board von Hand
   // nachgetragen wurde; Absagen und zurückgezogene Zusagen nicht.
@@ -675,7 +722,12 @@ export default function CrewDispatch() {
     crewAssignments,
   );
   const persons = useMemo(() => {
-    const confirmed = confirmedCrewAssignments(crewAssignments, alarms);
+    // Tablets auch dann ausblenden, wenn der Alarm nicht mehr geladen wird
+    // und ihr übernommener Eintrag noch in der Besatzung steht.
+    const hidden = collectHiddenRecipients(alarms, hiddenNames);
+    const confirmed = confirmedCrewAssignments(crewAssignments, alarms).filter(
+      (a) => !isHiddenCrewEntry(a, hidden),
+    );
     const added = visibleCrewAssignments(crewAssignments, alarms).filter(
       (a) => isManualEntry(a) && !confirmed.includes(a),
     );
@@ -683,7 +735,7 @@ export default function CrewDispatch() {
       [...confirmed, ...added].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       catalogQualifications,
     );
-  }, [crewAssignments, alarms, catalogQualifications]);
+  }, [crewAssignments, alarms, catalogQualifications, hiddenNames]);
   const { activePersons } = useFahrtenbuchPersons(hasFirecall ? firecall.group : undefined);
   const fleet = useOwnFleet();
   // Dieselbe Reihenfolge wie das Besatzungs-Board: eigene Fahrzeuge vorne,
@@ -878,11 +930,9 @@ export default function CrewDispatch() {
 
   // Wie im Besatzungs-Board: Die Mannschaft bleibt, sie fällt auf „ohne
   // Fahrzeug" zurück; das Fahrzeug wird weich gelöscht.
-  const deactivate = useCallback(
-    async (confirmed: boolean) => {
-      const vehicle = toDeactivate;
-      setToDeactivate(undefined);
-      if (!confirmed || !vehicle?.id) return;
+  const removeVehicle = useCallback(
+    async (vehicle: Fzg) => {
+      if (!vehicle.id) return;
       await Promise.all(
         crewAssignments
           .filter((a) => a.vehicleId === vehicle.id && a.id)
@@ -890,7 +940,26 @@ export default function CrewDispatch() {
       );
       await updateFirecallItem({ ...vehicle, deleted: true });
     },
-    [assignVehicle, crewAssignments, toDeactivate, updateFirecallItem],
+    [assignVehicle, crewAssignments, updateFirecallItem],
+  );
+
+  // Ohne Besatzung geht nichts verloren, also ohne Rückfrage.
+  const requestDeactivate = useCallback(
+    (vehicle: Fzg) => {
+      if (crewOf(vehicle.id).length === 0) void removeVehicle(vehicle);
+      else setToDeactivate(vehicle);
+    },
+    [crewOf, removeVehicle],
+  );
+
+  const deactivate = useCallback(
+    async (confirmed: boolean) => {
+      const vehicle = toDeactivate;
+      setToDeactivate(undefined);
+      if (!confirmed || !vehicle) return;
+      await removeVehicle(vehicle);
+    },
+    [removeVehicle, toDeactivate],
   );
 
   // Alle Zuordnungen lösen: Fahrzeug weg, Funktion zurück auf FM. Die
@@ -1118,7 +1187,8 @@ export default function CrewDispatch() {
           crewOf={crewOf}
           readOnly={readOnly}
           onActivate={activate}
-          onDeactivate={setToDeactivate}
+          onDeactivate={requestDeactivate}
+          replacedBy={replacedBy}
         />
       </Box>
 

@@ -10,8 +10,8 @@ const { authorizedMock, fetchMock } = vi.hoisted(() => ({
 vi.mock('../auth', () => ({
   actionUserAuthorizedForFirecall: (id: string) => authorizedMock(id),
 }));
-vi.mock('../../server/blaulichtsms/fetchAlarms', () => ({
-  fetchBlaulichtSmsAlarms: (groupId: string) => fetchMock(groupId),
+vi.mock('../../server/blaulichtsms/alarmCache', () => ({
+  fetchBlaulichtSmsAlarmsCached: (groupId: string) => fetchMock(groupId),
 }));
 
 const { loadCrewQualifications } = await import('./crewQualificationsAction');

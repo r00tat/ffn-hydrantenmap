@@ -3,7 +3,7 @@ import 'server-only';
 
 import type { CrewQualification } from '../../components/firebase/firestore';
 import { qualificationsByName } from '../../common/crewProposal/recipientQualifications';
-import { fetchBlaulichtSmsAlarms } from '../../server/blaulichtsms/fetchAlarms';
+import { fetchBlaulichtSmsAlarmsCached } from '../../server/blaulichtsms/alarmCache';
 import { actionUserAuthorizedForFirecall } from '../auth';
 
 /** Mehr Personen hat keine Besatzung; schützt vor beliebig großen Anfragen. */
@@ -23,7 +23,7 @@ export async function loadCrewQualifications(request: {
   const names = request.names.filter((n) => typeof n === 'string').slice(0, MAX_NAMES);
   if (!names.length || !firecall.group) return {};
   try {
-    return qualificationsByName(await fetchBlaulichtSmsAlarms(firecall.group), names);
+    return qualificationsByName(await fetchBlaulichtSmsAlarmsCached(firecall.group), names);
   } catch (err) {
     console.warn('loadCrewQualifications failed', err);
     return {};

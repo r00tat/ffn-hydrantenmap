@@ -9,6 +9,7 @@
  * `resolveEinteilungRules`, damit der Algorithmus nur bereinigte Daten sieht.
  */
 
+import { sanitizeHiddenRecipients } from '../hiddenRecipients';
 import { sanitizeDispatchOrders, type DispatchOrder } from './dispatchOrder';
 
 /** Dokument unter `groups/{groupId}/groupConfig/`. */
@@ -83,6 +84,11 @@ export interface EinteilungRules {
    * Fehlende Fahrzeuge kommen gleichrangig danach. Wird nicht gespeichert.
    */
   vehicleOrder?: string[];
+  /**
+   * Namen von BlaulichtSMS-Empfängern, die keine Personen sind (Tablets), für
+   * Besatzung, Einteilung und Monitor ausgeblendet (`hiddenRecipients.ts`).
+   */
+  hiddenRecipients?: string[];
 }
 
 /** Die Regeln mit der Reihenfolge einer Ausrückeordnung für den Vorschlag. */
@@ -246,7 +252,13 @@ export function sanitizeEinteilungRules(stored: unknown): EinteilungRules {
   if (!dispatchOrders.length && legacyOrder.length) {
     dispatchOrders = [{ id: 'standard', name: 'Standard', levels: [], vehicles: legacyOrder }];
   }
-  return dispatchOrders.length ? { stages, vehicles, dispatchOrders } : { stages, vehicles };
+  const hiddenRecipients = sanitizeHiddenRecipients(stored.hiddenRecipients);
+  return {
+    stages,
+    vehicles,
+    ...(dispatchOrders.length ? { dispatchOrders } : {}),
+    ...(hiddenRecipients.length ? { hiddenRecipients } : {}),
+  };
 }
 
 /** Regeln für den Vorschlag; `undefined` ohne Dokument oder ohne Stufe. */

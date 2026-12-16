@@ -27,6 +27,9 @@ vi.mock('./einteilung/VehicleOrderTab', () => ({
 vi.mock('./einteilung/PersonRanksTab', () => ({
   default: ({ groupId }: { groupId: string }) => <div>PersonRanksTab {groupId}</div>,
 }));
+vi.mock('./einteilung/HiddenRecipientsTab', () => ({
+  default: ({ groupId }: { groupId: string }) => <div>HiddenRecipientsTab {groupId}</div>,
+}));
 vi.mock('./einteilung/EinteilungRulesAdmin', () => ({
   default: ({ groupId }: { groupId: string }) => <div>EinteilungRulesAdmin {groupId}</div>,
 }));
@@ -68,6 +71,13 @@ describe('DispatchOrderPage', () => {
 
     expect(screen.queryByText(/VehicleOrderTab/)).toBeNull();
     expect(screen.getByText('Du hast keine Berechtigung für diese Seite.')).toBeInTheDocument();
+  });
+
+  it('zeigt die ausgeblendeten Empfänger in einem eigenen Reiter', () => {
+    asGroupAdmin();
+    renderWithIntl(<DispatchOrderPage />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Ausgeblendet' }));
+    expect(screen.getByText('HiddenRecipientsTab g1')).toBeInTheDocument();
   });
 
   it('zeigt die Einteilungsregeln in einem eigenen Reiter', () => {

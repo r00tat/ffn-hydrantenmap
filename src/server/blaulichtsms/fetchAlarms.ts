@@ -4,6 +4,13 @@ import { firestore } from '../firebase/admin';
 import { decryptPassword } from './encryption';
 import { ApiException } from '../../app/api/errors';
 import type { BlaulichtSmsAlarm } from '../../common/blaulichtsms';
+import { EINTEILUNG_DOC_ID } from '../../common/crewProposal/einteilungRules';
+import { GROUP_CONFIG_COLLECTION_ID } from '../../common/groupStammdaten';
+import {
+  markHiddenRecipients,
+  sanitizeHiddenRecipients,
+} from '../../common/hiddenRecipients';
+import { GROUP_COLLECTION_ID } from '../../components/firebase/firestore';
 
 const COLLECTION = 'blaulichtsmsConfig';
 
@@ -47,7 +54,28 @@ export async function loadCredentials(
 }
 
 /**
- * Session-agnostic fetch of BlaulichtSMS alarms for a group. Unlike the
+ * Names of BlaulichtSMS recipients the group hides from crew, dispatch and
+ * monitor (tablets etc., `groupConfig/einteilung.hiddenRecipients`). A failed
+ * read hides nothing rather than failing the whole fetch.
+ */
+export async function loadHiddenRecipients(groupId: string): Promise<string[]> {
+  try {
+    const doc = await firestore
+      .collection(GROUP_COLLECTION_ID)
+      .doc(groupId)
+      .collection(GROUP_CONFIG_COLLECTION_ID)
+      .doc(EINTEILUNG_DOC_ID)
+      .get();
+    return sanitizeHiddenRecipients(doc.data()?.hiddenRecipients);
+  } catch (err) {
+    console.warn(`Failed to load hidden BlaulichtSMS recipients of "${groupId}":`, err);
+    return [];
+  }
+}
+
+/**
+ * Session-agnostic fetch of BlaulichtSMS alarms for a group. Recipients on the
+ * group's hidden list come marked with `hidden: true`. Unlike the
  * UI-facing server action, this THROWS on missing credentials / API errors so
  * callers (e.g. the API route) can map to proper HTTP status codes.
  */
@@ -92,7 +120,8 @@ export async function fetchBlaulichtSmsAlarms(
     );
   }
 
-  return ((await dashboardResponse.json()).alarms ?? []) as BlaulichtSmsAlarm[];
+  const alarms = ((await dashboardResponse.json()).alarms ?? []) as BlaulichtSmsAlarm[];
+  return markHiddenRecipients(alarms, await loadHiddenRecipients(groupId));
 }
 
 export async function fetchBlaulichtSmsAlarmById(

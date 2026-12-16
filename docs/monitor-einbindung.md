@@ -266,15 +266,17 @@ solange die Alarme noch laden) gelten alle Einträge, die aus einem Alarm
 mit geladenen Alarmen fällt heraus, wer seine Zusage zurückgezogen hat.
 
 Zusagen kommen über Minuten herein, während schon eingeteilt wird. Die Seite
-lädt die Alarme deshalb alle 30 Sekunden nach (`useFirecallAlarms` mit
-`refreshMs`) und gleicht die Besatzung ab, sobald sich die Menge der Zusagen
+lädt die Alarme deshalb nach — in den ersten zehn Minuten nach dem Alarm alle
+10 Sekunden, danach alle 30 (`useFirecallAlarms` mit `refreshMs` als Funktion,
+`alarmRefreshMs`; siehe docs/einteilung-vorschlag.md, „Wie oft die Zusagen
+kommen") — und gleicht die Besatzung ab, sobald sich die Menge der Zusagen
 ändert (`confirmedRecipientsKey`), nicht bei jedem Abruf. Scheitert ein
 Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
 
 - **Rechts die Fahrzeuge** aus dem Fahrzeugkatalog der Gruppe
   (`useKostenersatzVehicles`, dieselbe Quelle wie die Schnellauswahl). Antippen
-  legt das Fahrzeug im Einsatz an, erneutes Antippen nimmt es nach Rückfrage
-  heraus; die Besatzung bleibt dann ohne Fahrzeug im Einsatz. Unter dem Namen
+  legt das Fahrzeug im Einsatz an, erneutes Antippen nimmt es heraus — ohne
+  Besatzung sofort, sonst nach Rückfrage; die Besatzung bleibt dann ohne Fahrzeug im Einsatz. Unter dem Namen
   eines aktiven Fahrzeugs stehen klein die Zahl der Personen und GK, MA und
   ATS: besetzt in den Farben der Funktion, mehrfach besetzt mit Anzahl
   („2× ATS"), fehlend blass gestrichelt. Ein Badge am Rand ragte über die

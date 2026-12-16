@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { CrewAssignment } from '../components/firebase/firestore';
 import {
   collectConfirmedPersons,
+  collectHiddenRecipients,
+  isHiddenCrewEntry,
   collectUnconfirmedRecipients,
   confirmedCrewAssignments,
   confirmedRecipientsKey,
@@ -389,5 +391,57 @@ describe('collectUnconfirmedRecipients', () => {
       [crew('d1', 'a1-ida', 'Ida Beispiel', { source: 'manual' })],
     );
     expect(result).toEqual([]);
+  });
+});
+
+describe('ausgeblendete Empfänger (Tablets)', () => {
+  const tablet = (id: string): CrewRecipient => ({
+    ...yes(id, 'Tablet TLFA'),
+    hidden: true,
+  });
+  const alarms = [
+    alarm(yes('a1-max', 'Mustermann Max'), tablet('a1-tab')),
+    alarm(tablet('a2-tab'), { ...no('a2-tab2', 'Tablet KDTFA'), hidden: true }),
+  ];
+
+  it('zählt sie weder als Zusage noch als weitere Person', () => {
+    expect(collectConfirmedPersons(alarms).map((p) => p.name)).toEqual(['Mustermann Max']);
+    expect(collectUnconfirmedRecipients(alarms, [])).toEqual([]);
+    expect(confirmedRecipientsKey(alarms)).toBe('a1-max');
+  });
+
+  it('löscht beim Abgleich übernommene Einträge, von Hand angelegte bleiben', () => {
+    const plan = planCrewSync(
+      [
+        { id: 'd1', data: crew('d1', 'a1-max', 'Mustermann Max') },
+        { id: 'd2', data: crew('d2', 'a1-tab', 'Tablet TLFA', { vehicleId: 'v1' }) },
+        { id: 'd3', data: crew('d3', 'alt-id', 'Tablet TLFA') },
+        { id: 'd4', data: crew('d4', 'manual-1', 'Tablet TLFA', { source: 'manual' }) },
+      ],
+      collectConfirmedPersons(alarms),
+      collectHiddenRecipients(alarms),
+    );
+    expect(plan.deleteIds).toEqual(['d2', 'd3']);
+    expect(plan.create).toEqual([]);
+  });
+
+  it('erkennt Tablets auch ohne geladenen Alarm an der Namensliste', () => {
+    const hidden = collectHiddenRecipients(null, ['rlfa tablet']);
+    expect(isHiddenCrewEntry(crew('d1', 'x', 'RLFA Tablet'), hidden)).toBe(true);
+    expect(
+      isHiddenCrewEntry(crew('d2', 'manual-1', 'RLFA Tablet', { source: 'manual' }), hidden),
+    ).toBe(false);
+    expect(isHiddenCrewEntry(crew('d3', 'y', 'Mustermann Max'), hidden)).toBe(false);
+    const plan = planCrewSync([{ id: 'd1', data: crew('d1', 'x', 'RLFA Tablet') }], [], hidden);
+    expect(plan.deleteIds).toEqual(['d1']);
+  });
+
+  it('zeigt übernommene Einträge der Tablets nicht mehr an', () => {
+    const entries = [
+      crew('d1', 'a1-max', 'Mustermann Max'),
+      crew('d2', 'a1-tab', 'Tablet TLFA'),
+    ];
+    expect(visibleCrewAssignments(entries, alarms).map((a) => a.id)).toEqual(['d1']);
+    expect(confirmedCrewAssignments(entries, alarms).map((a) => a.id)).toEqual(['d1']);
   });
 });

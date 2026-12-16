@@ -14,7 +14,8 @@ import {
   buildQualificationCatalog,
   type QualificationCatalog,
 } from '../../common/crewProposal/qualificationCatalog';
-import { fetchBlaulichtSmsAlarms } from '../../server/blaulichtsms/fetchAlarms';
+import { sanitizeHiddenRecipients } from '../../common/hiddenRecipients';
+import { fetchBlaulichtSmsAlarmsCached } from '../../server/blaulichtsms/alarmCache';
 import type { FirecallCrewSample } from '../../common/crewProposal/firecallSamples';
 import {
   deleteField,
@@ -92,6 +93,33 @@ export async function saveDispatchOrders(request: {
   }
 }
 
+/**
+ * Ausgeblendete BlaulichtSMS-Empfänger (Tablets) speichern; die übrigen Regeln
+ * bleiben unberührt. Eine leere Liste entfernt das Feld.
+ */
+export async function saveHiddenRecipients(request: {
+  groupId: string;
+  names: string[];
+}): Promise<EinteilungActionResult> {
+  try {
+    const { groupId } = request;
+    const session = await actionPermissionRequired(groupId, 'personal.manage');
+    const names = sanitizeHiddenRecipients(request.names);
+    await einteilungRulesRef(groupId).set(
+      {
+        hiddenRecipients: names.length ? names : deleteField(),
+        updatedAt: new Date().toISOString(),
+        updatedBy: editor(session),
+      },
+      { merge: true },
+    );
+    return { success: true };
+  } catch (err) {
+    console.error('saveHiddenRecipients failed', err);
+    return { success: false, error: 'saveFailed' };
+  }
+}
+
 /** Rang der Personen je Kürzel speichern, nur für die übergebenen Personen. */
 export async function savePersonQualificationRanks(request: {
   groupId: string;
@@ -128,7 +156,7 @@ export async function loadBlaulichtSmsQualifications(
 ): Promise<QualificationCatalog & { error?: string }> {
   await actionPermissionRequired(groupId, 'personal.manage');
   try {
-    return buildQualificationCatalog(await fetchBlaulichtSmsAlarms(groupId));
+    return buildQualificationCatalog(await fetchBlaulichtSmsAlarmsCached(groupId));
   } catch (err) {
     console.warn('loadBlaulichtSmsQualifications failed', err);
     return { catalog: [], recipients: [], error: 'unavailable' };

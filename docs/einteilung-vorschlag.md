@@ -59,6 +59,74 @@ Stand von BlaulichtSMS (`loadCrewQualifications`, `useCrewQualifications`,
 dem die Person vorkommt. Über den Namen, weil die Empfänger-ID je Alarm neu
 ist. Gespeichert wird nichts, und gespeicherte Kürzel haben Vorrang.
 
+### Ausgeblendete Empfänger (Tablets)
+
+In BlaulichtSMS stehen auch Geräte als Empfänger, etwa die Tablets in den
+Fahrzeugen. Sie sind keine Personen und auch nicht im Personalstand, sagen
+aber zu und landeten so in der Besatzung, der Einteilung und am Monitor.
+
+Die Liste pflegt der Reiter „Ausgeblendet" auf `/ausrueckeordnung`
+(`HiddenRecipientsTab`, Recht `personal.manage`), gespeichert als Namen in
+`groupConfig/einteilung.hiddenRecipients` über `saveHiddenRecipients` — wie
+die Ausrückeordnungen nur dieses Feld. Erkannt wird **am normalisierten
+Namen**, weil BlaulichtSMS die Empfänger-ID je Alarm neu vergibt.
+
+Gefiltert wird an der Quelle: `fetchBlaulichtSmsAlarms` liest die Liste mit
+dem Admin-SDK und markiert passende Empfänger mit `hidden: true`
+(`markHiddenRecipients`). Markiert statt entfernt, weil die Alarmübersicht
+und die Alarmkarten am Einsatz alle Empfänger zeigen sollen — dort sieht man
+weiterhin, ob ein Tablet alarmiert wurde. `crewMerge` übergeht markierte
+Empfänger bei Zusagen, bei „weitere Person" und im Schlüssel der Zusagen;
+der Testlauf zählt sie nicht als Teilnehmer.
+
+Der Monitor liest die Besatzung ungefiltert aus Firestore. Deshalb löscht der
+Abgleich (`planCrewSync` mit `collectHiddenRecipients`) aus dem Alarm
+übernommene Einträge eines ausgeblendeten Empfängers, auch mit Fahrzeug. Von
+Hand angelegte Einträge bleiben — die hat jemand bewusst eingetragen.
+
+Die Markierung am Alarm reicht dafür nicht: BlaulichtSMS liefert nur aktuelle
+Alarme, bei einem älteren Einsatz fehlt der Alarm, und die übernommenen
+Einträge der Tablets stünden weiter in der Besatzung. Deshalb zählt zusätzlich
+die **Namensliste selbst** (`collectHiddenRecipients(alarms, names)`,
+`isHiddenCrewEntry`): Der Abgleich am Server für den Monitor räumt damit auch
+ohne geladenen Alarm ab, und die Einteilung blendet die Einträge über die
+Regeln aus, bevor jemand abgeglichen hat. Wirksam wird das beim nächsten
+Abgleich — am Monitor innerhalb seines Takts.
+
+### Wie oft die Zusagen kommen
+
+Zusagen treffen über Minuten ein, die meisten kurz nach dem Alarm. Deshalb
+lädt nach, wer die Besatzung zeigt: in den ersten **zehn Minuten nach dem
+Alarm alle 10 Sekunden**, danach alle 30 (`alarmRefreshMs`, gemessen ab
+`date` des Einsatzes).
+
+- **Fahrzeugeinteilung:** lädt die Alarme im Browser nach
+  (`useFirecallAlarms`) und übernimmt neue Zusagen selbst (`syncFromAlarms`).
+- **Monitor:** darf als Nur-Lese-Gast nicht schreiben. Er ruft im selben Takt
+  `syncMonitorCrew` mit seinem Token auf; der Server gleicht die Besatzung des
+  freigegebenen Einsatzes ab (`syncMonitorCrewForToken`, `syncCrewFromAlarms`),
+  und die Mannschaft kommt über den Listener des Monitors herein. Damit bleibt
+  sie aktuell, auch wenn keine Einteilung offen ist.
+- **Besatzung in den Einsatzdetails:** lädt einmal beim Öffnen.
+
+Viele offene Monitore und Tablets dürfen die Abfragen bei BlaulichtSMS nicht
+vervielfachen. Zwei Sperren halten sie zusammen:
+
+- `alarmCache` am Server: höchstens ein Abruf je Gruppe in 5 Sekunden,
+  gleichzeitige Aufrufer teilen sich den laufenden Abruf, Fehler werden nicht
+  gemerkt. Alle Server Actions der Alarme gehen darüber, nur `/api/einsatz`
+  nicht — beim Anlegen eines Einsatzes muss der gerade eingegangene Alarm
+  dabei sein.
+- Der Monitor-Abgleich läuft je Einsatz höchstens alle 5 Sekunden, egal wie
+  viele Monitore fragen, und schreibt nur, wenn sich etwas geändert hat. Er
+  liegt in einer Firestore-Transaktion, damit zwei gleichzeitige Abgleiche
+  keine doppelten Einträge anlegen.
+
+Beide Sperren leben im Speicher je Instanz von Cloud Run. Mehrere Instanzen
+fragen also je einmal — eine kleine, feste Zahl statt einer je Bildschirm.
+Ein Tablet, das im Browser abgleicht, ist nicht Teil der Transaktion; ein
+Duplikat daraus führt der nächste Abgleich wie bisher zusammen.
+
 ## Zwei Ränge und eine Reihenfolge
 
 1. **Rang der Qualifikation** in der Rangliste einer Stufe oder Position:
@@ -347,6 +415,16 @@ ersten Mal „Fahrzeuge auffüllen". Ohne aktives Fahrzeug bleibt es bei
 
 Ohne Regeln ist der Knopf deaktiviert, im Nur-Lese-Modus und am Monitor fehlt
 er.
+
+Unter dem Fahrzeugnamen stehen klein GK, MA und ATS, besetzt oder blass.
+Ein EL erscheint dazu, sobald er am Fahrzeug ist. Ersetzt laut Regel eine
+Funktion eine andere (`replaces`, etwa EL statt GK) und ist sie am Fahrzeug,
+entfällt die ersetzte, statt als fehlend zu gelten (`vehicleSummaryEntries`)
+— wie im Vorschlag, der die Position dann gar nicht erst ausweist.
+
+Ein aktives Fahrzeug ohne Besatzung verschwindet beim Antippen sofort — es
+geht nichts verloren. Hat es Besatzung, fragt die Einteilung nach; die
+Mannschaft fällt dann auf „ohne Fahrzeug" zurück.
 
 Neben den Knöpfen für die Kartengröße löscht „Alle Zuordnungen löschen" nach
 einer Rückfrage alle Zuordnungen: Fahrzeug weg, Funktion zurück auf FM. Die

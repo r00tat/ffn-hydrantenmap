@@ -7,6 +7,7 @@ import {
   type MonitorRoute,
   type MonitorSessionResult,
 } from '../../server/monitor/monitorSession';
+import { syncMonitorCrewForToken } from '../../server/monitor/monitorCrewSync';
 
 /**
  * Sitzung eines Monitors hinter `/monitor/<token>`.
@@ -29,4 +30,13 @@ export async function getMonitorRoute(
   token: string,
 ): Promise<MonitorRoute | undefined> {
   return monitorRouteForToken(token);
+}
+
+/**
+ * Übernimmt die Zusagen aus BlaulichtSMS in die Besatzung des Einsatzes, den
+ * der Monitor zeigt. Gleicht je Einsatz höchstens alle 5 Sekunden ab, egal
+ * wie viele Monitore fragen.
+ */
+export async function syncMonitorCrew(token: string): Promise<void> {
+  await syncMonitorCrewForToken(token, Date.now());
 }
