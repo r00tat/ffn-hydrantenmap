@@ -34,8 +34,8 @@ vi.mock('../../server/groups/einteilungRulesStore', () => ({
     commit: commitMock,
   }),
 }));
-vi.mock('../../server/blaulichtsms/fetchAlarms', () => ({
-  fetchBlaulichtSmsAlarms: (groupId: string) => fetchAlarmsMock(groupId),
+vi.mock('../../server/blaulichtsms/alarmCache', () => ({
+  fetchBlaulichtSmsAlarmsCached: (groupId: string) => fetchAlarmsMock(groupId),
 }));
 
 const {

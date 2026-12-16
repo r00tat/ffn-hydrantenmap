@@ -15,7 +15,7 @@ import {
   type QualificationCatalog,
 } from '../../common/crewProposal/qualificationCatalog';
 import { sanitizeHiddenRecipients } from '../../common/hiddenRecipients';
-import { fetchBlaulichtSmsAlarms } from '../../server/blaulichtsms/fetchAlarms';
+import { fetchBlaulichtSmsAlarmsCached } from '../../server/blaulichtsms/alarmCache';
 import type { FirecallCrewSample } from '../../common/crewProposal/firecallSamples';
 import {
   deleteField,
@@ -156,7 +156,7 @@ export async function loadBlaulichtSmsQualifications(
 ): Promise<QualificationCatalog & { error?: string }> {
   await actionPermissionRequired(groupId, 'personal.manage');
   try {
-    return buildQualificationCatalog(await fetchBlaulichtSmsAlarms(groupId));
+    return buildQualificationCatalog(await fetchBlaulichtSmsAlarmsCached(groupId));
   } catch (err) {
     console.warn('loadBlaulichtSmsQualifications failed', err);
     return { catalog: [], recipients: [], error: 'unavailable' };

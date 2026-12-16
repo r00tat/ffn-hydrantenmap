@@ -19,6 +19,7 @@ import MonitorDetails from './MonitorDetails';
 import type { CrewFunktionDef } from '../../common/crewFunktionen';
 import { CrewFunktionenProvider } from '../../hooks/useCrewFunktionen';
 import MonitorFirecallProvider from './MonitorFirecallProvider';
+import useMonitorCrewSync from './useMonitorCrewSync';
 import useMonitorSession from './useMonitorSession';
 
 // Leaflet greift beim Import auf `window` zu.
@@ -112,6 +113,12 @@ function MonitorHeader({ name, preview }: { name: string; preview: boolean }) {
   );
 }
 
+/** Hält die Zusagen aus BlaulichtSMS aktuell, solange der Monitor läuft. */
+function CrewSync({ token }: { token: string }) {
+  useMonitorCrewSync(token, useFirecall());
+  return null;
+}
+
 function IdleDetails() {
   const t = useTranslations('monitor');
   return (
@@ -172,6 +179,7 @@ export default function MonitorPage({ token }: { token: string }) {
       // `key`: Beim Wechsel des Einsatzes beginnen Listener und Ausschnitt
       // frisch — die alten liefen sonst gegen einen Claim, der nicht mehr gilt.
       <MonitorFirecallProvider key={session.firecallId ?? 'none'} firecallId={session.firecallId}>
+        <CrewSync token={token} />
         <CrewFunktionenProvider funktionen={crewFunktionen}>
           <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
             <MonitorHeader name={session.name} preview={mode === 'preview'} />

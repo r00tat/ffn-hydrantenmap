@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BlaulichtSmsAlarm,
   getBlaulichtSmsAlarmById,
@@ -13,13 +13,21 @@ import { Firecall, firecallAlarmIds } from '../components/firebase/firestore';
  * (`EinsatzDetails`), aus der die Logik stammt.
  *
  * Mit `refreshMs` werden die Alarme in diesem Abstand neu geladen, damit
- * spätere Zusagen erscheinen (Einteilung am Tablet). Scheitert ein Nachladen
- * oder fehlt ein Alarm dabei, bleibt der zuletzt geladene Stand stehen.
+ * spätere Zusagen erscheinen (Einteilung am Tablet). Als Funktion bestimmt sie
+ * den Abstand vor jedem Nachladen neu — etwa kurz nach dem Alarm öfter
+ * (`alarmRefreshMs`). Scheitert ein Nachladen oder fehlt ein Alarm dabei,
+ * bleibt der zuletzt geladene Stand stehen.
  */
 export default function useFirecallAlarms(
   firecall: Firecall | undefined,
-  { refreshMs }: { refreshMs?: number } = {},
+  { refreshMs }: { refreshMs?: number | ((now: number) => number) } = {},
 ): BlaulichtSmsAlarm[] | undefined {
+  // Über eine Ref, damit eine neue Funktion je Render den Takt nicht neu startet.
+  const refreshRef = useRef(refreshMs);
+  useEffect(() => {
+    refreshRef.current = refreshMs;
+  });
+  const refreshes = refreshMs !== undefined;
   // Ergebnis samt Schlüssel, damit ein Wechsel des Einsatzes nicht kurz die
   // Alarme des vorigen zeigt.
   const [loaded, setLoaded] = useState<{
@@ -60,15 +68,23 @@ export default function useFirecallAlarms(
           setLoaded({ key: currentKey, alarms: [] });
         });
 
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      const refresh = refreshRef.current;
+      const delay = typeof refresh === 'function' ? refresh(Date.now()) : refresh;
+      if (!delay || cancelled) return;
+      timer = setTimeout(() => {
+        void load(true);
+        schedule();
+      }, delay);
+    };
     void load(false);
-    const timer = refreshMs
-      ? setInterval(() => void load(true), refreshMs)
-      : undefined;
+    if (refreshes) schedule();
     return () => {
       cancelled = true;
-      if (timer) clearInterval(timer);
+      if (timer) clearTimeout(timer);
     };
-  }, [alarmIdsKey, group, refreshMs]);
+  }, [alarmIdsKey, group, refreshes]);
 
   if (!alarmIdsKey || !group || loaded?.key !== key) return undefined;
   return loaded.alarms;

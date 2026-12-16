@@ -57,6 +57,7 @@ import useVehicles from '../../hooks/useVehicles';
 import CrewFunktionChip from '../crew/CrewFunktionChip';
 import CrewPersonSearch from '../crew/CrewPersonSearch';
 import CrewQualificationChips from '../crew/CrewQualificationChips';
+import { alarmRefreshMs } from '../../common/alarmRefresh';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
 import { useSnackbar } from '../providers/SnackbarProvider';
 import DispatchOrderBar, { NO_DISPATCH_ORDER } from './DispatchOrderBar';
@@ -119,7 +120,6 @@ const CARD = {
 const CONFIRMED_COLOR = '#088a08';
 
 /** Wie oft die Zusagen aus BlaulichtSMS nachgeladen werden. */
-const ALARM_REFRESH_MS = 30_000;
 
 const DEFAULT_FUNKTION: CrewFunktion = DEFAULT_CREW_FUNKTION;
 
@@ -628,9 +628,10 @@ export default function CrewDispatch() {
   const showSnackbar = useSnackbar();
   const [openSlots, setOpenSlots] = useState<OpenSlot[]>([]);
   const hasAlarm = hasFirecall && firecallAlarmIds(firecall).length > 0;
-  const alarms = useFirecallAlarms(hasFirecall ? firecall : undefined, {
-    refreshMs: ALARM_REFRESH_MS,
-  });
+  // Kurz nach dem Alarm öfter, danach seltener (`alarmRefreshMs`).
+  const alarmTime = firecall.date;
+  const refreshMs = useCallback((now: number) => alarmRefreshMs(alarmTime, now), [alarmTime]);
+  const alarms = useFirecallAlarms(hasFirecall ? firecall : undefined, { refreshMs });
   const { vehicles, synced: vehiclesSynced } = useVehicles({ trackSync: true });
   const { vehicles: catalogue } = useKostenersatzVehicles();
   const addFirecallItem = useFirecallItemAdd();

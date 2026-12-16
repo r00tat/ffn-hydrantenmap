@@ -501,12 +501,15 @@ describe('CrewDispatch', () => {
     expect(screen.getByText('Dora')).toBeInTheDocument();
   });
 
-  it('lädt die Zusagen alle 30 Sekunden nach', () => {
+  it('lädt die Zusagen je nach Alter des Alarms nach', () => {
     render(<CrewDispatch />);
     expect(alarmsHook).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'fc1' }),
-      { refreshMs: 30_000 },
+      { refreshMs: expect.any(Function) },
     );
+    const { refreshMs } = alarmsHook.mock.calls[0][1] as { refreshMs: (now: number) => number };
+    // Der Test-Einsatz hat keine Alarmzeit: ruhiger Takt.
+    expect(refreshMs(Date.now())).toBe(30_000);
   });
 
   it('übernimmt eine neue Zusage in die Besatzung', () => {

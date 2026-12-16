@@ -86,6 +86,40 @@ Hand angelegte Einträge bleiben — die hat jemand bewusst eingetragen. Ein
 schon laufender Einsatz wird beim nächsten Abgleich bereinigt, also sobald
 die Einteilung oder das Besatzungs-Board offen ist.
 
+### Wie oft die Zusagen kommen
+
+Zusagen treffen über Minuten ein, die meisten kurz nach dem Alarm. Deshalb
+lädt nach, wer die Besatzung zeigt: in den ersten **zehn Minuten nach dem
+Alarm alle 10 Sekunden**, danach alle 30 (`alarmRefreshMs`, gemessen ab
+`date` des Einsatzes).
+
+- **Fahrzeugeinteilung:** lädt die Alarme im Browser nach
+  (`useFirecallAlarms`) und übernimmt neue Zusagen selbst (`syncFromAlarms`).
+- **Monitor:** darf als Nur-Lese-Gast nicht schreiben. Er ruft im selben Takt
+  `syncMonitorCrew` mit seinem Token auf; der Server gleicht die Besatzung des
+  freigegebenen Einsatzes ab (`syncMonitorCrewForToken`, `syncCrewFromAlarms`),
+  und die Mannschaft kommt über den Listener des Monitors herein. Damit bleibt
+  sie aktuell, auch wenn keine Einteilung offen ist.
+- **Besatzung in den Einsatzdetails:** lädt einmal beim Öffnen.
+
+Viele offene Monitore und Tablets dürfen die Abfragen bei BlaulichtSMS nicht
+vervielfachen. Zwei Sperren halten sie zusammen:
+
+- `alarmCache` am Server: höchstens ein Abruf je Gruppe in 5 Sekunden,
+  gleichzeitige Aufrufer teilen sich den laufenden Abruf, Fehler werden nicht
+  gemerkt. Alle Server Actions der Alarme gehen darüber, nur `/api/einsatz`
+  nicht — beim Anlegen eines Einsatzes muss der gerade eingegangene Alarm
+  dabei sein.
+- Der Monitor-Abgleich läuft je Einsatz höchstens alle 5 Sekunden, egal wie
+  viele Monitore fragen, und schreibt nur, wenn sich etwas geändert hat. Er
+  liegt in einer Firestore-Transaktion, damit zwei gleichzeitige Abgleiche
+  keine doppelten Einträge anlegen.
+
+Beide Sperren leben im Speicher je Instanz von Cloud Run. Mehrere Instanzen
+fragen also je einmal — eine kleine, feste Zahl statt einer je Bildschirm.
+Ein Tablet, das im Browser abgleicht, ist nicht Teil der Transaktion; ein
+Duplikat daraus führt der nächste Abgleich wie bisher zusammen.
+
 ## Zwei Ränge und eine Reihenfolge
 
 1. **Rang der Qualifikation** in der Rangliste einer Stufe oder Position:

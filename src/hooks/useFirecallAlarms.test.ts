@@ -72,4 +72,28 @@ describe('useFirecallAlarms', () => {
     });
     expect(result.current?.[0].recipients).toHaveLength(1);
   });
+
+  it('bestimmt den Abstand mit einer Funktion vor jedem Nachladen neu', async () => {
+    getAlarm.mockResolvedValue(alarmWith(['r1']));
+    let delay = 10_000;
+    renderHook(() => useFirecallAlarms(firecall, { refreshMs: () => delay }));
+    await act(async () => {});
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(getAlarm).toHaveBeenCalledTimes(2);
+    delay = 30_000;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(getAlarm).toHaveBeenCalledTimes(3);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(getAlarm).toHaveBeenCalledTimes(3);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+    expect(getAlarm).toHaveBeenCalledTimes(4);
+  });
 });
