@@ -409,6 +409,12 @@ ersten Mal „Fahrzeuge auffüllen". Ohne aktives Fahrzeug bleibt es bei
 Ohne Regeln ist der Knopf deaktiviert, im Nur-Lese-Modus und am Monitor fehlt
 er.
 
+Unter dem Fahrzeugnamen stehen klein GK, MA und ATS, besetzt oder blass.
+Ein EL erscheint dazu, sobald er am Fahrzeug ist. Ersetzt laut Regel eine
+Funktion eine andere (`replaces`, etwa EL statt GK) und ist sie am Fahrzeug,
+entfällt die ersetzte, statt als fehlend zu gelten (`vehicleSummaryEntries`)
+— wie im Vorschlag, der die Position dann gar nicht erst ausweist.
+
 Ein aktives Fahrzeug ohne Besatzung verschwindet beim Antippen sofort — es
 geht nichts verloren. Hat es Besatzung, fragt die Einteilung nach; die
 Mannschaft fällt dann auf „ohne Fahrzeug" zurück.

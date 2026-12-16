@@ -401,6 +401,53 @@ describe('CrewDispatch', () => {
     ).toHaveTextContent('0');
   });
 
+  it('zeigt den EL statt GK, wenn er laut Regel den GK am Fahrzeug ersetzt', () => {
+    rulesState.rules = {
+      stages: [
+        {
+          funktion: 'Einsatzleiter',
+          replaces: 'Gruppenkommandant',
+          qualifications: [{ shortForm: 'EL', rank: 1 }],
+        },
+        { funktion: 'Gruppenkommandant', qualifications: [{ shortForm: 'GK', rank: 1 }] },
+      ],
+      vehicles: [],
+    };
+    state.crew = [
+      { ...person('p1', 'Anna', 'v1'), funktion: 'Einsatzleiter' },
+      { ...person('p2', 'Bert', 'v2'), funktion: 'Einsatzleiter' },
+      { ...person('p3', 'Carl', 'v2'), funktion: 'Gruppenkommandant' },
+    ];
+    state.alarms = [
+      { alarmId: 'a1', recipients: [yes('p1', 'Anna'), yes('p2', 'Bert'), yes('p3', 'Carl')] },
+    ];
+    render(<CrewDispatch />);
+    const kdt = screen.getByTestId('vehicle-summary-v1');
+    expect(within(kdt).getByText('EL').closest('[data-present]')).toHaveAttribute(
+      'data-present',
+      'true',
+    );
+    expect(within(kdt).queryByText('GK')).not.toBeInTheDocument();
+    // Sind beide da, stehen beide.
+    const tlf = screen.getByTestId('vehicle-summary-v2');
+    expect(within(tlf).getByText('GK')).toBeInTheDocument();
+    expect(within(tlf).getByText('EL')).toBeInTheDocument();
+  });
+
+  it('zeigt einen EL am Fahrzeug ohne Regel zusätzlich, GK bleibt offen', () => {
+    state.crew = [{ ...person('p1', 'Anna', 'v1'), funktion: 'Einsatzleiter' }];
+    render(<CrewDispatch />);
+    const kdt = screen.getByTestId('vehicle-summary-v1');
+    expect(within(kdt).getByText('EL').closest('[data-present]')).toHaveAttribute(
+      'data-present',
+      'true',
+    );
+    expect(within(kdt).getByText('GK').closest('[data-present]')).toHaveAttribute(
+      'data-present',
+      'false',
+    );
+  });
+
   it('zählt mehrfach besetzte Funktionen am Fahrzeug, etwa 2× ATS', () => {
     state.crew = [
       { ...person('p1', 'Anna', 'v2'), funktion: 'Atemschutzträger' },

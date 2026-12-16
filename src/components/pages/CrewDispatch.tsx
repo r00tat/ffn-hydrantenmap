@@ -477,12 +477,14 @@ function VehicleColumn({
   readOnly,
   onActivate,
   onDeactivate,
+  replacedBy,
 }: {
   entries: DispatchVehicle<Fzg>[];
   crewOf: (vehicleId?: string) => CrewAssignment[];
   readOnly: boolean;
   onActivate: (name: string) => void;
   onDeactivate: (vehicle: Fzg) => void;
+  replacedBy: ReadonlyMap<string, readonly string[]>;
 }) {
   const t = useTranslations('crewDispatch');
   return (
@@ -536,7 +538,11 @@ function VehicleColumn({
               {entry.name}
             </Box>
             {entry.active && entry.vehicle && (
-              <VehicleCrewSummary vehicleId={entry.vehicle.id!} crew={crewOf(entry.vehicle.id)} />
+              <VehicleCrewSummary
+                vehicleId={entry.vehicle.id!}
+                crew={crewOf(entry.vehicle.id)}
+                replacedBy={replacedBy}
+              />
             )}
           </Button>
         ))}
@@ -547,12 +553,41 @@ function VehicleColumn({
 
 /** Funktionen, deren Besetzung am Fahrzeug klein angezeigt wird. */
 const SUMMARY_FUNKTIONEN = ['Gruppenkommandant', 'Maschinist', 'Atemschutzträger'];
+/** Zusätzlich angezeigt, aber nur wenn besetzt — fehlend wäre sie Lärm. */
+const SUMMARY_IF_PRESENT = ['Einsatzleiter'];
+
+/**
+ * Welche Funktionen am Fahrzeug klein erscheinen und wie oft sie besetzt sind.
+ * Ersetzt laut Regel eine Funktion eine andere (EL statt GK, `replaces`) und
+ * ist sie am Fahrzeug, fehlt die ersetzte nicht, sondern entfällt.
+ */
+export function vehicleSummaryEntries(
+  crew: Pick<CrewAssignment, 'funktion'>[],
+  replacedBy: ReadonlyMap<string, readonly string[]>,
+): { id: string; count: number }[] {
+  const count = (id: string) => crew.filter((c) => c.funktion === id).length;
+  const extra = [...new Set([...SUMMARY_IF_PRESENT, ...[...replacedBy.values()].flat()])]
+    .filter((id) => !SUMMARY_FUNKTIONEN.includes(id) && count(id) > 0);
+  const base = SUMMARY_FUNKTIONEN.filter(
+    (id) => count(id) > 0 || !(replacedBy.get(id) ?? []).some((sub) => count(sub) > 0),
+  );
+  return [...extra, ...base].map((id) => ({ id, count: count(id) }));
+}
 
 /**
  * Unter dem Fahrzeugnamen: Zahl der eingeteilten Personen und klein, ob GK,
- * MA und ATS besetzt sind — besetzt in ihren Farben, fehlend blass.
+ * MA und ATS besetzt sind — besetzt in ihren Farben, fehlend blass. Ein EL
+ * steht dabei, wenn er am Fahrzeug ist, und ersetzt laut Regel den GK.
  */
-function VehicleCrewSummary({ vehicleId, crew }: { vehicleId: string; crew: CrewAssignment[] }) {
+function VehicleCrewSummary({
+  vehicleId,
+  crew,
+  replacedBy,
+}: {
+  vehicleId: string;
+  crew: CrewAssignment[];
+  replacedBy: ReadonlyMap<string, readonly string[]>;
+}) {
   const funktionen = useCrewFunktionen();
   return (
     <Box
@@ -565,9 +600,8 @@ function VehicleCrewSummary({ vehicleId, crew }: { vehicleId: string; crew: Crew
       <Box component="span" data-testid="vehicle-crew-count" sx={{ fontWeight: 700, mr: 0.5 }}>
         {crew.length}
       </Box>
-      {SUMMARY_FUNKTIONEN.map((id) => {
+      {vehicleSummaryEntries(crew, replacedBy).map(({ id, count }) => {
         const def = funktionen.get(id);
-        const count = crew.filter((c) => c.funktion === id).length;
         const present = count > 0;
         return (
           <Box
@@ -624,6 +658,14 @@ export default function CrewDispatch() {
   const { rules, loaded: rulesLoaded } = useEinteilungRules(
     hasFirecall ? firecall.group : undefined,
   );
+  // Ersetzte Funktionen laut Regel (EL statt GK) für die Anzeige am Fahrzeug.
+  const replacedBy = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const stage of rules?.stages ?? []) {
+      if (stage.replaces) map.set(stage.replaces, [...(map.get(stage.replaces) ?? []), stage.funktion]);
+    }
+    return map;
+  }, [rules]);
   const funktionen = useCrewFunktionen();
   const showSnackbar = useSnackbar();
   const [openSlots, setOpenSlots] = useState<OpenSlot[]>([]);
@@ -1137,6 +1179,7 @@ export default function CrewDispatch() {
           readOnly={readOnly}
           onActivate={activate}
           onDeactivate={requestDeactivate}
+          replacedBy={replacedBy}
         />
       </Box>
 
