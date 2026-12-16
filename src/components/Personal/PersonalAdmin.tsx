@@ -362,8 +362,17 @@ export default function PersonalAdmin({
               </TableRow>
             </TableHead>
             <TableBody>
-              {visible.map((person) => (
-                <TableRow key={person.id}>
+              {visible.map((person, index) => (
+                // Abwechselnd hinterlegt wie die Stärke-Tabelle, damit sich eine
+                // Zeile über die breite Tabelle verfolgen lässt.
+                <TableRow
+                  key={person.id}
+                  data-striped={index % 2 === 1}
+                  sx={{
+                    backgroundColor: index % 2 === 1 ? 'action.hover' : undefined,
+                    '&:hover': { backgroundColor: 'action.focus' },
+                  }}
+                >
                   <TableCell>
                     {person.name}
                     {person.note && (

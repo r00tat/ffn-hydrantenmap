@@ -79,6 +79,16 @@ describe('PersonalAdmin', () => {
     expect(screen.getByText('Ehemalig Clara')).toBeInTheDocument();
   });
 
+  it('hinterlegt jede zweite Zeile, auch nach dem Filtern', () => {
+    renderWithIntl(<PersonalAdmin groupId="ffnd" groupName="FF Neusiedl" />);
+    const body = screen.getAllByRole('rowgroup')[1];
+    const rows = Array.from(body.querySelectorAll('tr'));
+    expect(rows.length).toBeGreaterThan(1);
+    expect(rows.map((r) => r.getAttribute('data-striped'))).toEqual(
+      rows.map((_, i) => String(i % 2 === 1)),
+    );
+  });
+
   it('zeigt die Zusammenfassung über die aktiven Personen', () => {
     renderWithIntl(<PersonalAdmin groupId="ffnd" groupName="FF Neusiedl" />);
 
