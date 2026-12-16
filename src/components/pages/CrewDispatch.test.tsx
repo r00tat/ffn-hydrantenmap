@@ -784,7 +784,9 @@ describe('CrewDispatch — Vorschlag', () => {
       );
       expect(screen.getByText('Alarmstufe B3')).toBeInTheDocument();
       expect(screen.getByRole('switch', { name: 'überörtlich' })).not.toBeChecked();
-      fireEvent.click(screen.getByRole('button', { name: '1 Fahrzeug aktivieren' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Fahrzeuge laut Ausrückeordnung zuweisen' }),
+      );
       expect(addFirecallItem).toHaveBeenCalledTimes(1);
       expect(addFirecallItem).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'RLFA 3000/100', type: 'vehicle' }),
@@ -814,7 +816,7 @@ describe('CrewDispatch — Vorschlag', () => {
       alarmWith('Neusiedl am See/Sirene/B3/Gebäudebrand/Neusiedl am See/Hauptplatz/1');
       render(<CrewDispatch />);
       const column = screen.getByRole('heading', { name: 'Fahrzeuge' }).parentElement!;
-      const names = Array.from(column.querySelectorAll('button')).map((b) =>
+      const names = Array.from(column.querySelectorAll('button[aria-label]')).map((b) =>
         b.getAttribute('aria-label'),
       );
       // Erst die der Regel, wie dort gereiht, dann der Rest wie im Katalog.
@@ -833,16 +835,60 @@ describe('CrewDispatch — Vorschlag', () => {
       expect(screen.getByText('von Hand')).toBeInTheDocument();
     });
 
-    describe('automatisch ausrücken', () => {
+    describe('Fahrzeuge laut Ausrückeordnung', () => {
       const b3 = 'Neusiedl am See/Sirene/B3/Gebäudebrand/Neusiedl am See/Hauptplatz/1';
 
-      it('aktiviert ohne Fahrzeuge die der Regel und schlägt vor, sobald sie da sind', () => {
+      it('aktiviert beim Öffnen keine Fahrzeuge von selbst', () => {
         rulesState.rules = dispatchRules;
         state.synced = true;
         state.vehicles = [];
         state.crew = [withQualification(person('p1', 'Anna'), 'TLF')];
         alarmWith(b3);
+        render(<CrewDispatch />);
+        expect(addFirecallItem).not.toHaveBeenCalled();
+        expect(updateAssignment).not.toHaveBeenCalled();
+      });
+
+      it('zeigt den Knopf über den Fahrzeugen und aktiviert die fehlenden', () => {
+        rulesState.rules = dispatchRules;
+        state.vehicles = [];
+        alarmWith(b3);
+        render(<CrewDispatch />);
+        const column = screen.getByRole('heading', { name: 'Fahrzeuge' }).parentElement!;
+        const button = screen.getByRole('button', {
+          name: 'Fahrzeuge laut Ausrückeordnung zuweisen',
+        });
+        expect(column).toContainElement(button);
+        fireEvent.click(button);
+        expect(addFirecallItem.mock.calls.map(([item]) => (item as Fzg).name)).toEqual([
+          'RLFA 3000/100',
+          'TLFA 4000',
+        ]);
+        expect(updateAssignment).not.toHaveBeenCalled();
+      });
+
+      it('blendet den Knopf aus, wenn alle Fahrzeuge der Regel aktiv sind', () => {
+        rulesState.rules = dispatchRules;
+        state.vehicles = [
+          { id: 'v3', name: 'RLFA 3000/100', type: 'vehicle' },
+          { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
+        ] as Fzg[];
+        alarmWith(b3);
+        render(<CrewDispatch />);
+        expect(
+          screen.queryByRole('button', { name: 'Fahrzeuge laut Ausrückeordnung zuweisen' }),
+        ).not.toBeInTheDocument();
+      });
+
+      it('rückt mit „Vorschlag“ erst aus, wenn kein Fahrzeug aktiv ist', () => {
+        rulesState.rules = dispatchRules;
+        state.vehicles = [];
+        state.crew = [withQualification(person('p1', 'Anna'), 'TLF')];
+        alarmWith(b3);
         const { rerender } = render(<CrewDispatch />);
+        expect(addFirecallItem).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
         expect(addFirecallItem.mock.calls.map(([item]) => (item as Fzg).name)).toEqual([
           'RLFA 3000/100',
           'TLFA 4000',
@@ -867,96 +913,35 @@ describe('CrewDispatch — Vorschlag', () => {
         expect(addFirecallItem).toHaveBeenCalledTimes(2);
       });
 
-      it('wartet mit dem Vorschlag auf die erste Zusage', () => {
+      it('schlägt nach dem Ausrücken nichts von selbst vor, wenn niemand zugesagt hat', () => {
         rulesState.rules = dispatchRules;
-        state.synced = true;
-        state.vehicles = [
-          { id: 'v3', name: 'RLFA 3000/100', type: 'vehicle' },
-          { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
-        ] as Fzg[];
-        // Erst nach dem Aktivieren vorhanden — sonst gäbe es nichts zu tun.
-        const vehiclesLater = state.vehicles;
         state.vehicles = [];
         state.crew = [];
         alarmWith(b3);
         state.alarms![0].recipients = [];
         const { rerender } = render(<CrewDispatch />);
-        state.vehicles = vehiclesLater;
-        rerender(<CrewDispatch />);
-        expect(updateAssignment).not.toHaveBeenCalled();
-
-        state.crew = [withQualification(person('p1', 'Anna'), 'TLF')];
-        alarmWith(b3);
-        rerender(<CrewDispatch />);
-        expect(updateAssignment).toHaveBeenCalledWith('p1', expect.objectContaining({ vehicleId: 'v3' }));
-      });
-
-      it('tut nichts, wenn schon ein Fahrzeug aktiv ist', () => {
-        rulesState.rules = dispatchRules;
-        state.synced = true;
-        alarmWith(b3);
-        render(<CrewDispatch />);
-        expect(addFirecallItem).not.toHaveBeenCalled();
-      });
-
-      it('tut nichts, solange die Fahrzeuge nicht vom Server bestätigt sind', () => {
-        rulesState.rules = dispatchRules;
-        state.vehicles = [];
-        alarmWith(b3);
-        render(<CrewDispatch />);
-        expect(addFirecallItem).not.toHaveBeenCalled();
-      });
-
-      it('rückt je Einsatz und Gerät nur einmal automatisch aus', () => {
-        rulesState.rules = dispatchRules;
-        state.synced = true;
-        state.vehicles = [];
-        alarmWith(b3);
-        const first = render(<CrewDispatch />);
-        first.unmount();
-        addFirecallItem.mockClear();
-        // Neu geöffnet, die Fahrzeuge wurden inzwischen wieder herausgenommen.
-        render(<CrewDispatch />);
-        expect(addFirecallItem).not.toHaveBeenCalled();
-      });
-
-      it('rückt mit „Vorschlag“ erst aus, wenn kein Fahrzeug aktiv ist', () => {
-        rulesState.rules = dispatchRules;
-        state.synced = true;
-        state.vehicles = [];
-        state.crew = [withQualification(person('p1', 'Anna'), 'TLF')];
-        alarmWith(b3);
-        // Automatisch ist auf diesem Gerät schon ausgerückt worden.
-        localStorage.setItem('einteilung.autoDispatch.fc1', 'früher');
-        const { rerender } = render(<CrewDispatch />);
-        expect(addFirecallItem).not.toHaveBeenCalled();
-
         fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
-        expect(addFirecallItem.mock.calls.map(([item]) => (item as Fzg).name)).toEqual([
-          'RLFA 3000/100',
-          'TLFA 4000',
-        ]);
-        expect(updateAssignment).not.toHaveBeenCalled();
-
         state.vehicles = [
           { id: 'v3', name: 'RLFA 3000/100', type: 'vehicle' },
           { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
         ] as Fzg[];
         rerender(<CrewDispatch />);
-        expect(updateAssignment).toHaveBeenCalledWith('p1', {
-          vehicleId: 'v3',
-          vehicleName: 'RLFA 3000/100',
-          funktion: 'Maschinist',
-        });
+        // Spätere Zusagen teilt erst der nächste Druck ein.
+        state.crew = [withQualification(person('p1', 'Anna'), 'TLF')];
+        alarmWith(b3);
+        rerender(<CrewDispatch />);
+        expect(updateAssignment).not.toHaveBeenCalled();
       });
 
-      it('tut ohne Schreibrecht nichts', () => {
+      it('zeigt den Knopf ohne Schreibrecht nicht', () => {
         writeAccess.mockReturnValue(false);
         rulesState.rules = dispatchRules;
-        state.synced = true;
         state.vehicles = [];
         alarmWith(b3);
         render(<CrewDispatch />);
+        expect(
+          screen.queryByRole('button', { name: 'Fahrzeuge laut Ausrückeordnung zuweisen' }),
+        ).not.toBeInTheDocument();
         expect(addFirecallItem).not.toHaveBeenCalled();
       });
     });

@@ -365,7 +365,7 @@ export function RulesTestRun({
       ?.vehicleNames;
   // Gewählt sind nur die Fahrzeuge, die du antippst, sonst die aus der
   // Historie (soweit sie Personen aufnehmen). Ist keines gewählt, rückt wie
-  // am Tablet die Ausrückeordnung aus (`useAutoDispatch`) — gerechnet, aber
+  // am Tablet beim „Vorschlag“ die Ausrückeordnung aus — gerechnet, aber
   // nicht als gewählt angezeigt. Ohne Ausrückeordnung bleiben die Fahrzeuge
   // mit Regeln.
   // Ohne manuelles `useMemo`: Das übernimmt der React Compiler.
@@ -479,9 +479,6 @@ export function RulesTestRun({
             setOrderOverride(undefined);
             setChosen(undefined);
           }}
-          missing={[]}
-          onActivate={() => {}}
-          readOnly
         />
       )}
 
