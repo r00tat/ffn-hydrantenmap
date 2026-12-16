@@ -314,6 +314,16 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
   FM), am Ende „ohne Fahrzeug". Gedacht zum Kontrollieren, wer wo sitzt; die
   Karten bleiben bedienbar, springen beim Umteilen aber in ihre neue Gruppe.
   Die Wahl liegt wie die Kartengröße im localStorage (`crewDispatch.view`).
+  Die Überschrift ist groß und in der Primärfarbe mit Linie darunter, damit
+  sich die Gruppen auf einen Blick trennen.
+- **Überfülltes Fahrzeug:** Sitzen mehr Personen auf einem Fahrzeug, als es
+  Sitzplätze hat (`vehicleSeats`: Zahl aus den Einteilungsregeln, sonst die
+  Stärke am Fahrzeug), wird die Fahrzeugschaltfläche orange und zeigt
+  „Personen/Plätze“; über der Einteilung steht ein Hinweis mit allen
+  überfüllten Fahrzeugen, in der Fahrzeugansicht ein Chip an der Überschrift
+  (`overfilledVehicles`). Bewusst **keine Sperre**: Beim Einteilen von Hand
+  soll man erst zu viele setzen und danach umverteilen können. Ohne bekannte
+  Sitzzahl gibt es keine Warnung.
 - **Größe der Personenkarten je Gerät:** „−", Prozentzahl und „+" rechts in der
   Zeile der Filter, 70–160 % in Schritten von 10 %, ein Tipp auf die Zahl
   setzt auf 100 % zurück. Der Faktor liegt im localStorage

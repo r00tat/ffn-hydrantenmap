@@ -475,6 +475,42 @@ describe('CrewDispatch', () => {
     ).toHaveTextContent('0');
   });
 
+  describe('überfülltes Fahrzeug', () => {
+    beforeEach(() => {
+      rulesState.rules = {
+        stages: [],
+        vehicles: [{ vehicleName: 'TLFA 4000', positions: [], seats: 1 }],
+      };
+      state.crew = [person('p1', 'Anna', 'v2'), person('p2', 'Bert', 'v2')];
+    });
+
+    it('warnt über der Einteilung, sperrt aber nicht', () => {
+      render(<CrewDispatch />);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Überbelegt, bitte umverteilen: TLFA 4000 (2 Personen bei 1 Platz)',
+      );
+      // Kein harter Block: Eine dritte Person ließe sich weiter zuteilen.
+      const summary = screen.getByTestId('vehicle-summary-v2');
+      expect(summary).toHaveAttribute('data-overfilled', 'true');
+      expect(within(summary).getByTestId('vehicle-seats')).toHaveTextContent('/1');
+    });
+
+    it('markiert das Fahrzeug in der Fahrzeugansicht', () => {
+      render(<CrewDispatch />);
+      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge' }));
+      const groups = screen.getAllByTestId('dispatch-group');
+      const tlfa = groups.find((g) => g.textContent?.includes('TLFA 4000'))!;
+      expect(within(tlfa).getByText('Überbelegt: 2/1')).toBeInTheDocument();
+    });
+
+    it('warnt nicht, solange die Sitzplätze reichen', () => {
+      state.crew = [person('p1', 'Anna', 'v2'), person('p2', 'Bert')];
+      render(<CrewDispatch />);
+      expect(screen.queryByText(/Überbelegt/)).not.toBeInTheDocument();
+      expect(screen.getByTestId('vehicle-summary-v2')).toHaveAttribute('data-overfilled', 'false');
+    });
+  });
+
   it('zeigt den EL statt GK, wenn er laut Regel den GK am Fahrzeug ersetzt', () => {
     rulesState.rules = {
       stages: [

@@ -5433,7 +5433,10 @@
     "viewVehicles": "Vehicles",
     "withoutVehicle": "without vehicle",
     "flowShow": "How the proposal works",
-    "close": "Close"
+    "close": "Close",
+    "overfilled": "Over capacity, please redistribute: {list}",
+    "overfilledItem": "{name} ({count} people for {seats, plural, one {# seat} other {# seats}})",
+    "overfilledShort": "Over capacity: {count}/{seats}"
   },
   "crewFunktionenAdmin": {
     "title": "Crew roles",

@@ -58,11 +58,37 @@ export function buildProposalInput({
  * Sitzplätze: die Zahl aus den Regeln, sonst die Stärke am Fahrzeug — die
  * fehlt bei Fahrzeugen, die in der Einteilung aktiviert wurden.
  */
-export function vehicleSeats(vehicle: Fzg, rules: EinteilungRules): number | undefined {
-  const fromRules = rules.vehicles.find((v) => v.vehicleName === vehicle.name)?.seats;
+export function vehicleSeats(vehicle: Fzg, rules: EinteilungRules | undefined): number | undefined {
+  const fromRules = rules?.vehicles.find((v) => v.vehicleName === vehicle.name)?.seats;
   if (fromRules !== undefined) return fromRules;
   const besatzung = parseBesatzung(vehicle.besatzung);
   return besatzung > 0
     ? einsatzmittelStaerke(besatzung, einsatzmittelKategorie({ name: vehicle.name, kategorie: vehicle.kategorie }))
     : undefined;
+}
+
+export interface OverfilledVehicle {
+  vehicleId: string;
+  name: string;
+  count: number;
+  seats: number;
+}
+
+/**
+ * Fahrzeuge mit mehr eingeteilten Personen als Sitzplätzen (`vehicleSeats`).
+ * Nur ein Hinweis, keine Sperre: Beim Einteilen von Hand darf man erst zu
+ * viele setzen und danach umverteilen. Ohne bekannte Sitzzahl keine Warnung.
+ */
+export function overfilledVehicles(
+  vehicles: readonly Fzg[],
+  crew: readonly Pick<CrewAssignment, 'vehicleId'>[],
+  rules: EinteilungRules | undefined,
+): OverfilledVehicle[] {
+  return vehicles.flatMap((vehicle) => {
+    if (!vehicle.id) return [];
+    const seats = vehicleSeats(vehicle, rules);
+    if (seats === undefined) return [];
+    const count = crew.filter((c) => c.vehicleId === vehicle.id).length;
+    return count > seats ? [{ vehicleId: vehicle.id, name: vehicle.name, count, seats }] : [];
+  });
 }
