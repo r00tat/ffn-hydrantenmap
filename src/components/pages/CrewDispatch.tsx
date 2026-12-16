@@ -122,8 +122,9 @@ const CARD = {
   minWidth: { xs: '20rem', xl: '26rem' },
   nameFontSize: { xs: '1.35rem', xl: '1.6rem' },
   gap: { xs: 0.5, xl: 1 },
-  vehicleChipHeight: { xs: 44, xl: 52 },
-  vehicleChipFontSize: { xs: '1.05rem', xl: '1.15rem' },
+  // Das Fahrzeug fast so groß wie der Name: kleiner ging es neben ihm unter.
+  vehicleChipHeight: { xs: 50, xl: 60 },
+  vehicleChipFontSize: { xs: '1.3rem', xl: '1.45rem' },
   vehicleButtonHeight: { xs: 48, xl: TOUCH.minHeight },
   vehicleButtonFontSize: { xs: '1.05rem', xl: TOUCH.fontSize },
   vehicleButtonMinWidth: { xs: '5.5rem', xl: '6.5rem' },
@@ -788,6 +789,7 @@ export default function CrewDispatch() {
     assignVehicle,
     updateFunktion,
     updateAssignment,
+    updateAssignments,
     addManualPerson,
     addPersonFromRecipient,
   } = useCrewAssignments();
@@ -996,19 +998,22 @@ export default function CrewDispatch() {
         },
       ];
     });
-    changes.forEach((c) => updateAssignment(c.id, c.after));
+    // Ein Batch: Die Einteilung erscheint auf einmal statt Person für Person.
+    updateAssignments(changes.map((c) => ({ id: c.id, change: c.after })));
     const undo = () => {
       // Nur wer noch so steht wie vorgeschlagen; von Hand Geändertes bleibt.
-      for (const change of changes) {
-        const current = crewRef.current.find((c) => c.id === change.id);
-        if (
-          current &&
-          current.vehicleId === change.after.vehicleId &&
-          current.funktion === change.after.funktion
-        ) {
-          updateAssignment(change.id, change.before);
-        }
-      }
+      updateAssignments(
+        changes
+          .filter((change) => {
+            const current = crewRef.current.find((c) => c.id === change.id);
+            return (
+              current &&
+              current.vehicleId === change.after.vehicleId &&
+              current.funktion === change.after.funktion
+            );
+          })
+          .map((change) => ({ id: change.id, change: change.before })),
+      );
       setOpenSlots([]);
     };
     showSnackbar(
@@ -1019,7 +1024,7 @@ export default function CrewDispatch() {
       { label: t('proposalUndo'), onClick: undo },
       8000,
     );
-  }, [proposalInput, showSnackbar, t, updateAssignment]);
+  }, [proposalInput, showSnackbar, t, updateAssignments]);
 
   const activate = useCallback(
     (name: string) => {
@@ -1142,15 +1147,17 @@ export default function CrewDispatch() {
           id: a.id!,
           before: { vehicleId: a.vehicleId, vehicleName: a.vehicleName, funktion: a.funktion },
         }));
-      changes.forEach((c) => updateAssignment(c.id, cleared));
+      updateAssignments(changes.map((c) => ({ id: c.id, change: cleared })));
       setOpenSlots([]);
       const undo = () => {
-        for (const change of changes) {
-          const current = crewRef.current.find((c) => c.id === change.id);
-          if (current && !current.vehicleId && current.funktion === DEFAULT_CREW_FUNKTION) {
-            updateAssignment(change.id, change.before);
-          }
-        }
+        updateAssignments(
+          changes
+            .filter((change) => {
+              const current = crewRef.current.find((c) => c.id === change.id);
+              return current && !current.vehicleId && current.funktion === DEFAULT_CREW_FUNKTION;
+            })
+            .map((change) => ({ id: change.id, change: change.before })),
+        );
       };
       showSnackbar(
         t('clearAllDone', { count: changes.length }),
@@ -1159,7 +1166,7 @@ export default function CrewDispatch() {
         8000,
       );
     },
-    [showSnackbar, t, updateAssignment],
+    [showSnackbar, t, updateAssignments],
   );
 
   if (!hasFirecall) {

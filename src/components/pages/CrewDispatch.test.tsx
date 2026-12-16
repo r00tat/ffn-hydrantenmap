@@ -16,6 +16,7 @@ const {
   writeAccess,
   alarmsHook,
   updateAssignment,
+  updateAssignments,
   showSnackbar,
   rulesState,
   catalogState,
@@ -32,7 +33,10 @@ const {
   updateFirecallItem: vi.fn(async () => {}),
   writeAccess: vi.fn(() => true),
   alarmsHook: vi.fn(),
-  updateAssignment: vi.fn(async () => {}),
+  updateAssignment: vi.fn(async (_id: string, _change: unknown) => {}),
+  // Ein Batch für viele; die Tests prüfen die einzelnen Änderungen weiter über
+  // `updateAssignment`.
+  updateAssignments: vi.fn((_changes: { id: string; change: unknown }[]) => {}),
   showSnackbar: vi.fn(),
   rulesState: { rules: undefined as unknown },
   // Kürzel aus dem aktuellen BlaulichtSMS-Stand, je Name (`useCrewQualifications`).
@@ -57,6 +61,10 @@ vi.mock('../../hooks/useCrewAssignments', () => ({
     assignVehicle,
     updateFunktion,
     updateAssignment,
+    updateAssignments: (changes: { id: string; change: unknown }[]) => {
+      updateAssignments(changes);
+      changes.forEach((c) => updateAssignment(c.id, c.change));
+    },
   }),
 }));
 vi.mock('./usePersistDispatchOrder', () => ({ default: persistDispatchOrder }));
@@ -696,6 +704,7 @@ describe('CrewDispatch — Hinweise und Filter', () => {
     expect(dialog).toHaveTextContent('Eine Person wird von ihrem Fahrzeug genommen');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Löschen' }));
     // Anna war nirgends zugeordnet und bleibt unberührt.
+    expect(updateAssignments).toHaveBeenCalledTimes(1);
     expect(updateAssignment).toHaveBeenCalledTimes(1);
     expect(updateAssignment).toHaveBeenCalledWith('p2', {
       vehicleId: null,
@@ -788,6 +797,20 @@ describe('CrewDispatch — Vorschlag', () => {
       'p1',
       expect.objectContaining({ funktion: 'Maschinist' }),
     );
+  });
+
+  it('schreibt den ganzen Vorschlag in einem Batch', () => {
+    rulesState.rules = rules;
+    state.crew = [
+      withQualification(person('p1', 'Anna'), 'TLF'),
+      withQualification(person('p2', 'Bert'), 'TLF'),
+    ];
+    render(<CrewDispatch />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
+    expect(updateAssignments).toHaveBeenCalledTimes(1);
+    const [changes] = updateAssignments.mock.calls[0] as unknown as [{ id: string }[]];
+    expect(changes.length).toBe(updateAssignment.mock.calls.length);
+    expect(changes.length).toBeGreaterThan(0);
   });
 
   it('ist ohne Einteilungsregeln deaktiviert', () => {

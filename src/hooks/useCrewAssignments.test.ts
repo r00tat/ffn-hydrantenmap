@@ -22,6 +22,17 @@ vi.mock('firebase/firestore', () => ({
     path: args.filter((a) => typeof a === 'string').join('/'),
   })),
   query: vi.fn((col: unknown) => col),
+  writeBatch: vi.fn(() => {
+    const updates: { ref: { path: string }; data: Record<string, unknown> }[] = [];
+    const batch = {
+      updates,
+      update: vi.fn((ref: { path: string }, data: Record<string, unknown>) => {
+        updates.push({ ref, data });
+        return batch;
+      }),
+    };
+    return batch;
+  }),
 }));
 
 // Lokale Helfer kehren sofort zurück, ohne Server-Bestätigung.
@@ -29,6 +40,7 @@ vi.mock('../lib/firestoreClient', () => ({
   addDocLocal: vi.fn(() => ({ id: 'new-doc-id' })),
   updateDocLocal: vi.fn(() => undefined),
   deleteDocLocal: vi.fn(() => undefined),
+  commitBatchLocal: vi.fn(() => undefined),
 }));
 
 // Mock the hooks that useCrewAssignments depends on
@@ -52,11 +64,13 @@ import {
   addDocLocal,
   updateDocLocal,
   deleteDocLocal,
+  commitBatchLocal,
 } from '../lib/firestoreClient';
 
 const mockAddDoc = addDocLocal as unknown as ReturnType<typeof vi.fn>;
 const mockUpdateDoc = updateDocLocal as unknown as ReturnType<typeof vi.fn>;
 const mockDeleteDoc = deleteDocLocal as unknown as ReturnType<typeof vi.fn>;
+const mockCommitBatch = commitBatchLocal as unknown as ReturnType<typeof vi.fn>;
 
 describe('useCrewAssignments', () => {
   beforeEach(() => {
@@ -343,6 +357,43 @@ describe('useCrewAssignments', () => {
           updatedBy: 'test@example.com',
         })
       );
+    });
+  });
+
+  describe('updateAssignments', () => {
+    it('schreibt alle Änderungen in einem Batch', async () => {
+      const { result } = renderHook(() => useCrewAssignments());
+      await act(async () => {
+        result.current.updateAssignments([
+          { id: 'a1', change: { vehicleId: 'v1', vehicleName: 'TLFA', funktion: 'Maschinist' } },
+          { id: 'a2', change: { vehicleId: null, vehicleName: '', funktion: 'Feuerwehrmann' } },
+        ]);
+      });
+      expect(mockUpdateDoc).not.toHaveBeenCalled();
+      expect(mockCommitBatch).toHaveBeenCalledTimes(1);
+      const batch = mockCommitBatch.mock.calls[0][0] as {
+        updates: { ref: { path: string }; data: Record<string, unknown> }[];
+      };
+      expect(batch.updates.map((u) => u.ref.path)).toEqual([
+        'call/test-firecall-id/crew/a1',
+        'call/test-firecall-id/crew/a2',
+      ]);
+      expect(batch.updates[0].data).toEqual(
+        expect.objectContaining({
+          vehicleId: 'v1',
+          vehicleName: 'TLFA',
+          funktion: 'Maschinist',
+          updatedBy: 'test@example.com',
+        }),
+      );
+    });
+
+    it('schreibt ohne Änderungen nichts', async () => {
+      const { result } = renderHook(() => useCrewAssignments());
+      await act(async () => {
+        result.current.updateAssignments([]);
+      });
+      expect(mockCommitBatch).not.toHaveBeenCalled();
     });
   });
 

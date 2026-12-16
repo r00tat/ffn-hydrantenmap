@@ -317,7 +317,6 @@ Verteilung der übrigen Mannschaft oft vor Ort entschieden wird.
 Gleiche Eingabe, gleiches Ergebnis: Personen gehen nach Name, Positionen nach
 Fahrzeugreihenfolge in die Matrix.
 
-
 ### Ausrückeordnung
 
 Welche Fahrzeuge ausrücken, hängt an der Alarmstufe und daran, ob der Einsatz
@@ -448,6 +447,12 @@ offline) und nicht erst als Vorschau gezeigt — am Tablet zählt jeder Tipp. Di
 Snackbar bietet „Rückgängig". Es stellt nur Personen zurück, deren Stand noch
 dem Vorschlag entspricht; was inzwischen jemand von Hand umgesetzt hat, bleibt.
 Offene Positionen stehen in einem Hinweis über der Einteilung.
+
+Alle Änderungen eines Drucks gehen in **einem Batch** hinaus
+(`updateAssignments` in `useCrewAssignments`, über `commitBatchLocal`), ebenso
+„Alle Zuordnungen löschen" und jedes Rückgängig. Einzeln geschrieben kam die
+Einteilung Person für Person an, jede Änderung mit eigenem Snapshot; als Batch
+erscheint sie auf einmal, am Tablet wie am Monitor.
 
 Der Knopf heißt nach dem, was der nächste Druck tut: „Vorschlag", solange
 noch Funktionen zu besetzen sind, danach „Fahrzeuge auffüllen" für die
