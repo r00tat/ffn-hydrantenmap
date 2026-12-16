@@ -406,7 +406,7 @@ describe('CrewDispatch', () => {
       stages: [
         {
           funktion: 'Einsatzleiter',
-          replaces: 'Gruppenkommandant',
+          replaces: ['Gruppenkommandant'],
           qualifications: [{ shortForm: 'EL', rank: 1 }],
         },
         { funktion: 'Gruppenkommandant', qualifications: [{ shortForm: 'GK', rank: 1 }] },

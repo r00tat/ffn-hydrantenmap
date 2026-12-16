@@ -103,6 +103,22 @@ describe('sanitizeEinteilungRules', () => {
     expect(rules.stages[2].replaces).toBeUndefined();
   });
 
+  it('liest ein einzelnes „ersetzt" als Liste und bereinigt Listen', () => {
+    const rules = sanitizeEinteilungRules(stored);
+    expect(rules.stages[0].replaces).toEqual(['Gruppenkommandant']);
+    const list = sanitizeEinteilungRules({
+      stages: [
+        {
+          funktion: 'Einsatzleiter',
+          qualifications: [],
+          replaces: ['Zugskommandant', ' ', 'Einsatzleiter', 'Gruppenkommandant', 'Zugskommandant'],
+        },
+      ],
+      vehicles: [],
+    });
+    expect(list.stages[0].replaces).toEqual(['Zugskommandant', 'Gruppenkommandant']);
+  });
+
   it('verwirft Positionen ohne Stufe und ungültige Anzahlen', () => {
     const [rlfa, tmb] = sanitizeEinteilungRules(stored).vehicles;
     expect(rlfa.positions).toEqual([

@@ -235,9 +235,11 @@ export function RulesFlow({
                   : ''}
               </Typography>
             )}
-            {stage.replaces && (
+            {!!stage.replaces?.length && (
               <Typography variant="caption" color="text.secondary">
-                {t('flowReplaces', { funktion: funktionName(stage.replaces) })}
+                {t('flowReplaces', {
+                  funktion: stage.replaces.map(funktionName).join(t('flowReplacesOr')),
+                })}
               </Typography>
             )}
             {!stage.oncePerFirecall &&

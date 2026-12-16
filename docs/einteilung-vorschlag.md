@@ -184,7 +184,8 @@ an `groups/{groupId}/person/{id}`. Beides wird bereinigt gespeichert
 (`sanitizeEinteilungRules`, `sanitizePersonRanks`).
 
 - **Stufe:** Funktion, Rangliste, optional „einmal je Einsatz" mit einer
-  Vorzugsliste von Fahrzeugen, optional „ersetzt Funktion".
+  Vorzugsliste von Fahrzeugen, optional „ersetzt" mit einer oder mehreren
+  Funktionen in Vorrangreihenfolge.
 - **Fahrzeug:** Positionen (Funktion, Anzahl, optional eigene Rangliste),
   Sitzzahl, optional eine Rangliste für die übrigen Sitzplätze.
 
@@ -207,13 +208,21 @@ Fahrzeugeintrag ([einsatzmittel-staerke.md](einsatzmittel-staerke.md)); ist
 auch die unbekannt, wird das Fahrzeug nicht aufgefüllt.
 
 **Einmal je Einsatz** (Einsatzleiter): Es gibt nur eine Position. Sie liegt
-auf dem ersten aktiven Fahrzeug der Vorzugsliste, sonst auf dem ersten aktiven
-Fahrzeug. Normalerweise fährt der EL im KDTF; rückt das nicht aus, wandert die
-Position weiter, statt offen zu bleiben.
+auf dem ersten aktiven Fahrzeug der Vorzugsliste, sonst auf dem ersten
+Fahrzeug der gewählten Ausrückeordnung (ohne Ausrückeordnung auf dem ersten
+aktiven). Normalerweise fährt der EL im KDTF; rückt das nicht aus — typisch
+überörtlich —, wandert die Position auf das führende Fahrzeug, statt offen zu
+bleiben.
 
-**Ersetzt** (EL ersetzt GK): Auf dem Fahrzeug mit dem Einsatzleiter braucht es
-keinen Gruppenkommandanten. Das wirkt nur auf noch offene Positionen; deshalb
-muss die ersetzende Stufe vor der ersetzten stehen.
+**Ersetzt** (EL ersetzt ZK, sonst GK): Auf dem Fahrzeug mit dem
+Einsatzleiter entfällt die **erste noch offene** Funktion der Liste, und nur
+diese eine. Im KDTF ist das der GK; überörtlich, wenn der EL auf einem
+anderen Fahrzeug sitzt, übernimmt er dort den ZK, und hat das Fahrzeug
+keinen ZK, den GK. Mehr als eine Funktion nimmt er nicht weg, weil ein
+Fahrzeug mit ZK und GK beide braucht. Das wirkt nur auf noch offene
+Positionen; deshalb muss die ersetzende Stufe vor den ersetzten stehen. Früher
+war „ersetzt" ein einzelner Text; `sanitizeEinteilungRules` liest ihn als
+Liste mit einem Eintrag, eine Migration braucht es nicht.
 
 **Rangliste der übrigen Sitzplätze** (TMB): Die Hubrettung braucht einen
 Maschinisten mit `TMB` (Position MA mit eigener Rangliste) und darüber hinaus

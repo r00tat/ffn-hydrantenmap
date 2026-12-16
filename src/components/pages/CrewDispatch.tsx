@@ -666,7 +666,7 @@ export default function CrewDispatch() {
   const replacedBy = useMemo(() => {
     const map = new Map<string, string[]>();
     for (const stage of rules?.stages ?? []) {
-      if (stage.replaces) map.set(stage.replaces, [...(map.get(stage.replaces) ?? []), stage.funktion]);
+      for (const id of stage.replaces ?? []) map.set(id, [...(map.get(id) ?? []), stage.funktion]);
     }
     return map;
   }, [rules]);

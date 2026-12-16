@@ -17,7 +17,7 @@ const rules: EinteilungRules = {
       ],
       oncePerFirecall: true,
       vehiclePreference: ['KDTFA'],
-      replaces: 'Gruppenkommandant',
+      replaces: ['Gruppenkommandant'],
     },
     { funktion: 'Maschinist', qualifications: [{ shortForm: 'MA', rank: 1 }] },
     { funktion: 'Gruppenkommandant', qualifications: [{ shortForm: 'GK', rank: 1 }] },
