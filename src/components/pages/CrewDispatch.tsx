@@ -8,6 +8,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import RemoveIcon from '@mui/icons-material/Remove';
 import PersonIcon from '@mui/icons-material/Person';
 import PlaylistRemoveIcon from '@mui/icons-material/PlaylistRemove';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -44,7 +45,11 @@ import {
   sortByDispatchOrder,
 } from '../../common/crewProposal/dispatchOrder';
 import { withDispatchOrder, type EinteilungRules } from '../../common/crewProposal/einteilungRules';
-import { buildProposalInput } from '../../common/crewProposal/proposalInput';
+import {
+  buildProposalInput,
+  overfilledVehicles,
+  vehicleSeats,
+} from '../../common/crewProposal/proposalInput';
 import { proposeCrew, type OpenSlot } from '../../common/crewProposal/proposeCrew';
 import { catalogueKategorie, nimmtBesatzung } from '../../common/vehicle-utils';
 import { sortVehiclesOwnFirst } from '../../common/vehicleGroups';
@@ -444,7 +449,13 @@ function usePersonView() {
   return [view, setView] as const;
 }
 
-function ViewControl({ view, onChange }: { view: PersonView; onChange: (view: PersonView) => void }) {
+function ViewControl({
+  view,
+  onChange,
+}: {
+  view: PersonView;
+  onChange: (view: PersonView) => void;
+}) {
   const t = useTranslations('crewDispatch');
   return (
     <ToggleButtonGroup
@@ -598,6 +609,7 @@ function VehicleColumn({
   replacedBy,
   missing,
   onActivateMissing,
+  seatsOf,
 }: {
   entries: DispatchVehicle<Fzg>[];
   crewOf: (vehicleId?: string) => CrewAssignment[];
@@ -608,6 +620,8 @@ function VehicleColumn({
   /** Fahrzeuge der gewählten Ausrückeordnung, die im Einsatz noch fehlen. */
   missing: readonly string[];
   onActivateMissing: () => void;
+  /** Sitzplätze des Fahrzeugs, sofern bekannt (`vehicleSeats`). */
+  seatsOf: (vehicle: Fzg) => number | undefined;
 }) {
   const t = useTranslations('crewDispatch');
   return (
@@ -645,43 +659,51 @@ function VehicleColumn({
           },
         }}
       >
-        {entries.map((entry, index) => (
-          <Button
-            key={entry.vehicle?.id ?? `${entry.name}-${index}`}
-            variant={entry.active ? 'contained' : 'outlined'}
-            disabled={readOnly}
-            aria-label={entry.name}
-            onClick={() =>
-              entry.active && entry.vehicle ? onDeactivate(entry.vehicle) : onActivate(entry.name)
-            }
-            sx={{
-              minHeight: TOUCH.minHeight,
-              minWidth: 0,
-              px: 1.5,
-              py: 0.75,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              justifyContent: 'center',
-              textAlign: 'left',
-              borderRadius: 2,
-            }}
-          >
-            <Box
-              component="span"
-              sx={{ fontSize: TOUCH.fontSize, lineHeight: 1.2, overflowWrap: 'anywhere' }}
+        {entries.map((entry, index) => {
+          const crew = entry.vehicle ? crewOf(entry.vehicle.id) : [];
+          const seats = entry.active && entry.vehicle ? seatsOf(entry.vehicle) : undefined;
+          // Nur ein Hinweis: Überfüllt wird orange, gesperrt wird nichts.
+          const overfilled = seats !== undefined && crew.length > seats;
+          return (
+            <Button
+              key={entry.vehicle?.id ?? `${entry.name}-${index}`}
+              variant={entry.active ? 'contained' : 'outlined'}
+              color={overfilled ? 'warning' : 'primary'}
+              disabled={readOnly}
+              aria-label={entry.name}
+              onClick={() =>
+                entry.active && entry.vehicle ? onDeactivate(entry.vehicle) : onActivate(entry.name)
+              }
+              sx={{
+                minHeight: TOUCH.minHeight,
+                minWidth: 0,
+                px: 1.5,
+                py: 0.75,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                justifyContent: 'center',
+                textAlign: 'left',
+                borderRadius: 2,
+              }}
             >
-              {entry.name}
-            </Box>
-            {entry.active && entry.vehicle && (
-              <VehicleCrewSummary
-                vehicleId={entry.vehicle.id!}
-                crew={crewOf(entry.vehicle.id)}
-                replacedBy={replacedBy}
-              />
-            )}
-          </Button>
-        ))}
+              <Box
+                component="span"
+                sx={{ fontSize: TOUCH.fontSize, lineHeight: 1.2, overflowWrap: 'anywhere' }}
+              >
+                {entry.name}
+              </Box>
+              {entry.active && entry.vehicle && (
+                <VehicleCrewSummary
+                  vehicleId={entry.vehicle.id!}
+                  crew={crew}
+                  seats={seats}
+                  replacedBy={replacedBy}
+                />
+              )}
+            </Button>
+          );
+        })}
       </Box>
     </Stack>
   );
@@ -702,8 +724,9 @@ export function vehicleSummaryEntries(
   replacedBy: ReadonlyMap<string, readonly string[]>,
 ): { id: string; count: number }[] {
   const count = (id: string) => crew.filter((c) => c.funktion === id).length;
-  const extra = [...new Set([...SUMMARY_IF_PRESENT, ...[...replacedBy.values()].flat()])]
-    .filter((id) => !SUMMARY_FUNKTIONEN.includes(id) && count(id) > 0);
+  const extra = [...new Set([...SUMMARY_IF_PRESENT, ...[...replacedBy.values()].flat()])].filter(
+    (id) => !SUMMARY_FUNKTIONEN.includes(id) && count(id) > 0,
+  );
   const base = SUMMARY_FUNKTIONEN.filter(
     (id) => count(id) > 0 || !(replacedBy.get(id) ?? []).some((sub) => count(sub) > 0),
   );
@@ -718,23 +741,32 @@ export function vehicleSummaryEntries(
 function VehicleCrewSummary({
   vehicleId,
   crew,
+  seats,
   replacedBy,
 }: {
   vehicleId: string;
   crew: CrewAssignment[];
+  seats?: number;
   replacedBy: ReadonlyMap<string, readonly string[]>;
 }) {
   const funktionen = useCrewFunktionen();
+  const overfilled = seats !== undefined && crew.length > seats;
   return (
     <Box
       component="span"
       data-testid={`vehicle-summary-${vehicleId}`}
+      data-overfilled={overfilled}
       aria-hidden
       sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, flexWrap: 'wrap' }}
     >
-      <PersonIcon sx={{ fontSize: '1rem' }} />
-      <Box component="span" data-testid="vehicle-crew-count" sx={{ fontWeight: 700, mr: 0.5 }}>
-        {crew.length}
+      {overfilled ? (
+        <WarningAmberIcon sx={{ fontSize: '1rem' }} />
+      ) : (
+        <PersonIcon sx={{ fontSize: '1rem' }} />
+      )}
+      <Box component="span" sx={{ fontWeight: 700, mr: 0.5 }}>
+        <span data-testid="vehicle-crew-count">{crew.length}</span>
+        {seats !== undefined && <span data-testid="vehicle-seats">/{seats}</span>}
       </Box>
       {vehicleSummaryEntries(crew, replacedBy).map(({ id, count }) => {
         const def = funktionen.get(id);
@@ -887,6 +919,11 @@ export default function CrewDispatch() {
   );
   const filterOptions = useMemo(() => countQualifications(persons), [persons]);
   const entries = useMemo(() => dispatchVehicles(catalogue, vehicles), [catalogue, vehicles]);
+  const seatsOf = useCallback((vehicle: Fzg) => vehicleSeats(vehicle, rules), [rules]);
+  const overfilled = useMemo(
+    () => overfilledVehicles(crewVehicles, crewAssignments, rules),
+    [crewVehicles, crewAssignments, rules],
+  );
   const crewOf = useCallback(
     (vehicleId?: string) =>
       vehicleId ? crewAssignments.filter((a) => a.vehicleId === vehicleId) : [],
@@ -1287,6 +1324,17 @@ export default function CrewDispatch() {
             })}
           </Alert>
         )}
+        {/* Kein harter Block: Erst zu viele zuteilen und dann umverteilen
+            soll gehen, der Hinweis bleibt, bis es passt. */}
+        {overfilled.length > 0 && (
+          <Alert severity="warning">
+            {t('overfilled', {
+              list: overfilled
+                .map((v) => t('overfilledItem', { name: v.name, count: v.count, seats: v.seats }))
+                .join(', '),
+            })}
+          </Alert>
+        )}
         {/* Filter links, rechts darunter unter der Suche die Größe der
             Personenkarten — in einer Zeile, damit der Kopf nicht wächst. */}
         <Stack
@@ -1360,6 +1408,17 @@ export default function CrewDispatch() {
                   >
                     {`${group.name} · ${group.crew.length}`}
                   </Typography>
+                  {(() => {
+                    const over = overfilled.find((v) => v.vehicleId === group.key);
+                    return over ? (
+                      <Chip
+                        color="warning"
+                        icon={<WarningAmberIcon />}
+                        label={t('overfilledShort', { count: over.count, seats: over.seats })}
+                        sx={{ mb: 1, fontWeight: 700 }}
+                      />
+                    ) : null;
+                  })()}
                   <Box sx={PERSON_GRID_SX}>{group.crew.map(renderPerson)}</Box>
                 </Box>
               ))}
@@ -1380,6 +1439,7 @@ export default function CrewDispatch() {
           replacedBy={replacedBy}
           missing={missingVehicles}
           onActivateMissing={() => missingVehicles.forEach(activate)}
+          seatsOf={seatsOf}
         />
       </Box>
 

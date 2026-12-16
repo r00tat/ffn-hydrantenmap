@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CrewAssignment, Fzg } from '../../components/firebase/firestore';
 import type { FahrtenbuchPerson } from '../fahrtenbuch';
 import type { EinteilungRules } from './einteilungRules';
-import { buildProposalInput, vehicleSeats } from './proposalInput';
+import { buildProposalInput, overfilledVehicles, vehicleSeats } from './proposalInput';
 
 const rules: EinteilungRules = {
   stages: [{ funktion: 'Maschinist', qualifications: [] }],
@@ -113,5 +113,38 @@ describe('vehicleSeats', () => {
 
   it('kennt ohne beides keine Sitzplätze', () => {
     expect(vehicleSeats(fzg('KLF'), rules)).toBeUndefined();
+  });
+});
+
+describe('overfilledVehicles', () => {
+  const rules: EinteilungRules = {
+    stages: [],
+    vehicles: [{ vehicleName: 'TLFA 4000', positions: [], seats: 2 }],
+  };
+  const crew = (vehicleId: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({ vehicleId, id: `${vehicleId}-${i}` }));
+
+  it('meldet Fahrzeuge mit mehr Personen als Sitzplätzen', () => {
+    const vehicles = [{ id: 'v2', name: 'TLFA 4000', type: 'vehicle' }] as Fzg[];
+    expect(overfilledVehicles(vehicles, crew('v2', 3), rules)).toEqual([
+      { vehicleId: 'v2', name: 'TLFA 4000', count: 3, seats: 2 },
+    ]);
+  });
+
+  it('lässt volle, aber nicht überfüllte Fahrzeuge aus', () => {
+    const vehicles = [{ id: 'v2', name: 'TLFA 4000', type: 'vehicle' }] as Fzg[];
+    expect(overfilledVehicles(vehicles, crew('v2', 2), rules)).toEqual([]);
+  });
+
+  it('nimmt ohne Regeln die Stärke am Fahrzeug', () => {
+    const vehicles = [{ id: 'v1', name: 'KDTFA', type: 'vehicle', besatzung: '3' }] as Fzg[];
+    expect(overfilledVehicles(vehicles, crew('v1', 5), undefined)).toEqual([
+      { vehicleId: 'v1', name: 'KDTFA', count: 5, seats: 4 },
+    ]);
+  });
+
+  it('warnt ohne bekannte Sitzzahl nie', () => {
+    const vehicles = [{ id: 'v3', name: 'MTFA', type: 'vehicle' }] as Fzg[];
+    expect(overfilledVehicles(vehicles, crew('v3', 12), rules)).toEqual([]);
   });
 });

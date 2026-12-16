@@ -5433,7 +5433,10 @@
     "viewVehicles": "Fahrzeuge",
     "withoutVehicle": "ohne Fahrzeug",
     "flowShow": "Ablauf des Vorschlags",
-    "close": "Schließen"
+    "close": "Schließen",
+    "overfilled": "Überbelegt, bitte umverteilen: {list}",
+    "overfilledItem": "{name} ({count} Personen bei {seats, plural, one {# Platz} other {# Plätzen}})",
+    "overfilledShort": "Überbelegt: {count}/{seats}"
   },
   "crewFunktionenAdmin": {
     "title": "Funktionen der Besatzung",
