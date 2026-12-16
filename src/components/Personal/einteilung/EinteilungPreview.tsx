@@ -313,6 +313,11 @@ export function RulesFlow({
             {t('flowSeatsNone')}
           </Typography>
         )}
+        {seatVehicles.length > 0 && (
+          <Typography variant="caption" color="text.secondary" component="div">
+            {t('flowSeatsOrder')}
+          </Typography>
+        )}
       </FlowStep>
     </Box>
   );

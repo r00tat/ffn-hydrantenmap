@@ -438,3 +438,34 @@ describe('proposeCrew – Ausrückeordnung', () => {
     expect(proposal.assignments.map((a) => a.vehicleName)).toEqual(['RLFA']);
   });
 });
+
+describe('proposeCrew — Rang für Sitzplätze (FM)', () => {
+  const MTF: ProposalVehicle = { id: 'v-mtf', name: 'MTF', seats: 1 };
+  const LAST: ProposalVehicle = { id: 'v-last', name: 'LAST', seats: 1 };
+  const seatRules: EinteilungRules = {
+    stages: [],
+    vehicles: [],
+    vehicleOrder: ['MTF', 'LAST'],
+  };
+
+  it('setzt den besseren FM-Rang ins vordere Fahrzeug', () => {
+    const result = proposeCrew({
+      vehicles: [MTF, LAST],
+      persons: [person('a', []), person('b', [], { personRanks: { FM: 1 } })],
+      rules: seatRules,
+    });
+    expect(placeOf(result, 'b')).toBe(`MTF/${FM}`);
+    expect(placeOf(result, 'a')).toBe(`LAST/${FM}`);
+  });
+
+  it('setzt einen FM-Rang über 50 hinter alle ohne Rang', () => {
+    const result = proposeCrew({
+      vehicles: [MTF],
+      persons: [person('a', [], { personRanks: { FM: 80 } }), person('b', [])],
+      rules: seatRules,
+      random: () => 0.999,
+    });
+    expect(placeOf(result, 'b')).toBe(`MTF/${FM}`);
+    expect(placeOf(result, 'a')).toBeUndefined();
+  });
+});

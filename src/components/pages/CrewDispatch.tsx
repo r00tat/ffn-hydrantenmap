@@ -2,6 +2,7 @@
 
 import AddIcon from '@mui/icons-material/Add';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import CloseIcon from '@mui/icons-material/Close';
 import RemoveIcon from '@mui/icons-material/Remove';
@@ -11,6 +12,10 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
@@ -38,7 +43,7 @@ import {
   selectDispatchOrder,
   sortByDispatchOrder,
 } from '../../common/crewProposal/dispatchOrder';
-import { withDispatchOrder } from '../../common/crewProposal/einteilungRules';
+import { withDispatchOrder, type EinteilungRules } from '../../common/crewProposal/einteilungRules';
 import { buildProposalInput } from '../../common/crewProposal/proposalInput';
 import { proposeCrew, type OpenSlot } from '../../common/crewProposal/proposeCrew';
 import { catalogueKategorie, nimmtBesatzung } from '../../common/vehicle-utils';
@@ -64,11 +69,18 @@ import CrewPersonSearch from '../crew/CrewPersonSearch';
 import CrewQualificationChips from '../crew/CrewQualificationChips';
 import { alarmRefreshMs } from '../../common/alarmRefresh';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
+import { RulesFlow } from '../Personal/einteilung/EinteilungPreview';
 import { useSnackbar } from '../providers/SnackbarProvider';
 import DispatchOrderBar, { NO_DISPATCH_ORDER } from './DispatchOrderBar';
 import useProposeWithDispatch from './useProposeWithDispatch';
 import usePersistDispatchOrder from './usePersistDispatchOrder';
-import { CrewAssignment, CrewFunktion, firecallAlarmIds, Fzg } from '../firebase/firestore';
+import {
+  CrewAssignment,
+  CrewFunktion,
+  CrewQualification,
+  firecallAlarmIds,
+  Fzg,
+} from '../firebase/firestore';
 
 /**
  * Größe einer Schaltfläche: deutlich über dem Mindestmaß von 48 px, weil am
@@ -360,6 +372,47 @@ function usePersonScale() {
     }
   }, []);
   return [scale, setScale] as const;
+}
+
+/**
+ * Der Ablauf der Einteilungsregeln wie in der Verwaltung, zum Nachsehen am
+ * Tablet: warum der Vorschlag jemanden wohin setzt. Die Farben der Kürzel
+ * kommen aus den Qualifikationen der Mannschaft — den Katalog der Gruppe
+ * lädt die Einteilung nicht.
+ */
+function RulesFlowDialog({
+  rules,
+  persons,
+  onClose,
+}: {
+  rules: EinteilungRules;
+  persons: readonly CrewAssignment[];
+  onClose: () => void;
+}) {
+  const t = useTranslations('crewDispatch');
+  const tr = useTranslations('einteilungRules');
+  const { all } = useCrewFunktionen();
+  const catalog = useMemo(() => {
+    const byShortForm = new Map<string, CrewQualification>();
+    for (const q of persons.flatMap((p) => p.qualifications ?? [])) {
+      if (!byShortForm.has(q.shortForm)) byShortForm.set(q.shortForm, q);
+    }
+    return [...byShortForm.values()];
+  }, [persons]);
+  return (
+    <Dialog open onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle>{tr('flowTitle')}</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {tr('flowIntro')}
+        </Typography>
+        <RulesFlow rules={rules} funktionen={all} catalog={catalog} />
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>{t('close')}</Button>
+      </DialogActions>
+    </Dialog>
+  );
 }
 
 /** Ansicht der Personen je Gerät: nach Namen oder nach Fahrzeug. */
@@ -767,6 +820,7 @@ export default function CrewDispatch() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [personScale, setPersonScale] = usePersonScale();
   const [personView, setPersonView] = usePersonView();
+  const [showFlow, setShowFlow] = useState(false);
   const [filter, setFilter] = useState<ReadonlySet<string>>(() => new Set());
   const toggleFilter = useCallback(
     (shortForm: string) =>
@@ -1172,6 +1226,17 @@ export default function CrewDispatch() {
           {/* Besetzt nach den Einteilungsregeln der Gruppe; erst die
               Funktionen, sind die besetzt, die Sitzplätze
               (docs/einteilung-vorschlag.md). */}
+          {rules && canPropose && (
+            <Tooltip title={t('flowShow')}>
+              <IconButton
+                aria-label={t('flowShow')}
+                onClick={() => setShowFlow(true)}
+                sx={{ width: 48, height: 48 }}
+              >
+                <InfoOutlinedIcon />
+              </IconButton>
+            </Tooltip>
+          )}
           {canWrite && (
             <Tooltip title={canPropose ? '' : t('proposalNoRules')}>
               <span>
@@ -1302,6 +1367,9 @@ export default function CrewDispatch() {
         />
       </Box>
 
+      {showFlow && rules && (
+        <RulesFlowDialog rules={rules} persons={persons} onClose={() => setShowFlow(false)} />
+      )}
       {toDeactivate && (
         <ConfirmDialog
           title={t('deactivateTitle', { name: toDeactivate.name })}

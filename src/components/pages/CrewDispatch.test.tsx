@@ -753,6 +753,24 @@ describe('CrewDispatch — Vorschlag', () => {
     };
   }
 
+  it('zeigt den Ablauf der Regeln über den Info-Knopf neben dem Vorschlag', async () => {
+    rulesState.rules = rules;
+    render(<CrewDispatch />);
+    const info = screen.getByRole('button', { name: 'Ablauf des Vorschlags' });
+    // Links neben „Vorschlag“ bzw. „Fahrzeuge auffüllen“.
+    const propose = screen.getByRole('button', { name: /^(Vorschlag|Fahrzeuge auffüllen)$/ });
+    expect(info.compareDocumentPosition(propose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(info);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Ablauf')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('TLF').length).toBeGreaterThan(0);
+  });
+
+  it('zeigt ohne Regeln keinen Info-Knopf', () => {
+    render(<CrewDispatch />);
+    expect(screen.queryByRole('button', { name: 'Ablauf des Vorschlags' })).not.toBeInTheDocument();
+  });
+
   it('mischt bei Gleichstand, statt immer dieselbe Person zu nehmen', () => {
     rulesState.rules = rules;
     state.crew = [

@@ -276,6 +276,21 @@ gebraucht wird: Summe über offene spätere Positionen, für die sie berechtigt
 ist, von 1 / Anzahl der dort Berechtigten. So wird bei Gleichstand nicht der
 einzige freie GK zum Maschinisten.
 
+**Rang für die Sitzplätze (FM):** Die Sitzplätze ohne Anforderung füllt der
+zweite Druck in der Reihenfolge des Personenrangs unter dem Schlüssel `FM`
+(`SEAT_RANK_KEY`, abgelegt wie ein Kürzel in `qualifikationRang`): kleiner
+zuerst, ohne Rang 50. Weil die Fahrzeuge vorne in der Ausrückeordnung zuerst
+gefüllt werden, kommen so erfahrene FM ins erste Fahrzeug. Ein eigener Schlüssel
+statt eines Kürzels aus BlaulichtSMS, weil jede Person FM sein kann; in der
+Tabelle „Rang je Qualifikation" ist die Spalte FM deshalb immer da und vorne,
+mit Vorgabe 50 für alle, zählt aber nicht als „laut Alarm" (sonst stünden mit
+„Nur mit Qualifikation" alle in der Liste). Sitzplätze mit Anforderung (TMB)
+rechnen weiter über ihre Rangliste.
+
+Der **Ablauf** steht auch in der Einteilung: Der Info-Knopf links neben
+„Vorschlag" bzw. „Fahrzeuge auffüllen" zeigt ihn als Dialog (`RulesFlow`), die
+Farben der Kürzel aus den Qualifikationen der Mannschaft.
+
 **Gleichstand per Zufall:** Bleibt danach noch Gleichstand — gleicher Rang der
 Qualifikation und der Person, gleiche Knappheit —, entscheidet die
 Reihenfolge, in der die Personen in die Zuordnung gehen (`solveAssignment`

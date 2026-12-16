@@ -130,6 +130,19 @@ describe('PersonRanksTab', () => {
     expect(rowNames()).toEqual(before);
   });
 
+  it('hat immer eine Spalte FM für die Sitzplätze, vorne und mit Vorgabe 50 für alle', async () => {
+    state.rules = {
+      stages: [{ funktion: 'Gruppenkommandant', qualifications: [{ shortForm: 'KDT', rank: 1 }] }],
+      vehicles: [],
+    };
+    renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+    const fm = await screen.findByLabelText('Rang von Max Muster in FM');
+    expect(fm).toHaveAttribute('placeholder', '50');
+    expect(screen.getByLabelText('Rang von Erika Beispiel in FM')).toHaveAttribute('placeholder', '50');
+    const headers = screen.getAllByRole('button', { name: /^Nach .* sortieren$/ });
+    expect(headers[0]).toHaveAccessibleName('Nach FM sortieren');
+  });
+
   it('findet Personen ohne Qualifikation über die Suche und den Schalter', async () => {
     renderWithIntl(<PersonRanksTab groupId="ffnd" />);
     await screen.findByLabelText('Rang von Max Muster in KDT');

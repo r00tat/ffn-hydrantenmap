@@ -26,6 +26,12 @@ export const DEFAULT_QUALIFICATION_RANK = 50;
  * Personenrang unter einem Schritt im Rang der Qualifikation bleiben.
  */
 export const MAX_QUALIFICATION_RANK = 100;
+/**
+ * Rang einer Person für die Sitzplätze ohne Anforderung, abgelegt wie ein
+ * Kürzel im Personenrang (`qualifikationRang.FM`): Wer kleiner ist, kommt beim
+ * Auffüllen zuerst dran, also ins vordere Fahrzeug — etwa erfahrene FM.
+ */
+export const SEAT_RANK_KEY = 'FM';
 
 export const MAX_POSITION_COUNT = 20;
 export const MAX_SEATS = 30;

@@ -1,6 +1,7 @@
 import { DEFAULT_CREW_FUNKTION } from '../crewFunktionen';
 import {
   DEFAULT_QUALIFICATION_RANK,
+  SEAT_RANK_KEY,
   rankOf,
   type EinteilungRules,
   type QualificationRank,
@@ -384,7 +385,11 @@ export function proposeCrew({ vehicles, persons, rules, random }: ProposalInput)
     const unrestricted = vehicles
       .map((_, index) => index)
       .filter((index) => !restricted.includes(index));
-    for (const person of [...free]) {
+    // Wer zuerst einen Platz bekommt: kleiner Rang „FM" zuerst, ohne Rang die
+    // Vorgabe; bei Gleichstand bleibt die (gemischte) Reihenfolge.
+    const seatRank = (p: ProposalPerson) =>
+      p.personRanks[SEAT_RANK_KEY] ?? DEFAULT_QUALIFICATION_RANK;
+    for (const person of [...free].sort((a, b) => seatRank(a) - seatRank(b))) {
       let target: number | undefined;
       for (const index of unrestricted) {
         if (freeSeats[index] <= 0) continue;

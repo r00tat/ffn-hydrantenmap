@@ -23,6 +23,7 @@ import { savePersonQualificationRanks } from '../../../app/groups/einteilungRule
 import {
   DEFAULT_QUALIFICATION_RANK,
   MAX_QUALIFICATION_RANK,
+  SEAT_RANK_KEY,
   sanitizePersonRanks,
 } from '../../../common/crewProposal/einteilungRules';
 import type {
@@ -130,7 +131,14 @@ export default function PersonRanksEditor({
     const wanted = showAllColumns || ruleShortForms.length === 0 ? allShortForms : ruleShortForms;
     const order = (sf: string) =>
       catalog.find((q) => q.shortForm === sf)?.order ?? Number.MAX_SAFE_INTEGER;
-    return [...new Set(wanted)].sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+    // FM vorne und immer: der Rang für die Sitzplätze ohne Anforderung, den
+    // jede Person haben kann (SEAT_RANK_KEY).
+    return [
+      SEAT_RANK_KEY,
+      ...[...new Set(wanted)]
+        .filter((sf) => sf !== SEAT_RANK_KEY)
+        .sort((a, b) => order(a) - order(b) || a.localeCompare(b)),
+    ];
   }, [showAllColumns, ruleShortForms, allShortForms, catalog]);
 
   const isEdited = (person: Person, shortForm: string) => shortForm in (edits[person.id] ?? {});
@@ -140,6 +148,10 @@ export default function PersonRanksEditor({
       : sanitizePersonRanks(person.qualifikationRang)[shortForm];
   const hasInAlarm = (person: Person, shortForm: string) =>
     !!alarmShortForms.get(person.id)?.has(shortForm);
+  // FM kann jede Person: Vorgabe sichtbar, aber nicht „laut Alarm" — sonst
+  // stünden mit „Nur mit Qualifikation" alle in der Liste.
+  const showsDefault = (person: Person, shortForm: string) =>
+    shortForm === SEAT_RANK_KEY || hasInAlarm(person, shortForm);
 
   const words = search.trim().toLocaleLowerCase('de').split(/\s+/).filter(Boolean);
   // Sortiert wird nach dem gespeicherten Rang, nicht dem gerade getippten:
@@ -147,7 +159,7 @@ export default function PersonRanksEditor({
   // Alarm, aber ohne Rang gilt die Vorgabe; ohne Qualifikation ans Ende.
   const sortRank = (person: Person, shortForm: string) =>
     sanitizePersonRanks(person.qualifikationRang)[shortForm] ??
-    (hasInAlarm(person, shortForm) ? DEFAULT_QUALIFICATION_RANK : Number.POSITIVE_INFINITY);
+    (showsDefault(person, shortForm) ? DEFAULT_QUALIFICATION_RANK : Number.POSITIVE_INFINITY);
   const ordered = sortBy
     ? sortedActive
         .map((person, index) => ({ person, index, rank: sortRank(person, sortBy) }))
@@ -306,7 +318,9 @@ export default function PersonRanksEditor({
                           <InputBase
                             type="number"
                             value={rank ?? ''}
-                            placeholder={known ? String(DEFAULT_QUALIFICATION_RANK) : ''}
+                            placeholder={
+                              showsDefault(person, sf) ? String(DEFAULT_QUALIFICATION_RANK) : ''
+                            }
                             onChange={(event) => setRank(person, sf, event.target.value)}
                             inputProps={{
                               min: 1,

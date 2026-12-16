@@ -5431,7 +5431,9 @@
     "view": "Ansicht",
     "viewPersons": "Personen",
     "viewVehicles": "Fahrzeuge",
-    "withoutVehicle": "ohne Fahrzeug"
+    "withoutVehicle": "ohne Fahrzeug",
+    "flowShow": "Ablauf des Vorschlags",
+    "close": "Schließen"
   },
   "crewFunktionenAdmin": {
     "title": "Funktionen der Besatzung",
@@ -5505,7 +5507,7 @@
     "discard": "Verwerfen",
     "saved": "Einteilungsregeln gespeichert",
     "saveFailed": "Speichern fehlgeschlagen",
-    "personRanksIntro": "Eine Zeile je Person, eine Spalte je Qualifikation der Regeln. Eine Zahl ist der Rang (1 = bevorzugt), leer heißt 50 (Vorgabe), möglich ist 1–100 – über 50 also hinter allen ohne Rang. Farbig hinterlegt ist, was die Person laut BlaulichtSMS hat; ein Rang lässt sich auch in jede andere Zelle eintragen, etwa nach einer neuen Ausbildung. Der Rang macht niemanden berechtigt – das tun nur die Qualifikationen aus BlaulichtSMS am Alarm.",
+    "personRanksIntro": "Eine Zeile je Person, eine Spalte je Qualifikation der Regeln. Eine Zahl ist der Rang (1 = bevorzugt), leer heißt 50 (Vorgabe), möglich ist 1–100 – über 50 also hinter allen ohne Rang. Farbig hinterlegt ist, was die Person laut BlaulichtSMS hat; ein Rang lässt sich auch in jede andere Zelle eintragen, etwa nach einer neuen Ausbildung. Der Rang macht niemanden berechtigt – das tun nur die Qualifikationen aus BlaulichtSMS am Alarm. Die Spalte FM ist der Rang für die Sitzplätze ohne Anforderung: Wer kleiner ist, bekommt beim Auffüllen zuerst einen Platz, also im vorderen Fahrzeug.",
     "person": "Person",
     "noPersonsWithQualification": "Niemand gefunden. Schalte „Nur mit Qualifikation“ aus oder suche nach dem Namen.",
     "saveRanks": "Ränge speichern",
@@ -5579,7 +5581,8 @@
     "flowDispatchOrder": "{name} ({when}): {list}",
     "flowDispatchAnyLevel": "jede Stufe",
     "testAutoVehicles": "Kein Fahrzeug gewählt – wie am Tablet die Fahrzeuge der Ausrückeordnung „{name}“.",
-    "sortByQualification": "Nach {qualification} sortieren"
+    "sortByQualification": "Nach {qualification} sortieren",
+    "flowSeatsOrder": "Wer zuerst einen Platz bekommt: kleinerer Rang FM zuerst (ohne Rang 50), bei Gleichstand Zufall."
   },
   "groupLocation": {
     "manageLink": "Standort & Einsatzgebiet",

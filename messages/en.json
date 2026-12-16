@@ -5431,7 +5431,9 @@
     "view": "View",
     "viewPersons": "People",
     "viewVehicles": "Vehicles",
-    "withoutVehicle": "without vehicle"
+    "withoutVehicle": "without vehicle",
+    "flowShow": "How the proposal works",
+    "close": "Close"
   },
   "crewFunktionenAdmin": {
     "title": "Crew roles",
@@ -5505,7 +5507,7 @@
     "discard": "Discard",
     "saved": "Assignment rules saved",
     "saveFailed": "Saving failed",
-    "personRanksIntro": "One row per person, one column per qualification used in the rules. A number is the rank (1 = preferred), empty means 50 (default); 1–100 is possible, so above 50 ranks behind everyone without a rank. Coloured cells are what the person holds according to BlaulichtSMS; a rank can be entered in any other cell too, e.g. after new training. The rank does not entitle anyone – only the qualifications from BlaulichtSMS on the alarm do.",
+    "personRanksIntro": "One row per person, one column per qualification used in the rules. A number is the rank (1 = preferred), empty means 50 (default); 1–100 is possible, so above 50 ranks behind everyone without a rank. Coloured cells are what the person holds according to BlaulichtSMS; a rank can be entered in any other cell too, e.g. after new training. The rank does not entitle anyone – only the qualifications from BlaulichtSMS on the alarm do. The FM column is the rank for seats without a requirement: lower numbers get a seat first when filling up, i.e. in the front vehicle.",
     "person": "Person",
     "noPersonsWithQualification": "Nobody found. Turn off “Only with qualification” or search by name.",
     "saveRanks": "Save ranks",
@@ -5579,7 +5581,8 @@
     "flowDispatchOrder": "{name} ({when}): {list}",
     "flowDispatchAnyLevel": "any level",
     "testAutoVehicles": "No vehicle selected – as on the tablet, the vehicles of dispatch order “{name}”.",
-    "sortByQualification": "Sort by {qualification}"
+    "sortByQualification": "Sort by {qualification}",
+    "flowSeatsOrder": "Who gets a seat first: lower FM rank first (no rank means 50), ties are random."
   },
   "groupLocation": {
     "manageLink": "Location & service area",
