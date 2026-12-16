@@ -145,14 +145,15 @@ Drop am Griff, und „gleichwertig wie darüber" fasst Einträge zu einem Rang
 zusammen. Gespeichert werden weiter Zahlen, dicht vergeben (1, 2, 2, 3 …;
 `toRankRows`/`fromRankRows`). Auch beim Lesen wird jede Liste so durchnummeriert
 (`sanitizeRankList`): Einträge ohne Rang aus der Zeit vor dieser Bedienung
-zeigte der Editor als „1.", der Vorschlag rechnete mit 99 — der Testlauf hat
+zeigte der Editor als „1.", der Vorschlag rechnete mit der Vorgabe — der Testlauf hat
 das sichtbar gemacht. Ein Zahlenfeld neben Pfeilen zum Sortieren hatte
 zwei Bedienungen für dieselbe Sache, von denen nur eine wirkte.
 
 Den Rang der Person pflegt die Verwaltung dagegen **als Tabelle** wie die
 Personalliste, im eigenen Reiter „Rang je Qualifikation" (die Tabelle ist breit
 und teilt mit den Ranglisten nur die Kürzel): eine Zeile je Person (ausrückend, ohne Reserve und Externe),
-eine Spalte je Kürzel aus den Regeln, auf Wunsch alle Kürzel. Leer heißt 99.
+eine Spalte je Kürzel aus den Regeln, auf Wunsch alle Kürzel. Leer heißt 50,
+eintragen lassen sich 1–100.
 Farbig hinterlegt ist eine Zelle, wenn die Person das Kürzel laut BlaulichtSMS
 hat; eintragen lässt sich ein Rang in jede Zelle, etwa nach einer Ausbildung,
 die erst der nächste Alarm zeigt. Vorgabe ist „Nur mit Qualifikation" — wer
@@ -161,19 +162,40 @@ mit ausgeschaltetem Schalter in der Liste. Eine Liste je Qualifikation mit
 „Person hinzufügen" zeigte immer nur ein Kürzel und versteckte, wer schon
 welche Ränge hat.
 
+Die Zeilen stehen **nach Nachnamen** wie auf den anderen Seiten. Die Namen im
+Personalstand sind gemischt (aus BlaulichtSMS „Nachname Vorname", von Hand
+meist „Vorname Nachname"); ist die Person einem BlaulichtSMS-Empfänger
+zugeordnet, zählt dessen Name, sonst wandert das letzte Wort nach vorne
+(`lastNameKey`). Ein Klick auf eine Qualifikation im Kopf **sortiert nach
+ihrem Rang** — eingetragene Ränge zuerst, wer sie laut Alarm ohne Rang hat, mit
+der Vorgabe, wer sie gar nicht hat, am Ende —, ein zweiter Klick wieder nach
+Namen. Sortiert wird nach dem gespeicherten Rang, nicht dem gerade getippten,
+damit die Zeile beim Schreiben nicht wegspringt. Die Tabelle hat keinen
+eigenen Scrollbereich (`overflow: visible`), sie scrollt mit der Seite — auch
+seitwärts, wenn sie breiter ist. Kopfzeile und Namensspalte bleiben dabei
+stehen, weil sie am scrollenden Bereich der Seite kleben. Mit fester Höhe
+(70vh) scrollte außen die Seite und innen die Tabelle.
+
 Der Rang hängt an der Qualifikation und nicht an der Person, weil die
 Rangfolge fachlich so gedacht ist: „Einsatzleiter ist zuerst der Kommandant,
 dann der Stellvertreter, dann die Zugskommandanten". Der Personenrang kam
 dazu, um unter Gleichen zu entscheiden (welcher der RLF-Maschinisten zuerst).
 
-Fehlt ein Rang, gilt `DEFAULT_QUALIFICATION_RANK` = 99: erlaubt, aber nach
-allen mit Rang. Ein fester hoher Wert statt „ans Ende der Liste", damit das
-Ergebnis nicht von der Länge der Liste abhängt. Die Person der Einteilung und
+Fehlt ein Rang, gilt `DEFAULT_QUALIFICATION_RANK` = 50, eintragen lassen sich
+1–100 (`MAX_QUALIFICATION_RANK`). Ein fester Wert statt „ans Ende der Liste",
+damit das Ergebnis nicht von der Länge der Liste abhängt. Früher war die
+Vorgabe 99 und zugleich das Maximum — dann ließ sich niemand **hinter** die
+Personen ohne Rang setzen, etwa wer die Qualifikation hat, aber nur im Notfall
+fahren soll. Deshalb liegt die Vorgabe jetzt in der Mitte: 1–49 vor, 51–100
+hinter allen ohne Rang. Nicht über 100, weil in den Kosten (unten) der ganze
+Personenrang unter einem Schritt im Rang der Qualifikation bleiben muss
+(100 × 1000 ≤ 100000). Gespeicherte Ränge zwischen 51 und 99 aus der Zeit
+mit Vorgabe 99 standen vor allen ohne Rang und stehen jetzt dahinter. Die Person der Einteilung und
 der Alarm-Empfänger werden über `findPersonForRecipient` mit dem
 Personaleintrag verbunden — erst über die BlaulichtSMS-ID, sonst über den
 eindeutigen Namen, weil die Empfänger-IDs der Alarme je Alarm neu sind
 ([personal.md](personal.md)). Ohne Verbindung (Name doppelt oder anders
-geschrieben) gilt überall Personenrang 99.
+geschrieben) gilt überall der Personenrang der Vorgabe (50).
 
 ## Regeln
 
@@ -254,6 +276,30 @@ gebraucht wird: Summe über offene spätere Positionen, für die sie berechtigt
 ist, von 1 / Anzahl der dort Berechtigten. So wird bei Gleichstand nicht der
 einzige freie GK zum Maschinisten.
 
+**Rang für die Sitzplätze (FM):** Die Sitzplätze ohne Anforderung füllt der
+zweite Druck in der Reihenfolge des Personenrangs unter dem Schlüssel `FM`
+(`SEAT_RANK_KEY`, abgelegt wie ein Kürzel in `qualifikationRang`): kleiner
+zuerst, ohne Rang 50. Weil die Fahrzeuge vorne in der Ausrückeordnung zuerst
+gefüllt werden, kommen so erfahrene FM ins erste Fahrzeug. Ein eigener Schlüssel
+statt eines Kürzels aus BlaulichtSMS, weil jede Person FM sein kann; in der
+Tabelle „Rang je Qualifikation" ist die Spalte FM deshalb immer da und vorne,
+mit Vorgabe 50 für alle, zählt aber nicht als „laut Alarm" (sonst stünden mit
+„Nur mit Qualifikation" alle in der Liste). Sitzplätze mit Anforderung (TMB)
+rechnen weiter über ihre Rangliste.
+
+Der **Ablauf** steht auch in der Einteilung: Der Info-Knopf links neben
+„Vorschlag" bzw. „Fahrzeuge auffüllen" zeigt ihn als Dialog (`RulesFlow`), die
+Farben der Kürzel aus den Qualifikationen der Mannschaft.
+
+**Gleichstand per Zufall:** Bleibt danach noch Gleichstand — gleicher Rang der
+Qualifikation und der Person, gleiche Knappheit —, entscheidet die
+Reihenfolge, in der die Personen in die Zuordnung gehen (`solveAssignment`
+nimmt dann die erste). Früher war das der Name, also kamen bei jedem Einsatz
+dieselben zum Zug. Der Knopf „Vorschlag" mischt die Reihenfolge deshalb
+(`random` in `proposeCrew`, Fisher-Yates); wer bevorzugt werden soll, bekommt
+einen Personenrang. Ohne `random` bleibt es beim Namen: Der Testlauf soll bei
+jedem Neuzeichnen dasselbe zeigen.
+
 Reservisten (`reserve` am Personaleintrag, [personal.md](personal.md)) teilt
 der Vorschlag nie ein; wer schon auf einem Fahrzeug steht, bleibt dort und
 belegt seinen Platz.
@@ -270,7 +316,6 @@ Verteilung der übrigen Mannschaft oft vor Ort entschieden wird.
 
 Gleiche Eingabe, gleiches Ergebnis: Personen gehen nach Name, Positionen nach
 Fahrzeugreihenfolge in die Matrix.
-
 
 ### Ausrückeordnung
 
@@ -402,6 +447,12 @@ offline) und nicht erst als Vorschau gezeigt — am Tablet zählt jeder Tipp. Di
 Snackbar bietet „Rückgängig". Es stellt nur Personen zurück, deren Stand noch
 dem Vorschlag entspricht; was inzwischen jemand von Hand umgesetzt hat, bleibt.
 Offene Positionen stehen in einem Hinweis über der Einteilung.
+
+Alle Änderungen eines Drucks gehen in **einem Batch** hinaus
+(`updateAssignments` in `useCrewAssignments`, über `commitBatchLocal`), ebenso
+„Alle Zuordnungen löschen" und jedes Rückgängig. Einzeln geschrieben kam die
+Einteilung Person für Person an, jede Änderung mit eigenem Snapshot; als Batch
+erscheint sie auf einmal, am Tablet wie am Monitor.
 
 Der Knopf heißt nach dem, was der nächste Druck tut: „Vorschlag", solange
 noch Funktionen zu besetzen sind, danach „Fahrzeuge auffüllen" für die

@@ -187,6 +187,36 @@ describe('proposeCrew — Positionen', () => {
     expect(placeOf(result, 'b')).toBe(`RLFA/${MA}`);
   });
 
+  it('setzt einen Rang über der Vorgabe hinter Personen ohne Rang', () => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [person('a', ['RLF'], { personRanks: { RLF: 70 } }), person('b', ['RLF'])],
+      rules,
+    });
+    expect(placeOf(result, 'b')).toBe(`RLFA/${MA}`);
+  });
+
+  it('nimmt bei Gleichstand ohne Zufall die Reihenfolge nach Namen', () => {
+    const persons = [person('b', ['RLF']), person('a', ['RLF'])];
+    const result = proposeCrew({ vehicles: [RLFA], persons, rules });
+    expect(placeOf(result, 'a')).toBe(`RLFA/${MA}`);
+  });
+
+  it('mischt bei Gleichstand mit dem übergebenen Zufall', () => {
+    const persons = [person('a', ['RLF']), person('b', ['RLF'])];
+    // Fisher-Yates mit 0 tauscht die zwei, mit knapp 1 bleibt die Reihenfolge.
+    const swapped = proposeCrew({ vehicles: [RLFA], persons, rules, random: () => 0 });
+    expect(placeOf(swapped, 'b')).toBe(`RLFA/${MA}`);
+    const kept = proposeCrew({ vehicles: [RLFA], persons, rules, random: () => 0.999 });
+    expect(placeOf(kept, 'a')).toBe(`RLFA/${MA}`);
+  });
+
+  it('lässt den Zufall nicht über einen besseren Rang entscheiden', () => {
+    const persons = [person('a', ['RLF'], { personRanks: { RLF: 1 } }), person('b', ['RLF'])];
+    const result = proposeCrew({ vehicles: [RLFA], persons, rules, random: () => 0 });
+    expect(placeOf(result, 'a')).toBe(`RLFA/${MA}`);
+  });
+
   it('wertet den Rang der Qualifikation vor dem Rang der Person', () => {
     const result = proposeCrew({
       vehicles: [KDTF],
@@ -406,5 +436,36 @@ describe('proposeCrew – Ausrückeordnung', () => {
     const proposal = proposeCrew({ vehicles: [VF, RLF], persons: [person('a', [])], rules });
     expect(proposal.mode).toBe('seats');
     expect(proposal.assignments.map((a) => a.vehicleName)).toEqual(['RLFA']);
+  });
+});
+
+describe('proposeCrew — Rang für Sitzplätze (FM)', () => {
+  const MTF: ProposalVehicle = { id: 'v-mtf', name: 'MTF', seats: 1 };
+  const LAST: ProposalVehicle = { id: 'v-last', name: 'LAST', seats: 1 };
+  const seatRules: EinteilungRules = {
+    stages: [],
+    vehicles: [],
+    vehicleOrder: ['MTF', 'LAST'],
+  };
+
+  it('setzt den besseren FM-Rang ins vordere Fahrzeug', () => {
+    const result = proposeCrew({
+      vehicles: [MTF, LAST],
+      persons: [person('a', []), person('b', [], { personRanks: { FM: 1 } })],
+      rules: seatRules,
+    });
+    expect(placeOf(result, 'b')).toBe(`MTF/${FM}`);
+    expect(placeOf(result, 'a')).toBe(`LAST/${FM}`);
+  });
+
+  it('setzt einen FM-Rang über 50 hinter alle ohne Rang', () => {
+    const result = proposeCrew({
+      vehicles: [MTF],
+      persons: [person('a', [], { personRanks: { FM: 80 } }), person('b', [])],
+      rules: seatRules,
+      random: () => 0.999,
+    });
+    expect(placeOf(result, 'b')).toBe(`MTF/${FM}`);
+    expect(placeOf(result, 'a')).toBeUndefined();
   });
 });

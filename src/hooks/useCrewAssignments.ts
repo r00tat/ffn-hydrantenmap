@@ -7,8 +7,14 @@ import {
   getDocs,
   query,
   Query,
+  writeBatch,
 } from 'firebase/firestore';
-import { addDocLocal, deleteDocLocal, updateDocLocal } from '../lib/firestoreClient';
+import {
+  addDocLocal,
+  commitBatchLocal,
+  deleteDocLocal,
+  updateDocLocal,
+} from '../lib/firestoreClient';
 import { firestore } from '../components/firebase/firebase';
 import {
   CrewAssignment,
@@ -28,6 +34,15 @@ import {
 } from '../common/crewMerge';
 
 export type BlaulichtSmsRecipient = CrewRecipient;
+
+export interface AssignmentChange {
+  vehicleId: string | null;
+  vehicleName: string;
+  funktion: CrewFunktion;
+}
+
+/** Firestore lässt höchstens 500 Schreibvorgänge je Batch zu. */
+const BATCH_LIMIT = 499;
 
 export default function useCrewAssignments(firecallIdOverride?: string) {
   const contextFirecallId = useFirecallId();
@@ -164,10 +179,7 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
    * Einteilungsvorschlag und sein Rückgängig.
    */
   const updateAssignment = useCallback(
-    async (
-      assignmentId: string,
-      change: { vehicleId: string | null; vehicleName: string; funktion: CrewFunktion },
-    ) => {
+    async (assignmentId: string, change: AssignmentChange) => {
       if (!firecallId || firecallId === 'unknown') return;
       const docRef = doc(
         firestore,
@@ -183,6 +195,36 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
         updatedAt: new Date().toISOString(),
         updatedBy: email || '',
       });
+    },
+    [firecallId, email]
+  );
+
+  /**
+   * Mehrere Zuordnungen in einem Batch — für den Einteilungsvorschlag, das
+   * Löschen aller Zuordnungen und ihr Rückgängig. Einzeln geschrieben kämen
+   * die Änderungen Person für Person an und jede löste einen eigenen
+   * Snapshot aus; als Batch erscheinen sie auf einmal.
+   */
+  const updateAssignments = useCallback(
+    (changes: readonly { id: string; change: AssignmentChange }[]) => {
+      if (!firecallId || firecallId === 'unknown' || changes.length === 0) return;
+      const updatedAt = new Date().toISOString();
+      for (let i = 0; i < changes.length; i += BATCH_LIMIT) {
+        const batch = writeBatch(firestore);
+        for (const { id, change } of changes.slice(i, i + BATCH_LIMIT)) {
+          batch.update(
+            doc(firestore, FIRECALL_COLLECTION_ID, firecallId, FIRECALL_CREW_COLLECTION_ID, id),
+            {
+              vehicleId: change.vehicleId,
+              vehicleName: change.vehicleName,
+              funktion: change.funktion,
+              updatedAt,
+              updatedBy: email || '',
+            },
+          );
+        }
+        commitBatchLocal(batch, 'Einteilung');
+      }
     },
     [firecallId, email]
   );
@@ -253,6 +295,7 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
     assignVehicle,
     updateFunktion,
     updateAssignment,
+    updateAssignments,
     removeAssignment,
   };
 }

@@ -313,6 +313,11 @@ export function RulesFlow({
             {t('flowSeatsNone')}
           </Typography>
         )}
+        {seatVehicles.length > 0 && (
+          <Typography variant="caption" color="text.secondary" component="div">
+            {t('flowSeatsOrder')}
+          </Typography>
+        )}
       </FlowStep>
     </Box>
   );
@@ -411,7 +416,7 @@ export function RulesTestRun({
       }),
     ];
     parts.push(
-      r.personRank !== undefined && r.personRank < DEFAULT_QUALIFICATION_RANK
+      r.personRank !== undefined
         ? t('reasonPersonRank', { rank: r.personRank })
         : t('reasonNoPersonRank'),
     );

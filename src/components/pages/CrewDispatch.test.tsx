@@ -16,6 +16,7 @@ const {
   writeAccess,
   alarmsHook,
   updateAssignment,
+  updateAssignments,
   showSnackbar,
   rulesState,
   catalogState,
@@ -32,7 +33,10 @@ const {
   updateFirecallItem: vi.fn(async () => {}),
   writeAccess: vi.fn(() => true),
   alarmsHook: vi.fn(),
-  updateAssignment: vi.fn(async () => {}),
+  updateAssignment: vi.fn(async (_id: string, _change: unknown) => {}),
+  // Ein Batch für viele; die Tests prüfen die einzelnen Änderungen weiter über
+  // `updateAssignment`.
+  updateAssignments: vi.fn((_changes: { id: string; change: unknown }[]) => {}),
   showSnackbar: vi.fn(),
   rulesState: { rules: undefined as unknown },
   // Kürzel aus dem aktuellen BlaulichtSMS-Stand, je Name (`useCrewQualifications`).
@@ -57,6 +61,10 @@ vi.mock('../../hooks/useCrewAssignments', () => ({
     assignVehicle,
     updateFunktion,
     updateAssignment,
+    updateAssignments: (changes: { id: string; change: unknown }[]) => {
+      updateAssignments(changes);
+      changes.forEach((c) => updateAssignment(c.id, c.change));
+    },
   }),
 }));
 vi.mock('./usePersistDispatchOrder', () => ({ default: persistDispatchOrder }));
@@ -144,6 +152,8 @@ const no = (id: string, name: string) => ({ id, name, participation: 'no' });
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  // Knapp 1: Fisher-Yates tauscht nichts, Gleichstände gehen nach Namen.
+  vi.spyOn(Math, 'random').mockReturnValue(0.999);
   writeAccess.mockReturnValue(true);
   state.vehicles = [
     { id: 'v1', name: 'KDTFA', type: 'vehicle' },
@@ -182,13 +192,77 @@ describe('CrewDispatch', () => {
         'Fahrzeug abnehmen',
       ),
     );
-    expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
+    expect(updateAssignment).toHaveBeenCalledWith('p2', {
+      vehicleId: null,
+      vehicleName: '',
+      funktion: 'Feuerwehrmann',
+    });
+    expect(assignVehicle).not.toHaveBeenCalledWith('p2', null, '');
   });
 
   it('nimmt das Fahrzeug auch per Tipp auf den Fahrzeugnamen ab', () => {
     render(<CrewDispatch />);
     fireEvent.click(screen.getByText('TLFA 4000', { selector: '.MuiChip-label' }));
-    expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
+    expect(updateAssignment).toHaveBeenCalledWith('p2', {
+      vehicleId: null,
+      vehicleName: '',
+      funktion: 'Feuerwehrmann',
+    });
+    expect(assignVehicle).not.toHaveBeenCalledWith('p2', null, '');
+  });
+
+  describe('Ansicht nach Fahrzeug', () => {
+    beforeEach(() => {
+      state.crew = [
+        person('p1', 'Anna'),
+        person('p2', 'Bert', 'v2'),
+        { ...person('p3', 'Carla', 'v2'), funktion: 'Gruppenkommandant' },
+        person('p4', 'Dora', 'v1'),
+      ];
+      state.alarms = [
+        {
+          alarmId: 'a1',
+          recipients: [yes('p1', 'Anna'), yes('p2', 'Bert'), yes('p3', 'Carla'), yes('p4', 'Dora')],
+        },
+      ];
+    });
+
+    function cardNames() {
+      return screen
+        .getAllByTestId('dispatch-person')
+        .map((card) => card.getAttribute('data-name'));
+    }
+
+    it('zeigt die Personen nach Namen, solange nicht umgeschaltet ist', () => {
+      render(<CrewDispatch />);
+      expect(screen.getByRole('button', { name: 'Personen' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(cardNames()).toEqual(['Anna', 'Bert', 'Carla', 'Dora']);
+      expect(screen.queryByRole('heading', { name: /ohne Fahrzeug/ })).not.toBeInTheDocument();
+    });
+
+    it('gruppiert nach Fahrzeug wie am Monitor, Führung zuerst, ohne Fahrzeug am Ende', () => {
+      render(<CrewDispatch />);
+      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
+      expect(cardNames()).toEqual(['Dora', 'Carla', 'Bert', 'Anna']);
+      const groups = screen.getAllByTestId('dispatch-group');
+      expect(groups.map((g) => within(g).getByRole('heading').textContent)).toEqual([
+        'KDTFA · 1',
+        'TLFA 4000 · 2',
+        'ohne Fahrzeug · 1',
+      ]);
+    });
+
+    it('merkt sich die Ansicht am Gerät', () => {
+      const first = render(<CrewDispatch />);
+      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
+      expect(localStorage.getItem('crewDispatch.view')).toBe('vehicles');
+      first.unmount();
+      render(<CrewDispatch />);
+      expect(screen.getAllByTestId('dispatch-group')).toHaveLength(3);
+    });
   });
 
   it('bietet die Funktionen der Gruppe an: eigene ja, ausgeblendete nicht', () => {
@@ -630,6 +704,7 @@ describe('CrewDispatch — Hinweise und Filter', () => {
     expect(dialog).toHaveTextContent('Eine Person wird von ihrem Fahrzeug genommen');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Löschen' }));
     // Anna war nirgends zugeordnet und bleibt unberührt.
+    expect(updateAssignments).toHaveBeenCalledTimes(1);
     expect(updateAssignment).toHaveBeenCalledTimes(1);
     expect(updateAssignment).toHaveBeenCalledWith('p2', {
       vehicleId: null,
@@ -686,6 +761,57 @@ describe('CrewDispatch — Vorschlag', () => {
       ],
     };
   }
+
+  it('zeigt den Ablauf der Regeln über den Info-Knopf neben dem Vorschlag', async () => {
+    rulesState.rules = rules;
+    render(<CrewDispatch />);
+    const info = screen.getByRole('button', { name: 'Ablauf des Vorschlags' });
+    // Links neben „Vorschlag“ bzw. „Fahrzeuge auffüllen“.
+    const propose = screen.getByRole('button', { name: /^(Vorschlag|Fahrzeuge auffüllen)$/ });
+    expect(info.compareDocumentPosition(propose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(info);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Ablauf')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('TLF').length).toBeGreaterThan(0);
+  });
+
+  it('zeigt ohne Regeln keinen Info-Knopf', () => {
+    render(<CrewDispatch />);
+    expect(screen.queryByRole('button', { name: 'Ablauf des Vorschlags' })).not.toBeInTheDocument();
+  });
+
+  it('mischt bei Gleichstand, statt immer dieselbe Person zu nehmen', () => {
+    rulesState.rules = rules;
+    state.crew = [
+      withQualification(person('p1', 'Anna'), 'TLF'),
+      withQualification(person('p2', 'Bert'), 'TLF'),
+    ];
+    vi.mocked(Math.random).mockReturnValue(0);
+    render(<CrewDispatch />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
+    expect(updateAssignment).toHaveBeenCalledWith(
+      'p2',
+      expect.objectContaining({ funktion: 'Maschinist' }),
+    );
+    expect(updateAssignment).not.toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ funktion: 'Maschinist' }),
+    );
+  });
+
+  it('schreibt den ganzen Vorschlag in einem Batch', () => {
+    rulesState.rules = rules;
+    state.crew = [
+      withQualification(person('p1', 'Anna'), 'TLF'),
+      withQualification(person('p2', 'Bert'), 'TLF'),
+    ];
+    render(<CrewDispatch />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
+    expect(updateAssignments).toHaveBeenCalledTimes(1);
+    const [changes] = updateAssignments.mock.calls[0] as unknown as [{ id: string }[]];
+    expect(changes.length).toBe(updateAssignment.mock.calls.length);
+    expect(changes.length).toBeGreaterThan(0);
+  });
 
   it('ist ohne Einteilungsregeln deaktiviert', () => {
     render(<CrewDispatch />);

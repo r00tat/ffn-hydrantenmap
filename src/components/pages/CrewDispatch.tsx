@@ -2,6 +2,7 @@
 
 import AddIcon from '@mui/icons-material/Add';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import CloseIcon from '@mui/icons-material/Close';
 import RemoveIcon from '@mui/icons-material/Remove';
@@ -11,14 +12,20 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { crewByVehicle } from '../../common/crewByVehicle';
 import { dispatchVehicles, DispatchVehicle } from '../../common/crewDispatch';
 import {
   confirmedCrewAssignments,
@@ -36,7 +43,7 @@ import {
   selectDispatchOrder,
   sortByDispatchOrder,
 } from '../../common/crewProposal/dispatchOrder';
-import { withDispatchOrder } from '../../common/crewProposal/einteilungRules';
+import { withDispatchOrder, type EinteilungRules } from '../../common/crewProposal/einteilungRules';
 import { buildProposalInput } from '../../common/crewProposal/proposalInput';
 import { proposeCrew, type OpenSlot } from '../../common/crewProposal/proposeCrew';
 import { catalogueKategorie, nimmtBesatzung } from '../../common/vehicle-utils';
@@ -62,11 +69,18 @@ import CrewPersonSearch from '../crew/CrewPersonSearch';
 import CrewQualificationChips from '../crew/CrewQualificationChips';
 import { alarmRefreshMs } from '../../common/alarmRefresh';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
+import { RulesFlow } from '../Personal/einteilung/EinteilungPreview';
 import { useSnackbar } from '../providers/SnackbarProvider';
 import DispatchOrderBar, { NO_DISPATCH_ORDER } from './DispatchOrderBar';
 import useProposeWithDispatch from './useProposeWithDispatch';
 import usePersistDispatchOrder from './usePersistDispatchOrder';
-import { CrewAssignment, CrewFunktion, firecallAlarmIds, Fzg } from '../firebase/firestore';
+import {
+  CrewAssignment,
+  CrewFunktion,
+  CrewQualification,
+  firecallAlarmIds,
+  Fzg,
+} from '../firebase/firestore';
 
 /**
  * Größe einer Schaltfläche: deutlich über dem Mindestmaß von 48 px, weil am
@@ -132,6 +146,16 @@ const DEFAULT_FUNKTION: CrewFunktion = DEFAULT_CREW_FUNKTION;
  * Zuordnung Fahrzeug, Funktion und ein X zum Abnehmen. Bei 25 Personen soll
  * die Mannschaft die Seite füllen, nicht die Fahrzeuge.
  */
+/** Raster der Personenkarten, in beiden Ansichten gleich. */
+const PERSON_GRID_SX = {
+  display: 'grid',
+  gap: 1,
+  gridTemplateColumns: {
+    xs: `repeat(auto-fill, minmax(min(100%, ${CARD.minWidth.xs}), 1fr))`,
+    xl: `repeat(auto-fill, minmax(min(100%, ${CARD.minWidth.xl}), 1fr))`,
+  },
+} as const;
+
 function PersonRow({
   person,
   vehicles,
@@ -161,6 +185,7 @@ function PersonRow({
     <Paper
       elevation={0}
       data-testid="dispatch-person"
+      data-name={person.name}
       data-dimmed={dimmed || undefined}
       sx={{
         // Wie die Rückmeldungen im BlaulichtSMS-Dashboard und am Monitor:
@@ -347,6 +372,96 @@ function usePersonScale() {
     }
   }, []);
   return [scale, setScale] as const;
+}
+
+/**
+ * Der Ablauf der Einteilungsregeln wie in der Verwaltung, zum Nachsehen am
+ * Tablet: warum der Vorschlag jemanden wohin setzt. Die Farben der Kürzel
+ * kommen aus den Qualifikationen der Mannschaft — den Katalog der Gruppe
+ * lädt die Einteilung nicht.
+ */
+function RulesFlowDialog({
+  rules,
+  persons,
+  onClose,
+}: {
+  rules: EinteilungRules;
+  persons: readonly CrewAssignment[];
+  onClose: () => void;
+}) {
+  const t = useTranslations('crewDispatch');
+  const tr = useTranslations('einteilungRules');
+  const { all } = useCrewFunktionen();
+  const catalog = useMemo(() => {
+    const byShortForm = new Map<string, CrewQualification>();
+    for (const q of persons.flatMap((p) => p.qualifications ?? [])) {
+      if (!byShortForm.has(q.shortForm)) byShortForm.set(q.shortForm, q);
+    }
+    return [...byShortForm.values()];
+  }, [persons]);
+  return (
+    <Dialog open onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle>{tr('flowTitle')}</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {tr('flowIntro')}
+        </Typography>
+        <RulesFlow rules={rules} funktionen={all} catalog={catalog} />
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>{t('close')}</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+/** Ansicht der Personen je Gerät: nach Namen oder nach Fahrzeug. */
+type PersonView = 'persons' | 'vehicles';
+const VIEW_STORAGE_KEY = 'crewDispatch.view';
+
+function readView(): PersonView {
+  try {
+    return localStorage.getItem(VIEW_STORAGE_KEY) === 'vehicles' ? 'vehicles' : 'persons';
+  } catch {
+    return 'persons';
+  }
+}
+
+/**
+ * Wie die Kartengröße im localStorage des Geräts: Das Tablet in der Halle
+ * bleibt bei der Ansicht, die dort gewählt wurde.
+ */
+function usePersonView() {
+  const [view, setViewState] = useState(readView);
+  const setView = useCallback((next: PersonView) => {
+    setViewState(next);
+    try {
+      localStorage.setItem(VIEW_STORAGE_KEY, next);
+    } catch {
+      // Ohne Speicher gilt die Ansicht nur bis zum Neuladen.
+    }
+  }, []);
+  return [view, setView] as const;
+}
+
+function ViewControl({ view, onChange }: { view: PersonView; onChange: (view: PersonView) => void }) {
+  const t = useTranslations('crewDispatch');
+  return (
+    <ToggleButtonGroup
+      exclusive
+      size="small"
+      value={view}
+      aria-label={t('view')}
+      onChange={(_, next: PersonView | null) => next && onChange(next)}
+    >
+      <ToggleButton value="persons" sx={{ minHeight: 48, px: 2 }}>
+        {t('viewPersons')}
+      </ToggleButton>
+      <ToggleButton value="vehicles" sx={{ minHeight: 48, px: 2 }}>
+        {t('viewVehicles')}
+      </ToggleButton>
+    </ToggleButtonGroup>
+  );
 }
 
 function ScaleControl({ scale, onChange }: { scale: number; onChange: (scale: number) => void }) {
@@ -673,6 +788,7 @@ export default function CrewDispatch() {
     assignVehicle,
     updateFunktion,
     updateAssignment,
+    updateAssignments,
     addManualPerson,
     addPersonFromRecipient,
   } = useCrewAssignments();
@@ -704,6 +820,8 @@ export default function CrewDispatch() {
   const [toDeactivate, setToDeactivate] = useState<Fzg | undefined>();
   const [confirmClear, setConfirmClear] = useState(false);
   const [personScale, setPersonScale] = usePersonScale();
+  const [personView, setPersonView] = usePersonView();
+  const [showFlow, setShowFlow] = useState(false);
   const [filter, setFilter] = useState<ReadonlySet<string>>(() => new Set());
   const toggleFilter = useCallback(
     (shortForm: string) =>
@@ -856,7 +974,8 @@ export default function CrewDispatch() {
 
   const propose = useCallback(() => {
     if (!proposalInput) return;
-    const proposal = proposeCrew(proposalInput);
+    // Gleichstand per Zufall: Sonst kämen immer dieselben zum Zug.
+    const proposal = proposeCrew({ ...proposalInput, random: Math.random });
     setOpenSlots(proposal.open);
     if (!proposal.assignments.length) {
       showSnackbar(t('proposalNothing'), 'info');
@@ -878,19 +997,22 @@ export default function CrewDispatch() {
         },
       ];
     });
-    changes.forEach((c) => updateAssignment(c.id, c.after));
+    // Ein Batch: Die Einteilung erscheint auf einmal statt Person für Person.
+    updateAssignments(changes.map((c) => ({ id: c.id, change: c.after })));
     const undo = () => {
       // Nur wer noch so steht wie vorgeschlagen; von Hand Geändertes bleibt.
-      for (const change of changes) {
-        const current = crewRef.current.find((c) => c.id === change.id);
-        if (
-          current &&
-          current.vehicleId === change.after.vehicleId &&
-          current.funktion === change.after.funktion
-        ) {
-          updateAssignment(change.id, change.before);
-        }
-      }
+      updateAssignments(
+        changes
+          .filter((change) => {
+            const current = crewRef.current.find((c) => c.id === change.id);
+            return (
+              current &&
+              current.vehicleId === change.after.vehicleId &&
+              current.funktion === change.after.funktion
+            );
+          })
+          .map((change) => ({ id: change.id, change: change.before })),
+      );
       setOpenSlots([]);
     };
     showSnackbar(
@@ -901,7 +1023,7 @@ export default function CrewDispatch() {
       { label: t('proposalUndo'), onClick: undo },
       8000,
     );
-  }, [proposalInput, showSnackbar, t, updateAssignment]);
+  }, [proposalInput, showSnackbar, t, updateAssignments]);
 
   const activate = useCallback(
     (name: string) => {
@@ -944,6 +1066,31 @@ export default function CrewDispatch() {
     onActivated: onAutoActivated,
   });
 
+  // Fahrzeug abnehmen heißt auch: keine Funktion mehr auf ihm. Sonst bliebe
+  // jemand ohne Fahrzeug als GK oder MA stehen und zählte im Vorschlag mit.
+  const unassignPerson = useCallback(
+    (id: string) =>
+      updateAssignment(id, { vehicleId: null, vehicleName: '', funktion: DEFAULT_CREW_FUNKTION }),
+    [updateAssignment],
+  );
+  // Ansicht nach Fahrzeug wie am Monitor: Fahrzeuge in der Reihenfolge der
+  // Ausrückeordnung, darin Führung zuerst, zuletzt wer noch ohne Fahrzeug ist.
+  const personGroups = useMemo(() => {
+    const grouped = crewByVehicle(
+      sortByDispatchOrder(crewVehicles, (v) => v.name, dispatchOrder),
+      persons,
+    );
+    return [
+      ...grouped.vehicles.map(({ vehicle, crew }) => ({
+        key: vehicle.id!,
+        name: vehicle.name,
+        crew,
+      })),
+      ...(grouped.unassigned.length
+        ? [{ key: '__none__', name: t('withoutVehicle'), crew: grouped.unassigned }]
+        : []),
+    ];
+  }, [crewVehicles, dispatchOrder, persons, t]);
   // Wie im Besatzungs-Board: Die Mannschaft bleibt, sie fällt auf „ohne
   // Fahrzeug" zurück; das Fahrzeug wird weich gelöscht.
   const removeVehicle = useCallback(
@@ -999,15 +1146,17 @@ export default function CrewDispatch() {
           id: a.id!,
           before: { vehicleId: a.vehicleId, vehicleName: a.vehicleName, funktion: a.funktion },
         }));
-      changes.forEach((c) => updateAssignment(c.id, cleared));
+      updateAssignments(changes.map((c) => ({ id: c.id, change: cleared })));
       setOpenSlots([]);
       const undo = () => {
-        for (const change of changes) {
-          const current = crewRef.current.find((c) => c.id === change.id);
-          if (current && !current.vehicleId && current.funktion === DEFAULT_CREW_FUNKTION) {
-            updateAssignment(change.id, change.before);
-          }
-        }
+        updateAssignments(
+          changes
+            .filter((change) => {
+              const current = crewRef.current.find((c) => c.id === change.id);
+              return current && !current.vehicleId && current.funktion === DEFAULT_CREW_FUNKTION;
+            })
+            .map((change) => ({ id: change.id, change: change.before })),
+        );
       };
       showSnackbar(
         t('clearAllDone', { count: changes.length }),
@@ -1016,7 +1165,7 @@ export default function CrewDispatch() {
         8000,
       );
     },
-    [showSnackbar, t, updateAssignment],
+    [showSnackbar, t, updateAssignments],
   );
 
   if (!hasFirecall) {
@@ -1026,6 +1175,21 @@ export default function CrewDispatch() {
       </Box>
     );
   }
+
+  const renderPerson = (person: CrewAssignment) => (
+    <PersonRow
+      key={person.id ?? person.recipientId}
+      person={person}
+      vehicles={crewVehicles}
+      readOnly={readOnly}
+      dimmed={
+        filter.size > 0 && !(person.qualifications ?? []).some((q) => filter.has(q.shortForm))
+      }
+      onAssign={(vehicle) => person.id && assignVehicle(person.id, vehicle.id!, vehicle.name)}
+      onFunktion={(funktion) => person.id && updateFunktion(person.id, funktion)}
+      onUnassign={() => person.id && unassignPerson(person.id)}
+    />
+  );
 
   const unassignedCount = persons.filter(
     (p) => !crewVehicles.some((v) => v.id === p.vehicleId),
@@ -1068,6 +1232,17 @@ export default function CrewDispatch() {
           {/* Besetzt nach den Einteilungsregeln der Gruppe; erst die
               Funktionen, sind die besetzt, die Sitzplätze
               (docs/einteilung-vorschlag.md). */}
+          {rules && canPropose && (
+            <Tooltip title={t('flowShow')}>
+              <IconButton
+                aria-label={t('flowShow')}
+                onClick={() => setShowFlow(true)}
+                sx={{ width: 48, height: 48 }}
+              >
+                <InfoOutlinedIcon />
+              </IconButton>
+            </Tooltip>
+          )}
           {canWrite && (
             <Tooltip title={canPropose ? '' : t('proposalNoRules')}>
               <span>
@@ -1129,6 +1304,7 @@ export default function CrewDispatch() {
               />
             )}
           </Box>
+          <ViewControl view={personView} onChange={setPersonView} />
           <ScaleControl scale={personScale} onChange={setPersonScale} />
           {canWrite && (
             <Tooltip title={t('clearAll')}>
@@ -1162,35 +1338,35 @@ export default function CrewDispatch() {
             statt Schriftgröße: Auch die Mindestbreite der Karten wächst mit,
             also stehen bei größerer Darstellung weniger Spalten nebeneinander
             statt über den Rand. */}
-        <Box
-          data-testid="dispatch-persons"
-          style={{ zoom: personScale }}
-          sx={{
-            display: 'grid',
-            gap: 1,
-            gridTemplateColumns: {
-              xs: `repeat(auto-fill, minmax(min(100%, ${CARD.minWidth.xs}), 1fr))`,
-              xl: `repeat(auto-fill, minmax(min(100%, ${CARD.minWidth.xl}), 1fr))`,
-            },
-          }}
-        >
-          {persons.map((person) => (
-            <PersonRow
-              key={person.id ?? person.recipientId}
-              person={person}
-              vehicles={crewVehicles}
-              readOnly={readOnly}
-              dimmed={
-                filter.size > 0 &&
-                !(person.qualifications ?? []).some((q) => filter.has(q.shortForm))
-              }
-              onAssign={(vehicle) =>
-                person.id && assignVehicle(person.id, vehicle.id!, vehicle.name)
-              }
-              onFunktion={(funktion) => person.id && updateFunktion(person.id, funktion)}
-              onUnassign={() => person.id && assignVehicle(person.id, null, '')}
-            />
-          ))}
+        <Box data-testid="dispatch-persons" style={{ zoom: personScale }}>
+          {personView === 'vehicles' ? (
+            <Stack spacing={2}>
+              {personGroups.map((group) => (
+                <Box key={group.key} data-testid="dispatch-group">
+                  {/* Das Fahrzeug als deutliche Überschrift mit Linie: Die
+                      Gruppen sollen sich auf einen Blick trennen lassen. */}
+                  <Typography
+                    component="h3"
+                    variant="h5"
+                    color={group.key === '__none__' ? 'text.secondary' : 'primary'}
+                    sx={{
+                      fontWeight: 700,
+                      fontSize: { xs: '1.6rem', xl: '1.9rem' },
+                      mb: 1,
+                      pb: 0.5,
+                      borderBottom: 3,
+                      borderColor: group.key === '__none__' ? 'divider' : 'primary.main',
+                    }}
+                  >
+                    {`${group.name} · ${group.crew.length}`}
+                  </Typography>
+                  <Box sx={PERSON_GRID_SX}>{group.crew.map(renderPerson)}</Box>
+                </Box>
+              ))}
+            </Stack>
+          ) : (
+            <Box sx={PERSON_GRID_SX}>{persons.map(renderPerson)}</Box>
+          )}
         </Box>
       </Stack>
 
@@ -1207,6 +1383,9 @@ export default function CrewDispatch() {
         />
       </Box>
 
+      {showFlow && rules && (
+        <RulesFlowDialog rules={rules} persons={persons} onClose={() => setShowFlow(false)} />
+      )}
       {toDeactivate && (
         <ConfirmDialog
           title={t('deactivateTitle', { name: toDeactivate.name })}
