@@ -182,13 +182,77 @@ describe('CrewDispatch', () => {
         'Fahrzeug abnehmen',
       ),
     );
-    expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
+    expect(updateAssignment).toHaveBeenCalledWith('p2', {
+      vehicleId: null,
+      vehicleName: '',
+      funktion: 'Feuerwehrmann',
+    });
+    expect(assignVehicle).not.toHaveBeenCalledWith('p2', null, '');
   });
 
   it('nimmt das Fahrzeug auch per Tipp auf den Fahrzeugnamen ab', () => {
     render(<CrewDispatch />);
     fireEvent.click(screen.getByText('TLFA 4000', { selector: '.MuiChip-label' }));
-    expect(assignVehicle).toHaveBeenCalledWith('p2', null, '');
+    expect(updateAssignment).toHaveBeenCalledWith('p2', {
+      vehicleId: null,
+      vehicleName: '',
+      funktion: 'Feuerwehrmann',
+    });
+    expect(assignVehicle).not.toHaveBeenCalledWith('p2', null, '');
+  });
+
+  describe('Ansicht nach Fahrzeug', () => {
+    beforeEach(() => {
+      state.crew = [
+        person('p1', 'Anna'),
+        person('p2', 'Bert', 'v2'),
+        { ...person('p3', 'Carla', 'v2'), funktion: 'Gruppenkommandant' },
+        person('p4', 'Dora', 'v1'),
+      ];
+      state.alarms = [
+        {
+          alarmId: 'a1',
+          recipients: [yes('p1', 'Anna'), yes('p2', 'Bert'), yes('p3', 'Carla'), yes('p4', 'Dora')],
+        },
+      ];
+    });
+
+    function cardNames() {
+      return screen
+        .getAllByTestId('dispatch-person')
+        .map((card) => card.getAttribute('data-name'));
+    }
+
+    it('zeigt die Personen nach Namen, solange nicht umgeschaltet ist', () => {
+      render(<CrewDispatch />);
+      expect(screen.getByRole('button', { name: 'Personen' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(cardNames()).toEqual(['Anna', 'Bert', 'Carla', 'Dora']);
+      expect(screen.queryByRole('heading', { name: /ohne Fahrzeug/ })).not.toBeInTheDocument();
+    });
+
+    it('gruppiert nach Fahrzeug wie am Monitor, Führung zuerst, ohne Fahrzeug am Ende', () => {
+      render(<CrewDispatch />);
+      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
+      expect(cardNames()).toEqual(['Dora', 'Carla', 'Bert', 'Anna']);
+      const groups = screen.getAllByTestId('dispatch-group');
+      expect(groups.map((g) => within(g).getByRole('heading').textContent)).toEqual([
+        'KDTFA · 1',
+        'TLFA 4000 · 2',
+        'ohne Fahrzeug · 1',
+      ]);
+    });
+
+    it('merkt sich die Ansicht am Gerät', () => {
+      const first = render(<CrewDispatch />);
+      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
+      expect(localStorage.getItem('crewDispatch.view')).toBe('vehicles');
+      first.unmount();
+      render(<CrewDispatch />);
+      expect(screen.getAllByTestId('dispatch-group')).toHaveLength(3);
+    });
   });
 
   it('bietet die Funktionen der Gruppe an: eigene ja, ausgeblendete nicht', () => {

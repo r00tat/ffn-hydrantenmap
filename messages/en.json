@@ -5427,7 +5427,11 @@
     "clearAllText": "{count, plural, one {One person is} other {# people are}} taken off their vehicle and listed as FM again. The vehicles stay active.",
     "clearAllConfirm": "Clear",
     "clearAllDone": "{count, plural, one {One assignment} other {# assignments}} cleared",
-    "proposalFill": "Fill vehicles"
+    "proposalFill": "Fill vehicles",
+    "view": "View",
+    "viewPersons": "People",
+    "viewVehicles": "Vehicles",
+    "withoutVehicle": "without vehicle"
   },
   "crewFunktionenAdmin": {
     "title": "Crew roles",

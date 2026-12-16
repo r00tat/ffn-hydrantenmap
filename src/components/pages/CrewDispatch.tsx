@@ -15,10 +15,12 @@ import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { crewByVehicle } from '../../common/crewByVehicle';
 import { dispatchVehicles, DispatchVehicle } from '../../common/crewDispatch';
 import {
   confirmedCrewAssignments,
@@ -132,6 +134,16 @@ const DEFAULT_FUNKTION: CrewFunktion = DEFAULT_CREW_FUNKTION;
  * Zuordnung Fahrzeug, Funktion und ein X zum Abnehmen. Bei 25 Personen soll
  * die Mannschaft die Seite füllen, nicht die Fahrzeuge.
  */
+/** Raster der Personenkarten, in beiden Ansichten gleich. */
+const PERSON_GRID_SX = {
+  display: 'grid',
+  gap: 1,
+  gridTemplateColumns: {
+    xs: `repeat(auto-fill, minmax(min(100%, ${CARD.minWidth.xs}), 1fr))`,
+    xl: `repeat(auto-fill, minmax(min(100%, ${CARD.minWidth.xl}), 1fr))`,
+  },
+} as const;
+
 function PersonRow({
   person,
   vehicles,
@@ -161,6 +173,7 @@ function PersonRow({
     <Paper
       elevation={0}
       data-testid="dispatch-person"
+      data-name={person.name}
       data-dimmed={dimmed || undefined}
       sx={{
         // Wie die Rückmeldungen im BlaulichtSMS-Dashboard und am Monitor:
@@ -347,6 +360,55 @@ function usePersonScale() {
     }
   }, []);
   return [scale, setScale] as const;
+}
+
+/** Ansicht der Personen je Gerät: nach Namen oder nach Fahrzeug. */
+type PersonView = 'persons' | 'vehicles';
+const VIEW_STORAGE_KEY = 'crewDispatch.view';
+
+function readView(): PersonView {
+  try {
+    return localStorage.getItem(VIEW_STORAGE_KEY) === 'vehicles' ? 'vehicles' : 'persons';
+  } catch {
+    return 'persons';
+  }
+}
+
+/**
+ * Wie die Kartengröße im localStorage des Geräts: Das Tablet in der Halle
+ * bleibt bei der Ansicht, die dort gewählt wurde.
+ */
+function usePersonView() {
+  const [view, setViewState] = useState(readView);
+  const setView = useCallback((next: PersonView) => {
+    setViewState(next);
+    try {
+      localStorage.setItem(VIEW_STORAGE_KEY, next);
+    } catch {
+      // Ohne Speicher gilt die Ansicht nur bis zum Neuladen.
+    }
+  }, []);
+  return [view, setView] as const;
+}
+
+function ViewControl({ view, onChange }: { view: PersonView; onChange: (view: PersonView) => void }) {
+  const t = useTranslations('crewDispatch');
+  return (
+    <ToggleButtonGroup
+      exclusive
+      size="small"
+      value={view}
+      aria-label={t('view')}
+      onChange={(_, next: PersonView | null) => next && onChange(next)}
+    >
+      <ToggleButton value="persons" sx={{ minHeight: 48, px: 2 }}>
+        {t('viewPersons')}
+      </ToggleButton>
+      <ToggleButton value="vehicles" sx={{ minHeight: 48, px: 2 }}>
+        {t('viewVehicles')}
+      </ToggleButton>
+    </ToggleButtonGroup>
+  );
 }
 
 function ScaleControl({ scale, onChange }: { scale: number; onChange: (scale: number) => void }) {
@@ -704,6 +766,7 @@ export default function CrewDispatch() {
   const [toDeactivate, setToDeactivate] = useState<Fzg | undefined>();
   const [confirmClear, setConfirmClear] = useState(false);
   const [personScale, setPersonScale] = usePersonScale();
+  const [personView, setPersonView] = usePersonView();
   const [filter, setFilter] = useState<ReadonlySet<string>>(() => new Set());
   const toggleFilter = useCallback(
     (shortForm: string) =>
@@ -944,6 +1007,31 @@ export default function CrewDispatch() {
     onActivated: onAutoActivated,
   });
 
+  // Fahrzeug abnehmen heißt auch: keine Funktion mehr auf ihm. Sonst bliebe
+  // jemand ohne Fahrzeug als GK oder MA stehen und zählte im Vorschlag mit.
+  const unassignPerson = useCallback(
+    (id: string) =>
+      updateAssignment(id, { vehicleId: null, vehicleName: '', funktion: DEFAULT_CREW_FUNKTION }),
+    [updateAssignment],
+  );
+  // Ansicht nach Fahrzeug wie am Monitor: Fahrzeuge in der Reihenfolge der
+  // Ausrückeordnung, darin Führung zuerst, zuletzt wer noch ohne Fahrzeug ist.
+  const personGroups = useMemo(() => {
+    const grouped = crewByVehicle(
+      sortByDispatchOrder(crewVehicles, (v) => v.name, dispatchOrder),
+      persons,
+    );
+    return [
+      ...grouped.vehicles.map(({ vehicle, crew }) => ({
+        key: vehicle.id!,
+        name: vehicle.name,
+        crew,
+      })),
+      ...(grouped.unassigned.length
+        ? [{ key: '__none__', name: t('withoutVehicle'), crew: grouped.unassigned }]
+        : []),
+    ];
+  }, [crewVehicles, dispatchOrder, persons, t]);
   // Wie im Besatzungs-Board: Die Mannschaft bleibt, sie fällt auf „ohne
   // Fahrzeug" zurück; das Fahrzeug wird weich gelöscht.
   const removeVehicle = useCallback(
@@ -1026,6 +1114,21 @@ export default function CrewDispatch() {
       </Box>
     );
   }
+
+  const renderPerson = (person: CrewAssignment) => (
+    <PersonRow
+      key={person.id ?? person.recipientId}
+      person={person}
+      vehicles={crewVehicles}
+      readOnly={readOnly}
+      dimmed={
+        filter.size > 0 && !(person.qualifications ?? []).some((q) => filter.has(q.shortForm))
+      }
+      onAssign={(vehicle) => person.id && assignVehicle(person.id, vehicle.id!, vehicle.name)}
+      onFunktion={(funktion) => person.id && updateFunktion(person.id, funktion)}
+      onUnassign={() => person.id && unassignPerson(person.id)}
+    />
+  );
 
   const unassignedCount = persons.filter(
     (p) => !crewVehicles.some((v) => v.id === p.vehicleId),
@@ -1129,6 +1232,7 @@ export default function CrewDispatch() {
               />
             )}
           </Box>
+          <ViewControl view={personView} onChange={setPersonView} />
           <ScaleControl scale={personScale} onChange={setPersonScale} />
           {canWrite && (
             <Tooltip title={t('clearAll')}>
@@ -1162,35 +1266,25 @@ export default function CrewDispatch() {
             statt Schriftgröße: Auch die Mindestbreite der Karten wächst mit,
             also stehen bei größerer Darstellung weniger Spalten nebeneinander
             statt über den Rand. */}
-        <Box
-          data-testid="dispatch-persons"
-          style={{ zoom: personScale }}
-          sx={{
-            display: 'grid',
-            gap: 1,
-            gridTemplateColumns: {
-              xs: `repeat(auto-fill, minmax(min(100%, ${CARD.minWidth.xs}), 1fr))`,
-              xl: `repeat(auto-fill, minmax(min(100%, ${CARD.minWidth.xl}), 1fr))`,
-            },
-          }}
-        >
-          {persons.map((person) => (
-            <PersonRow
-              key={person.id ?? person.recipientId}
-              person={person}
-              vehicles={crewVehicles}
-              readOnly={readOnly}
-              dimmed={
-                filter.size > 0 &&
-                !(person.qualifications ?? []).some((q) => filter.has(q.shortForm))
-              }
-              onAssign={(vehicle) =>
-                person.id && assignVehicle(person.id, vehicle.id!, vehicle.name)
-              }
-              onFunktion={(funktion) => person.id && updateFunktion(person.id, funktion)}
-              onUnassign={() => person.id && assignVehicle(person.id, null, '')}
-            />
-          ))}
+        <Box data-testid="dispatch-persons" style={{ zoom: personScale }}>
+          {personView === 'vehicles' ? (
+            <Stack spacing={2}>
+              {personGroups.map((group) => (
+                <Box key={group.key} data-testid="dispatch-group">
+                  <Typography
+                    component="h3"
+                    variant="h6"
+                    sx={{ fontWeight: 500, mb: 0.5 }}
+                  >
+                    {`${group.name} · ${group.crew.length}`}
+                  </Typography>
+                  <Box sx={PERSON_GRID_SX}>{group.crew.map(renderPerson)}</Box>
+                </Box>
+              ))}
+            </Stack>
+          ) : (
+            <Box sx={PERSON_GRID_SX}>{persons.map(renderPerson)}</Box>
+          )}
         </Box>
       </Stack>
 

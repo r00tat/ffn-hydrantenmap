@@ -5427,7 +5427,11 @@
     "clearAllText": "{count, plural, one {Eine Person wird} other {# Personen werden}} von ihrem Fahrzeug genommen und wieder als FM geführt. Die Fahrzeuge bleiben aktiv.",
     "clearAllConfirm": "Löschen",
     "clearAllDone": "{count, plural, one {Eine Zuordnung} other {# Zuordnungen}} gelöscht",
-    "proposalFill": "Fahrzeuge auffüllen"
+    "proposalFill": "Fahrzeuge auffüllen",
+    "view": "Ansicht",
+    "viewPersons": "Personen",
+    "viewVehicles": "Fahrzeuge",
+    "withoutVehicle": "ohne Fahrzeug"
   },
   "crewFunktionenAdmin": {
     "title": "Funktionen der Besatzung",

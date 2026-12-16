@@ -298,12 +298,22 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
   (Zusage), grau (nachgetragen) oder blau (eingeteilt), davor das Kürzel der
   Funktion, darunter die Qualifikationen. Ohne Fahrzeug je aktivem Fahrzeug
   eine Schaltfläche; mit Fahrzeug der Fahrzeug-Chip mit X und die Funktionen.
-  Ein Tipp auf den Chip oder das X nimmt das Fahrzeug wieder ab; eine eigene
+  Ein Tipp auf den Chip oder das X nimmt das Fahrzeug wieder ab und setzt die
+  Funktion auf FM zurück — sonst stünde jemand ohne Fahrzeug weiter als GK
+  oder MA da und zählte im Vorschlag als fix eingeteilt. Eine eigene
   Schaltfläche in Tippgröße kostete bei vielen Personen eine Zeile. FM ist
   die Vorgabe und hat keinen Knopf: Ein zweiter Tipp auf die gewählte
   Funktion setzt darauf zurück. Funktionen und Fahrzeuge stehen in einem
   Raster, das mit der Karte mitgeht — in einer Zeile waren sie breiter als
   die Karte und schoben die Fahrzeugspalte über den Rand.
+- **Ansicht „Personen | Fahrzeuge":** Umschalter in der Zeile der Filter.
+  „Personen" ist die Vorgabe und bleibt alphabetisch (siehe oben).
+  „Fahrzeuge" gruppiert die Karten wie der Monitor (`crewByVehicle`): je
+  aktivem Fahrzeug eine Überschrift mit Personenzahl, die Fahrzeuge in der
+  Reihenfolge der Ausrückeordnung, darin Führung zuerst (EL, ZK, GK, MA, ATS,
+  FM), am Ende „ohne Fahrzeug". Gedacht zum Kontrollieren, wer wo sitzt; die
+  Karten bleiben bedienbar, springen beim Umteilen aber in ihre neue Gruppe.
+  Die Wahl liegt wie die Kartengröße im localStorage (`crewDispatch.view`).
 - **Größe der Personenkarten je Gerät:** „−", Prozentzahl und „+" rechts in der
   Zeile der Filter, 70–160 % in Schritten von 10 %, ein Tipp auf die Zahl
   setzt auf 100 % zurück. Der Faktor liegt im localStorage
