@@ -5368,6 +5368,9 @@
     "fontScale": "Font size",
     "maxAgeHours": "Operation counts as current for (hours)",
     "maxAgeHelp": "After that the monitor shows the idle view.",
+    "language": "Language",
+    "languageAuto": "Same as the browser",
+    "showHeader": "Show header bar",
     "embedHint": "Enter the link as a web page / iframe in the BlaulichtSMS dashboard. Anyone who knows the link sees the current operation — disable or delete it when no longer needed.",
     "errors": {
       "generic": "That did not work: {message}"
@@ -5410,7 +5413,7 @@
     "dispatchLevel": "Alarm level {level}",
     "dispatchLevelUnknown": "Alarm level unknown",
     "dispatchUeberoertlich": "cross-district",
-    "dispatchActivate": "Activate {count, plural, one {# vehicle} other {# vehicles}}",
+    "dispatchActivate": "Assign vehicles per dispatch order",
     "autoDispatch": "Dispatch order “{name}”: {count, plural, one {# vehicle} other {# vehicles}} activated",
     "dispatchBasis": {
       "text": "from alarm text (own town)",
@@ -5472,9 +5475,9 @@
     "whoCanHere": "Who can take this position",
     "oncePerFirecall": "once per operation",
     "vehiclePreference": "Vehicles in order of preference",
-    "vehiclePreferenceHint": "The first active vehicle of the list, otherwise the first active one",
+    "vehiclePreferenceHint": "The first active vehicle of the list, otherwise the first of the dispatch order",
     "replaces": "replaces",
-    "replacesHint": "is dropped on the vehicle of this function",
+    "replacesHint": "is dropped on the vehicle of this function; with several, the first open one",
     "replacesNone": "nothing",
     "qualification": "Qualification",
     "rank": "Rank",
@@ -5519,6 +5522,7 @@
     "flowOnce": "once per operation",
     "flowPreference": "preferred: {list}",
     "flowReplaces": "replaces {funktion} there",
+    "flowReplacesOr": ", otherwise ",
     "flowNoVehicles": "on no vehicle – stays empty",
     "flowSeats": "Seats (second press)",
     "flowSeatCount": "{name}: {seats} seats",

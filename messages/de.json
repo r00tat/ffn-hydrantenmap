@@ -5368,6 +5368,9 @@
     "fontScale": "Schriftgröße",
     "maxAgeHours": "Einsatz gilt als aktuell für (Stunden)",
     "maxAgeHelp": "Danach zeigt der Monitor die Ruheansicht.",
+    "language": "Sprache",
+    "languageAuto": "Wie der Browser",
+    "showHeader": "Kopfleiste anzeigen",
     "embedHint": "Den Link im BlaulichtSMS-Dashboard als Webseite bzw. iframe eintragen. Wer den Link kennt, sieht den aktuellen Einsatz — deaktivieren oder löschen, wenn er nicht mehr gebraucht wird.",
     "errors": {
       "generic": "Das hat nicht geklappt: {message}"
@@ -5410,7 +5413,7 @@
     "dispatchLevel": "Alarmstufe {level}",
     "dispatchLevelUnknown": "Alarmstufe unbekannt",
     "dispatchUeberoertlich": "überörtlich",
-    "dispatchActivate": "{count, plural, one {# Fahrzeug} other {# Fahrzeuge}} aktivieren",
+    "dispatchActivate": "Fahrzeuge laut Ausrückeordnung zuweisen",
     "autoDispatch": "Ausrückeordnung „{name}“: {count, plural, one {# Fahrzeug} other {# Fahrzeuge}} aktiviert",
     "dispatchBasis": {
       "text": "laut Alarmtext (eigener Ort)",
@@ -5472,9 +5475,9 @@
     "whoCanHere": "Wer kann diese Position übernehmen",
     "oncePerFirecall": "einmal je Einsatz",
     "vehiclePreference": "Fahrzeuge in Vorzugsreihenfolge",
-    "vehiclePreferenceHint": "Das erste aktive Fahrzeug der Liste, sonst das erste aktive",
+    "vehiclePreferenceHint": "Das erste aktive Fahrzeug der Liste, sonst das erste der Ausrückeordnung",
     "replaces": "ersetzt",
-    "replacesHint": "entfällt auf dem Fahrzeug dieser Funktion",
+    "replacesHint": "entfällt auf dem Fahrzeug dieser Funktion; bei mehreren die erste offene",
     "replacesNone": "nichts",
     "qualification": "Qualifikation",
     "rank": "Rang",
@@ -5519,6 +5522,7 @@
     "flowOnce": "einmal je Einsatz",
     "flowPreference": "Vorzug: {list}",
     "flowReplaces": "ersetzt dort {funktion}",
+    "flowReplacesOr": ", sonst ",
     "flowNoVehicles": "an keinem Fahrzeug – bleibt leer",
     "flowSeats": "Sitzplätze (zweiter Druck)",
     "flowSeatCount": "{name}: {seats} Plätze",

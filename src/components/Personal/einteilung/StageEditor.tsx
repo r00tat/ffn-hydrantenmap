@@ -122,24 +122,25 @@ export default function StageEditor({
               )}
             />
           )}
-          <TextField
-            select
+          <Autocomplete
+            multiple
             size="small"
-            label={t('replaces')}
-            value={stage.replaces ?? ''}
-            onChange={(event) => onChange({ ...stage, replaces: event.target.value || undefined })}
-            sx={{ minWidth: 200 }}
-            helperText={t('replacesHint')}
-          >
-            <MenuItem value="">{t('replacesNone')}</MenuItem>
-            {funktionen
-              .filter((f) => f.id !== stage.funktion)
-              .map((f) => (
-                <MenuItem key={f.id} value={f.id}>
-                  {f.name}
-                </MenuItem>
-              ))}
-          </TextField>
+            options={funktionen.filter((f) => f.id !== stage.funktion).map((f) => f.id)}
+            getOptionLabel={(id) => funktionen.find((f) => f.id === id)?.name ?? id}
+            value={stage.replaces ?? []}
+            onChange={(_, replaces) =>
+              onChange({ ...stage, replaces: replaces.length ? replaces : undefined })
+            }
+            sx={{ minWidth: 260, flex: 1 }}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label={t('replaces')}
+                placeholder={stage.replaces?.length ? undefined : t('replacesNone')}
+                helperText={t('replacesHint')}
+              />
+            )}
+          />
         </Stack>
       </Stack>
     </Paper>

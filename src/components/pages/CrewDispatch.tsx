@@ -2,6 +2,7 @@
 
 import AddIcon from '@mui/icons-material/Add';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import CloseIcon from '@mui/icons-material/Close';
 import RemoveIcon from '@mui/icons-material/Remove';
 import PersonIcon from '@mui/icons-material/Person';
@@ -63,7 +64,7 @@ import { alarmRefreshMs } from '../../common/alarmRefresh';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
 import { useSnackbar } from '../providers/SnackbarProvider';
 import DispatchOrderBar, { NO_DISPATCH_ORDER } from './DispatchOrderBar';
-import useAutoDispatch from './useAutoDispatch';
+import useProposeWithDispatch from './useProposeWithDispatch';
 import usePersistDispatchOrder from './usePersistDispatchOrder';
 import { CrewAssignment, CrewFunktion, firecallAlarmIds, Fzg } from '../firebase/firestore';
 
@@ -480,6 +481,8 @@ function VehicleColumn({
   onActivate,
   onDeactivate,
   replacedBy,
+  missing,
+  onActivateMissing,
 }: {
   entries: DispatchVehicle<Fzg>[];
   crewOf: (vehicleId?: string) => CrewAssignment[];
@@ -487,6 +490,9 @@ function VehicleColumn({
   onActivate: (name: string) => void;
   onDeactivate: (vehicle: Fzg) => void;
   replacedBy: ReadonlyMap<string, readonly string[]>;
+  /** Fahrzeuge der gewählten Ausrückeordnung, die im Einsatz noch fehlen. */
+  missing: readonly string[];
+  onActivateMissing: () => void;
 }) {
   const t = useTranslations('crewDispatch');
   return (
@@ -494,6 +500,19 @@ function VehicleColumn({
       <Typography variant="h6" sx={{ fontWeight: 400 }}>
         {t('vehicles')}
       </Typography>
+      {/* Nur auf Druck: Beim Öffnen der Seite rückt nichts von selbst aus. */}
+      {!readOnly && missing.length > 0 && (
+        <Tooltip title={missing.join(', ')} describeChild>
+          <Button
+            variant="outlined"
+            startIcon={<LocalShippingIcon />}
+            onClick={onActivateMissing}
+            sx={{ minHeight: TOUCH.minHeight }}
+          >
+            {t('dispatchActivate')}
+          </Button>
+        </Tooltip>
+      )}
       <Typography
         variant="body2"
         color="text.secondary"
@@ -666,7 +685,7 @@ export default function CrewDispatch() {
   const replacedBy = useMemo(() => {
     const map = new Map<string, string[]>();
     for (const stage of rules?.stages ?? []) {
-      if (stage.replaces) map.set(stage.replaces, [...(map.get(stage.replaces) ?? []), stage.funktion]);
+      for (const id of stage.replaces ?? []) map.set(id, [...(map.get(id) ?? []), stage.funktion]);
     }
     return map;
   }, [rules]);
@@ -678,7 +697,7 @@ export default function CrewDispatch() {
   const alarmTime = firecall.date;
   const refreshMs = useCallback((now: number) => alarmRefreshMs(alarmTime, now), [alarmTime]);
   const alarms = useFirecallAlarms(hasFirecall ? firecall : undefined, { refreshMs });
-  const { vehicles, synced: vehiclesSynced } = useVehicles({ trackSync: true });
+  const { vehicles } = useVehicles();
   const { vehicles: catalogue } = useKostenersatzVehicles();
   const addFirecallItem = useFirecallItemAdd();
   const updateFirecallItem = useFirecallItemUpdate();
@@ -900,8 +919,8 @@ export default function CrewDispatch() {
     [addFirecallItem, catalogue, firecall.lat, firecall.lng],
   );
 
-  // Noch kein Fahrzeug aktiv: die der Ausrückeordnung aktivieren und, sobald
-  // jemand zugesagt hat, einmal vorschlagen (docs/einteilung-vorschlag.md).
+  // „Vorschlag" ohne aktives Fahrzeug: erst die der Ausrückeordnung
+  // aktivieren, dann vorschlagen (docs/einteilung-vorschlag.md).
   const crewVehicleNames = useMemo(() => crewVehicles.map((v) => v.name), [crewVehicles]);
   const takesCrew = useCallback(
     (name: string) => nimmtBesatzung({ name, ...catalogueKategorie(catalogue, name) }),
@@ -915,10 +934,7 @@ export default function CrewDispatch() {
       ),
     [showSnackbar, t],
   );
-  const proposeOrDispatch = useAutoDispatch({
-    firecallId: firecall.id ?? '',
-    enabled: hasFirecall && canWrite && canPropose,
-    ready: rulesLoaded && vehiclesSynced && (!hasAlarm || alarms !== undefined),
+  const proposeOrDispatch = useProposeWithDispatch({
     crewVehicleNames,
     order: dispatchOrder,
     takesCrew,
@@ -1081,9 +1097,6 @@ export default function CrewDispatch() {
               // Die Regel folgt wieder dem Merker, wenn man ihn umschaltet.
               setOrderOverride(undefined);
             }}
-            missing={missingVehicles}
-            onActivate={() => missingVehicles.forEach(activate)}
-            readOnly={readOnly}
           />
         )}
         {openSlots.length > 0 && (
@@ -1189,6 +1202,8 @@ export default function CrewDispatch() {
           onActivate={activate}
           onDeactivate={requestDeactivate}
           replacedBy={replacedBy}
+          missing={missingVehicles}
+          onActivateMissing={() => missingVehicles.forEach(activate)}
         />
       </Box>
 

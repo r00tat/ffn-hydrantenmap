@@ -7,6 +7,8 @@
  * Action, Verwaltungsseite und Monitor-Seite dieselbe Normalisierung nutzen.
  */
 
+import { LOCALES, type Locale } from '../i18n/config';
+
 export const MONITOR_LINK_COLLECTION_ID = 'monitorLink';
 
 /** Was der Monitor zeigt: die Karte oder Einsatzdaten und Mannschaft. */
@@ -44,6 +46,10 @@ export type MonitorDetailSection = (typeof MONITOR_DETAIL_SECTIONS)[number];
 export const MONITOR_THEMES = ['dark', 'light', 'system'] as const;
 export type MonitorTheme = (typeof MONITOR_THEMES)[number];
 
+/** `auto` folgt der Sprache des Browsers, wie die App ohne Anmeldung. */
+export const MONITOR_LANGUAGES = ['auto', ...LOCALES] as const;
+export type MonitorLanguage = 'auto' | Locale;
+
 /** Das MUI-Farbschema zu einer Einstellung des Links. */
 export function monitorPaletteMode(
   theme: MonitorTheme,
@@ -78,6 +84,13 @@ export interface MonitorDisplayConfig {
    * Monitor die Ruheansicht.
    */
   maxAgeHours: number;
+  /**
+   * Kopfleiste mit Logo, Einsatz und Uhr. Im BlaulichtSMS-Dashboard hat die
+   * Kachel oft schon eine eigene Überschrift und Uhr; dann kostet sie nur Platz.
+   */
+  showHeader: boolean;
+  /** Sprache der Texte am Monitor, unabhängig vom Browser des Bildschirms. */
+  language: MonitorLanguage;
 }
 
 export interface MonitorConfig {
@@ -145,7 +158,13 @@ export const DEFAULT_MONITOR_CONFIG: MonitorConfig = {
     fitItems: true,
   },
   details: { sections: ['firecall', 'crew', 'vehicles'] },
-  display: { theme: 'dark', fontScale: 1.25, maxAgeHours: 12 },
+  display: {
+    theme: 'dark',
+    fontScale: 1.25,
+    maxAgeHours: 12,
+    showHeader: true,
+    language: 'auto',
+  },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -244,6 +263,11 @@ export function normalizeMonitorConfig(
         MONITOR_MAX_AGE_HOURS_MAX,
         defaults.display.maxAgeHours,
       ),
+      showHeader:
+        typeof display.showHeader === 'boolean'
+          ? display.showHeader
+          : defaults.display.showHeader,
+      language: pickOne(display.language, MONITOR_LANGUAGES, defaults.display.language),
     },
   };
 }

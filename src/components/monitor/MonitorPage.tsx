@@ -18,6 +18,7 @@ import { appTheme, BRAND_ACCENT } from '../providers/theme';
 import MonitorDetails from './MonitorDetails';
 import type { CrewFunktionDef } from '../../common/crewFunktionen';
 import { CrewFunktionenProvider } from '../../hooks/useCrewFunktionen';
+import IntlClientProvider from '../providers/IntlClientProvider';
 import MonitorFirecallProvider from './MonitorFirecallProvider';
 import useMonitorCrewSync from './useMonitorCrewSync';
 import useMonitorSession from './useMonitorSession';
@@ -138,8 +139,27 @@ function IdleDetails() {
 }
 
 export default function MonitorPage({ token }: { token: string }) {
+  const monitor = useMonitorSession(token);
+  const language = monitor.session?.config.display.language ?? 'auto';
+  const content = <MonitorContent token={token} monitor={monitor} />;
+  // Die Sprache des Links gilt vor der des Browsers; bis die Sitzung da ist,
+  // spricht der Monitor die des Browsers.
+  return language === 'auto' ? (
+    content
+  ) : (
+    <IntlClientProvider locale={language}>{content}</IntlClientProvider>
+  );
+}
+
+function MonitorContent({
+  token,
+  monitor,
+}: {
+  token: string;
+  monitor: ReturnType<typeof useMonitorSession>;
+}) {
   const t = useTranslations('monitor');
-  const { session, mode, failure, ready } = useMonitorSession(token);
+  const { session, mode, failure, ready } = monitor;
   // Kommt mit jedem Abruf der Sitzung neu; nur bei geänderten Werten eine
   // neue Liste, sonst zeichnete die Mannschaft alle 30 Sekunden neu.
   const crewFunktionenKey = JSON.stringify(session?.crewFunktionen ?? null);
@@ -182,7 +202,9 @@ export default function MonitorPage({ token }: { token: string }) {
         <CrewSync token={token} />
         <CrewFunktionenProvider funktionen={crewFunktionen}>
           <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-            <MonitorHeader name={session.name} preview={mode === 'preview'} />
+            {config.display.showHeader && (
+              <MonitorHeader name={session.name} preview={mode === 'preview'} />
+            )}
             {failure && (
               <Alert severity="warning" sx={{ borderRadius: 0 }}>
                 {t(`failure.${failure}`)}

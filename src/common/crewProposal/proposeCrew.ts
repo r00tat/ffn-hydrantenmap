@@ -196,7 +196,14 @@ export function proposeCrew({ vehicles, persons, rules }: ProposalInput): CrewPr
       const preferred = (stage.vehiclePreference ?? [])
         .map((name) => vehicles.findIndex((v) => v.name === name))
         .find((i) => i >= 0);
-      const target = preferred ?? (vehicles.length ? 0 : undefined);
+      // Ohne Fahrzeug der Vorzugsliste (überörtlich ohne KDTF) das erste der
+      // Ausrückeordnung, bei Gleichstand das erste aktive.
+      const target =
+        preferred ??
+        vehicles.reduce<number | undefined>(
+          (best, _, i) => (best === undefined || priorityOf(i) < priorityOf(best) ? i : best),
+          undefined,
+        );
       if (target === undefined) return;
       slots.push({
         stageIndex,
@@ -275,13 +282,16 @@ export function proposeCrew({ vehicles, persons, rules }: ProposalInput): CrewPr
       });
     });
 
-    // Wer diese Funktion fährt, ersetzt dort die genannte (EL statt GK).
-    if (stage.replaces) {
+    // Wer diese Funktion fährt, ersetzt dort die erste offene der Liste
+    // (EL statt ZK, sonst statt GK).
+    if (stage.replaces?.length) {
       vehicles.forEach((_, index) => {
         if (!funktionOnVehicle(stage.funktion, index)) return;
-        const replacedSlot = slots.find(
-          (s) => open(s) && s.funktion === stage.replaces && s.vehicleIndex === index,
-        );
+        const replacedSlot = stage.replaces!
+          .map((funktion) =>
+            slots.find((s) => open(s) && s.funktion === funktion && s.vehicleIndex === index),
+          )
+          .find((s) => s !== undefined);
         if (!replacedSlot) return;
         replacedSlot.removed = true;
         replaced.push({

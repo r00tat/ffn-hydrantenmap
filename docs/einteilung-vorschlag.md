@@ -184,7 +184,8 @@ an `groups/{groupId}/person/{id}`. Beides wird bereinigt gespeichert
 (`sanitizeEinteilungRules`, `sanitizePersonRanks`).
 
 - **Stufe:** Funktion, Rangliste, optional „einmal je Einsatz" mit einer
-  Vorzugsliste von Fahrzeugen, optional „ersetzt Funktion".
+  Vorzugsliste von Fahrzeugen, optional „ersetzt" mit einer oder mehreren
+  Funktionen in Vorrangreihenfolge.
 - **Fahrzeug:** Positionen (Funktion, Anzahl, optional eigene Rangliste),
   Sitzzahl, optional eine Rangliste für die übrigen Sitzplätze.
 
@@ -207,13 +208,21 @@ Fahrzeugeintrag ([einsatzmittel-staerke.md](einsatzmittel-staerke.md)); ist
 auch die unbekannt, wird das Fahrzeug nicht aufgefüllt.
 
 **Einmal je Einsatz** (Einsatzleiter): Es gibt nur eine Position. Sie liegt
-auf dem ersten aktiven Fahrzeug der Vorzugsliste, sonst auf dem ersten aktiven
-Fahrzeug. Normalerweise fährt der EL im KDTF; rückt das nicht aus, wandert die
-Position weiter, statt offen zu bleiben.
+auf dem ersten aktiven Fahrzeug der Vorzugsliste, sonst auf dem ersten
+Fahrzeug der gewählten Ausrückeordnung (ohne Ausrückeordnung auf dem ersten
+aktiven). Normalerweise fährt der EL im KDTF; rückt das nicht aus — typisch
+überörtlich —, wandert die Position auf das führende Fahrzeug, statt offen zu
+bleiben.
 
-**Ersetzt** (EL ersetzt GK): Auf dem Fahrzeug mit dem Einsatzleiter braucht es
-keinen Gruppenkommandanten. Das wirkt nur auf noch offene Positionen; deshalb
-muss die ersetzende Stufe vor der ersetzten stehen.
+**Ersetzt** (EL ersetzt ZK, sonst GK): Auf dem Fahrzeug mit dem
+Einsatzleiter entfällt die **erste noch offene** Funktion der Liste, und nur
+diese eine. Im KDTF ist das der GK; überörtlich, wenn der EL auf einem
+anderen Fahrzeug sitzt, übernimmt er dort den ZK, und hat das Fahrzeug
+keinen ZK, den GK. Mehr als eine Funktion nimmt er nicht weg, weil ein
+Fahrzeug mit ZK und GK beide braucht. Das wirkt nur auf noch offene
+Positionen; deshalb muss die ersetzende Stufe vor den ersetzten stehen. Früher
+war „ersetzt" ein einzelner Text; `sanitizeEinteilungRules` liest ihn als
+Liste mit einem Eintrag, eine Migration braucht es nicht.
 
 **Rangliste der übrigen Sitzplätze** (TMB): Die Hubrettung braucht einen
 Maschinisten mit `TMB` (Position MA mit eigener Rangliste) und darüber hinaus
@@ -336,8 +345,7 @@ sich zwei Tablets mit verschiedener Wahl gegenseitig um; so gilt die letzte
 Änderung.
 
 **In der Einteilung** zeigt eine Leiste (`DispatchOrderBar`) die gewählte
-Regel; „n Fahrzeuge aktivieren" legt die Fahrzeuge der Regel an, die im
-Einsatz noch fehlen. Der Vorschlag rechnet mit der Reihenfolge der Regel
+Regel. Der Vorschlag rechnet mit der Reihenfolge der Regel
 (`withDispatchOrder` setzt sie als `vehicleOrder`, das nur Eingabe des
 Algorithmus ist und nicht gespeichert wird). Fahrzeuge, die nicht in der Regel
 stehen, aber aktiv sind, kommen gleichrangig danach; ohne Regel sind alle
@@ -345,32 +353,24 @@ gleichrangig. Angezeigt werden die Fahrzeuge in derselben Reihenfolge
 (`sortByDispatchOrder`): die der Regel vorne in ihrer Reihenfolge, der Rest
 in der bisherigen dahinter.
 
-**Automatisch ausrücken** (`useAutoDispatch`): Ist beim Öffnen der Einteilung
-noch kein Fahrzeug aktiv, das Personen aufnimmt, aktiviert die Einteilung die
-Fahrzeuge der gewählten Regel selbst. Sind sie angekommen und hat mindestens
-eine Person zugesagt, läuft der Vorschlag einmal von selbst — mit Rückgängig
-wie beim Knopf. Spätere Zusagen teilt der Knopf ein, nicht die Automatik.
-Bedingungen und warum:
+**Fahrzeuge laut Ausrückeordnung:** Beim Öffnen der Einteilung wird **kein**
+Fahrzeug von selbst aktiviert. Früher rückte die Seite beim ersten Öffnen
+eines Einsatzes ohne aktives Fahrzeug die Regel selbst aus (einmal je Gerät,
+mit Merker im localStorage); das ist entfallen, weil die Fahrzeuge erst
+aktiv sein sollen, wenn jemand am Tablet es so will — sonst stehen sie
+schon im Einsatz, bevor feststeht, was tatsächlich ausrückt. Stattdessen gibt
+es zwei Wege, beide nur mit Schreibrecht:
 
-- **Nur mit Schreibrecht und Einteilungsregeln**, also nie am Monitor.
-- **Erst wenn Regeln, Alarm und Fahrzeuge geladen sind und die Fahrzeugliste
-  vom Server bestätigt ist** (`useVehicles({ trackSync: true })`, `synced`).
-  Ein leerer Stand aus dem lokalen Cache heißt nicht „keine Fahrzeuge" — beim
-  ersten Öffnen eines frisch angelegten Einsatzes ist der Cache leer, und ein
-  anderes Gerät kann schon aktiviert haben. Offline rückt deshalb nichts
-  automatisch aus; der Knopf „n Fahrzeuge aktivieren" geht weiter.
-- **Einmal je Einsatz und Gerät** (Merker `einteilung.autoDispatch.<id>` im
-  localStorage). Wer danach alle Fahrzeuge herausnimmt, bekommt sie nicht beim
-  nächsten Öffnen wieder.
-- Der Vorschlag wartet auf alle aktivierten Fahrzeuge, die Personen aufnehmen.
-  Nimmt jemand vorher eines heraus, teilt er selbst ein — die Automatik
-  schlägt dann nichts mehr vor.
-
-Der **Knopf „Vorschlag"** geht denselben Weg, wenn noch kein Fahrzeug aktiv
-ist, das Personen aufnimmt: erst die Fahrzeuge der Regel aktivieren, dann
-vorschlagen, sobald sie da sind. Das gilt auch, wenn das automatische
-Ausrücken auf dem Gerät schon gelaufen ist — sonst hätte der Vorschlag keinen
-Platz und meldete nur „nichts einzuteilen".
+- Der Knopf **„Fahrzeuge laut Ausrückeordnung zuweisen"** über der
+  Fahrzeugspalte legt die Fahrzeuge der gewählten Regel an, die im Einsatz
+  noch fehlen (Tooltip: welche). Er fehlt, wenn alle schon aktiv sind.
+- Der Knopf **„Vorschlag"** (`useProposeWithDispatch`) geht denselben Weg,
+  wenn noch kein Fahrzeug aktiv ist, das Personen aufnimmt — sonst hätte der
+  Vorschlag keinen Platz und meldete nur „nichts einzuteilen". Er aktiviert
+  die Fahrzeuge der Regel und schlägt vor, sobald alle angekommen sind, die
+  Personen aufnehmen. Hat noch niemand zugesagt, aktiviert er nur; spätere
+  Zusagen teilt der nächste Druck ein, keine Automatik im Hintergrund. Nimmt
+  jemand vor dem Vorschlag eines der Fahrzeuge heraus, teilt er selbst ein.
 
 Der Testlauf zeigt dasselbe: Die Schaltflächen der Fahrzeuge zeigen nur die
 Auswahl — was du antippst, sonst die Fahrzeuge des vergangenen Einsatzes; bei

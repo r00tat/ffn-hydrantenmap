@@ -44,8 +44,12 @@ export interface EinteilungStage {
   oncePerFirecall?: boolean;
   /** Bei `oncePerFirecall`: Fahrzeugnamen in Vorzugsreihenfolge. */
   vehiclePreference?: string[];
-  /** Diese Funktion entfällt auf dem Fahrzeug, das diese Stufe besetzt. */
-  replaces?: string;
+  /**
+   * Funktionen, von denen auf dem Fahrzeug dieser Stufe die erste noch offene
+   * entfällt — in Vorrangreihenfolge, etwa ZK, sonst GK. Früher ein einzelner
+   * Text; `sanitizeEinteilungRules` liest beides.
+   */
+  replaces?: string[];
 }
 
 export interface VehiclePosition {
@@ -194,8 +198,10 @@ function sanitizeStage(raw: unknown): EinteilungStage | undefined {
     const preference = uniqueNames(raw.vehiclePreference);
     if (preference.length) stage.vehiclePreference = preference;
   }
-  const replaces = cleanString(raw.replaces);
-  if (replaces && replaces !== funktion) stage.replaces = replaces;
+  const replaces = uniqueNames(
+    typeof raw.replaces === 'string' ? [raw.replaces] : raw.replaces,
+  ).filter((id) => id !== funktion);
+  if (replaces.length) stage.replaces = replaces;
   return stage;
 }
 

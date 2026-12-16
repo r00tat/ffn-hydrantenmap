@@ -38,7 +38,7 @@ const rules: EinteilungRules = {
       ],
       oncePerFirecall: true,
       vehiclePreference: ['KDTF', 'RLFA'],
-      replaces: GK,
+      replaces: [GK],
     },
     { funktion: MA, qualifications: [{ shortForm: 'MA', rank: 1 }] },
     {
@@ -115,6 +115,53 @@ describe('proposeCrew — Einsatzleiter', () => {
     });
     expect(placeOf(result, 'k')).not.toBe(`KDTF/${EL}`);
     expect(result.assignments.filter((a) => a.funktion === EL)).toEqual([]);
+  });
+});
+
+describe('proposeCrew — Einsatzleiter überörtlich', () => {
+  const ZK = 'Zugskommandant';
+  const TLFA: ProposalVehicle = { id: 'v-tlfa', name: 'TLFA', seats: 9 };
+  const zkRules: EinteilungRules = {
+    stages: [
+      { ...rules.stages[0], replaces: [ZK, GK] },
+      { funktion: ZK, qualifications: [{ shortForm: 'ZKDT', rank: 1 }] },
+      ...rules.stages.slice(1),
+    ],
+    vehicles: [
+      ...rules.vehicles,
+      { vehicleName: 'TLFA', positions: [{ funktion: ZK }, { funktion: GK }] },
+    ],
+  };
+
+  it('ersetzt auf dem Fahrzeug des EL die erste offene Funktion der Liste (ZK vor GK)', () => {
+    const result = proposeCrew({
+      vehicles: [TLFA],
+      persons: [person('k', ['KDT']), person('g', ['GK'])],
+      rules: { ...zkRules, stages: [{ ...zkRules.stages[0], vehiclePreference: ['TLFA'] }, ...zkRules.stages.slice(1)] },
+    });
+    expect(placeOf(result, 'k')).toBe(`TLFA/${EL}`);
+    expect(placeOf(result, 'g')).toBe(`TLFA/${GK}`);
+    expect(result.replaced).toEqual([{ vehicleName: 'TLFA', funktion: ZK, by: EL }]);
+    expect(result.open).toEqual([]);
+  });
+
+  it('ersetzt den GK, wenn das Fahrzeug keinen ZK hat', () => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [person('k', ['KDT'])],
+      rules: zkRules,
+    });
+    expect(placeOf(result, 'k')).toBe(`RLFA/${EL}`);
+    expect(result.replaced).toEqual([{ vehicleName: 'RLFA', funktion: GK, by: EL }]);
+  });
+
+  it('setzt den EL ohne Fahrzeug der Vorzugsliste ins erste Fahrzeug der Ausrückeordnung', () => {
+    const result = proposeCrew({
+      vehicles: [TMB, TLFA],
+      persons: [person('k', ['KDT'])],
+      rules: { ...zkRules, vehicleOrder: ['TLFA', 'TMB'] },
+    });
+    expect(placeOf(result, 'k')).toBe(`TLFA/${EL}`);
   });
 });
 

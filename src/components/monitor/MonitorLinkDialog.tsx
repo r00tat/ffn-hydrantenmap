@@ -22,12 +22,14 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { LOCALE_LABELS } from '../../i18n/config';
 import {
   DEFAULT_MONITOR_CONFIG,
   MONITOR_BASE_LAYER_KEYS,
   MONITOR_DETAIL_SECTIONS,
   MONITOR_FONT_SCALE_MAX,
   MONITOR_FONT_SCALE_MIN,
+  MONITOR_LANGUAGES,
   MONITOR_MAP_OVERLAYS,
   MONITOR_MAX_AGE_HOURS_MAX,
   MONITOR_MAX_AGE_HOURS_MIN,
@@ -347,6 +349,44 @@ export default function MonitorLinkDialog({
                 </MenuItem>
               ))}
             </TextField>
+          </Stack>
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+            <TextField
+              select
+              fullWidth
+              label={t('language')}
+              value={config.display.language}
+              onChange={(e) =>
+                update((c) => ({
+                  ...c,
+                  display: {
+                    ...c.display,
+                    language: e.target.value as MonitorConfig['display']['language'],
+                  },
+                }))
+              }
+            >
+              {MONITOR_LANGUAGES.map((language) => (
+                <MenuItem key={language} value={language}>
+                  {language === 'auto' ? t('languageAuto') : LOCALE_LABELS[language]}
+                </MenuItem>
+              ))}
+            </TextField>
+            <FormControlLabel
+              sx={{ flexShrink: 0 }}
+              control={
+                <Switch
+                  checked={config.display.showHeader}
+                  onChange={(e) =>
+                    update((c) => ({
+                      ...c,
+                      display: { ...c.display, showHeader: e.target.checked },
+                    }))
+                  }
+                />
+              }
+              label={t('showHeader')}
+            />
           </Stack>
           <TextField
             select
