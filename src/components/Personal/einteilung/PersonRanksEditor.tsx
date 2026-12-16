@@ -18,7 +18,7 @@ import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { savePersonQualificationRanks } from '../../../app/groups/einteilungRulesActions';
 import {
   DEFAULT_QUALIFICATION_RANK,
@@ -58,43 +58,6 @@ export function lastNameKey(name: string, blaulichtSmsName?: string): string {
   if (blaulichtSmsName) return blaulichtSmsName;
   const words = name.trim().split(/\s+/);
   return words.length > 1 ? [words.at(-1), ...words.slice(0, -1)].join(' ') : name.trim();
-}
-
-/** Abstand unten, wie das `py` der Seite. */
-const BOTTOM_GAP = 24;
-const MIN_TABLE_HEIGHT = 320;
-
-function scrollParentOf(element: HTMLElement): HTMLElement | undefined {
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    const { overflowY } = getComputedStyle(node);
-    if (overflowY === 'auto' || overflowY === 'scroll') return node;
-  }
-  return undefined;
-}
-
-/**
- * Höhe, mit der die Tabelle genau bis zum unteren Rand des scrollenden
- * Bereichs reicht. Mit einer festen Höhe (70vh) scrollte die Seite außen und
- * die Tabelle innen; so scrollt nur die Tabelle, Kopfzeile und Namensspalte
- * bleiben stehen.
- */
-function useFitHeight(element: HTMLElement | null): number | undefined {
-  const [height, setHeight] = useState<number>();
-  useLayoutEffect(() => {
-    if (!element) return;
-    const parent = scrollParentOf(element);
-    const update = () => {
-      const parentTop = parent ? parent.getBoundingClientRect().top : 0;
-      const scrolled = parent ? parent.scrollTop : window.scrollY;
-      const offset = element.getBoundingClientRect().top - parentTop + scrolled;
-      const visible = parent ? parent.clientHeight : window.innerHeight;
-      setHeight(Math.max(MIN_TABLE_HEIGHT, Math.floor(visible - offset - BOTTOM_GAP)));
-    };
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, [element]);
-  return height;
 }
 
 function parseRank(raw: string): number | undefined {
@@ -137,8 +100,6 @@ export default function PersonRanksEditor({
   const [search, setSearch] = useState('');
   /** Kürzel, nach dessen Rang sortiert wird; sonst nach Nachnamen. */
   const [sortBy, setSortBy] = useState<string>();
-  const [container, setContainer] = useState<HTMLDivElement | null>(null);
-  const tableHeight = useFitHeight(container);
 
   // Wer ausrückt: aktiv, nicht in der Reserve, nicht extern.
   const active = useMemo(
@@ -279,12 +240,11 @@ export default function PersonRanksEditor({
       {columns.length === 0 ? (
         <Typography color="text.secondary">{t('noQualificationColumns')}</Typography>
       ) : (
-        <TableContainer
-          ref={setContainer}
-          component={Paper}
-          variant="outlined"
-          sx={{ maxHeight: tableHeight ?? '70vh' }}
-        >
+        // Kein eigener Scrollbereich: Die Tabelle scrollt mit der Seite, auch
+        // seitwärts, wenn sie breiter ist. So kleben Kopfzeile und
+        // Namensspalte am scrollenden Bereich der Seite statt an einem
+        // zweiten innen.
+        <TableContainer component={Paper} variant="outlined" sx={{ overflow: 'visible' }}>
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>

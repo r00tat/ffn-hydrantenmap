@@ -170,9 +170,11 @@ zugeordnet, zählt dessen Name, sonst wandert das letzte Wort nach vorne
 ihrem Rang** — eingetragene Ränge zuerst, wer sie laut Alarm ohne Rang hat, mit
 der Vorgabe, wer sie gar nicht hat, am Ende —, ein zweiter Klick wieder nach
 Namen. Sortiert wird nach dem gespeicherten Rang, nicht dem gerade getippten,
-damit die Zeile beim Schreiben nicht wegspringt. Die Tabelle reicht genau bis
-zum unteren Rand des Fensters (`useFitHeight`) und scrollt allein; mit fester
-Höhe (70vh) scrollte außen die Seite und innen die Tabelle.
+damit die Zeile beim Schreiben nicht wegspringt. Die Tabelle hat keinen
+eigenen Scrollbereich (`overflow: visible`), sie scrollt mit der Seite — auch
+seitwärts, wenn sie breiter ist. Kopfzeile und Namensspalte bleiben dabei
+stehen, weil sie am scrollenden Bereich der Seite kleben. Mit fester Höhe
+(70vh) scrollte außen die Seite und innen die Tabelle.
 
 Der Rang hängt an der Qualifikation und nicht an der Person, weil die
 Rangfolge fachlich so gedacht ist: „Einsatzleiter ist zuerst der Kommandant,
