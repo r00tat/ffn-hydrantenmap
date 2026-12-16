@@ -80,6 +80,14 @@ export interface ProposalInput {
   vehicles: ProposalVehicle[];
   persons: ProposalPerson[];
   rules: EinteilungRules;
+  /**
+   * Zufall für den Gleichstand: Ist nichts sonst entscheidend (gleicher Rang
+   * der Qualifikation und der Person, gleiche Knappheit), mischt er die
+   * Reihenfolge, in der die Personen in die Zuordnung gehen. Sonst kämen bei
+   * jedem Einsatz dieselben zum Zug. Ohne ihn: nach Namen, für Testlauf und
+   * Tests wiederholbar.
+   */
+  random?: () => number;
 }
 
 /**
@@ -122,10 +130,7 @@ function rankFor(
     if (!person.qualifications.includes(entry.shortForm)) continue;
     const pair: [number, number, string] = [
       rankOf(entry),
-      Math.min(
-        person.personRanks[entry.shortForm] ?? DEFAULT_QUALIFICATION_RANK,
-        DEFAULT_QUALIFICATION_RANK,
-      ),
+      person.personRanks[entry.shortForm] ?? DEFAULT_QUALIFICATION_RANK,
       entry.shortForm,
     ];
     if (!best || pair[0] < best[0] || (pair[0] === best[0] && pair[1] < best[1])) best = pair;
@@ -135,11 +140,24 @@ function rankFor(
 
 function reasonFor(person: ProposalPerson, list: readonly QualificationRank[]): AssignmentReason {
   const rank = rankFor(person, list);
-  return rank ? { shortForm: rank[2], qualificationRank: rank[0], personRank: rank[1] } : {};
+  // Den Personenrang nur nennen, wenn er eingetragen ist — die Vorgabe ist
+  // keiner, auch wenn sie mit 50 mitten in der Spanne liegt.
+  return rank
+    ? { shortForm: rank[2], qualificationRank: rank[0], personRank: person.personRanks[rank[2]] }
+    : {};
 }
 
 function byName(a: ProposalPerson, b: ProposalPerson): number {
   return a.name.localeCompare(b.name, 'de') || a.id.localeCompare(b.id);
+}
+
+/** Fisher-Yates, an Ort und Stelle. */
+function shuffle<T>(items: T[], random: () => number): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(random() * (i + 1)));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
 }
 
 /**
@@ -172,11 +190,14 @@ function matchSlots(
   );
 }
 
-export function proposeCrew({ vehicles, persons, rules }: ProposalInput): CrewProposal {
+export function proposeCrew({ vehicles, persons, rules, random }: ProposalInput): CrewProposal {
   const vehicleIndex = new Map(vehicles.map((v, i) => [v.id, i]));
   const isFixed = (p: ProposalPerson) => p.vehicleId !== null && vehicleIndex.has(p.vehicleId);
   const fixed = persons.filter(isFixed);
-  const free = new Set(persons.filter((p) => !isFixed(p)).sort(byName));
+  // Die Reihenfolge entscheidet nur bei Gleichstand in den Kosten
+  // (`solveAssignment` nimmt dann die erste Person).
+  const ordered = persons.filter((p) => !isFixed(p)).sort(byName);
+  const free = new Set(random ? shuffle(ordered, random) : ordered);
   const assignments: ProposalAssignment[] = [];
   const replaced: ReplacedSlot[] = [];
   const rulesOf = (index: number) =>

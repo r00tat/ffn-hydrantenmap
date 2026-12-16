@@ -187,6 +187,36 @@ describe('proposeCrew — Positionen', () => {
     expect(placeOf(result, 'b')).toBe(`RLFA/${MA}`);
   });
 
+  it('setzt einen Rang über der Vorgabe hinter Personen ohne Rang', () => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [person('a', ['RLF'], { personRanks: { RLF: 70 } }), person('b', ['RLF'])],
+      rules,
+    });
+    expect(placeOf(result, 'b')).toBe(`RLFA/${MA}`);
+  });
+
+  it('nimmt bei Gleichstand ohne Zufall die Reihenfolge nach Namen', () => {
+    const persons = [person('b', ['RLF']), person('a', ['RLF'])];
+    const result = proposeCrew({ vehicles: [RLFA], persons, rules });
+    expect(placeOf(result, 'a')).toBe(`RLFA/${MA}`);
+  });
+
+  it('mischt bei Gleichstand mit dem übergebenen Zufall', () => {
+    const persons = [person('a', ['RLF']), person('b', ['RLF'])];
+    // Fisher-Yates mit 0 tauscht die zwei, mit knapp 1 bleibt die Reihenfolge.
+    const swapped = proposeCrew({ vehicles: [RLFA], persons, rules, random: () => 0 });
+    expect(placeOf(swapped, 'b')).toBe(`RLFA/${MA}`);
+    const kept = proposeCrew({ vehicles: [RLFA], persons, rules, random: () => 0.999 });
+    expect(placeOf(kept, 'a')).toBe(`RLFA/${MA}`);
+  });
+
+  it('lässt den Zufall nicht über einen besseren Rang entscheiden', () => {
+    const persons = [person('a', ['RLF'], { personRanks: { RLF: 1 } }), person('b', ['RLF'])];
+    const result = proposeCrew({ vehicles: [RLFA], persons, rules, random: () => 0 });
+    expect(placeOf(result, 'a')).toBe(`RLFA/${MA}`);
+  });
+
   it('wertet den Rang der Qualifikation vor dem Rang der Person', () => {
     const result = proposeCrew({
       vehicles: [KDTF],

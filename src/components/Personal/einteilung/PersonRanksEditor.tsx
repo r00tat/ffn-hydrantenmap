@@ -21,6 +21,7 @@ import { useMemo, useState } from 'react';
 import { savePersonQualificationRanks } from '../../../app/groups/einteilungRulesActions';
 import {
   DEFAULT_QUALIFICATION_RANK,
+  MAX_QUALIFICATION_RANK,
   sanitizePersonRanks,
 } from '../../../common/crewProposal/einteilungRules';
 import type {
@@ -48,14 +49,14 @@ function tint(color: string | undefined): string | undefined {
 
 function parseRank(raw: string): number | undefined {
   const value = Number(raw);
-  return raw.trim() && Number.isInteger(value) && value >= 1 && value <= DEFAULT_QUALIFICATION_RANK
+  return raw.trim() && Number.isInteger(value) && value >= 1 && value <= MAX_QUALIFICATION_RANK
     ? value
     : undefined;
 }
 
 /**
  * Rang der Personen je Qualifikation als Tabelle: eine Zeile je Person, eine
- * Spalte je Kürzel. Leer heißt: kein Rang (99). Hat die Person das Kürzel laut
+ * Spalte je Kürzel. Leer heißt: kein Rang (Vorgabe 50, eintragbar 1–100). Hat die Person das Kürzel laut
  * BlaulichtSMS, ist die Zelle in dessen Farbe hinterlegt — auch ohne Rang. Ein
  * Rang lässt sich in jede Zelle eintragen, etwa nach einer neuen Ausbildung,
  * die erst der nächste Alarm zeigt. Berechtigt macht der Rang niemanden.
@@ -261,7 +262,7 @@ export default function PersonRanksEditor({
                             onChange={(event) => setRank(person, sf, event.target.value)}
                             inputProps={{
                               min: 1,
-                              max: DEFAULT_QUALIFICATION_RANK,
+                              max: MAX_QUALIFICATION_RANK,
                               'aria-label': t('rankOfIn', { name: person.name, qualification: sf }),
                               style: { textAlign: 'center', padding: '4px 0' },
                             }}

@@ -5505,7 +5505,7 @@
     "discard": "Verwerfen",
     "saved": "Einteilungsregeln gespeichert",
     "saveFailed": "Speichern fehlgeschlagen",
-    "personRanksIntro": "Eine Zeile je Person, eine Spalte je Qualifikation der Regeln. Eine Zahl ist der Rang (1 = bevorzugt), leer heißt 99. Farbig hinterlegt ist, was die Person laut BlaulichtSMS hat; ein Rang lässt sich auch in jede andere Zelle eintragen, etwa nach einer neuen Ausbildung. Der Rang macht niemanden berechtigt – das tun nur die Qualifikationen aus BlaulichtSMS am Alarm.",
+    "personRanksIntro": "Eine Zeile je Person, eine Spalte je Qualifikation der Regeln. Eine Zahl ist der Rang (1 = bevorzugt), leer heißt 50 (Vorgabe), möglich ist 1–100 – über 50 also hinter allen ohne Rang. Farbig hinterlegt ist, was die Person laut BlaulichtSMS hat; ein Rang lässt sich auch in jede andere Zelle eintragen, etwa nach einer neuen Ausbildung. Der Rang macht niemanden berechtigt – das tun nur die Qualifikationen aus BlaulichtSMS am Alarm.",
     "person": "Person",
     "noPersonsWithQualification": "Niemand gefunden. Schalte „Nur mit Qualifikation“ aus oder suche nach dem Namen.",
     "saveRanks": "Ränge speichern",

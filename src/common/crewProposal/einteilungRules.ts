@@ -17,9 +17,15 @@ export const EINTEILUNG_DOC_ID = 'einteilung';
 
 /**
  * Rang, wenn keiner angegeben ist — an einer Qualifikation in einer Rangliste
- * wie am Rang einer Person: erlaubt, aber nach allen mit Rang.
+ * wie am Rang einer Person. In der Mitte der Spanne, damit sich jemand auch
+ * hinter die Personen ohne Rang setzen lässt (51–100).
  */
-export const DEFAULT_QUALIFICATION_RANK = 99;
+export const DEFAULT_QUALIFICATION_RANK = 50;
+/**
+ * Größter Rang. Nicht höher: In den Kosten des Vorschlags muss der ganze
+ * Personenrang unter einem Schritt im Rang der Qualifikation bleiben.
+ */
+export const MAX_QUALIFICATION_RANK = 100;
 
 export const MAX_POSITION_COUNT = 20;
 export const MAX_SEATS = 30;
@@ -122,9 +128,9 @@ function boundedInt(value: unknown, min: number, max: number): number | undefine
     : undefined;
 }
 
-/** Rang eines Eintrags; fehlt er oder ist er ungültig, 99. */
+/** Rang eines Eintrags; fehlt er oder ist er ungültig, die Vorgabe (50). */
 export function rankOf(entry: QualificationRank): number {
-  return boundedInt(entry.rank, 1, DEFAULT_QUALIFICATION_RANK) ?? DEFAULT_QUALIFICATION_RANK;
+  return boundedInt(entry.rank, 1, MAX_QUALIFICATION_RANK) ?? DEFAULT_QUALIFICATION_RANK;
 }
 
 /**
@@ -162,8 +168,8 @@ export function fromRankRows(rows: readonly RankRow[]): QualificationRank[] {
  * Rangliste bereinigen: Kürzel getrimmt, leere und doppelte weg, dann dicht
  * durchnummeriert (1, 2, 2, 3 …) — so, wie der Editor sie zeigt. Einträge ohne
  * Rang (aus der Zeit vor der Drag-&-Drop-Liste) rücken ans Ende, bekommen aber
- * einen Rang statt 99. Sonst zeigte der Editor „1." und der Vorschlag rechnete
- * mit 99.
+ * einen Rang statt der Vorgabe. Sonst zeigte der Editor „1." und der Vorschlag
+ * rechnete mit der Vorgabe.
  */
 export function sanitizeRankList(value: unknown): QualificationRank[] {
   if (!Array.isArray(value)) return [];
@@ -174,7 +180,7 @@ export function sanitizeRankList(value: unknown): QualificationRank[] {
     const shortForm = cleanString(raw.shortForm);
     if (!shortForm || seen.has(shortForm)) continue;
     seen.add(shortForm);
-    const rank = boundedInt(raw.rank, 1, DEFAULT_QUALIFICATION_RANK);
+    const rank = boundedInt(raw.rank, 1, MAX_QUALIFICATION_RANK);
     result.push(rank === undefined ? { shortForm } : { shortForm, rank });
   }
   return fromRankRows(toRankRows(result));
@@ -281,13 +287,13 @@ export function toStoredEinteilungRules(rules: unknown): EinteilungRules {
   return JSON.parse(JSON.stringify(sanitizeEinteilungRules(rules))) as EinteilungRules;
 }
 
-/** Rang einer Person je Kürzel (1–99); ungültige Einträge fallen weg. */
+/** Rang einer Person je Kürzel (1–100); ungültige Einträge fallen weg. */
 export function sanitizePersonRanks(value: unknown): Record<string, number> {
   if (!isRecord(value)) return {};
   const result: Record<string, number> = {};
   for (const [key, raw] of Object.entries(value)) {
     const shortForm = key.trim();
-    const rank = boundedInt(raw, 1, DEFAULT_QUALIFICATION_RANK);
+    const rank = boundedInt(raw, 1, MAX_QUALIFICATION_RANK);
     if (shortForm && rank !== undefined) result[shortForm] = rank;
   }
   return result;

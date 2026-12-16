@@ -411,7 +411,7 @@ export function RulesTestRun({
       }),
     ];
     parts.push(
-      r.personRank !== undefined && r.personRank < DEFAULT_QUALIFICATION_RANK
+      r.personRank !== undefined
         ? t('reasonPersonRank', { rank: r.personRank })
         : t('reasonNoPersonRank'),
     );

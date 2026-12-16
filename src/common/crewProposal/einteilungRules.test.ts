@@ -13,14 +13,16 @@ import {
 } from './einteilungRules';
 
 describe('rankOf', () => {
-  it('nimmt 99, wenn kein Rang angegeben ist', () => {
+  it('nimmt 50, wenn kein Rang angegeben ist', () => {
+    expect(DEFAULT_QUALIFICATION_RANK).toBe(50);
     expect(rankOf({ shortForm: 'RLF' })).toBe(DEFAULT_QUALIFICATION_RANK);
   });
 
-  it('nimmt 99 für ungültige Ränge', () => {
-    expect(rankOf({ shortForm: 'RLF', rank: 0 })).toBe(99);
-    expect(rankOf({ shortForm: 'RLF', rank: -1 })).toBe(99);
-    expect(rankOf({ shortForm: 'RLF', rank: 1.5 })).toBe(99);
+  it('nimmt 50 für ungültige Ränge', () => {
+    expect(rankOf({ shortForm: 'RLF', rank: 0 })).toBe(50);
+    expect(rankOf({ shortForm: 'RLF', rank: -1 })).toBe(50);
+    expect(rankOf({ shortForm: 'RLF', rank: 1.5 })).toBe(50);
+    expect(rankOf({ shortForm: 'RLF', rank: 101 })).toBe(50);
   });
 
   it('nimmt einen gültigen Rang', () => {
@@ -160,6 +162,10 @@ describe('toStoredEinteilungRules', () => {
 describe('sanitizePersonRanks', () => {
   it('behält gültige Ränge mit getrimmtem Kürzel', () => {
     expect(sanitizePersonRanks({ RLF: 2, X: 0, ' TMB ': 1, Y: 'a' })).toEqual({ RLF: 2, TMB: 1 });
+  });
+
+  it('erlaubt Ränge bis 100, also auch über der Vorgabe', () => {
+    expect(sanitizePersonRanks({ RLF: 70, TMB: 100, KDT: 101 })).toEqual({ RLF: 70, TMB: 100 });
   });
 
   it('liefert für Unsinn ein leeres Objekt', () => {

@@ -919,7 +919,8 @@ export default function CrewDispatch() {
 
   const propose = useCallback(() => {
     if (!proposalInput) return;
-    const proposal = proposeCrew(proposalInput);
+    // Gleichstand per Zufall: Sonst kämen immer dieselben zum Zug.
+    const proposal = proposeCrew({ ...proposalInput, random: Math.random });
     setOpenSlots(proposal.open);
     if (!proposal.assignments.length) {
       showSnackbar(t('proposalNothing'), 'info');

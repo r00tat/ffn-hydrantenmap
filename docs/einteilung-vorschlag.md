@@ -145,14 +145,15 @@ Drop am Griff, und „gleichwertig wie darüber" fasst Einträge zu einem Rang
 zusammen. Gespeichert werden weiter Zahlen, dicht vergeben (1, 2, 2, 3 …;
 `toRankRows`/`fromRankRows`). Auch beim Lesen wird jede Liste so durchnummeriert
 (`sanitizeRankList`): Einträge ohne Rang aus der Zeit vor dieser Bedienung
-zeigte der Editor als „1.", der Vorschlag rechnete mit 99 — der Testlauf hat
+zeigte der Editor als „1.", der Vorschlag rechnete mit der Vorgabe — der Testlauf hat
 das sichtbar gemacht. Ein Zahlenfeld neben Pfeilen zum Sortieren hatte
 zwei Bedienungen für dieselbe Sache, von denen nur eine wirkte.
 
 Den Rang der Person pflegt die Verwaltung dagegen **als Tabelle** wie die
 Personalliste, im eigenen Reiter „Rang je Qualifikation" (die Tabelle ist breit
 und teilt mit den Ranglisten nur die Kürzel): eine Zeile je Person (ausrückend, ohne Reserve und Externe),
-eine Spalte je Kürzel aus den Regeln, auf Wunsch alle Kürzel. Leer heißt 99.
+eine Spalte je Kürzel aus den Regeln, auf Wunsch alle Kürzel. Leer heißt 50,
+eintragen lassen sich 1–100.
 Farbig hinterlegt ist eine Zelle, wenn die Person das Kürzel laut BlaulichtSMS
 hat; eintragen lässt sich ein Rang in jede Zelle, etwa nach einer Ausbildung,
 die erst der nächste Alarm zeigt. Vorgabe ist „Nur mit Qualifikation" — wer
@@ -166,14 +167,21 @@ Rangfolge fachlich so gedacht ist: „Einsatzleiter ist zuerst der Kommandant,
 dann der Stellvertreter, dann die Zugskommandanten". Der Personenrang kam
 dazu, um unter Gleichen zu entscheiden (welcher der RLF-Maschinisten zuerst).
 
-Fehlt ein Rang, gilt `DEFAULT_QUALIFICATION_RANK` = 99: erlaubt, aber nach
-allen mit Rang. Ein fester hoher Wert statt „ans Ende der Liste", damit das
-Ergebnis nicht von der Länge der Liste abhängt. Die Person der Einteilung und
+Fehlt ein Rang, gilt `DEFAULT_QUALIFICATION_RANK` = 50, eintragen lassen sich
+1–100 (`MAX_QUALIFICATION_RANK`). Ein fester Wert statt „ans Ende der Liste",
+damit das Ergebnis nicht von der Länge der Liste abhängt. Früher war die
+Vorgabe 99 und zugleich das Maximum — dann ließ sich niemand **hinter** die
+Personen ohne Rang setzen, etwa wer die Qualifikation hat, aber nur im Notfall
+fahren soll. Deshalb liegt die Vorgabe jetzt in der Mitte: 1–49 vor, 51–100
+hinter allen ohne Rang. Nicht über 100, weil in den Kosten (unten) der ganze
+Personenrang unter einem Schritt im Rang der Qualifikation bleiben muss
+(100 × 1000 ≤ 100000). Gespeicherte Ränge zwischen 51 und 99 aus der Zeit
+mit Vorgabe 99 standen vor allen ohne Rang und stehen jetzt dahinter. Die Person der Einteilung und
 der Alarm-Empfänger werden über `findPersonForRecipient` mit dem
 Personaleintrag verbunden — erst über die BlaulichtSMS-ID, sonst über den
 eindeutigen Namen, weil die Empfänger-IDs der Alarme je Alarm neu sind
 ([personal.md](personal.md)). Ohne Verbindung (Name doppelt oder anders
-geschrieben) gilt überall Personenrang 99.
+geschrieben) gilt überall der Personenrang der Vorgabe (50).
 
 ## Regeln
 
@@ -253,6 +261,15 @@ Qualifikation, dann die bevorzugte Person, zuletzt die Knappheit. Die
 gebraucht wird: Summe über offene spätere Positionen, für die sie berechtigt
 ist, von 1 / Anzahl der dort Berechtigten. So wird bei Gleichstand nicht der
 einzige freie GK zum Maschinisten.
+
+**Gleichstand per Zufall:** Bleibt danach noch Gleichstand — gleicher Rang der
+Qualifikation und der Person, gleiche Knappheit —, entscheidet die
+Reihenfolge, in der die Personen in die Zuordnung gehen (`solveAssignment`
+nimmt dann die erste). Früher war das der Name, also kamen bei jedem Einsatz
+dieselben zum Zug. Der Knopf „Vorschlag" mischt die Reihenfolge deshalb
+(`random` in `proposeCrew`, Fisher-Yates); wer bevorzugt werden soll, bekommt
+einen Personenrang. Ohne `random` bleibt es beim Namen: Der Testlauf soll bei
+jedem Neuzeichnen dasselbe zeigen.
 
 Reservisten (`reserve` am Personaleintrag, [personal.md](personal.md)) teilt
 der Vorschlag nie ein; wer schon auf einem Fahrzeug steht, bleibt dort und

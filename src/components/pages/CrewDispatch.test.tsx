@@ -144,6 +144,8 @@ const no = (id: string, name: string) => ({ id, name, participation: 'no' });
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  // Knapp 1: Fisher-Yates tauscht nichts, Gleichstände gehen nach Namen.
+  vi.spyOn(Math, 'random').mockReturnValue(0.999);
   writeAccess.mockReturnValue(true);
   state.vehicles = [
     { id: 'v1', name: 'KDTFA', type: 'vehicle' },
@@ -750,6 +752,25 @@ describe('CrewDispatch — Vorschlag', () => {
       ],
     };
   }
+
+  it('mischt bei Gleichstand, statt immer dieselbe Person zu nehmen', () => {
+    rulesState.rules = rules;
+    state.crew = [
+      withQualification(person('p1', 'Anna'), 'TLF'),
+      withQualification(person('p2', 'Bert'), 'TLF'),
+    ];
+    vi.mocked(Math.random).mockReturnValue(0);
+    render(<CrewDispatch />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
+    expect(updateAssignment).toHaveBeenCalledWith(
+      'p2',
+      expect.objectContaining({ funktion: 'Maschinist' }),
+    );
+    expect(updateAssignment).not.toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ funktion: 'Maschinist' }),
+    );
+  });
 
   it('ist ohne Einteilungsregeln deaktiviert', () => {
     render(<CrewDispatch />);

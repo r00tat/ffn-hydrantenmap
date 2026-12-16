@@ -68,8 +68,9 @@ describe('PersonRanksTab', () => {
     const maxKdt = await screen.findByLabelText('Rang von Max Muster in KDT');
     expect(maxKdt).toHaveValue(null);
     // Max hat KDT laut Alarm (ID), Erika TLF (fremde ID, Name genügt).
-    expect(maxKdt).toHaveAttribute('placeholder', '99');
-    expect(screen.getByLabelText('Rang von Erika Beispiel in TLF')).toHaveAttribute('placeholder', '99');
+    expect(maxKdt).toHaveAttribute('placeholder', '50');
+    expect(maxKdt).toHaveAttribute('max', '100');
+    expect(screen.getByLabelText('Rang von Erika Beispiel in TLF')).toHaveAttribute('placeholder', '50');
     expect(screen.getByLabelText('Rang von Max Muster in TLF')).toHaveAttribute('placeholder', '');
     // Erikas Rang aus der App, ohne KDT im Alarm.
     expect(screen.getByLabelText('Rang von Erika Beispiel in KDT')).toHaveValue(2);
