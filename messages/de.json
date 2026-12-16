@@ -5368,6 +5368,9 @@
     "fontScale": "Schriftgröße",
     "maxAgeHours": "Einsatz gilt als aktuell für (Stunden)",
     "maxAgeHelp": "Danach zeigt der Monitor die Ruheansicht.",
+    "language": "Sprache",
+    "languageAuto": "Wie der Browser",
+    "showHeader": "Kopfleiste anzeigen",
     "embedHint": "Den Link im BlaulichtSMS-Dashboard als Webseite bzw. iframe eintragen. Wer den Link kennt, sieht den aktuellen Einsatz — deaktivieren oder löschen, wenn er nicht mehr gebraucht wird.",
     "errors": {
       "generic": "Das hat nicht geklappt: {message}"

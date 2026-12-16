@@ -5368,6 +5368,9 @@
     "fontScale": "Font size",
     "maxAgeHours": "Operation counts as current for (hours)",
     "maxAgeHelp": "After that the monitor shows the idle view.",
+    "language": "Language",
+    "languageAuto": "Same as the browser",
+    "showHeader": "Show header bar",
     "embedHint": "Enter the link as a web page / iframe in the BlaulichtSMS dashboard. Anyone who knows the link sees the current operation — disable or delete it when no longer needed.",
     "errors": {
       "generic": "That did not work: {message}"

@@ -54,7 +54,16 @@ Die Konfiguration ([monitorLink.ts](../src/common/monitorLink.ts)):
   Einsatzorte, Mannschaft je Fahrzeug, Fahrzeuge mit Zeiten.
 - `display`: Farbschema hell, dunkel oder `system` (folgt
   `prefers-color-scheme` des Browsers, der den Monitor anzeigt), Schriftgröße, wie lange ein Einsatz als aktuell
-  gilt (Vorgabe 12 Stunden).
+  gilt (Vorgabe 12 Stunden), Kopfleiste ein oder aus (`showHeader`, Vorgabe
+  an) und Sprache (`language`: `auto` wie der Browser, sonst `de` oder `en`).
+
+Die **Sprache** hängt am Link und nicht am Browser, weil der Bildschirm im
+Feuerwehrhaus oft ein Gerät mit englischem System ist und niemand daran
+Einstellungen ändert. Der Monitor hat keine Anmeldung und damit keine
+Benutzersprache; `MonitorPage` legt deshalb einen eigenen `IntlClientProvider`
+mit der Sprache des Links um den Inhalt. Bis die Sitzung geladen ist,
+spricht er die des Browsers. Eine Änderung greift beim nächsten Abruf der
+Sitzung, ohne neues Laden.
 
 Die erlaubten Kartenschlüssel stehen als Liste in `monitorLink.ts`, weil die
 Server Action `tiles.ts` (Leaflet) nicht laden kann;
@@ -139,7 +148,9 @@ abgerundete Kacheln mit Schatten, Kacheltitel in normaler Schrift über einer
 Trennlinie ([MonitorPanel.tsx](../src/components/monitor/MonitorPanel.tsx)).
 Die Kopfleiste ist die der App — blau mit roter Unterkante, Logo,
 „Einsatzkarte" und dahinter der Einsatzname —, damit klar ist, woher die
-Kachel kommt; die Uhr zeigt wie bei BlaulichtSMS Zeit und Datum.
+Kachel kommt; die Uhr zeigt wie bei BlaulichtSMS Zeit und Datum. Hat die
+Kachel im Dashboard schon Titel und Uhr, lässt sie sich am Link ausblenden;
+der Hinweis der Vorschau steht dann ebenfalls nicht da.
 
 Fettdruck ist sparsam: Namen und Fahrzeuge halbfett, alles andere normal.
 Die Kennzeichen der Qualifikationen sind eckig und ohne Fettdruck wie bei

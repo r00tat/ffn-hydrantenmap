@@ -10,6 +10,22 @@ const BASE_LAYERS = ['basemap_hdpi', 'basemap_ortofoto'];
 const WMS_LAYERS = ['adressen', 'floodarea'];
 
 describe('normalizeMonitorConfig', () => {
+  it('zeigt die Kopfleiste und folgt der Sprache des Browsers, wenn nichts gesetzt ist', () => {
+    const config = normalizeMonitorConfig({ display: { theme: 'light' } }, BASE_LAYERS, WMS_LAYERS);
+    expect(config.display.showHeader).toBe(true);
+    expect(config.display.language).toBe('auto');
+  });
+
+  it('verwirft unbekannte Sprachen und Nicht-Wahrheitswerte', () => {
+    const config = normalizeMonitorConfig(
+      { display: { showHeader: 'nein', language: 'fr' } },
+      BASE_LAYERS,
+      WMS_LAYERS,
+    );
+    expect(config.display.showHeader).toBe(true);
+    expect(config.display.language).toBe('auto');
+  });
+
   it('liefert die Vorgabe für leere oder kaputte Eingaben', () => {
     expect(normalizeMonitorConfig(undefined, BASE_LAYERS, WMS_LAYERS)).toEqual(
       DEFAULT_MONITOR_CONFIG,
@@ -31,7 +47,7 @@ describe('normalizeMonitorConfig', () => {
           fitItems: false,
         },
         details: { sections: ['crew', 'firecall'] },
-        display: { theme: 'light', fontScale: 1.5, maxAgeHours: 6 },
+        display: { theme: 'light', fontScale: 1.5, maxAgeHours: 6, showHeader: false, language: 'en' },
       },
       BASE_LAYERS,
       WMS_LAYERS,
@@ -46,7 +62,7 @@ describe('normalizeMonitorConfig', () => {
         fitItems: false,
       },
       details: { sections: ['crew', 'firecall'] },
-      display: { theme: 'light', fontScale: 1.5, maxAgeHours: 6 },
+      display: { theme: 'light', fontScale: 1.5, maxAgeHours: 6, showHeader: false, language: 'en' },
     });
   });
 
