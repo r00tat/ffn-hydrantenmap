@@ -695,7 +695,9 @@ function VehicleColumn({
               </Box>
               {entry.active && entry.vehicle && (
                 <VehicleCrewSummary
-                  vehicleId={entry.vehicle.id!}
+                  testId={`vehicle-summary-${entry.vehicle.id}`}
+                  // Die Schaltfläche heißt für Screenreader nur wie das Fahrzeug.
+                  hidden
                   crew={crew}
                   seats={seats}
                   replacedBy={replacedBy}
@@ -737,38 +739,51 @@ export function vehicleSummaryEntries(
  * Unter dem Fahrzeugnamen: Zahl der eingeteilten Personen und klein, ob GK,
  * MA und ATS besetzt sind — besetzt in ihren Farben, fehlend blass. Ein EL
  * steht dabei, wenn er am Fahrzeug ist, und ersetzt laut Regel den GK.
+ *
+ * Dieselbe Anzeige steht groß (`large`) in der Überschrift der
+ * Fahrzeugansicht; ohne `replacedBy` (Gruppe „ohne Fahrzeug") nur die Zahl.
  */
 function VehicleCrewSummary({
-  vehicleId,
+  testId,
   crew,
   seats,
   replacedBy,
+  hidden,
+  large = false,
 }: {
-  vehicleId: string;
+  testId?: string;
   crew: CrewAssignment[];
   seats?: number;
-  replacedBy: ReadonlyMap<string, readonly string[]>;
+  replacedBy?: ReadonlyMap<string, readonly string[]>;
+  hidden?: boolean;
+  large?: boolean;
 }) {
   const funktionen = useCrewFunktionen();
   const overfilled = seats !== undefined && crew.length > seats;
   return (
     <Box
       component="span"
-      data-testid={`vehicle-summary-${vehicleId}`}
+      data-testid={testId}
       data-overfilled={overfilled}
-      aria-hidden
-      sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, flexWrap: 'wrap' }}
+      aria-hidden={hidden}
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0.5,
+        mt: large ? 0 : 0.5,
+        flexWrap: 'wrap',
+      }}
     >
       {overfilled ? (
-        <WarningAmberIcon sx={{ fontSize: '1rem' }} />
+        <WarningAmberIcon sx={{ fontSize: large ? '1em' : '1rem' }} />
       ) : (
-        <PersonIcon sx={{ fontSize: '1rem' }} />
+        <PersonIcon sx={{ fontSize: large ? '1em' : '1rem' }} />
       )}
       <Box component="span" sx={{ fontWeight: 700, mr: 0.5 }}>
         <span data-testid="vehicle-crew-count">{crew.length}</span>
         {seats !== undefined && <span data-testid="vehicle-seats">/{seats}</span>}
       </Box>
-      {vehicleSummaryEntries(crew, replacedBy).map(({ id, count }) => {
+      {(replacedBy ? vehicleSummaryEntries(crew, replacedBy) : []).map(({ id, count }) => {
         const def = funktionen.get(id);
         const present = count > 0;
         return (
@@ -777,9 +792,9 @@ function VehicleCrewSummary({
             component="span"
             data-present={present}
             sx={{
-              px: 0.5,
+              px: large ? 0.75 : 0.5,
               borderRadius: 0.5,
-              fontSize: '0.7rem',
+              fontSize: large ? '1rem' : '0.7rem',
               lineHeight: 1.6,
               fontWeight: 700,
               ...(present
@@ -1121,10 +1136,11 @@ export default function CrewDispatch() {
       ...grouped.vehicles.map(({ vehicle, crew }) => ({
         key: vehicle.id!,
         name: vehicle.name,
+        vehicle,
         crew,
       })),
       ...(grouped.unassigned.length
-        ? [{ key: '__none__', name: t('withoutVehicle'), crew: grouped.unassigned }]
+        ? [{ key: '__none__', name: t('withoutVehicle'), vehicle: undefined, crew: grouped.unassigned }]
         : []),
     ];
   }, [crewVehicles, dispatchOrder, persons, t]);
@@ -1404,9 +1420,21 @@ export default function CrewDispatch() {
                       pb: 0.5,
                       borderBottom: 3,
                       borderColor: group.key === '__none__' ? 'divider' : 'primary.main',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      columnGap: 1,
                     }}
                   >
-                    {`${group.name} · ${group.crew.length}`}
+                    <span data-testid="group-name">{group.name}</span>
+                    <span aria-hidden>·</span>
+                    {/* Zahl und Funktionen wie in der Fahrzeugspalte. */}
+                    <VehicleCrewSummary
+                      large
+                      crew={group.crew}
+                      seats={group.vehicle && seatsOf(group.vehicle)}
+                      replacedBy={group.vehicle && replacedBy}
+                    />
                   </Typography>
                   {(() => {
                     const over = overfilled.find((v) => v.vehicleId === group.key);

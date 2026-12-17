@@ -309,7 +309,9 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
 - **Ansicht „Personen | Fahrzeuge":** Umschalter in der Zeile der Filter.
   „Personen" ist die Vorgabe und bleibt alphabetisch (siehe oben).
   „Fahrzeuge" gruppiert die Karten wie der Monitor (`crewByVehicle`): je
-  aktivem Fahrzeug eine Überschrift mit Personenzahl, die Fahrzeuge in der
+  aktivem Fahrzeug eine Überschrift mit Personenzahl und besetzten bzw.
+  offenen Funktionen wie in der Fahrzeugspalte (`VehicleCrewSummary`; bei „ohne
+  Fahrzeug" nur die Zahl), die Fahrzeuge in der
   Reihenfolge der Ausrückeordnung, darin Führung zuerst (EL, ZK, GK, MA, ATS,
   FM), am Ende „ohne Fahrzeug". Gedacht zum Kontrollieren, wer wo sitzt; die
   Karten bleiben bedienbar, springen beim Umteilen aber in ihre neue Gruppe.
