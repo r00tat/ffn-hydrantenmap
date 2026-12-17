@@ -179,6 +179,7 @@ export function useRadiacodeDevice(
       setError(null);
       setStatus('connecting');
       let client: RadiacodeClient | null = null;
+      let connectedAfterCancel = false;
       try {
         // Check if already connected via adapter
         const connected = await adapter.getConnectedDevices();
@@ -188,6 +189,7 @@ export function useRadiacodeDevice(
         if (!isAlreadyConnected) {
           // start connection
           await adapter.connect(target.id);
+          connectedAfterCancel = attempt.cancelled;
           throwIfCancelled();
 
           // Bei nativem Adapter warten wir bis zu 10s auf das 'connected' Event,
@@ -260,9 +262,19 @@ export function useRadiacodeDevice(
         if (attempt.cancelled) {
           // disconnect() hat abgebrochen und den Status schon gesetzt. Ein
           // schon erzeugter Client darf nicht weiter pollen.
-          client?.disconnect().catch(() => {
-            // best-effort
-          });
+          if (client) {
+            client.disconnect().catch(() => {
+              // best-effort
+            });
+          } else if (connectedAfterCancel && !attemptRef.current) {
+            // adapter.connect() wartet erst auf Berechtigungen. Kam das
+            // Trennen währenddessen, lief es ins Leere und der native Dienst
+            // startete danach doch noch — samt endloser Reconnect-Schleife.
+            // Ein inzwischen neu begonnener Aufbau bleibt unberührt.
+            await adapter.disconnect(target.id).catch(() => {
+              // best-effort
+            });
+          }
           return;
         }
         setError(e instanceof Error ? e.message : String(e));

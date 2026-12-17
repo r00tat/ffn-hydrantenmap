@@ -25,6 +25,7 @@
     <string name="radiacode_notification_channel_name">Hintergrunddienst</string>
     <string name="radiacode_notification_channel_desc">Hinweis, während Radiacode-Verbindung, GPS-Aufzeichnung oder Live-Standort im Hintergrund laufen.</string>
     <string name="radiacode_notification_action_disconnect">Radiacode trennen</string>
+    <string name="radiacode_notification_action_cancel_connect">Verbindung abbrechen</string>
     <string name="radiacode_notification_action_stop_track">Tracking beenden</string>
     <string name="radiacode_notification_action_exit_app">App beenden</string>
     <string name="radiacode_notification_background_hint">Läuft im Hintergrund · zum Beenden tippen</string>
