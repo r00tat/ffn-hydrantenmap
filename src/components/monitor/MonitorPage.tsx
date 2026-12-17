@@ -214,7 +214,7 @@ function MonitorContent({
               {config.view === 'map' ? (
                 <MonitorMap token={token} config={config.map} home={session.home} />
               ) : session.firecallId ? (
-                <MonitorDetails config={config.details} />
+                <MonitorDetails config={config.details} crewDisplay={session.crewDisplay} />
               ) : (
                 <IdleDetails />
               )}

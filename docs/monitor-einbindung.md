@@ -375,7 +375,12 @@ welches Fahrzeug noch besetzt werden muss. Die Fahrzeuge stehen in der Reihenfol
 der Ausrückeordnung, die die Einteilung am Einsatz ablegt (`dispatchOrder`,
 siehe [einteilung-vorschlag.md](einteilung-vorschlag.md)); die übrigen und
 ohne Ausrückeordnung alle wie im Besatzungs-Board, eigene vor fremden. Je Person eine kompakte Zeile
-(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Die Anzeige
+(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Neben dem
+Fahrzeugnamen stehen Personenzahl (mit Sitzplätzen, sofern bekannt) und
+besetzte bzw. offene Funktionen wie in der Einteilung (`VehicleCrewSummary`).
+Sitzplätze und ersetzte Funktionen (EL statt GK) stehen in den
+Einteilungsregeln, die der Monitor nicht lesen darf; die Sitzung liefert nur
+diesen Ausschnitt mit (`crewDisplay`, ohne Ränge und Namen). Die Anzeige
 folgt Einsatz, Besatzung und Fahrzeugen über Firestore-Listener ohne
 Neuladen; die Einstellungen des Links holt die Abfrage alle 30 Sekunden.
 

@@ -3,12 +3,16 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useContext, useMemo } from 'react';
+import { type ComponentProps, type ComponentType, useContext, useMemo } from 'react';
 import { crewByVehicle } from '../../common/crewByVehicle';
+import type { CrewDisplayRules } from '../../common/crewProposal/crewDisplay';
 import { sortByDispatchOrder } from '../../common/crewProposal/dispatchOrder';
+import { vehicleSeats } from '../../common/crewProposal/proposalInput';
 import { countQualifications } from '../../common/crewQualificationCounts';
 import CrewQualificationSummary from '../crew/CrewQualificationSummary';
+import VehicleCrewSummary from '../crew/VehicleCrewSummary';
 import type { MonitorDetailSection, MonitorDetailsConfig } from '../../common/monitorLink';
+import { nimmtBesatzung } from '../../common/vehicle-utils';
 import { sortVehiclesOwnFirst } from '../../common/vehicleGroups';
 import { FirecallContext, useFirecall } from '../../hooks/useFirecall';
 import useFirecallLocations from '../../hooks/useFirecallLocations';
@@ -79,21 +83,38 @@ function FirecallSection() {
   );
 }
 
-function VehicleHeading({ name, count }: { name: string; count?: number }) {
-  const t = useTranslations('monitor');
+/** Name, daneben Personenzahl und Funktionen wie in der Einteilung. */
+function VehicleHeading({
+  name,
+  summary,
+}: {
+  name: string;
+  summary: ComponentProps<typeof VehicleCrewSummary>;
+}) {
   return (
-    <Typography sx={{ fontSize: '1.2em', fontWeight: 500, mb: 0.5 }}>
-      {name}
-      {count !== undefined && (
-        <Box component="span" sx={{ ml: 1, color: 'text.secondary', fontWeight: 400 }}>
-          {t('persons', { count })}
-        </Box>
-      )}
+    <Typography
+      component="div"
+      sx={{
+        fontSize: '1.2em',
+        fontWeight: 500,
+        mb: 0.5,
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        columnGap: 1.5,
+      }}
+    >
+      <span>{name}</span>
+      <VehicleCrewSummary large {...summary} />
     </Typography>
   );
 }
 
-function CrewSection() {
+interface SectionProps {
+  crewDisplay?: CrewDisplayRules;
+}
+
+function CrewSection({ crewDisplay }: SectionProps) {
   const t = useTranslations('monitor');
   const { crewAssignments } = useContext(FirecallContext);
   const firecall = useFirecall();
@@ -144,7 +165,18 @@ function CrewSection() {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {grouped.vehicles.map(({ vehicle, crew }) => (
           <Box key={vehicle.id}>
-            <VehicleHeading name={vehicle.name} count={crew.length} />
+            <VehicleHeading
+              name={vehicle.name}
+              summary={{
+                testId: `vehicle-summary-${vehicle.id}`,
+                crew,
+                // Anhänger und Aufbauten nehmen niemanden auf: nichts offen.
+                ...(nimmtBesatzung(vehicle) && {
+                  seats: vehicleSeats(vehicle, crewDisplay),
+                  replacedBy: crewDisplay?.replacedBy ?? {},
+                }),
+              }}
+            />
             {crew.length > 0 ? (
               <MonitorCrewList crew={crew} />
             ) : (
@@ -154,7 +186,10 @@ function CrewSection() {
         ))}
         {grouped.unassigned.length > 0 && (
           <Box>
-            <VehicleHeading name={t('withoutVehicle')} count={grouped.unassigned.length} />
+            <VehicleHeading
+              name={t('withoutVehicle')}
+              summary={{ testId: 'vehicle-summary-none', crew: grouped.unassigned }}
+            />
             <MonitorCrewList crew={grouped.unassigned} />
           </Box>
         )}
@@ -215,13 +250,16 @@ function VehiclesSection() {
   );
 }
 
-const SECTION_COMPONENTS = {
+const SECTION_COMPONENTS: Record<MonitorDetailSection, ComponentType<SectionProps>> = {
   firecall: FirecallSection,
   crew: CrewSection,
   vehicles: VehiclesSection,
-} as const;
+};
 
-function Column({ sections }: { sections: MonitorDetailSection[] }) {
+function Column({
+  sections,
+  crewDisplay,
+}: SectionProps & { sections: MonitorDetailSection[] }) {
   return (
     <Box
       sx={{
@@ -238,7 +276,7 @@ function Column({ sections }: { sections: MonitorDetailSection[] }) {
     >
       {sections.map((section) => {
         const Component = SECTION_COMPONENTS[section];
-        return <Component key={section} />;
+        return <Component key={section} crewDisplay={crewDisplay} />;
       })}
     </Box>
   );
@@ -251,7 +289,10 @@ function Column({ sections }: { sections: MonitorDetailSection[] }) {
  * daneben untereinander. Steht die Mannschaft in der Konfiguration vor den
  * anderen Abschnitten, liegt ihre Spalte links, sonst rechts.
  */
-export default function MonitorDetails({ config }: { config: MonitorDetailsConfig }) {
+export default function MonitorDetails({
+  config,
+  crewDisplay,
+}: SectionProps & { config: MonitorDetailsConfig }) {
   const { sections } = config;
   const crewIndex = sections.indexOf('crew');
   const others = sections.filter((section) => section !== 'crew');
@@ -259,7 +300,7 @@ export default function MonitorDetails({ config }: { config: MonitorDetailsConfi
   if (crewIndex < 0 || others.length === 0) {
     return (
       <Box sx={{ p: 1.5, height: '100%' }}>
-        <Column sections={sections} />
+        <Column sections={sections} crewDisplay={crewDisplay} />
       </Box>
     );
   }
@@ -277,9 +318,9 @@ export default function MonitorDetails({ config }: { config: MonitorDetailsConfi
           : 'minmax(20rem, 1fr) minmax(0, 2fr)',
       }}
     >
-      {crewFirst && <Column sections={['crew']} />}
+      {crewFirst && <Column sections={['crew']} crewDisplay={crewDisplay} />}
       <Column sections={others} />
-      {!crewFirst && <Column sections={['crew']} />}
+      {!crewFirst && <Column sections={['crew']} crewDisplay={crewDisplay} />}
     </Box>
   );
 }

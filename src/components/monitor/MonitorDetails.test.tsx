@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl as render } from '../../test-utils/intlRender';
 import type { CrewAssignment, Firecall, Fzg } from '../firebase/firestore';
@@ -64,5 +64,60 @@ describe('MonitorDetails — Mannschaft', () => {
     };
     render(<MonitorDetails config={{ sections: ['crew'] } as never} />);
     expect(headings()).toEqual(['TB 23/12', 'RLFA 3000/100', 'KDTFA']);
+  });
+
+  describe('Personenzahl und Funktionen neben dem Fahrzeug', () => {
+    const member = (id: string, vehicleId: string | null, funktion: string) =>
+      ({ id, recipientId: id, name: id, vehicleId, vehicleName: '', funktion }) as CrewAssignment;
+    const markers = (testId: string) =>
+      [...screen.getByTestId(testId).querySelectorAll('[data-present]')].map((m) => [
+        m.textContent,
+        m.getAttribute('data-present'),
+      ]);
+
+    it('zeigt Icon, Zahl und besetzte wie offene Funktionen', () => {
+      state.crew = [member('p1', 'v1', 'Gruppenkommandant'), member('p2', 'v1', 'Feuerwehrmann')];
+      render(<MonitorDetails config={{ sections: ['crew'] } as never} />);
+      const summary = within(screen.getByTestId('vehicle-summary-v1'));
+      expect(summary.getByTestId('PersonIcon')).toBeInTheDocument();
+      expect(summary.getByTestId('vehicle-crew-count')).toHaveTextContent('2');
+      expect(summary.queryByTestId('vehicle-seats')).not.toBeInTheDocument();
+      expect(markers('vehicle-summary-v1')).toEqual([
+        ['GK', 'true'],
+        ['MA', 'false'],
+        ['ATS', 'false'],
+      ]);
+    });
+
+    it('nimmt Sitzplätze und ersetzte Funktionen aus der Sitzung', () => {
+      state.crew = [member('p1', 'v1', 'Einsatzleiter'), member('p2', 'v1', 'Maschinist')];
+      render(
+        <MonitorDetails
+          config={{ sections: ['crew'] } as never}
+          crewDisplay={{
+            replacedBy: { Gruppenkommandant: ['Einsatzleiter'] },
+            vehicles: [{ vehicleName: 'KDTFA', seats: 1 }],
+          }}
+        />,
+      );
+      expect(screen.getByTestId('vehicle-summary-v1')).toHaveAttribute('data-overfilled', 'true');
+      expect(screen.getByTestId('vehicle-seats')).toHaveTextContent('/1');
+      expect(markers('vehicle-summary-v1')).toEqual([
+        ['EL', 'true'],
+        ['MA', 'true'],
+        ['ATS', 'false'],
+      ]);
+    });
+
+    it('zeigt ohne Fahrzeug und bei Anhängern keine offenen Funktionen', () => {
+      state.vehicles = [{ ...vehicle('v1', 'Anhänger'), kategorie: 'anhaenger' }];
+      state.crew = [member('p1', null, 'Feuerwehrmann')];
+      render(<MonitorDetails config={{ sections: ['crew'] } as never} />);
+      expect(markers('vehicle-summary-v1')).toEqual([]);
+      expect(markers('vehicle-summary-none')).toEqual([]);
+      expect(
+        within(screen.getByTestId('vehicle-summary-none')).getByTestId('vehicle-crew-count'),
+      ).toHaveTextContent('1');
+    });
   });
 });

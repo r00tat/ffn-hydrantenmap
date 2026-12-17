@@ -6,7 +6,6 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import CloseIcon from '@mui/icons-material/Close';
 import RemoveIcon from '@mui/icons-material/Remove';
-import PersonIcon from '@mui/icons-material/Person';
 import PlaylistRemoveIcon from '@mui/icons-material/PlaylistRemove';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import Alert from '@mui/material/Alert';
@@ -44,6 +43,7 @@ import {
   selectDispatchOrder,
   sortByDispatchOrder,
 } from '../../common/crewProposal/dispatchOrder';
+import { replacedByFunktion, type ReplacedBy } from '../../common/crewProposal/crewDisplay';
 import { withDispatchOrder, type EinteilungRules } from '../../common/crewProposal/einteilungRules';
 import {
   buildProposalInput,
@@ -72,6 +72,7 @@ import useVehicles from '../../hooks/useVehicles';
 import CrewFunktionChip from '../crew/CrewFunktionChip';
 import CrewPersonSearch from '../crew/CrewPersonSearch';
 import CrewQualificationChips from '../crew/CrewQualificationChips';
+import VehicleCrewSummary from '../crew/VehicleCrewSummary';
 import { alarmRefreshMs } from '../../common/alarmRefresh';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
 import { RulesFlow } from '../Personal/einteilung/EinteilungPreview';
@@ -616,7 +617,7 @@ function VehicleColumn({
   readOnly: boolean;
   onActivate: (name: string) => void;
   onDeactivate: (vehicle: Fzg) => void;
-  replacedBy: ReadonlyMap<string, readonly string[]>;
+  replacedBy: ReplacedBy;
   /** Fahrzeuge der gewählten Ausrückeordnung, die im Einsatz noch fehlen. */
   missing: readonly string[];
   onActivateMissing: () => void;
@@ -711,105 +712,6 @@ function VehicleColumn({
   );
 }
 
-/** Funktionen, deren Besetzung am Fahrzeug klein angezeigt wird. */
-const SUMMARY_FUNKTIONEN = ['Gruppenkommandant', 'Maschinist', 'Atemschutzträger'];
-/** Zusätzlich angezeigt, aber nur wenn besetzt — fehlend wäre sie Lärm. */
-const SUMMARY_IF_PRESENT = ['Einsatzleiter'];
-
-/**
- * Welche Funktionen am Fahrzeug klein erscheinen und wie oft sie besetzt sind.
- * Ersetzt laut Regel eine Funktion eine andere (EL statt GK, `replaces`) und
- * ist sie am Fahrzeug, fehlt die ersetzte nicht, sondern entfällt.
- */
-export function vehicleSummaryEntries(
-  crew: Pick<CrewAssignment, 'funktion'>[],
-  replacedBy: ReadonlyMap<string, readonly string[]>,
-): { id: string; count: number }[] {
-  const count = (id: string) => crew.filter((c) => c.funktion === id).length;
-  const extra = [...new Set([...SUMMARY_IF_PRESENT, ...[...replacedBy.values()].flat()])].filter(
-    (id) => !SUMMARY_FUNKTIONEN.includes(id) && count(id) > 0,
-  );
-  const base = SUMMARY_FUNKTIONEN.filter(
-    (id) => count(id) > 0 || !(replacedBy.get(id) ?? []).some((sub) => count(sub) > 0),
-  );
-  return [...extra, ...base].map((id) => ({ id, count: count(id) }));
-}
-
-/**
- * Unter dem Fahrzeugnamen: Zahl der eingeteilten Personen und klein, ob GK,
- * MA und ATS besetzt sind — besetzt in ihren Farben, fehlend blass. Ein EL
- * steht dabei, wenn er am Fahrzeug ist, und ersetzt laut Regel den GK.
- *
- * Dieselbe Anzeige steht groß (`large`) in der Überschrift der
- * Fahrzeugansicht; ohne `replacedBy` (Gruppe „ohne Fahrzeug") nur die Zahl.
- */
-function VehicleCrewSummary({
-  testId,
-  crew,
-  seats,
-  replacedBy,
-  hidden,
-  large = false,
-}: {
-  testId?: string;
-  crew: CrewAssignment[];
-  seats?: number;
-  replacedBy?: ReadonlyMap<string, readonly string[]>;
-  hidden?: boolean;
-  large?: boolean;
-}) {
-  const funktionen = useCrewFunktionen();
-  const overfilled = seats !== undefined && crew.length > seats;
-  return (
-    <Box
-      component="span"
-      data-testid={testId}
-      data-overfilled={overfilled}
-      aria-hidden={hidden}
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.5,
-        mt: large ? 0 : 0.5,
-        flexWrap: 'wrap',
-      }}
-    >
-      {overfilled ? (
-        <WarningAmberIcon sx={{ fontSize: large ? '1em' : '1rem' }} />
-      ) : (
-        <PersonIcon sx={{ fontSize: large ? '1em' : '1rem' }} />
-      )}
-      <Box component="span" sx={{ fontWeight: 700, mr: 0.5 }}>
-        <span data-testid="vehicle-crew-count">{crew.length}</span>
-        {seats !== undefined && <span data-testid="vehicle-seats">/{seats}</span>}
-      </Box>
-      {(replacedBy ? vehicleSummaryEntries(crew, replacedBy) : []).map(({ id, count }) => {
-        const def = funktionen.get(id);
-        const present = count > 0;
-        return (
-          <Box
-            key={id}
-            component="span"
-            data-present={present}
-            sx={{
-              px: large ? 0.75 : 0.5,
-              borderRadius: 0.5,
-              fontSize: large ? '1rem' : '0.7rem',
-              lineHeight: 1.6,
-              fontWeight: 700,
-              ...(present
-                ? { bgcolor: 'background.paper', color: 'text.primary', ...crewFunktionChipSx(def) }
-                : { border: '1px dashed currentColor', opacity: 0.45 }),
-            }}
-          >
-            {count > 1 ? `${count}× ${def.shortForm}` : def.shortForm}
-          </Box>
-        );
-      })}
-    </Box>
-  );
-}
-
 /**
  * Fahrzeugeinteilung für das Tablet in der Halle (docs/monitor-einbindung.md,
  * Abschnitt „Einteilung am Tablet"). Rechts die Fahrzeuge zum Aktivieren,
@@ -845,13 +747,7 @@ export default function CrewDispatch() {
   // Ausgeblendete BlaulichtSMS-Empfänger (Tablets), auch ohne geladenen Alarm.
   const hiddenNames = rules?.hiddenRecipients;
   // Ersetzte Funktionen laut Regel (EL statt GK) für die Anzeige am Fahrzeug.
-  const replacedBy = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const stage of rules?.stages ?? []) {
-      for (const id of stage.replaces ?? []) map.set(id, [...(map.get(id) ?? []), stage.funktion]);
-    }
-    return map;
-  }, [rules]);
+  const replacedBy = useMemo(() => replacedByFunktion(rules), [rules]);
   const funktionen = useCrewFunktionen();
   const showSnackbar = useSnackbar();
   const [openSlots, setOpenSlots] = useState<OpenSlot[]>([]);
