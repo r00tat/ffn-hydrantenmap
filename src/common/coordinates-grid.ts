@@ -132,8 +132,8 @@ function toNumber(raw: string): number {
  * Der Buchstabe hinter der Zone darf das Band sein (`33T`) oder die Halbkugel
  * (`33N`) — beides kommt vor, und für die Rechnung zählt nur, auf welcher
  * Seite des Äquators es liegt: `A` bis `M` südlich, `N` bis `Z` nördlich.
- * Das MGRS-Quadrat (`33T XP 12345 67890`) ist eine andere Schreibweise und
- * wird hier **nicht** gelesen.
+ * Das MGRS-Quadrat (`33T XP 12345 67890`) liest {@link parseMgrs}, gekürzte
+ * Werte ergänzt {@link parseShortUtm}.
  *
  * @param defaultZone die Zone, die gilt, wenn keine dabeisteht — beim Ändern
  *   der Zahlen im Feld bleibt so die Zone, die dort schon stand.
@@ -189,4 +189,96 @@ export function parseBmn(input: string): CoordinatePair | undefined {
   // Streifengrenzen wird der Nachbarstreifen durchaus weitergeführt.
   if (Math.abs(pair.lng - BMN_MERIDIAN[zone]) > 3) return undefined;
   return pair;
+}
+
+/**
+ * `[Zone] Rechtswert Hochwert` mit 6+7, 6+6 oder 5+5 Stellen. Die führende Null
+ * beim Rechtswert (`0638002`) schreiben Garmin-Geräte.
+ *
+ * 5+6 fehlt mit Absicht: So sehen auch GK-Werte aus dem Burgenland-GIS aus
+ * (`38550 312316`), und beide Lesarten liegen nur rund 600 m auseinander —
+ * der Fehler fiele niemandem auf.
+ */
+const SHORT_UTM =
+  /^(?:(\d{1,2}) ?([C-HJ-NP-X])? )?0?(?:(\d{6}(?:[.,]\d{1,2})?) (\d{6,7}(?:[.,]\d{1,2})?)|(\d{5}(?:[.,]\d{1,2})?) (\d{5}(?:[.,]\d{1,2})?))$/i;
+
+/** Der Wert mit denselben Endziffern, der `reference` am nächsten liegt. */
+function nearestWithSuffix(value: number, modulus: number, reference: number): number {
+  return value + modulus * Math.round((reference - value) / modulus);
+}
+
+/**
+ * Eine UTM-Angabe lesen, der vorne etwas fehlt: die Zone, beim Hochwert die
+ * Millionen (6+6 Stellen) oder bei beiden Werten alles ab 100 km (5+5).
+ *
+ * Ergänzt wird so, dass der Punkt `near` am nächsten liegt. Bei 5+5 Stellen
+ * stehen die möglichen Punkte 100 km auseinander.
+ */
+export function parseShortUtm(input: string, near: CoordinatePair): CoordinatePair | undefined {
+  const match = SHORT_UTM.exec(tidy(input));
+  if (!match) return undefined;
+  const [, rawZone, , east6, north6, east5, north5] = match;
+  const zone = rawZone ? Number.parseInt(rawZone, 10) : utmZone(near.lng);
+  if (zone < 1 || zone > 60) return undefined;
+
+  const definition = utmDefinition(zone, near.lat < 0);
+  const reference = project(definition, near.lat, near.lng);
+  const rawNorth = north6 ?? north5;
+  const northDigits = /^\d+/.exec(rawNorth)![0].length;
+  const north =
+    northDigits === 7
+      ? toNumber(rawNorth)
+      : nearestWithSuffix(toNumber(rawNorth), 10 ** northDigits, reference.north);
+  const east = east6
+    ? toNumber(east6)
+    : nearestWithSuffix(toNumber(east5), 100_000, reference.east);
+  return unproject(definition, east, north);
+}
+
+/** Spaltenbuchstaben der 100-km-Quadrate, je Zone im Dreierwechsel. */
+const MGRS_COLUMNS = ['STUVWXYZ', 'ABCDEFGH', 'JKLMNPQR'];
+/** Zeilenbuchstaben; sie wiederholen sich alle 2000 km. */
+const MGRS_ROWS = 'ABCDEFGHJKLMNPQRSTUV';
+const MGRS =
+  /^(?:(\d{1,2}) ?([C-HJ-NP-X]) ?)?([A-HJ-NP-Z])([A-HJ-NP-V]) ?(?:(\d{3,5}) (\d{3,5})|(\d{6}|\d{8}|\d{10}))$/i;
+
+/**
+ * Eine MGRS-Angabe lesen: `33T XP 38002 12229`, auch ohne Zone.
+ *
+ * Drei oder vier Stellen je Wert sind hier eindeutig — MGRS kürzt hinten, auf
+ * 100 bzw. 10 m. Geliefert wird wie üblich die Südwestecke des Quadrats.
+ * Ohne Zone braucht es mindestens vier Stellen, sonst ähnelt die Angabe zu
+ * sehr einer Bezeichnung.
+ *
+ * @param near bestimmt die Zone, wenn sie fehlt
+ */
+export function parseMgrs(input: string, near: CoordinatePair): CoordinatePair | undefined {
+  const match = MGRS.exec(tidy(input));
+  if (!match) return undefined;
+  const [, rawZone, band, column, row, first, second, joined] = match;
+  const rawEast = first ?? joined.slice(0, joined.length / 2);
+  const rawNorth = second ?? joined.slice(joined.length / 2);
+  if (rawEast.length !== rawNorth.length) return undefined;
+  if (!rawZone && rawEast.length < 4) return undefined;
+
+  const zone = rawZone ? Number.parseInt(rawZone, 10) : utmZone(near.lng);
+  if (zone < 1 || zone > 60) return undefined;
+  const columnIndex = MGRS_COLUMNS[zone % 3].indexOf(column.toUpperCase());
+  if (columnIndex < 0) return undefined;
+  // In geraden Zonen beginnt die Zählung bei F statt bei A.
+  const rowIndex = (MGRS_ROWS.indexOf(row.toUpperCase()) + (zone % 2 === 0 ? 15 : 0)) % 20;
+
+  // Welche der 2000-km-Wiederholungen gemeint ist, sagt das Band.
+  const latitude = band ? BANDS.indexOf(band.toUpperCase()) * 8 - 80 + 4 : near.lat;
+  const definition = utmDefinition(zone, latitude < 0);
+  const reference = project(definition, latitude, zone * 6 - 183);
+
+  const scale = 10 ** (5 - rawEast.length);
+  const east = (columnIndex + 1) * 100_000 + Number(rawEast) * scale;
+  const north = nearestWithSuffix(
+    rowIndex * 100_000 + Number(rawNorth) * scale,
+    2_000_000,
+    reference.north
+  );
+  return unproject(definition, east, north);
 }

@@ -46,10 +46,8 @@ ein `S` meint als Band 32–40° Nord und als Halbkugel den Süden; hier gilt es
 als Band. Für eine Feuerwehr im Burgenland ist das folgenlos, und die
 Alternative wäre, `33U` abzulehnen, was viel öfter weh täte.
 
-Das MGRS-Quadrat (`33T XP 12345 67890`) ist **nicht** implementiert. Es braucht
-die 100-km-Quadratbuchstaben und damit entweder eine weitere Bibliothek oder
-eine eigene Tabelle; solange niemand danach fragt, ist der Nutzen kleiner als
-die Fläche.
+Das MGRS-Quadrat (`33T XP 12345 67890`) und gekürzte Werte liest nur die Suche
+auf der Karte (siehe „Suche auf der Karte“), nicht das UTM-Feld am Element.
 
 ## Bundesmeldenetz (Gauß-Krüger)
 
@@ -94,6 +92,36 @@ Position im Parameter, und der Pfad davor ist Beiwerk.
 Ein Kurzlink (`maps.app.goo.gl/…`) wird **nicht** aufgelöst. Die Position steht
 erst hinter der Weiterleitung, und die gibt es im Einsatz womöglich nicht.
 Lieber eine klare Fehlermeldung als ein Feld, das auf ein Netz wartet.
+
+## Suche auf der Karte
+
+Die Suche (Lupe) nimmt Adressen und Koordinaten im selben Feld.
+[`coordinateSearch.ts`](../src/common/coordinateSearch.ts) probiert zuerst alle
+Schreibweisen; erst was keine Koordinate ist, geht an die Adresssuche. Eine
+Position braucht damit kein Netz. Zwei Dinge sind hier anders als im Feld am
+Element, weil niemand die Schreibweise vorher wählt:
+
+- **Länge zuerst wird umgedreht**, aber nur ohne Himmelsrichtung und nur, wenn
+  das Paar erst dadurch in die Gegend um Österreich fällt. Pläne und Tabellen
+  führen oft die Länge in der ersten Spalte.
+- **BMN nur ab sechs Stellen** je Wert. Sonst läse das Bundesmeldenetz aus
+  „7100 12" einen Punkt heraus.
+- **Gekürztes UTM wird ergänzt.** Über Funk fehlen oft die Zone und die vorderen
+  Ziffern. Ergänzt wird zum nächstgelegenen Punkt beim Einsatzort, ohne
+  Einsatzort bei der Kartenmitte: bei 6+6 Stellen die Millionen des Hochwerts,
+  bei 5+5 alles ab 100 km. Feste Vorgaben („6" und „53") gingen nicht: Die Linie
+  5 300 000 läuft durch den Bezirk Neusiedl, 600 000 durch Wien. Der Marker
+  zeigt die volle Angabe zum Gegenprüfen.
+- **4+4 Stellen ohne Buchstaben werden nicht gelesen** — offen, ob vorne oder
+  hinten gekürzt. **5+6 auch nicht:** So sehen GK-Werte aus dem Burgenland-GIS
+  aus, rund 600 m neben der UTM-Lesart.
+- **6+6 Stellen ohne Kennung** passen auf UTM und BMN; es gilt die Lesart, die
+  dem Einsatzort näher liegt.
+- **MGRS** (`33T XP 38002 12229`, auch ohne Zone oder Leerzeichen). Die
+  Buchstaben legen das 100-km-Quadrat fest, deshalb sind hier auch 4+4 und 3+3
+  Stellen eindeutig (10 bzw. 100 m, Südwestecke).
+
+Auch `O` für Ost und ein Dezimalkomma mit Trennzeichen (`47,95, 16,91`) gehen.
 
 ## Was bewusst fehlt
 

@@ -921,6 +921,10 @@
     "editMap": "Einsatzkarte bearbeiten",
     "disableEdit": "Bearbeiten deaktivieren",
     "historyLockedEdit": "Historie geladen, kein Bearbeiten möglich",
+    "searchTitle": "Suche",
+    "searchText": "Adresse, Ort oder Koordinaten (Grad, UTM, MGRS, BMN) oder ein Kartenlink",
+    "searchLabel": "Adresse oder Koordinaten",
+    "searchTooltip": "Adresse oder Koordinaten suchen",
     "rotateHandle": "Ziehen zum Drehen, mit Shift in 15°-Schritten"
   },
   "drawing": {

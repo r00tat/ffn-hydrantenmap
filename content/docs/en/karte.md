@@ -13,7 +13,7 @@ The map shows hydrants and other important points in the operation area. You can
 - **WMS layers** Floods, risk zones, inundation areas (provided by the state of Burgenland)
 - **Airspace Austro Control** Control zones, restricted and danger areas, model airfields and national parks – **not** the binding UAS geozones
 - **Custom map layers** Self-created WMS and tile services per operation, shown in the layer control under “Karte: …” (see [Ebenen](/docs/ebenen))
-- **Search a location** Enter an address or place name and view it on the map
+- **Search a location** Enter an address, place name or coordinates and view it on the map
 - **Editing mode with drawing tools** Place items on the map, draw lines and polygons
 - **Place items on the map** Add vehicles, markers, lines and areas to the active operation
 
@@ -63,9 +63,13 @@ The overlay **Luftraum Austro Control** shows airspaces from Austro Control's fr
 The search function lets you quickly navigate to a specific address or place on the map.
 
 1. Click the search field or the magnifying glass icon on the map
-2. Enter an address, place name or label
+2. Enter an address, place name, label or coordinates
 3. Pick a result from the suggestion list
 4. The map zooms to the found location and shows a marker
+
+:::tip
+For UTM the zone and the leading digits may be missing: the search completes `638002 312229` or `38002 12229` to match the operation site. MGRS (`33T XP 38002 12229`) works too. The marker shows the full UTM reference – double-check it if the report was shortened.
+:::
 
 ### Use editing mode
 
