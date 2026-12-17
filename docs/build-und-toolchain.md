@@ -63,6 +63,14 @@ gelesen werden.
 
 ## Android-Build (Capacitor)
 
+**Web auf Capacitor 9, native App auf 8.** Die Pakete im Wurzelverzeichnis sind der
+JavaScript-Teil der Plugins, die unter `capacitor/` der native. Die App lädt die Seite
+vom Server, also trifft neues JavaScript ohnehin auf ältere installierte APKs. Beim
+Sprung auf 9 blieben die vorhandenen Aufrufe gleich; neue Methoden aus 9
+(`toggleEdgeGestureHandler`, `requireServices` …) fehlen nativ noch. Die Pakete im
+Wurzelverzeichnis lassen sich nur gemeinsam anheben, jedes verlangt `@capacitor/core` 9.
+Der native Teil ist eine eigene Migration (AGP 9, Gradle 9, Cordova-Module, System Bars).
+
 Der native Android-Build läuft im Verzeichnis `capacitor/android/` über Gradle. Aktuell: **AGP 8.13.0**, **Gradle 8.14.3**.
 
 **Wichtig: Build-JDK muss JDK 21 sein.** AGP 8.x unterstützt JDK 26 nicht — ein Build mit JDK 26 schlägt mit `JdkImageTransform`-Fehler beim Transformieren von `core-for-system-modules.jar` fehl.
