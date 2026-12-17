@@ -248,11 +248,50 @@ describe('CrewDispatch', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
       expect(cardNames()).toEqual(['Dora', 'Carla', 'Bert', 'Anna']);
       const groups = screen.getAllByTestId('dispatch-group');
-      expect(groups.map((g) => within(g).getByRole('heading').textContent)).toEqual([
-        'KDTFA · 1',
-        'TLFA 4000 · 2',
-        'ohne Fahrzeug · 1',
+      expect(
+        groups.map((g) => {
+          const heading = within(g).getByRole('heading');
+          return [
+            within(heading).getByTestId('group-name').textContent,
+            within(heading).getByTestId('vehicle-crew-count').textContent,
+          ];
+        }),
+      ).toEqual([
+        ['KDTFA', '1'],
+        ['TLFA 4000', '2'],
+        ['ohne Fahrzeug', '1'],
       ]);
+    });
+
+    it('zeigt in der Überschrift Personen-Icon und Funktionen wie in der Fahrzeugspalte', () => {
+      rulesState.rules = {
+        stages: [],
+        vehicles: [{ vehicleName: 'TLFA 4000', positions: [], seats: 7 }],
+      };
+      render(<CrewDispatch />);
+      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
+      const heading = within(screen.getAllByTestId('dispatch-group')[1]).getByRole('heading');
+      const markers = (root: HTMLElement) =>
+        [...root.querySelectorAll('[data-present]')].map((m) => [
+          m.textContent,
+          m.getAttribute('data-present'),
+        ]);
+      expect(within(heading).getByTestId('PersonIcon')).toBeInTheDocument();
+      expect(within(heading).getByTestId('vehicle-seats')).toHaveTextContent('/7');
+      expect(markers(heading)).toEqual([
+        ['GK', 'true'],
+        ['MA', 'false'],
+        ['ATS', 'false'],
+      ]);
+      expect(markers(heading)).toEqual(markers(screen.getByTestId('vehicle-summary-v2')));
+    });
+
+    it('zeigt ohne Fahrzeug nur die Zahl, keine offenen Funktionen', () => {
+      render(<CrewDispatch />);
+      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
+      const heading = within(screen.getAllByTestId('dispatch-group')[2]).getByRole('heading');
+      expect(within(heading).getByTestId('PersonIcon')).toBeInTheDocument();
+      expect(heading.querySelector('[data-present]')).toBeNull();
     });
 
     it('merkt sich die Ansicht am Gerät', () => {

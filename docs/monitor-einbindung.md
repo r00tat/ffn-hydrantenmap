@@ -309,7 +309,9 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
 - **Ansicht „Personen | Fahrzeuge":** Umschalter in der Zeile der Filter.
   „Personen" ist die Vorgabe und bleibt alphabetisch (siehe oben).
   „Fahrzeuge" gruppiert die Karten wie der Monitor (`crewByVehicle`): je
-  aktivem Fahrzeug eine Überschrift mit Personenzahl, die Fahrzeuge in der
+  aktivem Fahrzeug eine Überschrift mit Personenzahl und besetzten bzw.
+  offenen Funktionen wie in der Fahrzeugspalte (`VehicleCrewSummary`; bei „ohne
+  Fahrzeug" nur die Zahl), die Fahrzeuge in der
   Reihenfolge der Ausrückeordnung, darin Führung zuerst (EL, ZK, GK, MA, ATS,
   FM), am Ende „ohne Fahrzeug". Gedacht zum Kontrollieren, wer wo sitzt; die
   Karten bleiben bedienbar, springen beim Umteilen aber in ihre neue Gruppe.
@@ -373,7 +375,12 @@ welches Fahrzeug noch besetzt werden muss. Die Fahrzeuge stehen in der Reihenfol
 der Ausrückeordnung, die die Einteilung am Einsatz ablegt (`dispatchOrder`,
 siehe [einteilung-vorschlag.md](einteilung-vorschlag.md)); die übrigen und
 ohne Ausrückeordnung alle wie im Besatzungs-Board, eigene vor fremden. Je Person eine kompakte Zeile
-(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Die Anzeige
+(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Neben dem
+Fahrzeugnamen stehen Personenzahl (mit Sitzplätzen, sofern bekannt) und
+besetzte bzw. offene Funktionen wie in der Einteilung (`VehicleCrewSummary`).
+Sitzplätze und ersetzte Funktionen (EL statt GK) stehen in den
+Einteilungsregeln, die der Monitor nicht lesen darf; die Sitzung liefert nur
+diesen Ausschnitt mit (`crewDisplay`, ohne Ränge und Namen). Die Anzeige
 folgt Einsatz, Besatzung und Fahrzeugen über Firestore-Listener ohne
 Neuladen; die Einstellungen des Links holt die Abfrage alle 30 Sekunden.
 

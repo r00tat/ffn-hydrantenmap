@@ -4,6 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { setCustomClaimsForUser } from '../../app/api/users/[uid]/updateUser';
 import type { Group } from '../../app/groups/groupTypes';
 import type { CrewFunktionDef } from '../../common/crewFunktionen';
+import type { CrewDisplayRules } from '../../common/crewProposal/crewDisplay';
 import type { LatLngPosition } from '../../common/geo';
 import { computeRouteLegsGeometry } from '../../components/actions/maps/routes';
 import {
@@ -14,6 +15,7 @@ import {
 } from '../../components/firebase/firestore';
 import { stitchRoutedPositions } from '../../components/FirecallItems/elements/connection/routedPath';
 import { defaultPosition } from '../../hooks/constants';
+import { loadCrewDisplayRules } from '../groups/crewDisplayStore';
 import { loadCrewFunktionen } from '../groups/crewFunktionenStore';
 import {
   MONITOR_LINK_COLLECTION_ID,
@@ -78,6 +80,8 @@ export type MonitorSessionResult =
       home: LatLngPosition;
       /** Funktionen der Besatzung der Gruppe (Kürzel, Farben). */
       crewFunktionen: CrewFunktionDef[];
+      /** Sitzplätze und ersetzte Funktionen laut Einteilungsregeln. */
+      crewDisplay?: CrewDisplayRules;
       monitorUid: string;
       /** Nur wenn angefordert — siehe `wantToken`. */
       firebaseToken?: string;
@@ -150,9 +154,10 @@ export async function openMonitorSessionForToken(
       await linkRef.update(linkUpdate);
     }
 
-    const [home, crewFunktionen] = await Promise.all([
+    const [home, crewFunktionen, crewDisplay] = await Promise.all([
       groupHome(link.groupId),
       loadCrewFunktionen(link.groupId),
+      loadCrewDisplayRules(link.groupId),
     ]);
 
     let firebaseToken: string | undefined;
@@ -173,6 +178,7 @@ export async function openMonitorSessionForToken(
       firecallId,
       home: [home.lat, home.lng],
       crewFunktionen,
+      crewDisplay,
       monitorUid: link.monitorUid,
       firebaseToken,
     };

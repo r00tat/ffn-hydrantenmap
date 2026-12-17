@@ -6,7 +6,9 @@ const {
   setCustomKeyMock,
   setUserIdMock,
   logMock,
+  isCapacitorNativeMock,
 } = vi.hoisted(() => ({
+  isCapacitorNativeMock: vi.fn(() => true),
   recordExceptionMock: vi.fn(() => Promise.resolve()),
   setCustomKeyMock: vi.fn(() => Promise.resolve()),
   setUserIdMock: vi.fn(() => Promise.resolve()),
@@ -22,6 +24,10 @@ vi.mock('@capacitor-firebase/crashlytics', () => ({
   },
 }));
 
+vi.mock('./googleAuthAdapter', () => ({
+  isCapacitorNative: isCapacitorNativeMock,
+}));
+
 import {
   recordError,
   logCrashlyticsMessage,
@@ -32,6 +38,7 @@ describe('crashlytics wrapper', () => {
   let consoleWarnSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
+    isCapacitorNativeMock.mockReturnValue(true);
     recordExceptionMock.mockClear();
     recordExceptionMock.mockImplementation(() => Promise.resolve());
     setCustomKeyMock.mockClear();
@@ -47,6 +54,17 @@ describe('crashlytics wrapper', () => {
 
   afterEach(() => {
     consoleWarnSpy.mockRestore();
+  });
+
+  it('meldet im Browser nichts an Firebase', async () => {
+    isCapacitorNativeMock.mockReturnValue(false);
+    await recordError(new Error('web'), { route: '/x' });
+    await logCrashlyticsMessage('web');
+    await setCrashlyticsUserId('user-123');
+    expect(recordExceptionMock).not.toHaveBeenCalled();
+    expect(setCustomKeyMock).not.toHaveBeenCalled();
+    expect(logMock).not.toHaveBeenCalled();
+    expect(setUserIdMock).not.toHaveBeenCalled();
   });
 
   describe('recordError', () => {

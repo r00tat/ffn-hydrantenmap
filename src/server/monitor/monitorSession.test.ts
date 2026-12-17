@@ -60,6 +60,12 @@ vi.mock('../groups/crewFunktionenStore', () => ({
     { id: 'Einsatzleiter', name: 'EL', shortForm: `EL-${groupId}`, builtin: true },
   ],
 }));
+vi.mock('../groups/crewDisplayStore', () => ({
+  loadCrewDisplayRules: async () => ({
+    replacedBy: {},
+    vehicles: [{ vehicleName: 'KDTFA', seats: 5 }],
+  }),
+}));
 vi.mock('../auth/mintCustomToken', () => ({
   mintFirebaseCustomToken: mintMock,
 }));
@@ -145,6 +151,7 @@ describe('openMonitorSessionForToken', () => {
     // Kürzel und Farben der Funktionen kommen mit: Der Monitor ist kein
     // Mitglied der Gruppe und darf sie in Firestore nicht lesen.
     expect(result.ok && result.crewFunktionen[0].shortForm).toBe('EL-ffnd');
+    expect(result.ok && result.crewDisplay?.vehicles).toEqual([{ vehicleName: 'KDTFA', seats: 5 }]);
     expect(result.ok && result.config.view).toBe('details');
     const [userData] = userSetMock.mock.calls[0];
     expect(userData).toMatchObject({

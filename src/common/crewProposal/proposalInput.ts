@@ -58,7 +58,10 @@ export function buildProposalInput({
  * Sitzplätze: die Zahl aus den Regeln, sonst die Stärke am Fahrzeug — die
  * fehlt bei Fahrzeugen, die in der Einteilung aktiviert wurden.
  */
-export function vehicleSeats(vehicle: Fzg, rules: EinteilungRules | undefined): number | undefined {
+export function vehicleSeats(
+  vehicle: Fzg,
+  rules: { vehicles: readonly { vehicleName: string; seats?: number }[] } | undefined,
+): number | undefined {
   const fromRules = rules?.vehicles.find((v) => v.vehicleName === vehicle.name)?.seats;
   if (fromRules !== undefined) return fromRules;
   const besatzung = parseBesatzung(vehicle.besatzung);

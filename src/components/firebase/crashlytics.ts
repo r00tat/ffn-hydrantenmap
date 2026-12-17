@@ -3,6 +3,7 @@ import {
   type CustomKeyAndValue,
   type StackFrame,
 } from '@capacitor-firebase/crashlytics';
+import { isCapacitorNative } from './googleAuthAdapter';
 
 export type CrashlyticsContext = Record<string, string | number | boolean>;
 
@@ -89,6 +90,10 @@ export async function recordError(
     console.warn('[crashlytics] recordError', error, context);
   }
 
+  // Seit Version 9 meldet das Plugin auch aus dem Browser an Firebase (Web-SDK
+  // in Preview). Gemeldet wird weiterhin nur aus der nativen App.
+  if (!isCapacitorNative()) return;
+
   try {
     const normalized = normalize(error);
 
@@ -106,6 +111,7 @@ export async function recordError(
 }
 
 export async function logCrashlyticsMessage(message: string): Promise<void> {
+  if (!isCapacitorNative()) return;
   try {
     await FirebaseCrashlytics.log({ message });
   } catch {
@@ -116,6 +122,7 @@ export async function logCrashlyticsMessage(message: string): Promise<void> {
 export async function setCrashlyticsUserId(
   userId: string | null,
 ): Promise<void> {
+  if (!isCapacitorNative()) return;
   try {
     await FirebaseCrashlytics.setUserId({ userId: userId ?? '' });
   } catch {
