@@ -116,6 +116,11 @@ class RadiacodeForegroundService : Service() {
         const val EXTRA_LIVE_FIRECALL_NAME = "liveFirecallName"
 
         private const val TAG = "RadiacodeFg"
+
+        // Standardgruppe von @capacitor/preferences.
+        private const val CAPACITOR_PREFERENCES_FILE = "CapacitorStorage"
+        private const val AUTO_CONNECT_KEY = "radiacode.autoConnect"
+
         // 2 s Poll-Takt — angeglichen an radiacode-python `basic.py`. Bei 1 s
         // sehen wir nach dem ersten Read keine weiteren `gid=3 RareData`-Records
         // (Dose/Akku/Temperatur) mehr. Vermutung: Geräte-FIFO oder interner
@@ -333,6 +338,7 @@ class RadiacodeForegroundService : Service() {
                 // gescheitert (Gerät aus), hat JS keinen Client mehr, ruft beim
                 // disconnect() nie nativeDisconnect auf — und der Service
                 // versuchte endlos weiter, samt Notification.
+                disableAutoConnect()
                 RadiacodeNotificationPlugin.onDisconnectRequested()
                 teardownSession()
                 if (!stopServiceIfIdle("ACTION_DISCONNECT_REQUESTED")) {
@@ -946,6 +952,20 @@ class RadiacodeForegroundService : Service() {
         pollExecutor = null
     }
 
+    /**
+     * Merkt sich das Trennen aus der Notification, damit die App beim nächsten
+     * Start nicht wieder automatisch verbindet. Nativ statt nur über JS: Lebt
+     * kein WebView mehr oder endet der Prozess, bevor es das Event verarbeitet,
+     * ginge das Trennen verloren. Datei und Schlüssel sind die des
+     * Preferences-Plugins, gelesen in `devicePreference.ts` (loadAutoConnect).
+     */
+    private fun disableAutoConnect() {
+        getSharedPreferences(CAPACITOR_PREFERENCES_FILE, Context.MODE_PRIVATE)
+            .edit()
+            .putString(AUTO_CONNECT_KEY, "false")
+            .apply()
+    }
+
     private fun teardownSession() {
         Log.i(
             TAG,
@@ -1168,17 +1188,23 @@ class RadiacodeForegroundService : Service() {
      * Buttons der Notification passend zu den laufenden Modi:
      * - Radiacode verbunden → „Radiacode trennen".
      * - GPS- oder Radiacode-Aufzeichnung → „Tracking beenden".
-     * - sonst (Verbindungsaufbau, nur Live-Standort, nichts) → „App beenden".
-     *
-     * „Radiacode trennen" erscheint nur bei fertigem Handshake (`deviceReady`).
-     * Während Verbindungsaufbau oder Reconnect-Schleife (Gerät aus) war früher
-     * „Trennen" zu sehen, obwohl kein Gerät verbunden war.
+     * - Verbindungsaufbau oder Reconnect-Schleife (Gerät aus) → „Verbindung
+     *   abbrechen". Gleicher Weg wie Trennen, nur anders benannt, weil noch
+     *   kein Gerät verbunden ist. Ohne diesen Button blieb nur „App beenden",
+     *   und der nächste Start verband wieder.
+     * - läuft nichts davon fertig (Verbindungsaufbau, nur Live-Standort,
+     *   nichts) → „App beenden".
      */
     private fun resolveNotificationActions(): List<NotificationAction> {
         val actions = mutableListOf<NotificationAction>()
         if (deviceReady) {
             actions += NotificationAction(
                 R.string.radiacode_notification_action_disconnect,
+                ACTION_DISCONNECT_REQUESTED,
+            )
+        } else if (currentAddress != null) {
+            actions += NotificationAction(
+                R.string.radiacode_notification_action_cancel_connect,
                 ACTION_DISCONNECT_REQUESTED,
             )
         }
@@ -1188,7 +1214,7 @@ class RadiacodeForegroundService : Service() {
                 ACTION_STOP_REQUESTED,
             )
         }
-        if (actions.isEmpty()) {
+        if (!deviceReady && gpsTrackRecorder == null && trackRecorder == null) {
             actions += NotificationAction(
                 R.string.radiacode_notification_action_exit_app,
                 ACTION_EXIT_APP,

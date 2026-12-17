@@ -250,6 +250,14 @@ describe('RadiacodeConnectionControls — Abbrechen', () => {
     expect(screen.getByRole('button', { name: 'Verbinden' })).toBeEnabled();
   });
 
+  it('bietet Trennen auch an, wenn die automatische Verbindung nie zustande kam', () => {
+    // Nach einem gescheiterten Auto-Connect beim Start ist kein Gerät im State.
+    const disconnect = vi.fn();
+    renderWith(makeCtx({ status: 'unavailable', device: null, disconnect }));
+    fireEvent.click(screen.getByRole('button', { name: 'Trennen' }));
+    expect(disconnect).toHaveBeenCalled();
+  });
+
   it('zeigt im Ruhezustand keinen Abbrechen-Button', () => {
     renderWith(makeCtx({ status: 'idle' }));
     expect(screen.queryByRole('button', { name: 'Abbrechen' })).toBeNull();

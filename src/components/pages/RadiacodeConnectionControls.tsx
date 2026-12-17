@@ -108,7 +108,7 @@ export default function RadiacodeConnectionControls() {
           >
             {t('connect')}
           </Button>
-          {status === 'unavailable' && device && (
+          {status === 'unavailable' && (
             // Gescheiterter Aufbau: Der native Dienst versucht im Hintergrund
             // weiter, bis getrennt wird.
             <Button variant="outlined" onClick={() => disconnect()}>

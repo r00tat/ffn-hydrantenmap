@@ -333,6 +333,35 @@ describe('useRadiacodeDevice — unavailable/reconnecting', () => {
       expect(result.current.error).toBeNull();
     });
 
+    it('trennt erneut, wenn der Adapter erst nach dem Abbrechen zu verbinden beginnt', async () => {
+      // adapter.connect() wartet z.B. auf die Berechtigung für Mitteilungen.
+      // Das native connect läuft dann nach dem Abbrechen noch an.
+      const { adapter } = nativeLikeAdapter();
+      let startNative = () => {};
+      adapter.connect = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            startNative = resolve;
+          }),
+      );
+      const { result } = renderHook(() => useRadiacodeDevice(adapter));
+      let pending: Promise<void> = Promise.resolve();
+      await act(async () => {
+        pending = result.current.connect({ id: 'd1', name: 'RC', serial: 'S' });
+        await Promise.resolve();
+      });
+      await act(async () => {
+        await result.current.disconnect();
+      });
+      expect(adapter.disconnectCalls).toEqual(['d1']);
+      await act(async () => {
+        startNative();
+        await pending;
+      });
+      expect(adapter.disconnectCalls).toEqual(['d1', 'd1']);
+      expect(result.current.status).toBe('idle');
+    });
+
     it('disconnect ohne Gerät ruft den Adapter nicht auf', async () => {
       const adapter = makeAdapter();
       const { result } = renderHook(() => useRadiacodeDevice(adapter));
