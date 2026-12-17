@@ -44,14 +44,14 @@ const toolDeclarations: TestDeclaration[] = [
 
 describe('liveModelPath', () => {
   it('stellt den Sammelnamen voran', () => {
-    expect(liveModelPath('gemini-4-live')).toBe(
-      'models/gemini-4-live',
+    expect(liveModelPath('gemini-live-1')).toBe(
+      'models/gemini-live-1',
     );
   });
 
   it('laesst einen bereits vollstaendigen Pfad unveraendert', () => {
-    expect(liveModelPath('models/gemini-4-live')).toBe(
-      'models/gemini-4-live',
+    expect(liveModelPath('models/gemini-live-1')).toBe(
+      'models/gemini-live-1',
     );
   });
 });
@@ -81,7 +81,7 @@ describe('normalizeSchemaTypes', () => {
 
 describe('buildLiveTokenRequest', () => {
   const request = buildLiveTokenRequest({
-    model: 'gemini-4-live',
+    model: 'gemini-live-1',
     systemInstruction: 'Du bist ein Einsatz-Assistent.',
     toolDeclarations,
     now: NOW,
@@ -102,7 +102,7 @@ describe('buildLiveTokenRequest', () => {
 
   it('nagelt Modell, Systemanweisung und Werkzeuge im Token fest', () => {
     const setup = request.bidiGenerateContentSetup;
-    expect(setup.model).toBe('models/gemini-4-live');
+    expect(setup.model).toBe('models/gemini-live-1');
     expect(setup.systemInstruction).toEqual({
       role: 'system',
       parts: [{ text: 'Du bist ein Einsatz-Assistent.' }],
@@ -122,7 +122,7 @@ describe('buildLiveTokenRequest', () => {
   });
 
   it('bleibt im schnellen Modus ohne Hintergrund-Denken', () => {
-    // Ab LOW verlangt gemini-4-live NON_BLOCKING-Werkzeuge und beendet einen
+    // Ab LOW verlangt gemini-live-1 NON_BLOCKING-Werkzeuge und beendet einen
     // Beitrag erst mit interactionStatus IDLE — beides kann die Sitzung nicht.
     const setup = request.bidiGenerateContentSetup;
     expect(setup.generationConfig).toEqual({

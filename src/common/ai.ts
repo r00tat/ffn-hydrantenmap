@@ -13,7 +13,7 @@
  * - Die Standard-Denkstufe ist `HIGH` (bei 3.8 Flash `MEDIUM`). Wo die
  *   Antwortzeit zählt, ist sie ausdrücklich gesetzt (Sprach-Assistent: `LOW`).
  * - Die Live-API kann Hydrogen nicht — `GEMINI_LIVE_MODEL` bleibt deshalb
- *   ein eigenes Modell (`gemini-4-live`).
+ *   ein eigenes Modell (`gemini-live-1`).
  */
 export const GEMINI_MODEL = 'gemini-4-hydrogen';
 
@@ -28,25 +28,27 @@ export const GEMINI_MODEL = 'gemini-4-hydrogen';
  * Der Name geht ausschließlich serverseitig in das Token ein; der Browser kann
  * ihn nicht überschreiben.
  *
- * Warum `gemini-4-live` (Preview seit 2026-12): Nachfolger von
- * `gemini-3.8-live`, laut Google gut dreimal so schnell bis zum ersten Ton
- * (0,39 s) und deutlich besser bei Werkzeugaufrufen im Gespräch (Tau Voice
- * v2: 79,6 % statt 65,1 %) — beides genau das, worauf es bei einem
- * Sprachbefehl auf der Karte ankommt. Der Ablauf eines Sprecherwechsels
- * (`turnComplete`) ist laut Migrationsanleitung unverändert, solange die
- * Denkstufe `MINIMAL` bleibt (siehe `GEMINI_LIVE_THINKING_LEVEL`).
+ * Warum `gemini-live-1` (GA seit 2026-12-16): von Google empfohlener
+ * Nachfolger von `gemini-4-live`, mit zuverlässigeren mehrstufigen
+ * Werkzeugaufrufen und gleichmäßigerer Stimme in langen Gesprächen. Die
+ * Listenpreise sind gleich, Eingaben aus dem impliziten Cache deutlich
+ * günstiger. Der Ablauf eines Sprecherwechsels (`turnComplete`) bleibt
+ * unverändert, solange die Denkstufe `MINIMAL` ist (siehe
+ * `GEMINI_LIVE_THINKING_LEVEL`).
  *
- * Es ist ein Preview-Name, 3.8 Live war GA. Vertretbar, weil der
- * Einzelaufruf als Rückfall bleibt, wenn die Live-Sitzung scheitert.
+ * Eine Einschränkung gegenüber `gemini-4-live`: Über `BidiGenerateContent`
+ * nimmt das Modell weder `setup.historyConfig` noch Beiträge mit
+ * `role: 'model'` an. Kartenkontext und Gedächtnis gehen deshalb
+ * ausschließlich als `role: 'user'` hinaus (`liveConnection.ts`).
  *
  * Siehe [docs/ai-sprachassistent.md](../../docs/ai-sprachassistent.md).
  */
-export const GEMINI_LIVE_MODEL = 'gemini-4-live';
+export const GEMINI_LIVE_MODEL = 'gemini-live-1';
 
 /**
  * Denkstufe der Live-Sitzung — ausdrücklich `MINIMAL`, der schnelle Modus.
  *
- * `gemini-4-live` vereint, was bei 3.8 zwei Modelle waren (`gemini-3.8-live`
+ * `gemini-live-1` vereint, was bei 3.8 zwei Modelle waren (`gemini-3.8-live`
  * und `-extended-thinking`): Ab `LOW` denkt es im Hintergrund und spricht
  * dabei Zwischenmeldungen. Das ist hier der falsche Tausch, und es wäre
  * kein reiner Konfigurationswechsel:

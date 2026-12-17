@@ -72,7 +72,7 @@ export function normalizeSchemaTypes<T>(value: T): T {
   return value;
 }
 
-/** Aus `gemini-4-live` wird `models/gemini-4-live`. */
+/** Aus `gemini-live-1` wird `models/gemini-live-1`. */
 export function liveModelPath(model: string): string {
   return model.startsWith('models/') ? model : `models/${model}`;
 }
