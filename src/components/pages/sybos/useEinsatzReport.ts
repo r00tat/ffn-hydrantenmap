@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getBlaulichtSmsAlarmById } from '../../../app/blaulicht-sms/actions';
 import type { BlaulichtSmsAlarm } from '../../../common/blaulichtsms';
+import { computeAllFields } from '../../../common/computeFieldValue';
 import { vorgabeGeraetesatz } from '../../../common/atemschutzUeberwachung';
 import useAtemschutzEinsatzdaten from '../../../hooks/useAtemschutzEinsatzdaten';
 import useAtemschutzGeraete, {
@@ -11,7 +12,12 @@ import useAtemschutzGeraete, {
 import useFirebaseLogin from '../../../hooks/useFirebaseLogin';
 import useGeraete from '../../../hooks/useGeraete';
 import useOnline from '../../../hooks/useOnline';
-import { firecallAlarmIds, type Firecall } from '../../firebase/firestore';
+import {
+  firecallAlarmIds,
+  type Firecall,
+  type FirecallItem,
+  type FirecallLayer,
+} from '../../firebase/firestore';
 import useGeraetEinsatz from '../../Geraete/einsatz/useGeraetEinsatz';
 import {
   buildAusgabeRows,
@@ -113,4 +119,33 @@ export function useEinsatzGeraetRows(firecall: Firecall) {
     () => buildEinsatzGeraetRows(entries, new Map(geraete.map((g) => [g.id, g])), bestandById),
     [bestandById, entries, geraete],
   );
+}
+
+/**
+ * Berechnete Datenfelder je Element. Sie stehen nicht am Element, sondern
+ * werden aus der Formel der Ebene gerechnet — asynchron, weil mathjs erst
+ * nachgeladen wird.
+ */
+export function useComputedFields(items: FirecallItem[], layers: FirecallLayer[]) {
+  const [computed, setComputed] = useState<Record<string, Record<string, number>>>({});
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const result: Record<string, Record<string, number>> = {};
+      for (const layer of layers) {
+        const schema = layer.dataSchema ?? [];
+        if (!schema.some((f) => f.type === 'computed')) continue;
+        for (const item of items) {
+          if (item.id && item.layer === layer.id && item.fieldData) {
+            result[item.id] = await computeAllFields(item.fieldData, schema);
+          }
+        }
+      }
+      if (active) setComputed(result);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [items, layers]);
+  return computed;
 }

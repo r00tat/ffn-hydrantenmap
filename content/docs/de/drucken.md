@@ -4,18 +4,20 @@ Die Druckfunktion erstellt einen umfassenden Einsatzbericht, der alle relevanten
 
 ## Funktionen
 
-- Einsatz-Kopfdaten: Name, Datum, Feuerwehr, Beschreibung
+- Einsatz-Kopfdaten: Name, Feuerwehr, Alarmierung, Eintreffen, Ende, Einsatzdauer, Ort und Beschreibung; Übungen sind als solche gekennzeichnet
 - Einsatzkarte als eingebettete Karte
-- Alarmierungstext aus BlaulichtSMS sowie Einsatzablauf und Tätigkeit, sofern sie auf der Sybos-Seite erstellt wurden
+- Alarmierung aus BlaulichtSMS mit Text, Zeit, Auslöser, Alarmgruppen und Anzahl der Zusagen je Funktion sowie Einsatzablauf und Tätigkeit, sofern sie auf der Sybos-Seite erstellt wurden
 - Einsatzmittel-Zusammenfassung: Erste Alarmierung, Erstes Eintreffen, Letztes Abrücken
 - Namentliche Mannschaft und Fahrten aus dem Fahrtenbuch
-- Einsatzmittel-Details: Typ, Name, Details, Position (nach Ebenen gruppiert)
-- Einsatzorte mit Status, Adressen, Zeiten und Fahrzeugen
+- Einsatzmittel-Details: Typ, Name, Details, Position (nach Ebenen gruppiert), bei Messpunkten mit allen Datenfeldern, auch den berechneten
+- Einsatzorte mit Status, Adressen, Zeiten, Fahrzeugen, Auftragsnummer, Beschreibung und Information
 - Atemschutz: Sammelplatz-Leitung, Trupps, Geräte der Trupps, Ausgabe am Sammelplatz und je Trupp das Protokoll mit allen Druckabfragen und der Druckkurve
+- Füllprotokoll: die Flaschenfüllungen dieses Einsatzes (nur für Mitglieder der Gruppe)
 - Messwerte (Spektrum/Strahlungsdaten) falls vorhanden
 - Einsatztagebuch-Einträge (kompakt: Nr., Zeit, Von/An und der Eintrag mit fettem Titel, Beschreibung und Erledigt-Vermerk)
 - Geschäftsbuch-Einträge
 - Anhänge am Einsatz und an den Elementen (Bilder werden abgedruckt)
+- Fotos aus dem Google-Drive-Ordner des Einsatzes als Vorschaubilder
 - Druckoptimiertes CSS-Layout mit Seitenumbrüchen
 
 ## Anleitung
@@ -27,7 +29,7 @@ Die Druckfunktion erstellt einen umfassenden Einsatzbericht, der alle relevanten
 
 ### Bericht überprüfen
 
-1. Alle Abschnitte durchsehen: Kopfdaten, Karte, Einsatzablauf, Einsatzmittel, Mannschaft, Einsatzorte, Atemschutz, Messwerte, Tagebuch, Geschäftsbuch, Anhänge
+1. Alle Abschnitte durchsehen: Kopfdaten, Karte, Einsatzablauf, Einsatzmittel, Mannschaft, Einsatzorte, Atemschutz, Füllprotokoll, Messwerte, Tagebuch, Geschäftsbuch, Anhänge, Fotos
 
 ### Messwerte ein/ausblenden
 

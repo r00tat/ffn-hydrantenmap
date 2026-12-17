@@ -709,8 +709,14 @@
     "print": "Drucken",
     "pdfFilenamePrefix": "Einsatz",
     "pdfFilenameFallback": "Bericht",
-    "headerDate": "Datum: {date}",
-    "headerFw": "Feuerwehr: {fw}",
+    "headerArt": "Art",
+    "locationOrder": "Auftrag {number}",
+    "alarm": {
+      "time": "Alarmzeit",
+      "author": "Ausgelöst von",
+      "groups": "Alarmgruppen",
+      "confirmed": "Zusagen"
+    },
     "sectionEinsatzmittel": "Einsatzmittel",
     "sectionEinsatzmittelDetails": "Einsatzmittel Details",
     "sectionEinsatzorte": "Einsatzorte",
