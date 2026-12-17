@@ -51,6 +51,11 @@ Beitrag ohne `turnComplete` — er liegt dem Gespräch bei, ohne eine Antwort
 auszulösen. Danach folgt `CONVERSATION_PROMPT`, und erst dann geht das Mikrofon
 auf. Wenn das Modell sein Werkzeug wählt, weiß es, was auf der Karte steht.
 
+Der Kontext geht dabei immer als `role: 'user'` hinaus. `gemini-live-1` nimmt
+über `BidiGenerateContent` weder `setup.historyConfig` noch Beiträge mit
+`role: 'model'` an; ein früheres Gespräch lässt sich also nicht als echte
+Historie einspielen, sondern nur als Text im Kontext.
+
 ## Warum die Sitzung ein ganzes Gespräch lang lebt
 
 Die Sitzung lebt vom „Gespräch starten" bis zum „Gespräch beenden" und trägt
@@ -261,10 +266,9 @@ wird. Der Knopf schreibt den Grund deshalb über `warn` des Debug-Loggings (steh
 immer im Bug-Report) und schickt ihn über `reportLiveFailure` ins Serverlog
 (`[AI] Live-Sitzung im Browser gescheitert: …`).
 
-Dass es diesen Weg weiterhin gibt, ist Absicht: Die kurzlebigen Tokens sind
-als Preview gekennzeichnet, das Live-Modell ebenfalls, und beides steht ohne
-Zusagen zu Verfügbarkeit und Abkündigung. Ohne gesetztes `GEMINI_LIVE_API_KEY`
-— lokal der Normalfall — gibt die Server Action `unconfigured` zurück und der
+Dass es diesen Weg weiterhin gibt, ist Absicht: Das Live-Modell ist zwar
+inzwischen GA, die kurzlebigen Tokens nennt das offizielle SDK (`js-genai`)
+aber weiterhin experimentell. Ohne gesetztes `GEMINI_LIVE_API_KEY` — lokal der Normalfall — gibt die Server Action `unconfigured` zurück und der
 Assistent arbeitet unverändert weiter. Der Einzelaufruf ist
 dagegen ein einzelner HTTPS-Request, der sich wiederholen lässt — im Funkloch
 an der Einsatzstelle das robustere Verfahren.
@@ -279,7 +283,7 @@ an der Einsatzstelle das robustere Verfahren.
   ein gekürztes Protokoll, keine Historie. Die Rückfrage-Optionen des Toasts
   laufen deshalb weiterhin über den Einzelaufruf (`processText`).
 - **Mitdenken.** Der Einzelaufruf läuft mit `ThinkingLevel.LOW`. Die
-  Live-Sitzung mit `gemini-4-live` könnte das auch, bleibt aber bewusst bei
+  Live-Sitzung mit `gemini-live-1` könnte das auch, bleibt aber bewusst bei
   `MINIMAL` (`GEMINI_LIVE_THINKING_LEVEL`): Ab `LOW` denkt das Modell im
   Hintergrund und spricht Zwischenmeldungen, verlangt dafür aber, dass jedes
   Werkzeug `behavior: NON_BLOCKING` trägt, und meldet das Ende eines Beitrags
