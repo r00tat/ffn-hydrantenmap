@@ -709,8 +709,14 @@
     "print": "Print",
     "pdfFilenamePrefix": "Operation",
     "pdfFilenameFallback": "Report",
-    "headerDate": "Date: {date}",
-    "headerFw": "Fire department: {fw}",
+    "headerArt": "Type",
+    "locationOrder": "Order {number}",
+    "alarm": {
+      "time": "Alarm time",
+      "author": "Triggered by",
+      "groups": "Alarm groups",
+      "confirmed": "Confirmed"
+    },
     "sectionEinsatzmittel": "Resources",
     "sectionEinsatzmittelDetails": "Resource details",
     "sectionEinsatzorte": "Operation sites",

@@ -18,7 +18,6 @@ import Typography from '@mui/material/Typography';
 import { doc } from 'firebase/firestore';
 import { useTranslations } from 'next-intl';
 import { ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { computeAllFields } from '../../../common/computeFieldValue';
 import useFahrtenbuchEntries from '../../../hooks/useFahrtenbuchEntries';
 import useFirebaseLogin from '../../../hooks/useFirebaseLogin';
 import useFirecall, { FirecallContext } from '../../../hooks/useFirecall';
@@ -74,6 +73,7 @@ import { generateSybosSummary } from './sybosSummary';
 import {
   useAtemschutzReport,
   useEinsatzGeraetRows,
+  useComputedFields,
   useFirecallAlarmText,
 } from './useEinsatzReport';
 import {
@@ -250,35 +250,6 @@ function CsvButton({ table }: { table: MeasurementTable }) {
       {t('csv')}
     </Button>
   );
-}
-
-/**
- * Berechnete Datenfelder je Element. Sie stehen nicht am Element, sondern
- * werden aus der Formel der Ebene gerechnet — asynchron, weil mathjs erst
- * nachgeladen wird.
- */
-function useComputedFields(items: FirecallItem[], layers: FirecallLayer[]) {
-  const [computed, setComputed] = useState<Record<string, Record<string, number>>>({});
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      const result: Record<string, Record<string, number>> = {};
-      for (const layer of layers) {
-        const schema = layer.dataSchema ?? [];
-        if (!schema.some((f) => f.type === 'computed')) continue;
-        for (const item of items) {
-          if (item.id && item.layer === layer.id && item.fieldData) {
-            result[item.id] = await computeAllFields(item.fieldData, schema);
-          }
-        }
-      }
-      if (active) setComputed(result);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [items, layers]);
-  return computed;
 }
 
 export default function SybosPage() {

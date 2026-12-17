@@ -42,15 +42,18 @@ import DynamicMap from '../Map/PositionedMap';
 import { useDiaries } from '../pages/EinsatzTagebuch';
 import { useGeschaeftsbuchEintraege } from '../pages/Geschaeftsbuch';
 import EinsatzTagebuchPrint from '../pages/EinsatzTagebuchPrint';
-import { assignedUnitLabel } from '../Einsatzorte/locationDiary';
 import GeschaeftsbuchPrint from '../pages/GeschaeftsbuchPrint';
+import { PrintBasisdaten, PrintEinsatzorte } from '../pages/PrintBasis';
+import PrintDriveFotos from '../pages/PrintDriveFotos';
 import {
   PrintAtemschutz,
   PrintEinsatzablauf,
+  PrintFuellprotokoll,
   PrintGeraete,
   PrintMannschaft,
 } from '../pages/PrintEinsatzExtras';
 import { collectAttachments } from '../pages/sybos/sybosExtras';
+import { useComputedFields } from '../pages/sybos/useEinsatzReport';
 import dynamic from 'next/dynamic';
 
 const SpectrumChart = dynamic(() => import('./SpectrumChart'), {
@@ -113,6 +116,13 @@ export default function PrintPage() {
     () => countCrewByVehicle(crewAssignments),
     [crewAssignments]
   );
+
+  const units = useMemo(
+    () => [...vehicles, ...tacticalUnits],
+    [vehicles, tacticalUnits]
+  );
+  const layerList = useMemo(() => Object.values(layers), [layers]);
+  const computedFields = useComputedFields(firecallItems, layerList);
 
   const spectra = useMemo(
     () =>
@@ -233,14 +243,13 @@ export default function PrintPage() {
   );
 
   const timeline = useMemo(() => {
-    const allUnits = [...vehicles, ...tacticalUnits];
-    const alarmierungen = allUnits
+    const alarmierungen = units
       .map((u) => u.alarmierung)
       .filter(Boolean) as string[];
-    const eintreffen = allUnits
+    const eintreffen = units
       .map((u) => u.eintreffen)
       .filter(Boolean) as string[];
-    const abruecken = allUnits
+    const abruecken = units
       .map((u) => u.abruecken)
       .filter(Boolean) as string[];
 
@@ -258,7 +267,7 @@ export default function PrintPage() {
       erstesEintreffen: earliest(eintreffen),
       letztesAbruecken: latest(abruecken),
     };
-  }, [vehicles, tacticalUnits]);
+  }, [units]);
 
   const groupedByLayer = useMemo(() => {
     const groups: Record<string, { name: string; layerId?: string; items: FirecallItem[] }> = {};
@@ -303,19 +312,11 @@ export default function PrintPage() {
         <Typography variant="h4" className="print-section">
           {firecall.name}
         </Typography>
-        {firecall.date && (
-          <Typography variant="subtitle1">
-            {t('headerDate', { date: formatTimestamp(firecall.date) })}
-          </Typography>
-        )}
-        {firecall.fw && (
-          <Typography variant="subtitle1">
-            {t('headerFw', { fw: firecall.fw })}
-          </Typography>
-        )}
-        {firecall.description && (
-          <Typography variant="body1">{firecall.description}</Typography>
-        )}
+        <PrintBasisdaten
+          firecall={firecall}
+          items={firecallItems}
+          locations={locations}
+        />
       </Box>
 
       {/* 2. Einsatzkarte */}
@@ -401,6 +402,11 @@ export default function PrintPage() {
                       }
                       if (dataSchema) {
                         instance._renderDataSchema = dataSchema;
+                        // Berechnete Felder stehen nicht am Element.
+                        instance.fieldData = {
+                          ...instance.fieldData,
+                          ...computedFields[item.id || ''],
+                        };
                       }
                       return (
                         <tr key={item.id}>
@@ -431,53 +437,13 @@ export default function PrintPage() {
       )}
 
       {/* 5. Einsatzorte */}
-      {locations.length > 0 && (
-        <Box sx={{ p: 2 }}>
-          <Typography variant="h4" className="print-section">
-            {t('sectionEinsatzorte')}
-          </Typography>
-          <table className="print-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr>
-                <th style={{ textAlign: 'left', borderBottom: '2px solid #333', padding: '4px 8px' }}>{t('cols.plainName')}</th>
-                <th style={{ textAlign: 'left', borderBottom: '2px solid #333', padding: '4px 8px' }}>{t('cols.address')}</th>
-                <th style={{ textAlign: 'left', borderBottom: '2px solid #333', padding: '4px 8px' }}>{t('cols.status')}</th>
-                <th style={{ textAlign: 'left', borderBottom: '2px solid #333', padding: '4px 8px' }}>{t('cols.alarmTime')}</th>
-                <th style={{ textAlign: 'left', borderBottom: '2px solid #333', padding: '4px 8px' }}>{t('cols.start')}</th>
-                <th style={{ textAlign: 'left', borderBottom: '2px solid #333', padding: '4px 8px' }}>{t('cols.end')}</th>
-                <th style={{ textAlign: 'left', borderBottom: '2px solid #333', padding: '4px 8px' }}>{t('cols.vehicles')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {locations.map((loc) => (
-                <tr key={loc.id}>
-                  <td style={{ borderBottom: '1px solid #ccc', padding: '4px 8px' }}>{loc.name}</td>
-                  <td style={{ borderBottom: '1px solid #ccc', padding: '4px 8px' }}>
-                    {[loc.street, loc.number, loc.city].filter(Boolean).join(' ')}
-                  </td>
-                  <td style={{ borderBottom: '1px solid #ccc', padding: '4px 8px' }}>{loc.status}</td>
-                  <td style={{ borderBottom: '1px solid #ccc', padding: '4px 8px' }}>{loc.alarmTime || ''}</td>
-                  <td style={{ borderBottom: '1px solid #ccc', padding: '4px 8px' }}>{loc.startTime || ''}</td>
-                  <td style={{ borderBottom: '1px solid #ccc', padding: '4px 8px' }}>{loc.doneTime || ''}</td>
-                  <td style={{ borderBottom: '1px solid #ccc', padding: '4px 8px' }}>
-                    {Object.entries(loc.vehicles || {})
-                      .map(([id, name]) =>
-                        assignedUnitLabel(id, name, [
-                          ...vehicles,
-                          ...tacticalUnits,
-                        ]),
-                      )
-                      .join(', ')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Box>
-      )}
+      <PrintEinsatzorte locations={locations} units={units} />
 
       {/* Atemschutz */}
       <PrintAtemschutz />
+
+      {/* Flaschenfüllungen des Einsatzes */}
+      <PrintFuellprotokoll />
 
       {/* 6. Messungen (Spectrum) */}
       {spectra.length > 0 && (
@@ -550,6 +516,9 @@ export default function PrintPage() {
           ))}
         </Box>
       )}
+
+      {/* 10. Einsatz-Fotos aus Google Drive */}
+      <PrintDriveFotos firecallId={firecall.id} />
     </Box>
   );
 }

@@ -8,20 +8,31 @@ const state = vi.hoisted(() => ({
   groups: ['ffnd'] as string[],
   entries: [] as GeraetEinsatz[],
   geraeteGroupId: vi.fn(),
+  alarm: null as unknown,
+  fuellungen: [] as unknown[],
+  fuellungenArgs: vi.fn(),
 }));
 
 vi.mock('../../hooks/useFirecall', () => ({
-  default: () => ({ id: 'fc1', name: 'Ölspur', group: 'ffnd' }),
+  default: () => ({ id: 'fc1', name: 'Ölspur', group: 'ffnd', blaulichtSmsAlarmId: 'a1' }),
   FirecallContext: { Provider: () => null },
 }));
 vi.mock('../../hooks/useFirebaseLogin', () => ({
   default: () => ({ email: 'erika.musterfrau@example.com', groups: state.groups }),
 }));
 vi.mock('../../hooks/useFahrtenbuchEntries', () => ({ default: () => [] }));
-vi.mock('../../app/blaulicht-sms/actions', () => ({ getBlaulichtSmsAlarmById: vi.fn() }));
+vi.mock('../../app/blaulicht-sms/actions', () => ({ getBlaulichtSmsAlarmById: async () => state.alarm }));
 vi.mock('../firebase/firebase', () => ({ default: {}, firestore: {}, auth: {} }));
 vi.mock('../../hooks/useAtemschutzEinsatzdaten', () => ({ default: () => ({}) }));
-vi.mock('../../hooks/useAtemschutzGeraete', () => ({ default: () => ({ geraete: [] }) }));
+vi.mock('../../hooks/useAtemschutzGeraete', () => ({
+  default: () => ({ geraete: [{ id: 'g1', inventarNr: 'INV-0815' }] }),
+}));
+vi.mock('../../hooks/useAtemschutzFuellungen', () => ({
+  default: (groupId?: string, options?: unknown) => {
+    state.fuellungenArgs(groupId, options);
+    return { fuellungen: groupId ? state.fuellungen : [], flaschenGesamt: 0 };
+  },
+}));
 
 const vlies: Geraet = {
   id: 'vlies',
@@ -60,7 +71,7 @@ vi.mock('../Geraete/einsatz/useGeraetEinsatz', () => ({
   default: () => ({ entries: state.entries, loading: false, fromCache: false }),
 }));
 
-import { PrintGeraete } from './PrintEinsatzExtras';
+import { PrintEinsatzablauf, PrintFuellprotokoll, PrintGeraete } from './PrintEinsatzExtras';
 
 const verbrauch: GeraetEinsatz = {
   id: 'e1',
@@ -124,5 +135,73 @@ describe('PrintGeraete', () => {
     render(<PrintGeraete />);
     expect(state.geraeteGroupId).not.toHaveBeenCalledWith('ffnd');
     expect(screen.getByText('Bindevlies (Kopie)')).toBeInTheDocument();
+  });
+});
+
+describe('PrintEinsatzablauf', () => {
+  it('druckt zur Alarmierung Zeit, Auslöser, Gruppen und Zusagen', async () => {
+    state.alarm = {
+      alarmId: 'a1',
+      alarmText: 'B2 Zimmerbrand Musterstraße 1',
+      alarmDate: '2026-09-02T10:00:00',
+      authorName: 'LSZ',
+      alarmGroups: [{ groupId: 'g', groupName: 'Gesamtalarm' }],
+      recipients: [
+        {
+          id: '1',
+          name: 'Max Mustermann',
+          participation: 'yes',
+          functions: [{ shortForm: 'GK', order: 1 }],
+        },
+        { id: '2', name: 'Erika Musterfrau', participation: 'no', functions: [] },
+      ],
+    };
+    render(<PrintEinsatzablauf />);
+    expect(await screen.findByText('B2 Zimmerbrand Musterstraße 1')).toBeInTheDocument();
+    expect(screen.getByText('02.09.2026 10:00')).toBeInTheDocument();
+    expect(screen.getByText('LSZ')).toBeInTheDocument();
+    expect(screen.getByText('Gesamtalarm')).toBeInTheDocument();
+    expect(screen.getByText('1 (GK 1)')).toBeInTheDocument();
+    expect(screen.queryByText(/Mustermann|Musterfrau/)).not.toBeInTheDocument();
+  });
+});
+
+describe('PrintFuellprotokoll', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.groups = ['ffnd'];
+    state.fuellungen = [
+      {
+        id: 'f1',
+        geraetId: 'g1',
+        flaschenNummer: 'F-12',
+        feuerwehr: 'FF Musterdorf',
+        anzahl: 2,
+        startdruck: 50,
+        enddruck: 300,
+        gefuelltVon: 'Max Mustermann',
+        zeitpunkt: '2026-09-02T11:00:00.000Z',
+        firecallId: 'fc1',
+        firecallName: 'Ölspur',
+      },
+    ];
+  });
+
+  it('druckt die Füllungen des Einsatzes ohne die Spalte Anlass', () => {
+    render(<PrintFuellprotokoll />);
+    expect(state.fuellungenArgs).toHaveBeenCalledWith('ffnd', { firecallId: 'fc1' });
+    expect(screen.getByRole('heading', { name: 'Füllprotokoll' })).toBeInTheDocument();
+    // Die Kennung aus den Stammdaten gewinnt über die eingetippte Nummer.
+    expect(screen.getByText('INV-0815')).toBeInTheDocument();
+    expect(screen.getByText('FF Musterdorf')).toBeInTheDocument();
+    expect(screen.getByText('2 Flaschen gefüllt')).toBeInTheDocument();
+    expect(screen.queryByText('Ölspur')).not.toBeInTheDocument();
+  });
+
+  it('fragt für einen Einsatz-Gast nicht ab und druckt keinen Abschnitt', () => {
+    state.groups = ['allUsers'];
+    const { container } = render(<PrintFuellprotokoll />);
+    expect(state.fuellungenArgs).not.toHaveBeenCalledWith('ffnd', expect.anything());
+    expect(container).toBeEmptyDOMElement();
   });
 });

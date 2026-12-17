@@ -47,10 +47,13 @@ Alarmierungstext, Einsatzablauf und Tätigkeit, Mannschaft und Fahrten, Geräte 
 Verbrauchsmaterial, der ganze Atemschutz samt Protokoll je Trupp und die Anhänge an Elementen stehen auch auf der
 Druckseite ([PrintEinsatzExtras.tsx](../src/components/pages/PrintEinsatzExtras.tsx)).
 Sie verwenden dieselben Tabellen und Hooks (`useAtemschutzReport`,
-`useEinsatzGeraetRows`, `useFirecallAlarmText` in [useEinsatzReport.ts](../src/components/pages/sybos/useEinsatzReport.ts)),
+`useEinsatzGeraetRows`, `useFirecallAlarms`, `useComputedFields` in [useEinsatzReport.ts](../src/components/pages/sybos/useEinsatzReport.ts)),
 damit Ausdruck und Übertrag nicht auseinanderlaufen. Auf Papier fehlen nur die
 Kopier-Knöpfe. Messreihen bekommen dort keine eigene Tabelle: Die Datenfelder stehen
-schon in den Einsatzmittel-Details je Ebene. Kostenersatz bleibt draußen, er hat einen
+schon in den Einsatzmittel-Details je Ebene, auch die berechneten (`useComputedFields`).
+Kopfdaten und Einsatzdauer kommen aus `buildBasisdaten`. Nur auf der Druckseite stehen
+Alarmdetails mit den Zusagen je Funktion (ohne Namen und Telefonnummern) und das
+Füllprotokoll des Einsatzes, das Einsatz-Gäste nicht bekommen. Kostenersatz bleibt draußen, er hat einen
 eigenen Beleg.
 
 ## Kopierfelder und Tabellen

@@ -3,18 +3,34 @@
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useTranslations } from 'next-intl';
+import { useNow, useTimeZone, useTranslations } from 'next-intl';
 import { useContext, useMemo } from 'react';
+import { geraetKennung } from '../../common/atemschutz';
+import { countConfirmations, type BlaulichtSmsAlarm } from '../../common/blaulichtsms';
+import useAtemschutzFuellungen from '../../hooks/useAtemschutzFuellungen';
+import useAtemschutzGeraete from '../../hooks/useAtemschutzGeraete';
 import useFahrtenbuchEntries from '../../hooks/useFahrtenbuchEntries';
+import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import useFirecall, { FirecallContext } from '../../hooks/useFirecall';
+import {
+  buildFuellprotokollExport,
+  type FuellprotokollTranslate,
+} from '../Atemschutz/fuellprotokollExportModel';
+import { PrintFact } from './PrintBasis';
 import { AusgabeTable, GeraeteTable, TruppProtokollView } from './sybos/SybosAtemschutz';
 import { buildFahrtenRows } from './sybos/sybosExtras';
-import { sortCrew } from './sybos/sybosReport';
-import { CrewTable, EinsatzGeraeteTable, FahrtenTable, TruppTable } from './sybos/SybosTables';
+import { formatSybosTime, sortCrew } from './sybos/sybosReport';
+import {
+  CrewTable,
+  EinsatzGeraeteTable,
+  FahrtenTable,
+  TitledTable,
+  TruppTable,
+} from './sybos/SybosTables';
 import {
   useAtemschutzReport,
   useEinsatzGeraetRows,
-  useFirecallAlarmText,
+  useFirecallAlarms,
 } from './sybos/useEinsatzReport';
 
 /**
@@ -39,23 +55,66 @@ function TextBlock({ title, text }: { title: string; text: string }) {
   );
 }
 
-/** Alarmierungstext und der Einsatzablauf, wie er für Sybos geschrieben wurde. */
+/**
+ * Die zugeordneten Alarmierungen: Text, wer wann welche Gruppen alarmiert hat und
+ * wie viele zugesagt haben. Ohne Namen — wer dabei war, steht in der Mannschaft.
+ */
+function AlarmBlock({ alarms }: { alarms: BlaulichtSmsAlarm[] }) {
+  const t = useTranslations('print.alarm');
+  const tSybos = useTranslations('sybos');
+  if (alarms.length === 0) return null;
+  return (
+    <Box>
+      <Typography variant="h6" gutterBottom>
+        {tSybos('alarmtext')}
+      </Typography>
+      <Stack spacing={1}>
+        {alarms.map((alarm) => {
+          const groups = (alarm.alarmGroups ?? [])
+            .map((g) => g.groupName)
+            .filter(Boolean)
+            .join(', ');
+          const { total, functions } = countConfirmations(alarm);
+          const byFunction = functions.map((f) => `${f.shortForm} ${f.count}`).join(', ');
+          return (
+            <Box key={alarm.alarmId}>
+              <Typography variant="body1" sx={preLine}>
+                {alarm.alarmText?.trim()}
+              </Typography>
+              <Typography variant="body2" component="div">
+                <PrintFact label={t('time')} value={formatSybosTime(alarm.alarmDate)} />
+                {alarm.authorName && <PrintFact label={t('author')} value={alarm.authorName} />}
+                {groups && <PrintFact label={t('groups')} value={groups} />}
+                <PrintFact
+                  label={t('confirmed')}
+                  value={byFunction ? `${total} (${byFunction})` : total}
+                />
+              </Typography>
+            </Box>
+          );
+        })}
+      </Stack>
+    </Box>
+  );
+}
+
+/** Alarmierung und der Einsatzablauf, wie er für Sybos geschrieben wurde. */
 export function PrintEinsatzablauf() {
   const t = useTranslations('print');
   const tSybos = useTranslations('sybos');
   const firecall = useFirecall();
-  const alarmText = useFirecallAlarmText(firecall);
+  const alarms = useFirecallAlarms(firecall);
   const ablauf = firecall.sybosEinsatzablauf || '';
   const taetigkeit = firecall.sybosTaetigkeit || '';
 
-  if (!alarmText && !ablauf && !taetigkeit) return null;
+  if (alarms.length === 0 && !ablauf && !taetigkeit) return null;
   return (
     <Box sx={{ p: 2 }}>
       <Typography variant="h4" className="print-section">
         {t('sectionAblauf')}
       </Typography>
       <Stack spacing={2}>
-        <TextBlock title={tSybos('alarmtext')} text={alarmText} />
+        <AlarmBlock alarms={alarms} />
         <TextBlock title={tSybos('einsatzablauf')} text={ablauf} />
         <TextBlock title={tSybos('taetigkeit')} text={taetigkeit} />
       </Stack>
@@ -153,6 +212,73 @@ export function PrintAtemschutz() {
           ) : null;
         })}
       </Stack>
+    </Box>
+  );
+}
+
+/**
+ * Die Flaschenfüllungen dieses Einsatzes. Zeilen und Spalten kommen aus
+ * demselben Modell wie der PDF-Export des Füllprotokolls; nur „Anlass" fällt
+ * weg, dort stünde in jeder Zeile dieser Einsatz.
+ *
+ * Das Füllprotokoll liegt unter der Gruppe und ist deren Mitgliedern
+ * vorbehalten — für einen Einsatz-Gast wird gar nicht erst abgefragt.
+ */
+export function PrintFuellprotokoll() {
+  const tA = useTranslations('atemschutz');
+  const firecall = useFirecall();
+  const { groups } = useFirebaseLogin();
+  const timeZone = useTimeZone() ?? 'Europe/Vienna';
+  const now = useNow();
+
+  const hasFirecall = !!firecall.id && firecall.id !== 'unknown';
+  const groupId =
+    hasFirecall && firecall.group && groups?.includes(firecall.group) ? firecall.group : undefined;
+  const { fuellungen } = useAtemschutzFuellungen(groupId, { firecallId: firecall.id });
+  const { geraete } = useAtemschutzGeraete(useMemo(() => (groupId ? [groupId] : []), [groupId]));
+  const kennungById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const g of geraete) {
+      const kennung = geraetKennung(g);
+      if (g.id && kennung) map.set(g.id, kennung);
+    }
+    return map;
+  }, [geraete]);
+
+  if (fuellungen.length === 0) return null;
+
+  // `tA` ist über den Katalog typisiert, das Modell arbeitet mit freien Schlüsseln.
+  const translate: FuellprotokollTranslate = (key, values) =>
+    tA(key as Parameters<typeof tA>[0], values as never);
+  // Zeitraum, Gruppe und Erstelldatum sind Pflichtfelder für Titel und Fußzeile
+  // des Exports, die hier nicht gedruckt werden.
+  const generatedAt = now.toISOString();
+  const day = generatedAt.slice(0, 10);
+  const model = buildFuellprotokollExport(
+    { fuellungen, kennungById, from: day, to: day, timeZone, groupName: '', generatedAt },
+    translate,
+  );
+  const visible = model.columns.map((c, i) => ({ ...c, i })).filter((c) => c.key !== 'anlass');
+
+  return (
+    <Box sx={{ p: 2 }}>
+      <Typography variant="h4" className="print-section">
+        {tA('fuellprotokoll.title')}
+      </Typography>
+      <TitledTable
+        title=""
+        head={visible.map((c) => c.label)}
+        rows={model.rows.map((row) =>
+          visible.map(({ i }) => (
+            <span key={i} style={preLine}>
+              {row.cells[i]}
+            </span>
+          )),
+        )}
+      />
+      <Typography variant="body2" sx={{ mt: 1 }}>
+        {model.summary}
+      </Typography>
     </Box>
   );
 }

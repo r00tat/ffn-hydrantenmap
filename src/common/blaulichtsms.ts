@@ -44,3 +44,30 @@ export interface BlaulichtSmsAlarm {
     }[];
   }[];
 }
+
+export interface AlarmConfirmations {
+  total: number;
+  /** Je Funktionskürzel, in der Reihenfolge, die BlaulichtSMS vorgibt. */
+  functions: { shortForm: string; count: number }[];
+}
+
+/**
+ * Wie viele zugesagt haben und in welcher Funktion. Eine Person mit mehreren
+ * Funktionen zählt in jeder davon; ausgeblendete Empfänger (Tablets) zählen
+ * nicht, wie bei der Übernahme in die Besatzung.
+ */
+export function countConfirmations(alarm: BlaulichtSmsAlarm): AlarmConfirmations {
+  const confirmed = (alarm.recipients ?? []).filter((r) => r.participation === 'yes' && !r.hidden);
+  const byFunction = new Map<string, { shortForm: string; count: number; order: number }>();
+  for (const f of confirmed.flatMap((r) => r.functions ?? [])) {
+    const entry = byFunction.get(f.shortForm);
+    if (entry) entry.count++;
+    else byFunction.set(f.shortForm, { shortForm: f.shortForm, count: 1, order: f.order });
+  }
+  return {
+    total: confirmed.length,
+    functions: [...byFunction.values()]
+      .sort((a, b) => a.order - b.order)
+      .map(({ shortForm, count }) => ({ shortForm, count })),
+  };
+}
