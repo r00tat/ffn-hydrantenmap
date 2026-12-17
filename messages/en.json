@@ -921,6 +921,10 @@
     "editMap": "Edit operations map",
     "disableEdit": "Disable editing",
     "historyLockedEdit": "History loaded, editing disabled",
+    "searchTitle": "Search",
+    "searchText": "Address, place or coordinates (degrees, UTM, MGRS, BMN) or a map link",
+    "searchLabel": "Address or coordinates",
+    "searchTooltip": "Search for an address or coordinates",
     "rotateHandle": "Drag to rotate, hold Shift for 15° steps"
   },
   "drawing": {

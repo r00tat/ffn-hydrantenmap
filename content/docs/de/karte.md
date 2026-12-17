@@ -13,7 +13,7 @@ Die Karte zeigt Hydranten und andere wichtige Punkte im Einsatzgebiet an. Du kan
 - **WMS-Layer** Hochwasser, Risikogebiete, Überflutungsgebiete (bereitgestellt vom Land Burgenland)
 - **Luftraum Austro Control** Kontrollzonen, Flugbeschränkungs- und Gefahrengebiete, Modellflugplätze und Nationalparks – **nicht** die verbindlichen UAS-Geozonen
 - **Eigene Kartenebenen** Selbst angelegte WMS- und Kachel-Dienste je Einsatz, im Layer-Control unter „Karte: …" (siehe [Ebenen](/docs/ebenen))
-- **Standort suchen** Adresse oder Ort eingeben und auf der Karte anzeigen lassen
+- **Standort suchen** Adresse, Ort oder Koordinaten eingeben und auf der Karte anzeigen lassen
 - **Bearbeitungsmodus mit Zeichenwerkzeugen** Elemente auf der Karte platzieren, Linien und Flächen zeichnen
 - **Elemente auf der Karte platzieren** Fahrzeuge, Marker, Linien und Flächen für den aktiven Einsatz hinzufügen
 
@@ -63,9 +63,13 @@ Das Overlay **Luftraum Austro Control** zeigt Lufträume aus den frei verfügbar
 Mit der Suchfunktion kannst du schnell zu einer bestimmten Adresse oder einem Ort auf der Karte navigieren.
 
 1. Klicke auf das Suchfeld bzw. das Lupen-Symbol auf der Karte
-2. Gib eine Adresse, einen Ortsnamen oder eine Bezeichnung ein
+2. Gib eine Adresse, einen Ortsnamen, eine Bezeichnung oder Koordinaten ein
 3. Wähle ein Ergebnis aus der Vorschlagsliste aus
 4. Die Karte zoomt automatisch auf den gefundenen Standort und zeigt einen Marker an
+
+:::tip
+Bei UTM dürfen die Zone und die vorderen Ziffern fehlen: `638002 312229` oder `38002 12229` ergänzt die Suche passend zum Einsatzort. Auch MGRS (`33T XP 38002 12229`) geht. Der Marker zeigt die volle UTM-Angabe – prüfe sie gegen, wenn die Meldung gekürzt war.
+:::
 
 ### Bearbeitungsmodus verwenden
 
