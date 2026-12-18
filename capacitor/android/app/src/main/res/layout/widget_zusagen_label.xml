@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Überschrift „Noch nicht eingeteilt" bzw. „+N weitere" im Zusagen-Widget. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/label"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="4dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="2dp"
+    android:textColor="@color/widget_on_surface_variant"
+    android:textSize="12sp"
+    android:textStyle="bold" />

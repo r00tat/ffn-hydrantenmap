@@ -29,6 +29,7 @@ import useEntryDeletion from './useEntryDeletion';
 import useEntryPermissions from './useEntryPermissions';
 import useFahrtenbuchListFilter from './useFahrtenbuchListFilter';
 import { showDefectHint } from './defectHint';
+import PinToHomeScreenButton from '../homeScreen/PinToHomeScreenButton';
 
 export interface FahrtenbuchVehiclePageProps {
   groupId: string;
@@ -147,6 +148,15 @@ export default function FahrtenbuchVehiclePage({
         <Typography variant="h4" sx={{ flexGrow: 1 }}>
           {vehicle?.name ?? t('title')}
         </Typography>
+        {/* Nur in der Android-App: das Fahrzeug als eigenes Symbol auf dem
+            Startbildschirm, für Tablets in den Fahrzeugen. */}
+        {vehicle && (
+          <PinToHomeScreenButton
+            shortcutId={`fahrtenbuch-${groupId}-${vehicleId}`}
+            label={vehicle.name}
+            path={`/fahrtenbuch/${groupId}/${vehicleId}`}
+          />
+        )}
         {/* Die Auswertung startet mit diesem Fahrzeug als Filter — von hier
             aus ist die Frage immer „wie viel fährt dieses Fahrzeug". */}
         <Button

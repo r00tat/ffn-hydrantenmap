@@ -126,6 +126,11 @@ Deshalb gilt für neuen Code im Client:
 - Schreiben über die lokalen Helfer aus `src/lib/firestoreClient.ts`:
   `addDocLocal`, `setDocLocal`, `updateDocLocal`, `deleteDocLocal`,
   `commitBatchLocal`, `commitInBatchesLocal`. Sie kehren sofort zurück.
+  `commitBatchLocal` gibt zusätzlich die Bestätigung des Servers als
+  `Promise<boolean>` zurück (`true` bestätigt, `false` abgelehnt, lehnt nie
+  ab, offline offen bis zum Reconnect). Wer danach etwas am Server auslöst,
+  das den neuen Stand lesen muss, wartet darauf — begrenzt, wie das
+  Zusagen-Widget vor seinem Push (docs/startbildschirm.md).
 - Neue Dokumente bekommen ihre ID auf dem Gerät: `addDocLocal` erzeugt die
   Referenz per `doc(collection)` und gibt sie gleich zurück. Wer die ID
   braucht (Einsatz auswählen, Folgeeintrag verknüpfen), hat sie sofort.

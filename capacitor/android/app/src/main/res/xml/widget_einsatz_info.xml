@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einsatz-Widget: 4 × 2 Zellen. Alle 30 Minuten (das Minimum von Android)
+     liest es selbst aus Firestore nach; aktuell hält es sonst die offene App
+     (EinsatzWidgetSync in der Web-App). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_einsatz_description"
+    android:initialLayout="@layout/widget_einsatz"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_einsatz"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

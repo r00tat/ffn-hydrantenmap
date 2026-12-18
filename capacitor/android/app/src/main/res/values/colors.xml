@@ -4,4 +4,19 @@
     <color name="colorPrimary">#1976D2</color>
     <color name="colorPrimaryDark">#1565C0</color>
     <color name="colorAccent">#D32F2F</color>
+    <!-- Widgets am Startbildschirm; dunkel siehe values-night/colors.xml -->
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_on_surface">#1C1B1F</color>
+    <color name="widget_on_surface_variant">#49454F</color>
+    <color name="widget_button">#E3EEFA</color>
+    <color name="widget_card">#F2EFF6</color>
+    <color name="widget_running">#D32F2F</color>
+    <!-- Atemschutz-Widget: Farben der Dringlichkeit wie die Karte der Überwachung -->
+    <color name="widget_ok">#2E7D32</color>
+    <color name="widget_achtung">#F9A825</color>
+    <color name="widget_kritisch">#C62828</color>
+    <color name="widget_neutral">#9E9E9E</color>
+    <color name="widget_stale">#EF6C00</color>
+    <!-- Ausgegrauter Knopf im Widget (Zusagen: „Vorschlag" ohne Einteilungsregeln). -->
+    <color name="widget_disabled">#9E9E9E</color>
 </resources>

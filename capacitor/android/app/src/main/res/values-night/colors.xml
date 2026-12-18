@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widgets am Startbildschirm im dunklen Design -->
+    <color name="widget_surface">#2B2930</color>
+    <color name="widget_on_surface">#E6E1E5</color>
+    <color name="widget_on_surface_variant">#CAC4D0</color>
+    <color name="widget_button">#3A4A5E</color>
+    <color name="widget_card">#36343B</color>
+    <color name="widget_running">#FF8A80</color>
+    <color name="widget_ok">#66BB6A</color>
+    <color name="widget_achtung">#FDD835</color>
+    <color name="widget_kritisch">#EF5350</color>
+    <color name="widget_neutral">#9E9E9E</color>
+    <color name="widget_stale">#FFA726</color>
+    <!-- Ausgegrauter Knopf im Widget (Zusagen: „Vorschlag" ohne Einteilungsregeln). -->
+    <color name="widget_disabled">#757575</color>
+</resources>

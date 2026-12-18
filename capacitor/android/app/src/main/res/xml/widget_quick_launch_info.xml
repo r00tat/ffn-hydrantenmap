@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Schnellstart-Widget: 1 × 1 Zelle, Ziel wählt QuickLaunchConfigActivity
+     beim Ablegen. Gibt es für alle Ziele, die beim langen Tippen auf das
+     App-Icon nicht mehr angezeigt werden (meist nur die ersten vier). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="at.ffnd.einsatzkarte.homescreen.QuickLaunchConfigActivity"
+    android:description="@string/widget_quick_launch_description"
+    android:initialLayout="@layout/widget_quick_launch"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:previewImage="@drawable/ic_shortcut_assistant"
+    android:previewLayout="@layout/widget_quick_launch"
+    android:resizeMode="none"
+    android:targetCellWidth="1"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

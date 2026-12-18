@@ -32,6 +32,8 @@ import {
   matchGeraete,
   merkeUmbenennung,
   mitUeberwachungsUid,
+  neuerUeberwachungsTrupp,
+  truppBasis,
   naechsteZuteilung,
   nextBereitstellung,
   normalizeCode,
@@ -1956,5 +1958,36 @@ describe('validateTruppEventEdit', () => {
     expect(
       validateTruppEventEdit(trupp, 'abmarsch', { zeitpunkt: '2026-09-23T10:31:00.000Z' }),
     ).toEqual(['zeitReihenfolge']);
+  });
+});
+
+describe('truppBasis / neuerUeberwachungsTrupp', () => {
+  const stamp = { userId: 'u1', now: '2026-12-18T10:00:00.000Z' };
+
+  it('bereinigt die Eingabe und nimmt die Einheit aus der Eingabe vor der Vorgabe', () => {
+    expect(
+      truppBasis(
+        { feuerwehr: ' FF Muster ', mitglieder: ['Max Muster', ' '], truppName: ' ', entsendetAn: 'TLF' },
+        'RLF',
+      ),
+    ).toEqual({ feuerwehr: 'FF Muster', mitglieder: ['Max Muster'], entsendetAn: 'TLF' });
+    expect(truppBasis({ feuerwehr: 'FF', mitglieder: ['A'] }, 'RLF')).toMatchObject({ entsendetAn: 'RLF' });
+    expect(truppBasis({ feuerwehr: 'FF', mitglieder: ['A'] })).not.toHaveProperty('entsendetAn');
+  });
+
+  it('legt einen bereiten Trupp an, den der Erfassende überwacht', () => {
+    const neu = neuerUeberwachungsTrupp({ feuerwehr: 'FF', mitglieder: ['A'] }, stamp);
+    expect(neu).toMatchObject({
+      feuerwehr: 'FF',
+      mitglieder: ['A'],
+      laufendeNummer: 1,
+      status: 'bereit',
+      bereitSeit: stamp.now,
+      ueberwachungSeit: stamp.now,
+      ueberwachungUids: ['u1'],
+    });
+    expect(neu.truppKey).toBeTruthy();
+    expect(neuerUeberwachungsTrupp({ feuerwehr: 'FF', mitglieder: ['A'] }, { ...stamp, userId: '' }))
+      .toMatchObject({ ueberwachungUids: [] });
   });
 });

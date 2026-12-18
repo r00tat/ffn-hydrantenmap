@@ -12,6 +12,30 @@ export function normalizePersonName(name: string): string {
   return name.toLowerCase().replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Schlüssel für „dieselbe Person": normalisiert und mit sortierten
+ * Namensteilen, damit „Muster Anna" und „Anna Muster" zusammenfallen.
+ */
+export function personNameKey(name: string): string {
+  return normalizePersonName(name).split(' ').filter(Boolean).sort().join(' ');
+}
+
+/**
+ * Namen ohne Dubletten, in der gegebenen Reihenfolge. Dublette heißt auch:
+ * dieselben Namensteile in anderer Reihenfolge oder Schreibung („Muster Anna"
+ * und „Anna Muster"); die zuerst gesehene Schreibweise gewinnt.
+ */
+export function dedupePersonNames(names: Iterable<string | undefined>): string[] {
+  const seen = new Map<string, string>();
+  for (const value of names) {
+    const t = value?.trim();
+    if (!t) continue;
+    const key = personNameKey(t);
+    if (!seen.has(key)) seen.set(key, t);
+  }
+  return [...seen.values()];
+}
+
 export interface PersonMatch {
   status: 'matched' | 'uncertain' | 'new';
   personId?: string;

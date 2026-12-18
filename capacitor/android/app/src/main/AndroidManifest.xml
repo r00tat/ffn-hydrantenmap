@@ -37,6 +37,148 @@
             android:foregroundServiceType="connectedDevice|location"
         />
 
+        <!-- Datennachrichten an die Daten-Widgets (docs/startbildschirm.md,
+             „Natives FCM und Registrierung"). -->
+        <service
+            android:name=".homescreen.WidgetFcmService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Widgets am Startbildschirm (Paket homescreen): Einsatz-Status und
+             Schnellstart. Die Auswahl-Activity muss exportiert sein, der
+             Launcher startet sie beim Ablegen. -->
+        <receiver
+            android:name=".homescreen.EinsatzWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_einsatz_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_einsatz_info" />
+        </receiver>
+
+        <receiver
+            android:name=".homescreen.QuickLaunchWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_quick_launch_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_launch_info" />
+        </receiver>
+
+        <activity
+            android:name=".homescreen.QuickLaunchConfigActivity"
+            android:exported="true"
+            android:label="@string/widget_quick_launch_config_title"
+            android:theme="@style/AppTheme.WidgetConfig">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Atemschutz-Widget (docs/startbildschirm.md): Listen-Widget mit
+             RemoteViewsService. ATEMSCHUTZ_RENDER kommt vom eigenen Wecker
+             (Farbwechsel ohne Netz), immer als expliziter Intent. -->
+        <receiver
+            android:name=".homescreen.AtemschutzWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_atemschutz_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="at.ffnd.einsatzkarte.ATEMSCHUTZ_RENDER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_atemschutz_info" />
+        </receiver>
+
+        <service
+            android:name=".homescreen.AtemschutzWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <activity
+            android:name=".homescreen.AtemschutzConfigActivity"
+            android:exported="true"
+            android:label="@string/widget_atemschutz_config_title"
+            android:theme="@style/AppTheme.WidgetConfig">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Popups der Widget-Knöpfe. Nicht exportiert: Gestartet wird nur
+             über das PendingIntent des Widgets. Eigene Task, nicht in den
+             Zuletzt-Apps, damit die App dahinter nicht aufgeht. -->
+        <activity
+            android:name=".homescreen.AtemschutzActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/widget_atemschutz_name"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.WidgetAction"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
+
+        <!-- Popup „Neuer Trupp" am Atemschutz-Widget, wie AtemschutzActionActivity. -->
+        <activity
+            android:name=".homescreen.AtemschutzCreateActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/widget_create_title"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.WidgetAction"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
+
+        <!-- Zusagen-Widget (docs/startbildschirm.md): Listen-Widget mit
+             RemoteViewsService. ZUSAGEN_RENDER kommt vom eigenen Wecker
+             („Stand" wird orange), immer als expliziter Intent. -->
+        <receiver
+            android:name=".homescreen.ZusagenWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_zusagen_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="at.ffnd.einsatzkarte.ZUSAGEN_RENDER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_zusagen_info" />
+        </receiver>
+
+        <service
+            android:name=".homescreen.ZusagenWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- Popups am Zusagen-Widget (Person → Fahrzeug → Funktion,
+             Fahrzeug → Liste zum Abhaken), wie AtemschutzActionActivity. -->
+        <activity
+            android:name=".homescreen.ZusagenActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/widget_zusagen_name"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.WidgetAction" />
+
+        <!-- „Vorschlag" und „Aktualisieren": unsichtbar, lässt Berührungen
+             durch, endet mit der Antwort der Web-App (Toast). -->
+        <activity
+            android:name=".homescreen.ZusagenQuickActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/widget_zusagen_name"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -66,7 +208,9 @@
 
     <!-- Required for BLE scanning on Android 6–11 and as companion for scanning without neverForLocation -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30" />
+    <!-- Ohne maxSdkVersion: Ab Android 12 gewährt das System FINE nur zusammen
+         mit COARSE, AppPermissionsPlugin fragt beide an. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Foreground service for continuous radiation measurement -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

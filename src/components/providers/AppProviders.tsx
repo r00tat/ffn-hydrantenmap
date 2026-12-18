@@ -57,6 +57,63 @@ const GlobalHotkeys = dynamic(() => import('../hotkeys/GlobalHotkeys'), {
 const LiveLocationProvider = dynamic(() => import('./LiveLocationProvider'), {
   ssr: false,
 });
+// Startbildschirm der Android-App: Startaktion der Shortcuts und Einsatz-Widget.
+const LaunchActions = dynamic(() => import('../homeScreen/LaunchActions'), {
+  ssr: false,
+});
+const LaunchMenuSync = dynamic(() => import('../homeScreen/LaunchMenuSync'), {
+  ssr: false,
+});
+const EinsatzWidgetSync = dynamic(
+  () => import('../homeScreen/EinsatzWidgetSync'),
+  { ssr: false },
+);
+// Registrierung für die Widget-Nachrichten (docs/startbildschirm.md). Nur in
+// der App mit Plugin geladen; im Browser bleibt es bei einem leeren Baustein.
+// Die Prüfung sitzt im Loader statt im Render, damit Server und Client gleich
+// rendern.
+const WidgetDeviceSync = dynamic(
+  () =>
+    import('../../lib/nativeHomeScreen').then(({ isHomeScreenAvailable }) =>
+      isHomeScreenAvailable()
+        ? import('../homeScreen/WidgetDeviceSync')
+        : { default: () => null },
+    ),
+  { ssr: false },
+);
+// Atemschutz-Widget: Stand aus der offenen App und Aufträge der Popups. Wie
+// `WidgetDeviceSync` nur in der App mit Plugin geladen. Der Runner braucht
+// `FirecallProvider` (gewählter Einsatz) und `SnackbarProvider` (Meldung nach
+// dem Rückfall) — beide liegen darüber.
+const AtemschutzWidgetSync = dynamic(
+  () =>
+    import('../../lib/nativeHomeScreen').then(({ isHomeScreenAvailable }) =>
+      isHomeScreenAvailable()
+        ? import('../homeScreen/AtemschutzWidgetSync')
+        : { default: () => null },
+    ),
+  { ssr: false },
+);
+// Zusagen-Widget: Stand der Einteilung des jüngsten Einsatzes aus der offenen
+// App, ebenfalls nur in der App mit Plugin.
+const ZusagenWidgetSync = dynamic(
+  () =>
+    import('../../lib/nativeHomeScreen').then(({ isHomeScreenAvailable }) =>
+      isHomeScreenAvailable()
+        ? import('../homeScreen/ZusagenWidgetSync')
+        : { default: () => null },
+    ),
+  { ssr: false },
+);
+const WidgetActionHost = dynamic(
+  () =>
+    import('../../lib/nativeHomeScreen').then(({ isHomeScreenAvailable }) =>
+      isHomeScreenAvailable()
+        ? import('../homeScreen/WidgetActionHost')
+        : { default: () => null },
+    ),
+  { ssr: false },
+);
 const PermissionOnboardingProvider = dynamic(
   () => import('../permissions/PermissionOnboardingProvider'),
   { ssr: false },
@@ -105,6 +162,13 @@ function LogedinApp({ children }: AppProps) {
                           <NativeNotificationTaps />
                           <OfflineWarmup />
                           <GlobalHotkeys />
+                          <LaunchActions />
+                          <EinsatzWidgetSync />
+                          <LaunchMenuSync />
+                          <WidgetDeviceSync />
+                          <AtemschutzWidgetSync />
+                          <ZusagenWidgetSync />
+                          <WidgetActionHost />
                           <Box
                             className="print-content-root"
                             sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}

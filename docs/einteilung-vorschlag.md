@@ -127,6 +127,11 @@ fragen also je einmal — eine kleine, feste Zahl statt einer je Bildschirm.
 Ein Tablet, das im Browser abgleicht, ist nicht Teil der Transaktion; ein
 Duplikat daraus führt der nächste Abgleich wie bisher zusammen.
 
+Ist ein Zusagen-Widget der Gruppe angemeldet, gleicht zusätzlich eine Kette
+von Cloud Tasks ab (`POST /api/widgets/zusagen-tick`, 10 s in den ersten 10
+Minuten, dann 30 s, Ende nach 20 Minuten). Sie nutzt denselben Abgleich wie
+der Monitor (`syncFirecallCrewFromBlaulichtSms`) samt Zwischenspeicher.
+
 ## Zwei Ränge und eine Reihenfolge
 
 1. **Rang der Qualifikation** in der Rangliste einer Stufe oder Position:
@@ -482,6 +487,11 @@ einer Rückfrage alle Zuordnungen: Fahrzeug weg, Funktion zurück auf FM. Die
 Fahrzeuge bleiben aktiv, damit ein neuer Vorschlag gleich wieder Platz hat.
 Rückgängig wirkt wie beim Vorschlag nur auf Personen, die seither niemand
 angefasst hat.
+
+Das **Zusagen-Widget** der Android-App bietet Einteilen und Vorschlag auch vom
+Startbildschirm, über dieselben Funktionen (`crewWrites.ts`, `proposeCrew`),
+aber ohne Rückgängig und ohne Fahrzeuge laut Ausrückeordnung zuzuschalten
+(siehe docs/startbildschirm.md, „Zusagen-Widget“).
 
 ## Ablauf und Testlauf
 

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zusagen-Widget: groß, ab 4 × 3 Zellen, nur größer skalierbar. Kein
+     periodisches Update: aktuell halten FCM (Kette am Server) und die offene
+     App; „Stand" färbt der Provider per AlarmManager um. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_zusagen_description"
+    android:initialLayout="@layout/widget_zusagen"
+    android:minWidth="250dp"
+    android:minHeight="180dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="180dp"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_zusagen"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

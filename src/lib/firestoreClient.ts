@@ -158,13 +158,18 @@ export async function commitInBatches(
  *
  * Fehler bei der Prüfung der Daten (z. B. ein `undefined`-Feld) wirft das SDK
  * synchron; sie kommen beim Aufrufer an.
+ *
+ * Das zurückgegebene Promise sagt, wie es ausging: `true`, sobald der Server
+ * bestätigt hat, `false` nach einer Ablehnung (die dann schon in
+ * `syncErrors.ts` steht). Es lehnt nie ab — wer es nicht braucht, lässt es
+ * liegen; offline bleibt es offen bis zum Reconnect.
  */
 function startLocalWrite(
   kind: SyncWriteKind,
   path: string,
   op: () => Promise<unknown>,
   repeatable = true,
-): void {
+): Promise<boolean> {
   const first = op();
   const confirmed = (async () => {
     try {
@@ -176,14 +181,22 @@ function startLocalWrite(
       await op();
     }
   })();
-  trackPendingWrite(confirmed).catch((error: unknown) => {
-    recordSyncError({
-      kind,
-      path,
-      error,
-      retry: repeatable ? () => startLocalWrite(kind, path, op) : undefined,
-    });
-  });
+  return trackPendingWrite(confirmed).then(
+    () => true,
+    (error: unknown) => {
+      recordSyncError({
+        kind,
+        path,
+        error,
+        retry: repeatable
+          ? () => {
+              void startLocalWrite(kind, path, op);
+            }
+          : undefined,
+      });
+      return false;
+    },
+  );
 }
 
 function refPath(reference: { path?: string } | undefined): string {
@@ -246,9 +259,12 @@ export function deleteDocLocal<AppModelType, DbModelType extends DocumentData>(
  * committen — deshalb gibt es hier weder die Wiederholung nach einem
  * Auth-Fehler noch „Erneut versuchen" in der Fehlerliste. `description`
  * erscheint dort anstelle eines Pfads.
+ *
+ * Gibt die Bestätigung des Servers zurück (`true`) bzw. `false` nach einer
+ * Ablehnung; das Promise lehnt nie ab. Wer nicht warten muss, ignoriert es.
  */
-export function commitBatchLocal(batch: WriteBatch, description = 'batch'): void {
-  startLocalWrite('batch', description, () => batch.commit(), false);
+export function commitBatchLocal(batch: WriteBatch, description = 'batch'): Promise<boolean> {
+  return startLocalWrite('batch', description, () => batch.commit(), false);
 }
 
 /**

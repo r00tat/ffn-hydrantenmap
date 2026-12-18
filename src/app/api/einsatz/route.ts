@@ -5,6 +5,7 @@ import { fetchBlaulichtSmsAlarms } from '../../../server/blaulichtsms/fetchAlarm
 import { createFirecallFromAlarm } from '../../../server/blaulichtsms/createFirecallFromAlarm';
 import type { BlaulichtSmsAlarm } from '../../../common/blaulichtsms';
 import { requestOrigin } from '../../../server/auth/baseUrl';
+import { startZusagenChain } from '../../../server/widgets/zusagenTicks';
 
 interface CreateEinsatzBody {
   group?: string;
@@ -76,6 +77,21 @@ export async function POST(req: NextRequest) {
       auth.owner,
       alarms,
     );
+
+    // Zusagen-Widget: Kette der Ticks, nur wenn ein Widget der Gruppe
+    // angemeldet ist (docs/startbildschirm.md). Hier nur eine Abfrage und ein
+    // Cloud Task; Abgleich und Versand macht der erste Tick. Wirft nie.
+    const linkedIds = result.blaulichtSmsAlarmIds ?? [alarm.alarmId];
+    const linkedAlarms = alarms.filter((a) => linkedIds.includes(a.alarmId));
+    const alarmTimes = linkedAlarms
+      .map((a) => new Date(a.alarmDate).getTime())
+      .filter((t) => Number.isFinite(t));
+    const chain = {
+      firecallId: result.id,
+      groupId: group,
+      alarmAt: alarmTimes.length ? Math.min(...alarmTimes) : Date.now(),
+    };
+    await startZusagenChain(chain);
 
     // Die öffentliche URL kommt aus den Forwarded-Headern des Requests —
     // Cloud Run kennt seine Custom Domain nicht als Umgebungsvariable, reicht

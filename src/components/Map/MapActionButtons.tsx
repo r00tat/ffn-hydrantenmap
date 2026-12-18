@@ -23,6 +23,11 @@ import AiAssistantButton from './AiAssistantButton';
 import RecordButton from './RecordButton';
 import SearchButton from './SearchButton';
 import {
+  assistantLaunchRequests,
+  assistantStartRequests,
+  usePendingRequest,
+} from '../hotkeys/pendingRequest';
+import {
   equidistanceForZoom,
   HOEHENLINIEN_LAYER_NAME,
 } from './layers/hoehenlinien';
@@ -90,6 +95,16 @@ export default function MapActionButtons({ map }: MapActionButtonsOptions) {
   const toggleEditKey = useHotkeyLabel('map.toggleEdit');
 
   useHotkey('map.toggleEdit', () => setEditable((prev) => !prev), canEdit);
+  // App-Shortcut „Sprach-Assistent": Der Knopf steht nur im
+  // Bearbeitungsmodus, also erst einschalten und dann weiterreichen.
+  usePendingRequest(
+    assistantLaunchRequests,
+    () => {
+      setEditable(true);
+      assistantStartRequests.request(true);
+    },
+    canEdit,
+  );
   useHotkey(
     'map.addElement',
     () => {

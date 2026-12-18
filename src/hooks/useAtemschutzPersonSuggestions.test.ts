@@ -37,4 +37,14 @@ describe('buildAtemschutzSuggestions', () => {
       'Leiter Lea',
     ]);
   });
+
+  it('führt dieselbe Person in anderer Reihenfolge nur einmal, die Schreibweise des Personalstands gewinnt', () => {
+    const result = buildAtemschutzSuggestions({
+      persons: [{ name: 'Muster Anna', atemschutztraeger: true }],
+      crewNames: ['Anna Muster', 'anna  muster', 'Beispiel Bernd'],
+      trupps: [{ mitglieder: ['Bernd Beispiel'] }],
+    });
+
+    expect(result).toEqual(['Beispiel Bernd', 'Muster Anna']);
+  });
 });

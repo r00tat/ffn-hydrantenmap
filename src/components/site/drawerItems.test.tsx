@@ -4,6 +4,9 @@ import { NextIntlClientProvider } from 'next-intl';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import deMessages from '../../../messages/de.json';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { launchPathFor } from '../../common/launchMenu';
 
 const { login } = vi.hoisted(() => ({
   login: {
@@ -53,6 +56,20 @@ describe('drawerItems', () => {
     ];
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.every((id) => id.length > 0)).toBe(true);
+  });
+
+  it('führt jeden Einsatzabschnitt im Schnellstart zu einer Seite ohne Einsatz-ID', () => {
+    const { directItems, groups } = renderItems();
+    const items = [...directItems, ...groups.flatMap((g) => g.children)];
+    const appDir = path.resolve(__dirname, '../../app');
+    for (const item of items.filter((i) => i.einsatzSection)) {
+      const target = launchPathFor(item);
+      expect(target, item.id).toBeDefined();
+      expect(existsSync(path.join(appDir, target!, 'page.tsx')), `${item.id} → ${target}`).toBe(
+        true,
+      );
+    }
+    expect(launchPathFor(items.find((i) => i.id === 'geraetEinsatz')!)).toBe('/einsatz-geraete');
   });
 
   it('bietet nur Punkte der Gruppen als Favoriten an', () => {

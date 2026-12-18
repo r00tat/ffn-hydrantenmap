@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Letzte Zeile des Atemschutz-Widgets bei mehr als acht Trupps: „+N weitere". -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/more"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:padding="6dp"
+    android:textColor="@color/widget_on_surface_variant"
+    android:textSize="12sp" />

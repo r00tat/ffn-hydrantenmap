@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   firebaseTokenLogin: vi.fn(),
   signOut: vi.fn(),
   authSignOut: vi.fn(),
+  unregisterWidgetDevice: vi.fn(),
+  calls: [] as string[],
 }));
 
 vi.mock('@capacitor/core', () => ({
@@ -57,6 +59,9 @@ vi.mock('../lib/connectivity', () => ({
     mocks.reconnect.push(cb);
     return () => {};
   },
+}));
+vi.mock('../components/homeScreen/widgetDeviceSignOut', () => ({
+  unregisterWidgetDeviceBeforeSignOut: () => mocks.unregisterWidgetDevice(),
 }));
 vi.mock('./auth/ensureFreshAuth', () => ({
   ensureFreshAuth: vi.fn(async () => true),
@@ -118,6 +123,8 @@ beforeEach(() => {
   mocks.firebaseTokenLogin.mockReset();
   mocks.signOut.mockReset();
   mocks.authSignOut.mockReset();
+  mocks.unregisterWidgetDevice.mockReset();
+  mocks.calls = [];
 });
 
 afterEach(() => {
@@ -230,6 +237,27 @@ describe('useFirebaseLoginObserver: Kaltstart ohne Netz', () => {
     });
 
     expect(window.localStorage.getItem(OFFLINE_AUTH_STORAGE_KEY)).toBeNull();
+  });
+
+  it('meldet das Widget-Gerät vor dem Ende der Sitzung ab', async () => {
+    mocks.unregisterWidgetDevice.mockImplementation(async () => {
+      mocks.calls.push('unregister');
+    });
+    mocks.signOut.mockImplementation(async () => {
+      mocks.calls.push('nextAuthSignOut');
+    });
+    const assign = vi.fn();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, assign },
+    });
+    const { result } = renderHook(() => useFirebaseLoginObserver());
+
+    await act(async () => {
+      await result.current.signOut();
+    });
+
+    expect(mocks.calls).toEqual(['unregister', 'nextAuthSignOut']);
   });
 
   it('holt die Anmeldung am Server beim Reconnect nach', async () => {

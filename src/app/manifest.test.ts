@@ -58,16 +58,26 @@ describe('Web-Manifest', () => {
 
   it('bietet die Einteilung als Shortcut der installierten App an', () => {
     vi.stubEnv('NEXT_PUBLIC_FIRESTORE_DB', '');
-    expect(manifest().shortcuts).toEqual([
-      {
-        name: 'Fahrzeugeinteilung',
-        short_name: 'Einteilung',
-        description: 'Fahrzeugeinteilung des aktuellen Einsatzes',
-        url: '/einteilung',
-        icons: [
-          { src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png' },
-        ],
-      },
+    expect(manifest().shortcuts).toContainEqual({
+      name: 'Fahrzeugeinteilung',
+      short_name: 'Einteilung',
+      description: 'Fahrzeugeinteilung des aktuellen Einsatzes',
+      url: '/einteilung',
+      icons: [
+        { src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png' },
+      ],
+    });
+  });
+
+  it('bietet alle Schnellstart-Ziele als Shortcuts an', () => {
+    vi.stubEnv('NEXT_PUBLIC_FIRESTORE_DB', '');
+    expect(manifest().shortcuts?.map((s) => s.url)).toEqual([
+      '/map?start=assistant',
+      '/tagebuch?start=diary',
+      '/map',
+      '/einteilung',
+      '/fahrtenbuch',
+      '/geraete',
     ]);
   });
 

@@ -7,14 +7,17 @@ import {
   getDocs,
   query,
   Query,
-  writeBatch,
 } from 'firebase/firestore';
 import {
   addDocLocal,
-  commitBatchLocal,
   deleteDocLocal,
   updateDocLocal,
 } from '../lib/firestoreClient';
+import {
+  applyAssignmentChanges,
+  writeAssignment,
+  type AssignmentChange,
+} from '../common/crew/crewWrites';
 import { firestore } from '../components/firebase/firebase';
 import {
   CrewAssignment,
@@ -35,14 +38,7 @@ import {
 
 export type BlaulichtSmsRecipient = CrewRecipient;
 
-export interface AssignmentChange {
-  vehicleId: string | null;
-  vehicleName: string;
-  funktion: CrewFunktion;
-}
-
-/** Firestore lässt höchstens 500 Schreibvorgänge je Batch zu. */
-const BATCH_LIMIT = 499;
+export type { AssignmentChange };
 
 export default function useCrewAssignments(firecallIdOverride?: string) {
   const contextFirecallId = useFirecallId();
@@ -137,39 +133,14 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
       vehicleId: string | null,
       vehicleName: string
     ) => {
-      if (!firecallId || firecallId === 'unknown') return;
-      const docRef = doc(
-        firestore,
-        FIRECALL_COLLECTION_ID,
-        firecallId,
-        FIRECALL_CREW_COLLECTION_ID,
-        assignmentId
-      );
-      updateDocLocal(docRef, {
-        vehicleId,
-        vehicleName,
-        updatedAt: new Date().toISOString(),
-        updatedBy: email || '',
-      });
+      writeAssignment(firecallId, assignmentId, { vehicleId, vehicleName }, email || '');
     },
     [firecallId, email]
   );
 
   const updateFunktion = useCallback(
     async (assignmentId: string, funktion: CrewFunktion) => {
-      if (!firecallId || firecallId === 'unknown') return;
-      const docRef = doc(
-        firestore,
-        FIRECALL_COLLECTION_ID,
-        firecallId,
-        FIRECALL_CREW_COLLECTION_ID,
-        assignmentId
-      );
-      updateDocLocal(docRef, {
-        funktion,
-        updatedAt: new Date().toISOString(),
-        updatedBy: email || '',
-      });
+      writeAssignment(firecallId, assignmentId, { funktion }, email || '');
     },
     [firecallId, email]
   );
@@ -180,21 +151,7 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
    */
   const updateAssignment = useCallback(
     async (assignmentId: string, change: AssignmentChange) => {
-      if (!firecallId || firecallId === 'unknown') return;
-      const docRef = doc(
-        firestore,
-        FIRECALL_COLLECTION_ID,
-        firecallId,
-        FIRECALL_CREW_COLLECTION_ID,
-        assignmentId
-      );
-      updateDocLocal(docRef, {
-        vehicleId: change.vehicleId,
-        vehicleName: change.vehicleName,
-        funktion: change.funktion,
-        updatedAt: new Date().toISOString(),
-        updatedBy: email || '',
-      });
+      writeAssignment(firecallId, assignmentId, change, email || '');
     },
     [firecallId, email]
   );
@@ -203,28 +160,11 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
    * Mehrere Zuordnungen in einem Batch — für den Einteilungsvorschlag, das
    * Löschen aller Zuordnungen und ihr Rückgängig. Einzeln geschrieben kämen
    * die Änderungen Person für Person an und jede löste einen eigenen
-   * Snapshot aus; als Batch erscheinen sie auf einmal.
+   * Snapshot aus; als Batch erscheinen sie auf einmal (`crewWrites.ts`).
    */
   const updateAssignments = useCallback(
     (changes: readonly { id: string; change: AssignmentChange }[]) => {
-      if (!firecallId || firecallId === 'unknown' || changes.length === 0) return;
-      const updatedAt = new Date().toISOString();
-      for (let i = 0; i < changes.length; i += BATCH_LIMIT) {
-        const batch = writeBatch(firestore);
-        for (const { id, change } of changes.slice(i, i + BATCH_LIMIT)) {
-          batch.update(
-            doc(firestore, FIRECALL_COLLECTION_ID, firecallId, FIRECALL_CREW_COLLECTION_ID, id),
-            {
-              vehicleId: change.vehicleId,
-              vehicleName: change.vehicleName,
-              funktion: change.funktion,
-              updatedAt,
-              updatedBy: email || '',
-            },
-          );
-        }
-        commitBatchLocal(batch, 'Einteilung');
-      }
+      applyAssignmentChanges(firecallId, undefined, changes, email || '');
     },
     [firecallId, email]
   );

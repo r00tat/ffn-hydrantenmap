@@ -15,6 +15,8 @@ export const APP_SHELL_PAGES: readonly string[] = [
   '/',
   '/map',
   '/einsaetze',
+  '/details',
+  '/einsatz-geraete',
   '/tagebuch',
   '/atemschutz',
   '/atemschutz/fuellprotokoll',

@@ -5649,5 +5649,52 @@
     "discard": "Verwerfen",
     "saved": "Ausgeblendete Empfänger gespeichert",
     "saveFailed": "Speichern fehlgeschlagen"
+  },
+  "homeScreen": {
+    "pin": "Zum Startbildschirm hinzufügen",
+    "menuDirect": "Einsatz"
+  },
+  "widgetAction": {
+    "saved": "{label} gespeichert",
+    "wrongFirecall": "In der App ist ein anderer Einsatz gewählt.",
+    "invalid": "Ungültiger Auftrag vom Widget.",
+    "failed": "Speichern fehlgeschlagen: {message}",
+    "atemschutz": {
+      "abmarsch": "Abmarsch {trupp}",
+      "druckabfrage": "Druckabfrage {trupp}",
+      "rueckkehr": "Rückkehr {trupp}",
+      "bereit": "{trupp} bereit",
+      "notFound": "Trupp nicht gefunden.",
+      "notCurrent": "Der Trupp wurde inzwischen neu bereitgestellt.",
+      "status": "Aktion passt nicht zum Status „{status}“.",
+      "druckInvalid": "Druck zwischen 0 und {max} bar.",
+      "leereMeldung": "Die Meldung braucht einen Druck, „am Ziel“, „Rückzug“ oder eine Bemerkung.",
+      "readOnly": "Nur Lesezugriff auf diesen Einsatz.",
+      "anlegen": "{trupp} angelegt",
+      "anlegenInvalid": "Feuerwehr und mindestens ein Name fehlen."
+    },
+    "zusagen": {
+      "assign": "Einteilung {name}",
+      "setVehicle": "Besatzung {vehicle}",
+      "propose": "Vorschlag",
+      "refresh": "Aktualisieren",
+      "refreshed": "Widget aktualisiert",
+      "proposeNothing": "Vorschlag: niemand mehr einzuteilen.",
+      "proposePositions": "{count} eingeteilt",
+      "proposeOpen": "{count} eingeteilt, offen: {open}",
+      "proposeSeats": "{count} auf Sitzplätze eingeteilt",
+      "openSlot": "{funktion} am {vehicle}",
+      "offlineSaved": "{label} offline gespeichert, wird nachgereicht",
+      "offline": "Ohne Verbindung nicht möglich.",
+      "noFirecall": "Einsatz nicht gefunden.",
+      "notMember": "Der Einsatz gehört zu keiner deiner Gruppen.",
+      "readOnly": "Nur Lesezugriff auf diesen Einsatz.",
+      "personNotFound": "Person nicht gefunden.",
+      "vehicleNotFound": "Fahrzeug nicht gefunden.",
+      "funktionInvalid": "Unbekannte Funktion.",
+      "noRules": "Für die Gruppe sind keine Einteilungsregeln hinterlegt.",
+      "noVehicles": "Kein Fahrzeug in der Einteilung aktiv.",
+      "rejected": "Der Server hat die Änderung abgelehnt."
+    }
   }
 }

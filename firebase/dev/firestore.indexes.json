@@ -193,6 +193,20 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "widgetDevice",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "firecallId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "widgets",
+          "arrayConfig": "CONTAINS"
+        }
+      ]
     }
   ],
   "fieldOverrides": [

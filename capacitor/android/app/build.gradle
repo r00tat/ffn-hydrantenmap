@@ -16,6 +16,13 @@ android {
     kotlinOptions {
         jvmTarget = '21'
     }
+    // java.time (Radiacode-Zeitstempel) gibt es erst ab API 26, minSdk ist 24.
+    // Desugaring liefert die Klassen für Android 7 mit, statt dort abzustürzen.
+    // sourceCompatibility steht in capacitor.build.gradle (von `cap sync`
+    // erzeugt), deshalb hier nur der Schalter.
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+    }
     defaultConfig {
         applicationId "at.ffnd.einsatzkarte"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -68,6 +75,7 @@ repositories {
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"
+    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.5"
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
@@ -86,6 +94,10 @@ dependencies {
     implementation platform("com.google.firebase:firebase-bom:33.3.0")
     implementation "com.google.firebase:firebase-firestore-ktx"
     implementation "com.google.firebase:firebase-auth-ktx"
+    // Firebase Messaging — Datennachrichten an die Daten-Widgets am
+    // Startbildschirm, auch wenn die App nicht läuft (WidgetFcmService,
+    // docs/startbildschirm.md).
+    implementation "com.google.firebase:firebase-messaging-ktx"
     // Firebase App Check — die nativen Firestore-Schreibpfade (Live-Standort,
     // GPS-Tracks, Radiacode-Marker) laufen am WebView vorbei und trugen bisher
     // keinen App-Check-Token. Play Integrity attestiert Release-Builds aus dem
@@ -99,6 +111,9 @@ dependencies {
     // damit Play-Store-Rejections nicht ohne Stack-Trace bleiben.
     implementation "com.google.firebase:firebase-crashlytics-ktx"
     testImplementation "junit:junit:$junitVersion"
+    // Echtes org.json für JVM-Tests: android.jar liefert nur Attrappen, die
+    // werfen. Gebraucht vom Parser des Atemschutz-Widgets (AtemschutzWidgetModel).
+    testImplementation "org.json:json:20250517"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')

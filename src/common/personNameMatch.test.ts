@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { matchPersonName, normalizePersonName } from './personNameMatch';
+import {
+  dedupePersonNames,
+  matchPersonName,
+  normalizePersonName,
+  personNameKey,
+} from './personNameMatch';
 
 describe('normalizePersonName', () => {
   it('schreibt klein, fasst Leerzeichen zusammen, entfernt Punkte und behält Umlaute', () => {
@@ -55,5 +60,17 @@ describe('matchPersonName', () => {
     expect(result.status).toBe('uncertain');
     expect(result.personId).toBeUndefined();
     expect(result.candidates.sort()).toEqual(['a', 'b']);
+  });
+});
+
+describe('dedupePersonNames', () => {
+  it('fasst Vor- und Nachname in beliebiger Reihenfolge zusammen, erste Schreibweise gewinnt', () => {
+    expect(
+      dedupePersonNames(['Muster Anna', 'Anna Muster', 'anna  muster', '', undefined, 'Max Beispiel']),
+    ).toEqual(['Muster Anna', 'Max Beispiel']);
+  });
+
+  it('liefert für vertauschte Namen denselben Schlüssel', () => {
+    expect(personNameKey('Anna Muster')).toBe(personNameKey('Muster Anna'));
   });
 });

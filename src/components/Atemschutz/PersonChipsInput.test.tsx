@@ -76,6 +76,23 @@ describe('PersonChipsInput', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('zeigt dieselbe Person nur einmal, auch in vertauschter Schreibweise', () => {
+    renderWithIntl(
+      <PersonChipsInput
+        label="Füllpersonal"
+        value={['Huber Anna']}
+        options={['Bernd Maier', 'Maier Bernd', 'Anna Huber']}
+        onChange={vi.fn()}
+      />,
+    );
+    const feld = screen.getByLabelText('Füllpersonal');
+    fireEvent.focus(feld);
+    fireEvent.keyDown(feld, { key: 'ArrowDown' });
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Bernd Maier',
+    ]);
+  });
+
   it('nimmt über die Höchstzahl hinaus nichts mehr an', () => {
     const onChange = vi.fn();
     renderWithIntl(

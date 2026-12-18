@@ -34,6 +34,17 @@ Im Bearbeitungsmodus kannst du Fahrzeuge zur Karte hinzufügen. Wähle den Fahrz
 
 Seiten, die du oft brauchst, kannst du als Favoriten oben im Menü anheften, direkt unter Karte, Details und Einsätze. Klappe dazu im Menü eine Gruppe auf und tippe auf den Stern neben dem Menüpunkt. Ein zweiter Tipp entfernt den Favoriten wieder. Die Reihenfolge legst du im **Profil** unter „Menü-Favoriten“ fest: Ziehe einen Favoriten am Griff links an die gewünschte Stelle oder verwende die Pfeile; dort kannst du Favoriten auch hinzufügen und entfernen. Die Favoriten gelten auf allen Geräten, auf denen du angemeldet bist.
 
+## Startbildschirm: Shortcuts und Widgets
+
+Tippe lange auf das App-Icon der Einsatzkarte, um direkt eine Seite zu öffnen: Sprach-Assistent, neuer Tagebucheintrag, Karte oder Einstellungen (Server-URL). Einen Eintrag kannst du als eigenes Symbol auf den Startbildschirm ziehen. Weitere Ziele bietet das Widget „Schnellstart“.
+
+In der Android-App gibt es zusätzlich zwei Widgets:
+
+- **Schnellstart** – ein Symbol für ein Ziel deiner Wahl. Das Ziel wählst du beim Ablegen: Sprach-Assistent, Tagebucheintrag oder jeden Menüpunkt, den du in der App siehst, etwa Atemschutzüberwachung oder Atemschutzsammelplatz. Die Menüpunkte erscheinen, sobald du die App einmal angemeldet geöffnet hast.
+- **Einsatz-Status** – der laufende bzw. letzte Einsatz mit Stichwort, Alarmzeit und Dauer, dazu Knöpfe für Tagebucheintrag, Einteilung und Sprach-Assistent. Ein Tipp auf den Einsatz öffnet die Karte. Solange die App offen ist, ist das Widget sofort aktuell; sonst liest es etwa alle 30 Minuten nach oder wenn du auf das Aktualisieren-Symbol tippst. Ohne Abrücken gilt ein Einsatz 24 Stunden lang als laufend.
+
+Ein einzelnes Fahrzeug aus dem Fahrtenbuch legst du über das Symbol „Zum Startbildschirm hinzufügen“ neben dem Fahrzeugnamen ab, etwa für das Tablet im Fahrzeug.
+
 ## Nächste Schritte
 
 Jetzt hast du die Grundlagen kennengelernt. Erkunde die weiteren Funktionen in den anderen Dokumentationsseiten oder probiere die App einfach aus!
