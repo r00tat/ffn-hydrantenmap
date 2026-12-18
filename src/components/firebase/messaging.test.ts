@@ -49,3 +49,60 @@ describe('requestPermission', () => {
     expect(result).toBe(true);
   });
 });
+
+describe('getMessagingToken', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it('liefert undefined, ohne getMessaging aufzurufen, wenn der Browser Messaging nicht kann', async () => {
+    const messagingSdk = await import('firebase/messaging');
+    (messagingSdk.isSupported as ReturnType<typeof vi.fn>).mockResolvedValue(
+      false,
+    );
+    const { getMessagingToken } = await import('./messaging');
+    await expect(getMessagingToken()).resolves.toBeUndefined();
+    expect(messagingSdk.getMessaging).not.toHaveBeenCalled();
+  });
+
+  it('liefert undefined statt zu werfen, wenn die Registrierung des Service Workers scheitert', async () => {
+    const messagingSdk = await import('firebase/messaging');
+    (messagingSdk.isSupported as ReturnType<typeof vi.fn>).mockResolvedValue(
+      true,
+    );
+    const originalNotification = (globalThis as { Notification?: unknown })
+      .Notification;
+    (globalThis as { Notification?: unknown }).Notification = {
+      permission: 'granted',
+    };
+    const register = vi.fn(async () => {
+      throw new DOMException('An SSL certificate error occurred', 'SecurityError');
+    });
+    const originalSw = Object.getOwnPropertyDescriptor(
+      navigator,
+      'serviceWorker',
+    );
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { register, getRegistrations: vi.fn(async () => []) },
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const { getMessagingToken } = await import('./messaging');
+      await expect(getMessagingToken()).resolves.toBeUndefined();
+      expect(register).toHaveBeenCalled();
+      expect(messagingSdk.getToken).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+      if (originalSw) {
+        Object.defineProperty(navigator, 'serviceWorker', originalSw);
+      } else {
+        delete (navigator as { serviceWorker?: unknown }).serviceWorker;
+      }
+      (globalThis as { Notification?: unknown }).Notification =
+        originalNotification;
+    }
+  });
+});

@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { Messaging, getMessaging, getToken } from 'firebase/messaging';
+import { Messaging, getMessaging, getToken, isSupported } from 'firebase/messaging';
 import {
   SERWIST_SW_URL,
   unregisterLegacyServiceWorker,
@@ -28,12 +28,23 @@ export async function requestPermission(): Promise<boolean> {
 }
 
 export async function getMessagingToken(): Promise<string | undefined> {
+  // Im WebView der Android-App und in manchen Browsern fehlen Push-API oder
+  // IndexedDB. `getMessaging` wirft dann `messaging/unsupported-browser`;
+  // vorher prüfen, statt eine unbehandelte Ablehnung zu erzeugen.
+  if (!(await isSupported())) {
+    return undefined;
+  }
+
   // Get registration token. Initially this makes a network call, once retrieved
   // subsequent calls to getToken will return from cache.
   const messaging: Messaging = getMessaging(app);
 
   const granted = await requestPermission();
-  if (granted) {
+  if (!granted) {
+    return undefined;
+  }
+
+  try {
     // Alten, per Webpack nach public/ geschriebenen Worker abmelden, bevor der
     // neue registriert wird — sonst bleiben bei bereits installierten PWAs zwei
     // Worker aktiv.
@@ -53,13 +64,16 @@ export async function getMessagingToken(): Promise<string | undefined> {
     // nicht zwangslaeufig.
     await navigator.serviceWorker.ready;
 
-    const token = await getToken(messaging, {
+    return await getToken(messaging, {
       vapidKey:
         'BBFxZ_tOn6iVR5Sua3oXDBPyw-FYZfHWZcPD2emQ8Zv-r7LuNyKVs1U11uiEj5FZLoXH3nff_CqPqlqKQFJvr8E',
       serviceWorkerRegistration: reg,
     });
-    return token;
+  } catch (error) {
+    // Ohne Service Worker gibt es keine Push-Nachrichten, die App läuft aber
+    // weiter. Typisch: ein Zertifikat, dem das Gerät nicht vertraut (lokaler
+    // HTTPS-Dev-Server), oder ein privates Fenster.
+    console.warn('Push-Nachrichten nicht verfügbar:', error);
+    return undefined;
   }
-
-  return undefined;
 }
