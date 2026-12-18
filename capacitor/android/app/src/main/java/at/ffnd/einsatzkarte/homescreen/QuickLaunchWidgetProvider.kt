@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.widget.RemoteViews
+import androidx.core.content.edit
 import at.ffnd.einsatzkarte.R
 
 /**
@@ -20,9 +21,7 @@ class QuickLaunchWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        val edit = prefs(context).edit()
-        appWidgetIds.forEach { edit.remove(key(it)) }
-        edit.apply()
+        prefs(context).edit { appWidgetIds.forEach { remove(key(it)) } }
     }
 
     companion object {
@@ -37,7 +36,7 @@ class QuickLaunchWidgetProvider : AppWidgetProvider() {
         private fun key(appWidgetId: Int) = "target_$appWidgetId"
 
         fun saveTarget(context: Context, appWidgetId: Int, target: LaunchTarget) {
-            prefs(context).edit().putString(key(appWidgetId), target.id).apply()
+            prefs(context).edit { putString(key(appWidgetId), target.id) }
         }
 
         fun render(context: Context, manager: AppWidgetManager, appWidgetId: Int) {

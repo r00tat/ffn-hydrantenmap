@@ -103,7 +103,9 @@
 
     <!-- Required for BLE scanning on Android 6–11 and as companion for scanning without neverForLocation -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30" />
+    <!-- Ohne maxSdkVersion: Ab Android 12 gewährt das System FINE nur zusammen
+         mit COARSE, AppPermissionsPlugin fragt beide an. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Foreground service for continuous radiation measurement -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

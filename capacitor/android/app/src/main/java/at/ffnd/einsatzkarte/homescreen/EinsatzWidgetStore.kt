@@ -2,6 +2,7 @@ package at.ffnd.einsatzkarte.homescreen
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * Letzter bekannter Stand des Einsatz-Widgets in den SharedPreferences.
@@ -29,15 +30,15 @@ class EinsatzWidgetStore(context: Context) {
     }
 
     fun save(data: EinsatzWidgetData) {
-        prefs.edit()
-            .putString(KEY_ID, data.id)
-            .putString(KEY_NAME, data.name)
-            .putString(KEY_ART, data.art)
-            .putString(KEY_DESCRIPTION, data.description)
-            .putLong(KEY_DATE, data.dateMs ?: NONE)
-            .putLong(KEY_ABRUECKEN, data.abrueckenMs ?: NONE)
-            .putLong(KEY_UPDATED, data.updatedAtMs)
-            .apply()
+        prefs.edit {
+            putString(KEY_ID, data.id)
+            putString(KEY_NAME, data.name)
+            putString(KEY_ART, data.art)
+            putString(KEY_DESCRIPTION, data.description)
+            putLong(KEY_DATE, data.dateMs ?: NONE)
+            putLong(KEY_ABRUECKEN, data.abrueckenMs ?: NONE)
+            putLong(KEY_UPDATED, data.updatedAtMs)
+        }
     }
 
     /**
@@ -48,7 +49,7 @@ class EinsatzWidgetStore(context: Context) {
     var firestoreDb: String?
         get() = prefs.getString(KEY_DB, null)
         set(value) {
-            prefs.edit().putString(KEY_DB, value).apply()
+            prefs.edit { putString(KEY_DB, value) }
         }
 
     companion object {
