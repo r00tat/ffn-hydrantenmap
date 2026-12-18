@@ -12,7 +12,11 @@ import {
   type AtemschutzTrupp,
   type DruckabfrageInput,
 } from '../../common/atemschutz';
-import type { WidgetActionRequest } from '../../common/widgetAction';
+import {
+  ATEMSCHUTZ_WIDGET_ACTIONS,
+  type AtemschutzWidgetAction,
+  type WidgetActionRequest,
+} from '../../common/widgetAction';
 import { useFirecallId } from '../../hooks/useFirecall';
 import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
 import { firestore } from '../firebase/firebase';
@@ -67,6 +71,12 @@ export default function useAtemschutzWidgetAction() {
       latest.current;
 
     if (request.firecallId !== current) throw new Error(tw('wrongFirecall'));
+    // Der Runner gibt nur Aufträge des Typs `atemschutz` hierher; die Prüfung
+    // engt die Aktion für die Nachrichtenschlüssel ein.
+    if (!(ATEMSCHUTZ_WIDGET_ACTIONS as readonly string[]).includes(request.action)) {
+      throw new Error(tw('invalid'));
+    }
+    const action = request.action as AtemschutzWidgetAction;
     if (!writable) throw new Error(tw('atemschutz.readOnly'));
 
     const col = collection(firestore, FIRECALL_COLLECTION_ID, current, ATEMSCHUTZ_TRUPP_COLLECTION_ID);
@@ -94,7 +104,7 @@ export default function useAtemschutzWidgetAction() {
       : new Date().toISOString();
 
     try {
-      switch (request.action) {
+      switch (action) {
         case 'druckabfrage': {
           const input: DruckabfrageInput = {
             druck: v.druck,
@@ -142,6 +152,6 @@ export default function useAtemschutzWidgetAction() {
       }
       throw err;
     }
-    return { label: tw(`atemschutz.${request.action}`, { trupp: truppLabel(trupp) }) };
+    return { label: tw(`atemschutz.${action}`, { trupp: truppLabel(trupp) }) };
   }, []);
 }

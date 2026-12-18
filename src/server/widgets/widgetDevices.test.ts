@@ -8,6 +8,7 @@ const { state } = vi.hoisted(() => ({
     devices: [] as { id: string; data: Record<string, unknown> }[],
     wheres: [] as [string, string, unknown][],
     deleted: [] as string[],
+    updated: [] as [string, Record<string, unknown>][],
     stored: {} as Record<string, Record<string, unknown> | undefined>,
   },
 }));
@@ -31,6 +32,7 @@ vi.mock('../firebase/admin', () => {
         fn: (tx: {
           get: (ref: { path: string }) => Promise<unknown>;
           delete: (ref: { path: string }) => void;
+          update: (ref: { path: string }, data: Record<string, unknown>) => void;
         }) => Promise<T>,
       ) =>
         fn({
@@ -41,6 +43,9 @@ vi.mock('../firebase/admin', () => {
           },
           delete: (ref) => {
             state.deleted.push(ref.path);
+          },
+          update: (ref, data) => {
+            state.updated.push([ref.path, data]);
           },
         }),
       collection: (name: string) => ({
@@ -57,7 +62,13 @@ vi.mock('../firebase/admin', () => {
   };
 });
 
-import { deleteDeviceIf, devicesFor, widgetAccessFor } from './widgetDevices';
+import {
+  deleteDeviceIf,
+  devicesFor,
+  devicesForGroup,
+  revokeDeviceWidget,
+  widgetAccessFor,
+} from './widgetDevices';
 
 const firecall = { id: 'call1', group: 'ffnd' };
 
@@ -66,6 +77,7 @@ beforeEach(() => {
   state.devices = [];
   state.wheres = [];
   state.deleted = [];
+  state.updated = [];
   state.stored = {};
 });
 
@@ -139,5 +151,61 @@ describe('deleteDeviceIf', () => {
     expect(await deleteDeviceIf('inst1', predicate)).toBe(false);
     expect(predicate).not.toHaveBeenCalled();
     expect(state.deleted).toEqual([]);
+  });
+});
+
+describe('devicesForGroup', () => {
+  it('fragt nach der Gruppe und filtert den Widget-Typ im Code', async () => {
+    state.devices = [
+      { id: 'inst1', data: { uid: 'u1', widgets: ['zusagen'], groups: ['ffnd'] } },
+      { id: 'inst2', data: { uid: 'u2', widgets: ['atemschutz'], groups: ['ffnd'] } },
+      { id: 'inst3', data: { uid: 'u3', widgets: ['atemschutz', 'zusagen'], groups: ['ffnd'] } },
+    ];
+    const devices = await devicesForGroup('ffnd', 'zusagen');
+    expect(state.wheres).toEqual([['groups', 'array-contains', 'ffnd']]);
+    expect(devices.map((d) => d.installationId)).toEqual(['inst1', 'inst3']);
+  });
+});
+
+describe('revokeDeviceWidget', () => {
+  it('entfernt beim Zusagen-Widget nur die Gruppe, solange weitere bleiben', async () => {
+    state.stored.inst1 = { uid: 'u1', widgets: ['zusagen'], groups: ['ffnd', 'andere'] };
+    expect(await revokeDeviceWidget('inst1', 'u1', 'zusagen', { firecallId: 'c', groupId: 'ffnd' })).toBe(true);
+    expect(state.updated).toEqual([['widgetDevice/inst1', { groups: ['andere'] }]]);
+    expect(state.deleted).toEqual([]);
+  });
+
+  it('behält das Atemschutz-Widget, wenn das Zusagen-Widget wegfällt', async () => {
+    state.stored.inst1 = {
+      uid: 'u1',
+      firecallId: 'call1',
+      widgets: ['atemschutz', 'zusagen'],
+      groups: ['ffnd'],
+    };
+    await revokeDeviceWidget('inst1', 'u1', 'zusagen', { firecallId: 'c', groupId: 'ffnd' });
+    expect(state.updated).toEqual([['widgetDevice/inst1', { widgets: ['atemschutz'], groups: [] }]]);
+  });
+
+  it('behält das Zusagen-Widget, wenn das Atemschutz-Widget wegfällt', async () => {
+    state.stored.inst1 = { uid: 'u1', firecallId: 'call1', widgets: ['atemschutz', 'zusagen'] };
+    await revokeDeviceWidget('inst1', 'u1', 'atemschutz', { firecallId: 'call1' });
+    expect(state.updated).toEqual([['widgetDevice/inst1', { widgets: ['zusagen'], firecallId: '' }]]);
+  });
+
+  it('löscht die Registrierung, wenn kein Widget übrig bleibt', async () => {
+    state.stored.inst1 = { uid: 'u1', firecallId: 'call1', widgets: ['atemschutz'] };
+    await revokeDeviceWidget('inst1', 'u1', 'atemschutz', { firecallId: 'call1' });
+    expect(state.deleted).toEqual(['widgetDevice/inst1']);
+  });
+
+  it('lässt eine Registrierung eines anderen Kontos oder Einsatzes stehen', async () => {
+    state.stored.inst1 = { uid: 'u2', firecallId: 'call1', widgets: ['atemschutz'] };
+    expect(await revokeDeviceWidget('inst1', 'u1', 'atemschutz', { firecallId: 'call1' })).toBe(false);
+    state.stored.inst1 = { uid: 'u1', firecallId: 'call2', widgets: ['atemschutz'] };
+    expect(await revokeDeviceWidget('inst1', 'u1', 'atemschutz', { firecallId: 'call1' })).toBe(false);
+    state.stored.inst1 = { uid: 'u1', widgets: ['zusagen'], groups: ['andere'] };
+    expect(await revokeDeviceWidget('inst1', 'u1', 'zusagen', { firecallId: 'c', groupId: 'ffnd' })).toBe(false);
+    expect(state.deleted).toEqual([]);
+    expect(state.updated).toEqual([]);
   });
 });

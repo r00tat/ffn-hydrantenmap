@@ -94,6 +94,17 @@ const AtemschutzWidgetSync = dynamic(
     ),
   { ssr: false },
 );
+// Zusagen-Widget: Stand der Einteilung des jüngsten Einsatzes aus der offenen
+// App, ebenfalls nur in der App mit Plugin.
+const ZusagenWidgetSync = dynamic(
+  () =>
+    import('../../lib/nativeHomeScreen').then(({ isHomeScreenAvailable }) =>
+      isHomeScreenAvailable()
+        ? import('../homeScreen/ZusagenWidgetSync')
+        : { default: () => null },
+    ),
+  { ssr: false },
+);
 const WidgetActionHost = dynamic(
   () =>
     import('../../lib/nativeHomeScreen').then(({ isHomeScreenAvailable }) =>
@@ -156,6 +167,7 @@ function LogedinApp({ children }: AppProps) {
                           <LaunchMenuSync />
                           <WidgetDeviceSync />
                           <AtemschutzWidgetSync />
+                          <ZusagenWidgetSync />
                           <WidgetActionHost />
                           <Box
                             className="print-content-root"

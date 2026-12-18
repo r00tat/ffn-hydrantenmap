@@ -129,4 +129,57 @@ describe('registerWidgetDevice', () => {
     await expect(registerWidgetDevice(reg)).rejects.toThrow('nope');
     expect(docSet).not.toHaveBeenCalled();
   });
+
+  it('setzt für das Zusagen-Widget die Gruppen aus der Sitzung, ohne Einsatz', async () => {
+    actionUserRequired.mockResolvedValue({
+      user: { id: 'u1', isAuthorized: true, groups: ['ffnd', 'jugend'] },
+    });
+    await registerWidgetDevice({
+      installationId: 'inst1',
+      token: 'tok',
+      firecallId: '',
+      widgets: ['zusagen'],
+      // vom Gerät mitgeschickte Gruppen zählen nicht
+      groups: ['fremd'],
+    } as never);
+    expect(userAuthorized).not.toHaveBeenCalled();
+    expect(docSet).toHaveBeenCalledWith({
+      uid: 'u1',
+      token: 'tok',
+      firecallId: '',
+      widgets: ['zusagen'],
+      groups: ['ffnd', 'jugend'],
+      platform: 'android',
+      updatedAt: expect.any(String),
+    });
+  });
+
+  it('hält beide Widgets in einer Registrierung', async () => {
+    actionUserRequired.mockResolvedValue({
+      user: { id: 'u1', isAuthorized: true, groups: ['ffnd'] },
+    });
+    await registerWidgetDevice({ ...reg, widgets: ['atemschutz', 'zusagen'] });
+    expect(userAuthorized).toHaveBeenCalled();
+    expect(docSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        firecallId: 'call1',
+        widgets: ['atemschutz', 'zusagen'],
+        groups: ['ffnd'],
+      }),
+    );
+  });
+
+  it('setzt ohne Zusagen-Widget keine Gruppen', async () => {
+    actionUserRequired.mockResolvedValue({
+      user: { id: 'u1', isAuthorized: true, groups: ['ffnd'] },
+    });
+    await registerWidgetDevice(reg);
+    expect(docSet.mock.calls[0][0]).not.toHaveProperty('groups');
+  });
+
+  it('verlangt auch für das Zusagen-Widget einen Token', async () => {
+    await expect(
+      registerWidgetDevice({ installationId: 'inst1', token: '', firecallId: '', widgets: ['zusagen'] }),
+    ).rejects.toThrow('invalid registration');
+  });
 });

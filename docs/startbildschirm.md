@@ -144,7 +144,7 @@ die Alarmzeit umgerechnet auf `elapsedRealtime`.
 
 ## Natives FCM und Registrierung
 
-Die Daten-Widgets (Atemschutz, später Zusagen) bekommen ihren Stand als
+Die Daten-Widgets (Atemschutz, Zusagen) bekommen ihren Stand als
 **FCM-Datennachricht**. Web-Push gibt es im WebView der App nicht
 (`messaging/unsupported-browser`), deshalb hat die App einen eigenen
 `FirebaseMessagingService` (`WidgetFcmService.kt`). Er zeigt keine
@@ -153,7 +153,10 @@ zeichnet die Widgets neu.
 
 - **Eine Registrierung je Installation**, nicht je Benutzer:
   `widgetDevice/{installationId}` mit `uid`, `token`, `firecallId` (der in der
-  App gewählte Einsatz) und `widgets` (welche Typen auf dem Gerät liegen). Am
+  App gewählte Einsatz, für das Atemschutz-Widget), `groups` (die Gruppen des
+  Benutzers, für das Zusagen-Widget; setzt der Server aus der Sitzung, nie vom
+  Gerät, und frischt sie bei jeder Anmeldung, also jedem App-Start, auf) und
+  `widgets` (welche Typen auf dem Gerät liegen). Am
   Sammelplatz teilen sich oft mehrere Tablets ein Konto. Die ID erzeugt die App
   einmal (`WidgetDevice.kt`).
 - **Nur der Server liest und schreibt** die Sammlung (Firestore-Regel `if
@@ -174,13 +177,15 @@ zeichnet die Widgets neu.
   der Benutzer den Einsatz noch sehen darf: Mitglied der Gruppe oder aktiver
   Gast, dieselben Regeln wie `userAuthorized`, aber ohne Sitzung. Der Stand wird
   höchstens zweimal gebaut, mit und ohne Schreibrecht (Knöpfe am Widget). Wer
-  keinen Zugriff mehr hat, bekommt eine letzte Nachricht `revoked`, danach ist
-  die Registrierung weg. Ungültige Token löscht der Versand ebenfalls. Er wirft
+  keinen Zugriff mehr hat, bekommt eine letzte Nachricht `revoked`; danach
+  nimmt `revokeDeviceWidget` nur diesen Widget-Typ (bzw. beim Zusagen-Widget
+  nur diese Gruppe) von der Registrierung, ein zweites Widget auf demselben
+  Gerät bleibt angemeldet. Ungültige Token löscht der Versand ebenfalls. Er wirft
   nie: Eine Druckabfrage darf nicht am Widget scheitern.
-- **Gelöscht wird nur bedingt** (`deleteDeviceIf`, in einer Transaktion):
-  ein ungültiger Token nur, wenn noch genau dieser Token gespeichert ist, eine
-  `revoked`-Registrierung nur, wenn noch derselbe Benutzer für denselben
-  Einsatz eingetragen ist. Zwischen Versand und Löschen kann sich das Gerät mit
+- **Gelöscht wird nur bedingt**, in einer Transaktion: ein ungültiger Token
+  nur, wenn noch genau dieser Token gespeichert ist (`deleteDeviceIf`), ein
+  `revoked`-Widget nur, wenn noch derselbe Benutzer für denselben Einsatz bzw.
+  dieselbe Gruppe eingetragen ist (`revokeDeviceWidget`). Zwischen Versand und Löschen kann sich das Gerät mit
   neuem Token oder einem anderen Konto neu angemeldet haben; diese Anmeldung
   bleibt stehen.
 - Je Multicast gehen höchstens 500 Tokens hinaus (Grenze von
@@ -256,6 +261,109 @@ Wechseln, Titel und leerer Zustand öffnen `/atemschutzueberwachung`.
   Funktionen aus `useTruppActions`, die auch die Überwachungsseite nutzt. Der
   Handler lehnt einen Auftrag für einen anderen als den gewählten Einsatz ab und
   wartet beim Kaltstart bis zu 10 Sekunden, bis der Einsatz bekannt ist.
+
+## Zusagen-Widget
+
+Für den laufenden Alarm: wer zugesagt hat und wer auf welchem Fahrzeug sitzt,
+mit Einteilen direkt aus dem Widget. Es zeigt den **jüngsten Einsatz der
+eigenen Gruppen** (wie das Einsatz-Status-Widget), nicht den in der App
+gewählten; älter als 24 Stunden heißt „Kein laufender Alarm“. Gäste sehen es
+nicht.
+
+- **Stand:** `buildZusagenWidgetState` (`src/common/zusagenWidget.ts`):
+  Fahrzeuge mit Zusammenfassung `"<Anzahl>[/<Sitze>] GK MA ATS×2"` (die
+  Schreibweise „1:6“ geht nicht, die Trennung Führung/Mannschaft ist nicht
+  verlässlich gespeichert) und fehlenden Pflichtpositionen als Kürzel
+  (`missing`, der native Teil hängt „fehlt“ an), dann die Personen mit Index
+  des Fahrzeugs, Kürzel der Funktion und Qualifikationen. Ausgeblendete
+  Empfänger (Tablets) fehlen. Höchstens 60 Personen, Namen auf 30 Zeichen, und
+  notfalls fallen Personen ohne Fahrzeug weg, bis 3800 Bytes eingehalten sind.
+  Reicht das ohne eine einzige Person noch nicht (sehr viele Fahrzeuge oder
+  Funktionen), verlieren die Fahrzeuge ihre Details — `missing` und die
+  Kürzel in `summary`, die Anzahl bleibt —, dann fallen Fahrzeuge von hinten
+  weg (Reihenfolge der Ausrückeordnung), zuletzt Funktionen der Auswahl
+  (`shrinkZusagenWidgetState`). Der Vertrag bleibt derselbe.
+  `sendWidgetUpdate` verschickt eine Nutzlast über 4096 Bytes (Grenze von FCM)
+  gar nicht, sondern warnt nur: Sie käme ohnehin nicht an, die Geräte behalten
+  ihren letzten Stand.
+  `proposeLabel` sagt, ob der Knopf „Vorschlag“ oder „Fahrzeuge auffüllen“
+  heißt; fehlt es, gibt es keine Regeln und der Knopf ist ausgegraut. Am Server
+  wird es ohne Personalstand gerechnet (jeder Tick wäre sonst teuer), es kann
+  also bei Reservisten ohne Fahrzeug von der App abweichen.
+- **Kette am Server:** `POST /api/einsatz` ruft `startZusagenChain` und wartet
+  darauf; die Funktion ist bewusst schlank (eine Abfrage, ein Cloud Task) und
+  wirft nie. Abgleich und erster Versand laufen erst im ersten Tick,
+  spätestens 10 Sekunden später, in einer eigenen Anfrage. Nicht mit `after()`
+  nach der Antwort: Cloud Run läuft mit `cpu_idle`, Arbeit nach der Antwort
+  bekäme womöglich keine CPU mehr, und gerade der erste Stand eines Alarms soll
+  ankommen. Nur wenn ein Zusagen-Gerät der Gruppe angemeldet ist (`devicesForGroup`: Abfrage
+  `groups array-contains`, Filter auf `widgets` im Code, weil Firestore nur ein
+  `array-contains` je Abfrage kennt), plant sie einen Cloud Task auf der Queue
+  der Atemschutzwarnungen (gemeinsame Hilfe `src/server/cloudTasks.ts`). Der
+  Tick `POST /api/widgets/zusagen-tick` (`cronRequired`, Aufrufer
+  `ATEMSCHUTZ_TASKS_INVOKER`, der in `CRON_INVOKER_EMAILS` stehen muss) gleicht
+  die Zusagen ab (`syncFirecallCrewFromBlaulichtSms`, derselbe Weg wie der
+  Monitor, mit dessen Zwischenspeicher), sendet und plant den nächsten Tick:
+  alle 10 Sekunden in den ersten 10 Minuten nach dem Alarm, dann alle 30, Ende
+  nach 20 Minuten, wenn der Einsatz fehlt oder gelöscht ist oder sobald kein
+  Gerät mehr angemeldet ist. Scheitert schon das Lesen von Einsatz oder
+  Geräten (Firestore kurz nicht erreichbar), endet die Kette nicht: Der Tick
+  plant trotzdem den nächsten (`failed: true` im Ergebnis), bis die 20 Minuten
+  um sind. Der Zeitpunkt ist der nächste Rasterpunkt des Takts **nach** dem
+  Lauf (aufgerundet, nicht gerundet: ein verspäteter Tick übersprünge sonst
+  einen Schlitz), der Task heißt
+  `zusagen-<firecallId>-<Zeitschlitz>`; so landen zwei Ketten aus zwei Alarmen
+  auf demselben Namen, Cloud Tasks lehnt den zweiten ab (`ALREADY_EXISTS` gilt
+  nicht als Fehler). Der Tick antwortet auch bei Fehlern mit 200, damit Cloud
+  Tasks nicht wiederholt. Lokal ohne Queue gibt es keine Kette.
+- **Außerhalb der Kette:** Nach jeder Änderung aus dem Widget und beim
+  Aktualisieren-Knopf sendet `pushZusagenWidget` an alle Geräte der Gruppe.
+  Auslösen darf das nur ein Mitglied der Gruppe des Einsatzes
+  (`actionUserAuthorizedForFirecall` mit `requireGroupMember`), kein
+  Einsatz-Gast, denn der Versand geht an die ganze Gruppe. Nach einer Änderung
+  wartet der Handler zuerst auf die Bestätigung des Servers für seinen
+  Schreibvorgang (`commitBatchLocal` gibt sie als Promise zurück, höchstens
+  10 Sekunden, `SERVER_ACK_WAIT_MS`): Der Versand liest die Besatzung am
+  Server, und ginge er früher hinaus, bekämen die Widgets den alten Stand mit
+  einem jüngeren `generatedAt` — der gewinnt am Gerät. Ohne Bestätigung in der
+  Zeit entfällt der Versand, der nächste Tick oder die offene App holt ihn
+  nach; lehnt der Server ab, meldet der Auftrag einen Fehler. Die offene App
+  schreibt ihr eigenes Widget (`ZusagenWidgetSync`).
+- **Mehrere Pushes:** Ein Benutzer in mehreren Gruppen bekommt die Stände aller
+  Gruppen. Das Widget behält bei verschiedenen Einsätzen den mit dem jüngeren
+  `alarmAt`, damit eine noch laufende Kette eines älteren Alarms den neuen nicht
+  verdrängt; beim selben Einsatz gewinnt das jüngere `generatedAt`.
+- **Veraltet:** Während der 20 Minuten der Kette wird der Stand nach 2 Minuten
+  ohne Push orange, danach nach 15 Minuten; ein Wecker zeichnet an der Grenze
+  neu.
+- **Einteilen** (nur mit `canWrite`): Person antippen → Fahrzeug (oder „nicht
+  eingeteilt“) → Funktion, Auftrag `assign` mit der **ID** der Funktion; ohne
+  Funktion gilt FM. Fahrzeug antippen → Liste zum Abhaken, Auftrag `setVehicle`
+  mit allen Abgehakten (`personIds`) und allen, die in der Liste standen
+  (`shownIds`, je höchstens 100). Wer von einem anderen Fahrzeug kommt, behält
+  seine Funktion (wie beim Ziehen in der App), Abgehakte verlieren sie.
+  Abgenommen wird nur, wer in `shownIds` steht und in `personIds` fehlt: Die
+  Liste zeigt nur den Stand des Widgets (höchstens 60, womöglich veraltet),
+  und wer dort fehlte, konnte gar nicht abgehakt bleiben. Fehlt `shownIds`
+  (ältere App), nimmt der Auftrag niemanden ab. Eine Auswahl ohne Änderung
+  schickt nichts.
+- **Vorschlag** führt `proposeCrew` sofort aus und meldet das Ergebnis als Toast
+  („2 eingeteilt, offen: GK am TLF“). Rückgängig gibt es nicht; korrigiert wird
+  im Widget oder in der App. Anders als in der App schaltet der Handler keine
+  Fahrzeuge laut Ausrückeordnung zu: Ohne aktives Fahrzeug scheitert er mit
+  einer Meldung.
+- **Unsichtbare Activity:** Vorschlag und Aktualisieren haben kein Popup,
+  laufen aber über eine durchsichtige Activity statt einen Broadcast. Der
+  Rückfall nach 4 Sekunden muss die App öffnen können, und das darf ein
+  Broadcast-Empfänger im Hintergrund nicht. Aktualisieren ohne laufenden Alarm
+  öffnet gleich die Fahrzeugeinteilung, weil ein Auftrag ohne Einsatz
+  abgelehnt würde.
+- **Handler:** `useZusagenWidgetAction` arbeitet mit dem Einsatz des Auftrags,
+  nicht dem gewählten. Deshalb liegt die Schreiblogik der Einteilung als reine
+  Funktionen mit `firecallId` in `src/common/crew/crewWrites.ts`;
+  `useCrewAssignments` nutzt sie ebenfalls. Offline wird lokal geschrieben und
+  der Push übersprungen; online wartet der Push auf die Bestätigung des
+  Servers (siehe „Außerhalb der Kette“).
 
 ## Fahrzeug anheften
 

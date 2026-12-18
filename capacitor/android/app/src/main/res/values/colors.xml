@@ -16,4 +16,6 @@
     <color name="widget_kritisch">#C62828</color>
     <color name="widget_neutral">#9E9E9E</color>
     <color name="widget_stale">#EF6C00</color>
+    <!-- Ausgegrauter Knopf im Widget (Zusagen: „Vorschlag" ohne Einteilungsregeln). -->
+    <color name="widget_disabled">#9E9E9E</color>
 </resources>

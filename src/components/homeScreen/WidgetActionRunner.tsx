@@ -13,9 +13,17 @@ import {
   takePendingWidgetAction,
 } from '../../lib/nativeHomeScreen';
 
-export type WidgetActionHandler = (
-  request: WidgetActionRequest,
-) => Promise<{ label: string }>;
+/**
+ * Was ein Handler zurückgibt: `label` für die Standardmeldung („… gespeichert"),
+ * `message` ersetzt sie — etwa das Ergebnis des Vorschlags oder den Hinweis,
+ * dass offline gespeichert wurde.
+ */
+export interface WidgetActionOutcome {
+  label: string;
+  message?: string;
+}
+
+export type WidgetActionHandler = (request: WidgetActionRequest) => Promise<WidgetActionOutcome>;
 
 type Handlers = Partial<Record<WidgetType, WidgetActionHandler>>;
 
@@ -80,9 +88,9 @@ export default function WidgetActionRunner({
       const handler = handlersRef.current[request.type];
       try {
         if (!handler) throw new Error(request.type);
-        const { label } = await handler(request);
+        const { label, message } = await handler(request);
         markDone(request.id);
-        return { ok: true, message: tRef.current('saved', { label }) };
+        return { ok: true, message: message ?? tRef.current('saved', { label }) };
       } catch (err) {
         return {
           ok: false,

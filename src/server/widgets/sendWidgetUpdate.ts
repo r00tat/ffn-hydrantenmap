@@ -8,7 +8,13 @@ import {
 import type { Firecall } from '../../components/firebase/firestore';
 import { FIRECALL_COLLECTION_ID } from '../../components/firebase/firestore';
 import { firestore } from '../firebase/admin';
-import { deleteDeviceIf, devicesFor, widgetAccessFor, type WidgetDevice } from './widgetDevices';
+import {
+  deleteDeviceIf,
+  devicesFor,
+  revokeDeviceWidget,
+  widgetAccessFor,
+  type WidgetDevice,
+} from './widgetDevices';
 
 const STALE_TOKEN_CODES = new Set([
   'messaging/registration-token-not-registered',
@@ -18,13 +24,30 @@ const STALE_TOKEN_CODES = new Set([
 /** Höchstzahl der Tokens je `sendEachForMulticast`. */
 const MULTICAST_LIMIT = 500;
 
-/** FCM-Daten dürfen 4096 Bytes nicht übersteigen; darüber warnen wir vorher. */
+/** Ab hier warnen wir: Die Bauer der Nutzlast sollen darunter bleiben. */
 const PAYLOAD_WARN_BYTES = WIDGET_PUSH_MAX_BYTES;
+/**
+ * FCM lehnt Daten über 4096 Bytes ab. Eine größere Nachricht geht gar nicht
+ * erst hinaus — sie käme ohnehin nicht an, und die Geräte behalten so ihren
+ * letzten Stand.
+ */
+export const FCM_DATA_MAX_BYTES = 4096;
 
 function chunk<T>(list: T[], size: number): T[][] {
   const chunks: T[][] = [];
   for (let i = 0; i < list.length; i += size) chunks.push(list.slice(i, i + size));
   return chunks;
+}
+
+export interface SendWidgetUpdateOptions {
+  /**
+   * Die Empfänger, wenn sie nicht am Einsatz hängen — das Zusagen-Widget
+   * meldet sich je Gruppe an (`devicesForGroup`). Ohne Angabe die Geräte des
+   * Einsatzes (`devicesFor`).
+   */
+  devices?: WidgetDevice[];
+  /** Der schon gelesene Einsatz; spart den zweiten Lesezugriff. */
+  firecall?: Firecall;
 }
 
 /**
@@ -36,12 +59,16 @@ export async function sendWidgetUpdate(
   firecallId: string,
   type: WidgetType,
   buildPayload: (canWrite: boolean) => unknown,
+  options: SendWidgetUpdateOptions = {},
 ): Promise<void> {
   try {
-    const devices = await devicesFor(firecallId, type);
+    const devices = options.devices ?? (await devicesFor(firecallId, type));
     if (devices.length === 0) return;
-    const fcSnap = await firestore.collection(FIRECALL_COLLECTION_ID).doc(firecallId).get();
-    const firecall = fcSnap.data() as Firecall | undefined;
+    const firecall =
+      options.firecall ??
+      ((await firestore.collection(FIRECALL_COLLECTION_ID).doc(firecallId).get()).data() as
+        | Firecall
+        | undefined);
 
     const groups: Record<'write' | 'read' | 'revoked', WidgetDevice[]> = {
       write: [],
@@ -59,6 +86,12 @@ export async function sendWidgetUpdate(
     const send = async (list: WidgetDevice[], data: WidgetPushData) => {
       if (list.length === 0) return;
       const bytes = Buffer.byteLength(JSON.stringify(data));
+      if (bytes > FCM_DATA_MAX_BYTES) {
+        console.warn(
+          `Widget-Versand ${type} für ${firecallId}: Nutzlast ${bytes} Bytes über der FCM-Grenze von ${FCM_DATA_MAX_BYTES}, nicht versendet`,
+        );
+        return;
+      }
       if (bytes > PAYLOAD_WARN_BYTES) {
         console.warn(
           `Widget-Versand ${type} für ${firecallId}: Nutzlast ${bytes} Bytes, FCM erlaubt 4096`,
@@ -103,14 +136,15 @@ export async function sendWidgetUpdate(
     }
     if (groups.revoked.length > 0) {
       await send(groups.revoked, { ...base, payload: '', revoked: '1' });
-      // Nur löschen, wenn noch derselbe Benutzer für diesen Einsatz registriert
-      // ist — ein anderes Konto auf demselben Gerät behält seine Anmeldung.
+      // Nur abmelden, wenn noch derselbe Benutzer für diesen Einsatz bzw. diese
+      // Gruppe registriert ist — ein anderes Konto auf demselben Gerät behält
+      // seine Anmeldung, ein anderes Widget desselben Geräts ebenso.
       await Promise.all(
         groups.revoked.map((device) =>
-          deleteDeviceIf(
-            device.installationId,
-            (d) => d.uid === device.uid && d.firecallId === firecallId,
-          ),
+          revokeDeviceWidget(device.installationId, device.uid, type, {
+            firecallId,
+            groupId: firecall?.group,
+          }),
         ),
       );
     }

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <!-- English texts; German is the default (values/strings.xml). Keep the keys
      of both files in step, lint reports missing translations as errors. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">FFN Einsatzkarte</string>
     <string name="title_activity_main">FFN Einsatzkarte</string>
     <string name="settings_label">Settings</string>
@@ -77,6 +77,43 @@
     <string name="widget_action_druck_invalid">Pressure between 0 and 400 bar</string>
     <string name="widget_action_zeit_invalid">Time as hh:mm</string>
     <string name="widget_action_opening_app">The app takes over the request …</string>
+    <string name="widget_zusagen_name">Responses &amp; crew</string>
+    <string name="widget_zusagen_description">Who responded to the current alarm and who is on which vehicle, with assignment right from the widget</string>
+    <string name="widget_zusagen_no_state">Open the vehicle assignment in the app once</string>
+    <string name="widget_zusagen_no_alarm">No active alarm</string>
+    <string name="widget_zusagen_empty">No responses and no vehicles yet</string>
+    <string name="widget_zusagen_stand">As of %s</string>
+    <plurals name="widget_zusagen_count">
+        <item quantity="one">%d response</item>
+        <item quantity="other">%d responses</item>
+    </plurals>
+    <string name="widget_zusagen_count_ats">%d ATS</string>
+    <!-- „9/14": ein Bruch, kein Plural. -->
+    <string name="widget_zusagen_count_assigned" tools:ignore="PluralsCandidate">%1$d/%2$d assigned</string>
+    <string name="widget_zusagen_propose">Suggest</string>
+    <string name="widget_zusagen_fill">Fill vehicles</string>
+    <string name="widget_zusagen_propose_disabled">Suggestion not available: no assignment rules</string>
+    <string name="widget_zusagen_proposing">Calculating suggestion …</string>
+    <string name="widget_zusagen_refresh">Refresh</string>
+    <string name="widget_zusagen_open">Open vehicle assignment</string>
+    <string name="widget_zusagen_unassigned_header">Not assigned yet (%d)</string>
+    <plurals name="widget_zusagen_more">
+        <item quantity="one">+%d more response</item>
+        <item quantity="other">+%d more responses</item>
+    </plurals>
+    <string name="widget_zusagen_missing">%s missing</string>
+    <string name="widget_zusagen_vehicle_empty">nobody assigned</string>
+    <string name="widget_zusagen_with_function">%1$s (%2$s)</string>
+    <string name="widget_zusagen_person_title">%s: vehicle</string>
+    <string name="widget_zusagen_function_title">%1$s · %2$s: function</string>
+    <string name="widget_zusagen_vehicle_title">%s: crew</string>
+    <string name="widget_zusagen_unassigned">not assigned</string>
+    <string name="widget_zusagen_current">%s (current)</string>
+    <string name="widget_zusagen_no_function">no function</string>
+    <string name="widget_zusagen_on_vehicle">%1$s · on %2$s</string>
+    <string name="widget_zusagen_no_persons">No responses</string>
+    <string name="widget_zusagen_back">Back</string>
+    <string name="widget_zusagen_target_gone">The data has changed, please choose again</string>
     <string name="settings_url_label">Server URL (override)</string>
     <string name="settings_url_hint">Leave empty for the production URL. After saving, quit the app completely and restart it.</string>
     <string name="settings_save">Save</string>

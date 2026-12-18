@@ -5670,6 +5670,29 @@
       "druckInvalid": "Pressure between 0 and {max} bar.",
       "leereMeldung": "The report needs a pressure, “at target”, “retreat” or a remark.",
       "readOnly": "Read-only access to this operation."
+    },
+    "zusagen": {
+      "assign": "Assignment {name}",
+      "setVehicle": "Crew {vehicle}",
+      "propose": "Proposal",
+      "refresh": "Refresh",
+      "refreshed": "Widget refreshed",
+      "proposeNothing": "Proposal: nobody left to assign.",
+      "proposePositions": "{count} assigned",
+      "proposeOpen": "{count} assigned, open: {open}",
+      "proposeSeats": "{count} assigned to seats",
+      "openSlot": "{funktion} on {vehicle}",
+      "offlineSaved": "{label} saved offline, will be synced later",
+      "offline": "Not possible without a connection.",
+      "noFirecall": "Operation not found.",
+      "notMember": "The operation does not belong to any of your groups.",
+      "readOnly": "Read-only access to this operation.",
+      "personNotFound": "Person not found.",
+      "vehicleNotFound": "Vehicle not found.",
+      "funktionInvalid": "Unknown function.",
+      "noRules": "No assignment rules are set up for the group.",
+      "noVehicles": "No vehicle is active in the assignment.",
+      "rejected": "The server rejected the change."
     }
   }
 }

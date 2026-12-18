@@ -57,6 +57,28 @@ describe('WidgetActionRunner', () => {
     });
   });
 
+  it('meldet die Nachricht des Handlers statt der Standardmeldung', async () => {
+    const zusagen = vi.fn().mockResolvedValue({
+      label: 'Vorschlag',
+      message: '7 eingeteilt, offen: GK am RLF',
+    });
+    renderWithIntl(<WidgetActionRunner handlers={{ zusagen }} />);
+    await send({
+      id: 'req-z',
+      type: 'zusagen',
+      firecallId: 'call1',
+      action: 'propose',
+      targetId: '',
+      values: {},
+    });
+    expect(zusagen).toHaveBeenCalled();
+    expect(completeWidgetAction).toHaveBeenCalledWith({
+      id: 'req-z',
+      ok: true,
+      message: '7 eingeteilt, offen: GK am RLF',
+    });
+  });
+
   it('führt denselben Auftrag nur einmal aus', async () => {
     renderWithIntl(<WidgetActionRunner handlers={{ atemschutz: handler }} />);
     await send(request);

@@ -127,6 +127,48 @@
             android:theme="@style/AppTheme.WidgetAction"
             android:windowSoftInputMode="stateVisible|adjustResize" />
 
+        <!-- Zusagen-Widget (docs/startbildschirm.md): Listen-Widget mit
+             RemoteViewsService. ZUSAGEN_RENDER kommt vom eigenen Wecker
+             („Stand" wird orange), immer als expliziter Intent. -->
+        <receiver
+            android:name=".homescreen.ZusagenWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_zusagen_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="at.ffnd.einsatzkarte.ZUSAGEN_RENDER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_zusagen_info" />
+        </receiver>
+
+        <service
+            android:name=".homescreen.ZusagenWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- Popups am Zusagen-Widget (Person → Fahrzeug → Funktion,
+             Fahrzeug → Liste zum Abhaken), wie AtemschutzActionActivity. -->
+        <activity
+            android:name=".homescreen.ZusagenActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/widget_zusagen_name"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.WidgetAction" />
+
+        <!-- „Vorschlag" und „Aktualisieren": unsichtbar, lässt Berührungen
+             durch, endet mit der Antwort der Web-App (Toast). -->
+        <activity
+            android:name=".homescreen.ZusagenQuickActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/widget_zusagen_name"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

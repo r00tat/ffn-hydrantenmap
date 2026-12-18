@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">FFN Einsatzkarte</string>
     <string name="title_activity_main">FFN Einsatzkarte</string>
     <string name="package_name" translatable="false">at.ffnd.einsatzkarte</string>
@@ -82,6 +82,45 @@
     <string name="widget_action_druck_invalid">Druck zwischen 0 und 400 bar</string>
     <string name="widget_action_zeit_invalid">Uhrzeit als hh:mm</string>
     <string name="widget_action_opening_app">Die App übernimmt den Auftrag …</string>
+    <!-- Zusagen-Widget (ZusagenWidgetProvider) -->
+    <string name="widget_zusagen_name">Zusagen &amp; Einteilung</string>
+    <string name="widget_zusagen_description">Wer für den laufenden Alarm zugesagt hat und wer auf welchem Fahrzeug sitzt, mit Einteilen direkt aus dem Widget</string>
+    <string name="widget_zusagen_no_state">Öffne die Fahrzeugeinteilung einmal in der App</string>
+    <string name="widget_zusagen_no_alarm">Kein laufender Alarm</string>
+    <string name="widget_zusagen_empty">Noch keine Zusagen und keine Fahrzeuge</string>
+    <string name="widget_zusagen_stand">Stand %s</string>
+    <plurals name="widget_zusagen_count">
+        <item quantity="one">%d Zusage</item>
+        <item quantity="other">%d Zusagen</item>
+    </plurals>
+    <string name="widget_zusagen_count_ats">%d ATS</string>
+    <!-- „9/14": ein Bruch, kein Plural. -->
+    <string name="widget_zusagen_count_assigned" tools:ignore="PluralsCandidate">%1$d/%2$d eingeteilt</string>
+    <string name="widget_zusagen_propose">Vorschlag</string>
+    <string name="widget_zusagen_fill">Fahrzeuge auffüllen</string>
+    <string name="widget_zusagen_propose_disabled">Vorschlag nicht möglich: keine Einteilungsregeln</string>
+    <string name="widget_zusagen_proposing">Vorschlag wird berechnet …</string>
+    <string name="widget_zusagen_refresh">Aktualisieren</string>
+    <string name="widget_zusagen_open">Fahrzeugeinteilung öffnen</string>
+    <string name="widget_zusagen_unassigned_header">Noch nicht eingeteilt (%d)</string>
+    <plurals name="widget_zusagen_more">
+        <item quantity="one">+%d weitere Zusage</item>
+        <item quantity="other">+%d weitere Zusagen</item>
+    </plurals>
+    <string name="widget_zusagen_missing">%s fehlt</string>
+    <string name="widget_zusagen_vehicle_empty">niemand eingeteilt</string>
+    <string name="widget_zusagen_with_function">%1$s (%2$s)</string>
+    <!-- Popups am Zusagen-Widget (ZusagenActionActivity) -->
+    <string name="widget_zusagen_person_title">%s: Fahrzeug</string>
+    <string name="widget_zusagen_function_title">%1$s · %2$s: Funktion</string>
+    <string name="widget_zusagen_vehicle_title">%s: Besatzung</string>
+    <string name="widget_zusagen_unassigned">nicht eingeteilt</string>
+    <string name="widget_zusagen_current">%s (aktuell)</string>
+    <string name="widget_zusagen_no_function">ohne Funktion</string>
+    <string name="widget_zusagen_on_vehicle">%1$s · auf %2$s</string>
+    <string name="widget_zusagen_no_persons">Keine Zusagen</string>
+    <string name="widget_zusagen_back">Zurück</string>
+    <string name="widget_zusagen_target_gone">Der Stand hat sich geändert, bitte erneut wählen</string>
     <string name="settings_url_label">Server-URL (Override)</string>
     <string name="settings_url_hint">Leer lassen für Produktions-URL. Nach dem Speichern App komplett beenden und neu starten.</string>
     <string name="settings_save">Speichern</string>

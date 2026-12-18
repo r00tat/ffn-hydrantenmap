@@ -14,6 +14,12 @@ export interface WidgetDevice {
   token: string;
   firecallId: string;
   widgets: WidgetType[];
+  /**
+   * Gruppen des Benutzers für das Zusagen-Widget, vom Server aus der Sitzung
+   * gesetzt (`registerWidgetDevice`), nie vom Gerät übernommen. Nur mit
+   * `zusagen` unter den Widgets.
+   */
+  groups?: string[];
   platform: 'android';
   updatedAt: string;
 }
@@ -61,6 +67,61 @@ export async function devicesFor(firecallId: string, type: WidgetType): Promise<
     .where('widgets', 'array-contains', type)
     .get();
   return snap.docs.map((d) => ({ ...(d.data() as WidgetDevice), installationId: d.id }));
+}
+
+/**
+ * Geräte mit einem gruppenweiten Widget (Zusagen). Firestore erlaubt nur ein
+ * `array-contains` je Abfrage — gefiltert wird nach `groups`, der Widget-Typ
+ * im Code (docs/startbildschirm.md).
+ */
+export async function devicesForGroup(groupId: string, type: WidgetType): Promise<WidgetDevice[]> {
+  const snap = await firestore
+    .collection(WIDGET_DEVICE_COLLECTION_ID)
+    .where('groups', 'array-contains', groupId)
+    .get();
+  return snap.docs
+    .map((d) => ({ ...(d.data() as WidgetDevice), installationId: d.id }))
+    .filter((d) => Array.isArray(d.widgets) && d.widgets.includes(type));
+}
+
+/**
+ * Nimmt einem Gerät ohne Zugriff das Widget, ohne die Anmeldung eines anderen
+ * Widgets auf demselben Gerät zu verlieren. Nur, wenn noch derselbe Benutzer
+ * angemeldet ist und das Widget noch an diesem Einsatz bzw. dieser Gruppe
+ * hängt. Bleibt kein Widget übrig, wird die Registrierung gelöscht.
+ */
+export async function revokeDeviceWidget(
+  installationId: string,
+  uid: string,
+  type: WidgetType,
+  scope: { firecallId: string; groupId?: string },
+): Promise<boolean> {
+  const ref = firestore.collection(WIDGET_DEVICE_COLLECTION_ID).doc(installationId);
+  return firestore.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return false;
+    const device = (snap.data() ?? {}) as Partial<WidgetDevice>;
+    if (device.uid !== uid) return false;
+    const widgets = device.widgets ?? [];
+    if (type === 'zusagen') {
+      const groups = device.groups ?? [];
+      if (!scope.groupId || !groups.includes(scope.groupId)) return false;
+      const rest = groups.filter((g) => g !== scope.groupId);
+      if (rest.length > 0) {
+        tx.update(ref, { groups: rest });
+        return true;
+      }
+      const remaining = widgets.filter((w) => w !== 'zusagen');
+      if (remaining.length === 0) tx.delete(ref);
+      else tx.update(ref, { widgets: remaining, groups: [] });
+      return true;
+    }
+    if (device.firecallId !== scope.firecallId) return false;
+    const remaining = widgets.filter((w) => w !== type);
+    if (remaining.length === 0) tx.delete(ref);
+    else tx.update(ref, { widgets: remaining, firecallId: '' });
+    return true;
+  });
 }
 
 /**

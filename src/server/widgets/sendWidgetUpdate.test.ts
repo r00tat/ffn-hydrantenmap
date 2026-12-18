@@ -6,6 +6,7 @@ const sendEachForMulticast = vi.fn();
 const devicesFor = vi.fn();
 const widgetAccessFor = vi.fn();
 const deleteDeviceIf = vi.fn();
+const revokeDeviceWidget = vi.fn();
 const firecallGet = vi.fn();
 
 vi.mock('firebase-admin/messaging', () => ({
@@ -20,6 +21,7 @@ vi.mock('./widgetDevices', () => ({
   devicesFor: (...a: unknown[]) => devicesFor(...a),
   widgetAccessFor: (...a: unknown[]) => widgetAccessFor(...a),
   deleteDeviceIf: (...a: unknown[]) => deleteDeviceIf(...a),
+  revokeDeviceWidget: (...a: unknown[]) => revokeDeviceWidget(...a),
 }));
 
 import { sendWidgetUpdate } from './sendWidgetUpdate';
@@ -72,7 +74,7 @@ describe('sendWidgetUpdate', () => {
     expect(JSON.parse(read.data.payload)).toEqual({ canWrite: false });
   });
 
-  it('meldet Geräte ohne Zugriff als revoked und löscht sie', async () => {
+  it('meldet Geräte ohne Zugriff als revoked und nimmt ihnen das Widget', async () => {
     devicesFor.mockResolvedValue([device('x', 'gone')]);
     const buildPayload = vi.fn();
 
@@ -84,13 +86,27 @@ describe('sendWidgetUpdate', () => {
       revoked: '1',
       payload: '',
     });
-    expect(deleteDeviceIf).toHaveBeenCalledTimes(1);
-    const [id, predicate] = deleteDeviceIf.mock.calls[0];
-    expect(id).toBe('x');
-    // Nur löschen, wenn noch derselbe Benutzer für denselben Einsatz registriert ist.
-    expect(predicate({ uid: 'gone', firecallId: 'call1' })).toBe(true);
-    expect(predicate({ uid: 'neu', firecallId: 'call1' })).toBe(false);
-    expect(predicate({ uid: 'gone', firecallId: 'call2' })).toBe(false);
+    expect(deleteDeviceIf).not.toHaveBeenCalled();
+    // Nur für denselben Benutzer und denselben Einsatz bzw. dieselbe Gruppe.
+    expect(revokeDeviceWidget).toHaveBeenCalledWith('x', 'gone', 'atemschutz', {
+      firecallId: 'call1',
+      groupId: 'ffnd',
+    });
+  });
+
+  it('nimmt übergebene Geräte und Einsatz statt sie zu lesen', async () => {
+    const devices = [{ ...device('z', 'writer'), widgets: ['zusagen'], groups: ['ffnd'] }];
+    await sendWidgetUpdate('call1', 'zusagen', () => ({ ok: 1 }), {
+      devices: devices as never,
+      firecall: { name: 'x', group: 'ffnd' },
+    });
+    expect(devicesFor).not.toHaveBeenCalled();
+    expect(firecallGet).not.toHaveBeenCalled();
+    expect(sendEachForMulticast.mock.calls[0][0].data).toMatchObject({
+      type: 'zusagen',
+      firecallId: 'call1',
+      revoked: '',
+    });
   });
 
   it('löscht Geräte, deren Token FCM nicht mehr kennt', async () => {
@@ -157,6 +173,18 @@ describe('sendWidgetUpdate', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][0])).toContain('Bytes');
     expect(sendEachForMulticast).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('verschickt eine Nutzlast über 4096 Bytes gar nicht und warnt', async () => {
+    devicesFor.mockResolvedValue([device('a', 'w1')]);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await sendWidgetUpdate('call1', 'atemschutz', () => ({ text: 'ä'.repeat(2100) }));
+
+    expect(sendEachForMulticast).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain('nicht versendet');
     warn.mockRestore();
   });
 

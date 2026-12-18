@@ -1,14 +1,8 @@
 import 'server-only';
 
 import { MONITOR_LINK_COLLECTION_ID, type MonitorLinkDoc } from '../../common/monitorLink';
-import {
-  Firecall,
-  FIRECALL_COLLECTION_ID,
-  firecallAlarmIds,
-} from '../../components/firebase/firestore';
-import { fetchBlaulichtSmsAlarmsCached } from '../blaulichtsms/alarmCache';
-import { loadHiddenRecipients } from '../blaulichtsms/fetchAlarms';
-import { syncCrewFromAlarms } from '../crew/syncCrewFromAlarms';
+import { Firecall, FIRECALL_COLLECTION_ID } from '../../components/firebase/firestore';
+import { syncFirecallCrewFromBlaulichtSms } from '../crew/syncFirecallCrew';
 import { firestore } from '../firebase/admin';
 
 /** Form der Tokens aus `generateShareToken`, wie in `monitorSession.ts`. */
@@ -56,18 +50,7 @@ export async function syncMonitorCrewForToken(token: unknown, now: number): Prom
       await firestore.collection(FIRECALL_COLLECTION_ID).doc(firecallId).get()
     ).data() as Firecall | undefined;
     if (!firecall || firecall.deleted || firecall.group !== link.groupId) return;
-    const ids = firecallAlarmIds(firecall);
-    if (ids.length === 0) return;
-
-    // Die Namensliste räumt Tablets auch ab, wenn BlaulichtSMS den Alarm
-    // nicht mehr liefert (nur aktuelle Alarme) — dann ohne neue Zusagen.
-    const [allAlarms, hiddenNames] = await Promise.all([
-      fetchBlaulichtSmsAlarmsCached(link.groupId),
-      loadHiddenRecipients(link.groupId),
-    ]);
-    const alarms = allAlarms.filter((a) => ids.includes(a.alarmId));
-    if (alarms.length === 0 && hiddenNames.length === 0) return;
-    await syncCrewFromAlarms(firecallId, alarms, `Monitor ${link.name}`, hiddenNames);
+    await syncFirecallCrewFromBlaulichtSms(firecallId, firecall, `Monitor ${link.name}`);
   } catch (err) {
     console.error('monitor crew sync failed', err);
   }

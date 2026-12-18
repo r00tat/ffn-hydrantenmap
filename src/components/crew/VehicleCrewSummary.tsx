@@ -4,33 +4,10 @@ import PersonIcon from '@mui/icons-material/Person';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import Box from '@mui/material/Box';
 import { crewFunktionChipSx } from '../../common/crewFunktionen';
+import { vehicleSummaryEntries } from '../../common/crew/vehicleSummary';
 import type { ReplacedBy } from '../../common/crewProposal/crewDisplay';
 import useCrewFunktionen from '../../hooks/useCrewFunktionen';
 import type { CrewAssignment } from '../firebase/firestore';
-
-/** Funktionen, deren Besetzung am Fahrzeug klein angezeigt wird. */
-const SUMMARY_FUNKTIONEN = ['Gruppenkommandant', 'Maschinist', 'Atemschutzträger'];
-/** Zusätzlich angezeigt, aber nur wenn besetzt — fehlend wäre sie Lärm. */
-const SUMMARY_IF_PRESENT = ['Einsatzleiter'];
-
-/**
- * Welche Funktionen am Fahrzeug klein erscheinen und wie oft sie besetzt sind.
- * Ersetzt laut Regel eine Funktion eine andere (EL statt GK, `replaces`) und
- * ist sie am Fahrzeug, fehlt die ersetzte nicht, sondern entfällt.
- */
-function vehicleSummaryEntries(
-  crew: Pick<CrewAssignment, 'funktion'>[],
-  replacedBy: ReplacedBy,
-): { id: string; count: number }[] {
-  const count = (id: string) => crew.filter((c) => c.funktion === id).length;
-  const extra = [...new Set([...SUMMARY_IF_PRESENT, ...Object.values(replacedBy).flat()])].filter(
-    (id) => !SUMMARY_FUNKTIONEN.includes(id) && count(id) > 0,
-  );
-  const base = SUMMARY_FUNKTIONEN.filter(
-    (id) => count(id) > 0 || !(replacedBy[id] ?? []).some((sub) => count(sub) > 0),
-  );
-  return [...extra, ...base].map((id) => ({ id, count: count(id) }));
-}
 
 /**
  * Unter dem Fahrzeugnamen: Zahl der eingeteilten Personen und klein, ob GK,

@@ -240,6 +240,17 @@ describe('firestoreClient local writes', () => {
     expect(batch.commit).toHaveBeenCalledTimes(1);
   });
 
+  it('commitBatchLocal resolves true once the server confirms', async () => {
+    const batch = { commit: vi.fn().mockResolvedValue(undefined) };
+    await expect(commitBatchLocal(batch as never, 'Import')).resolves.toBe(true);
+  });
+
+  it('commitBatchLocal resolves false (never rejects) when the server refuses', async () => {
+    const batch = { commit: vi.fn().mockRejectedValue(permissionDenied()) };
+    await expect(commitBatchLocal(batch as never, 'Import')).resolves.toBe(false);
+    expect(getSyncErrors()[0]).toMatchObject({ kind: 'batch', path: 'Import' });
+  });
+
   it('does not offer a retry for a batch, which can only be committed once', async () => {
     const batch = { commit: vi.fn().mockRejectedValue(permissionDenied()) };
     commitBatchLocal(batch as never, 'Import');

@@ -37,3 +37,115 @@ describe('parseWidgetActionRequest', () => {
     expect(parsed?.values).toEqual({ amZiel: true });
   });
 });
+
+describe('parseWidgetActionRequest – Zusagen', () => {
+  const zusagen = {
+    id: '6f1c2a54-0000-4000-8000-000000000002',
+    type: 'zusagen',
+    firecallId: 'call1',
+  };
+
+  it('nimmt assign mit Fahrzeug und Funktion an', () => {
+    const parsed = parseWidgetActionRequest({
+      ...zusagen,
+      action: 'assign',
+      targetId: 'p1',
+      values: { vehicleId: 'v1', funktion: 'Maschinist' },
+    });
+    expect(parsed).toEqual({
+      ...zusagen,
+      action: 'assign',
+      targetId: 'p1',
+      values: { vehicleId: 'v1', funktion: 'Maschinist' },
+    });
+  });
+
+  it('nimmt assign mit leerem Fahrzeug (nicht eingeteilt) an', () => {
+    const parsed = parseWidgetActionRequest({
+      ...zusagen,
+      action: 'assign',
+      targetId: 'p1',
+      values: { vehicleId: '' },
+    });
+    expect(parsed?.values).toEqual({ vehicleId: '' });
+  });
+
+  it('lehnt ein Fahrzeug mit Schrägstrich ab', () => {
+    expect(
+      parseWidgetActionRequest({
+        ...zusagen,
+        action: 'assign',
+        targetId: 'p1',
+        values: { vehicleId: 'a/b' },
+      }),
+    ).toBeUndefined();
+  });
+
+  it('nimmt setVehicle mit Personenliste an und entfernt Doppelte', () => {
+    const parsed = parseWidgetActionRequest({
+      ...zusagen,
+      action: 'setVehicle',
+      targetId: 'v1',
+      values: { personIds: ['p1', 'p2', 'p1'] },
+    });
+    expect(parsed?.values).toEqual({ personIds: ['p1', 'p2'] });
+  });
+
+  it('lehnt ungültige oder zu lange Personenlisten ab', () => {
+    const base = { ...zusagen, action: 'setVehicle', targetId: 'v1' };
+    expect(parseWidgetActionRequest({ ...base, values: { personIds: 'p1' } })).toBeUndefined();
+    expect(parseWidgetActionRequest({ ...base, values: { personIds: [1] } })).toBeUndefined();
+    expect(parseWidgetActionRequest({ ...base, values: { personIds: ['a/b'] } })).toBeUndefined();
+    expect(
+      parseWidgetActionRequest({
+        ...base,
+        values: { personIds: Array.from({ length: 101 }, (_, i) => `p${i}`) },
+      }),
+    ).toBeUndefined();
+  });
+
+  it('nimmt die gezeigten Personen (shownIds) an und entfernt Doppelte', () => {
+    const parsed = parseWidgetActionRequest({
+      ...zusagen,
+      action: 'setVehicle',
+      targetId: 'v1',
+      values: { personIds: ['p1'], shownIds: ['p1', 'p2', 'p2'] },
+    });
+    expect(parsed?.values).toEqual({ personIds: ['p1'], shownIds: ['p1', 'p2'] });
+  });
+
+  it('lehnt ungültige oder zu lange shownIds ab', () => {
+    const base = { ...zusagen, action: 'setVehicle', targetId: 'v1' };
+    expect(parseWidgetActionRequest({ ...base, values: { shownIds: 'p1' } })).toBeUndefined();
+    expect(parseWidgetActionRequest({ ...base, values: { shownIds: ['..'] } })).toBeUndefined();
+    expect(
+      parseWidgetActionRequest({
+        ...base,
+        values: { shownIds: Array.from({ length: 101 }, (_, i) => `p${i}`) },
+      }),
+    ).toBeUndefined();
+  });
+
+  it('nimmt propose und refresh ohne Ziel an', () => {
+    for (const action of ['propose', 'refresh']) {
+      expect(
+        parseWidgetActionRequest({ ...zusagen, action, targetId: '', values: {} }),
+      ).toEqual({ ...zusagen, action, targetId: '', values: {} });
+    }
+  });
+
+  it('lehnt Aktionen des anderen Widget-Typs ab', () => {
+    expect(
+      parseWidgetActionRequest({ ...zusagen, action: 'druckabfrage', targetId: 't1' }),
+    ).toBeUndefined();
+    expect(
+      parseWidgetActionRequest({ ...zusagen, type: 'atemschutz', action: 'assign', targetId: 'p1' }),
+    ).toBeUndefined();
+  });
+
+  it('verlangt bei assign ein Ziel', () => {
+    expect(
+      parseWidgetActionRequest({ ...zusagen, action: 'assign', targetId: '', values: {} }),
+    ).toBeUndefined();
+  });
+});

@@ -38,6 +38,9 @@ object WidgetDevice {
         if (manager.getAppWidgetIds(ComponentName(context, AtemschutzWidgetProvider::class.java)).isNotEmpty()) {
             types += "atemschutz"
         }
+        if (manager.getAppWidgetIds(ComponentName(context, ZusagenWidgetProvider::class.java)).isNotEmpty()) {
+            types += "zusagen"
+        }
         return types
     }
 }

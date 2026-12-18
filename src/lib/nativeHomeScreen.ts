@@ -59,6 +59,7 @@ interface HomeScreenPlugin {
   updateLaunchMenu(menu: { sections: LaunchMenuSection[] }): Promise<void>;
   getWidgetRegistration(): Promise<WidgetRegistration>;
   updateAtemschutz(state: { state: unknown }): Promise<void>;
+  updateZusagen(state: { state: unknown }): Promise<void>;
   completeWidgetAction(result: WidgetActionResult): Promise<void>;
   takePendingWidgetAction(): Promise<{ request?: unknown }>;
   addListener(
@@ -149,6 +150,16 @@ export async function getWidgetRegistration(): Promise<WidgetRegistration | unde
 export async function updateAtemschutzWidget(state: unknown): Promise<void> {
   if (!available()) return;
   await HomeScreen.updateAtemschutz({ state });
+}
+
+/**
+ * Übergibt den Stand des Zusagen-Widgets (`ZusagenWidgetState`) aus der
+ * offenen App. Ohne Plugin ein No-op; eine ältere App ohne die Methode lehnt
+ * ab — das schluckt der Aufrufer.
+ */
+export async function updateZusagenWidget(state: unknown): Promise<void> {
+  if (!available()) return;
+  await HomeScreen.updateZusagen({ state });
 }
 
 export async function completeWidgetAction(result: WidgetActionResult): Promise<void> {

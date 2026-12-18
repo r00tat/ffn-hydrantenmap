@@ -147,4 +147,55 @@ describe('WidgetDeviceSync', () => {
     await flush();
     expect(registerWidgetDevice).toHaveBeenCalledTimes(1);
   });
+
+  it('meldet das Zusagen-Widget auch ohne gewählten Einsatz an', async () => {
+    firecallId = 'unknown';
+    getWidgetRegistration.mockResolvedValue({ ...registration, widgets: ['zusagen'] });
+    render(<WidgetDeviceSync />);
+    await flush();
+    expect(registerWidgetDevice).toHaveBeenCalledWith({
+      installationId: 'i1',
+      token: 't1',
+      firecallId: '',
+      widgets: ['zusagen'],
+    });
+  });
+
+  it('meldet beide Widgets mit dem gewählten Einsatz an', async () => {
+    getWidgetRegistration.mockResolvedValue({
+      ...registration,
+      widgets: ['atemschutz', 'zusagen'],
+    });
+    render(<WidgetDeviceSync />);
+    await flush();
+    expect(registerWidgetDevice).toHaveBeenCalledWith({
+      installationId: 'i1',
+      token: 't1',
+      firecallId: 'call1',
+      widgets: ['atemschutz', 'zusagen'],
+    });
+  });
+
+  it('meldet ohne gewählten Einsatz nur das Zusagen-Widget an', async () => {
+    firecallId = 'unknown';
+    getWidgetRegistration.mockResolvedValue({
+      ...registration,
+      widgets: ['atemschutz', 'zusagen'],
+    });
+    render(<WidgetDeviceSync />);
+    await flush();
+    expect(registerWidgetDevice).toHaveBeenCalledWith(
+      expect.objectContaining({ firecallId: '', widgets: ['zusagen'] }),
+    );
+  });
+
+  it('meldet das Zusagen-Widget beim Wechsel des Einsatzes nicht erneut an', async () => {
+    getWidgetRegistration.mockResolvedValue({ ...registration, widgets: ['zusagen'] });
+    const { rerender } = render(<WidgetDeviceSync />);
+    await flush();
+    firecallId = 'call2';
+    rerender(<WidgetDeviceSync />);
+    await flush();
+    expect(registerWidgetDevice).toHaveBeenCalledTimes(1);
+  });
 });

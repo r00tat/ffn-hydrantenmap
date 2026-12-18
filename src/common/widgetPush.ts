@@ -2,7 +2,7 @@
  * Datennachrichten an die Widgets der Android-App (FCM, `WidgetFcmService.kt`).
  * Die Nutzlast steht als JSON in `payload`, weil FCM-Daten nur Strings kennen.
  */
-export const WIDGET_TYPES = ['atemschutz'] as const;
+export const WIDGET_TYPES = ['atemschutz', 'zusagen'] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
 export function isWidgetType(value: unknown): value is WidgetType {

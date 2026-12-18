@@ -4,10 +4,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // importiert — außerhalb des Next-Bundlers wirft dieses Modul beim Laden.
 vi.mock('server-only', () => ({}));
 
-const { authMock, fetchAlarmsMock, createMock } = vi.hoisted(() => ({
+const { authMock, fetchAlarmsMock, createMock, startChainMock } = vi.hoisted(() => ({
   authMock: vi.fn(),
   fetchAlarmsMock: vi.fn(),
   createMock: vi.fn(),
+  startChainMock: vi.fn(),
 }));
 
 vi.mock('../../../server/auth/authorizeTokenForGroup', () => ({
@@ -18,6 +19,10 @@ vi.mock('../../../server/blaulichtsms/fetchAlarms', () => ({
 }));
 vi.mock('../../../server/blaulichtsms/createFirecallFromAlarm', () => ({
   createFirecallFromAlarm: createMock,
+}));
+
+vi.mock('../../../server/widgets/zusagenTicks', () => ({
+  startZusagenChain: startChainMock,
 }));
 
 import { POST } from './route';
@@ -36,6 +41,7 @@ describe('POST /api/einsatz', () => {
     authMock.mockReset().mockResolvedValue({ owner: 'u1', isAdmin: false, groups: ['ffnd'] });
     fetchAlarmsMock.mockReset();
     createMock.mockReset();
+    startChainMock.mockReset().mockResolvedValue(undefined);
     // Default: no NEXTAUTH_URL → route falls back to req.nextUrl.origin.
     delete process.env.NEXTAUTH_URL;
   });
@@ -145,5 +151,25 @@ describe('POST /api/einsatz', () => {
     authMock.mockRejectedValue(new ApiException('nope', { status: 403 }));
     const res = await POST(makeReq({ group: 'ffnd', alarmId: 'a1' }));
     expect(res.status).toBe(403);
+  });
+
+  it('startet die Kette des Zusagen-Widgets mit den Alarmen des Einsatzes', async () => {
+    const alarms = [
+      { alarmId: 'a1', alarmDate: '2026-12-07T02:40:00.000Z', recipients: [] },
+      { alarmId: 'a2', alarmDate: '2026-12-07T02:41:00.000Z', recipients: [] },
+      { alarmId: 'other', alarmDate: '2026-12-07T01:00:00.000Z', recipients: [] },
+    ];
+    fetchAlarmsMock.mockResolvedValue(alarms);
+    createMock.mockResolvedValue({
+      id: 'fc1', name: 'B3', group: 'ffnd', blaulichtSmsAlarmId: 'a2',
+      blaulichtSmsAlarmIds: ['a1', 'a2'], addedAlarmIds: [], created: true,
+    });
+    const res = await POST(makeReq({ group: 'ffnd', alarmId: 'a2' }));
+    expect(res.status).toBe(200);
+    expect(startChainMock).toHaveBeenCalledWith({
+      firecallId: 'fc1',
+      groupId: 'ffnd',
+      alarmAt: Date.parse('2026-12-07T02:40:00.000Z'),
+    });
   });
 });

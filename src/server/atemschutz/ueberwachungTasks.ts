@@ -1,12 +1,11 @@
 import 'server-only';
 
-import { GoogleAuth } from 'google-auth-library';
 import type { AtemschutzTrupp } from '../../common/atemschutz';
 import {
   naechsteWarnung,
   type WarnungPlan,
 } from '../../common/atemschutzUeberwachung';
-import { getBaseUrl } from '../auth/baseUrl';
+import { cloudTasksConfig, enqueueCloudTask, taskNamePart } from '../cloudTasks';
 
 /**
  * Die Terminplanung der Atemschutzüberwachung über Cloud Tasks.
@@ -36,8 +35,6 @@ import { getBaseUrl } from '../auth/baseUrl';
 /** Der Endpoint, den die Aufgabe aufruft — derselbe wie beim Zeitplan. */
 const CHECK_PATH = '/api/atemschutz/ueberwachung-check';
 
-const TASKS_SCOPE = 'https://www.googleapis.com/auth/cloud-platform';
-
 /**
  * Weiter als einen Tag im Voraus wird nichts eingeplant.
  *
@@ -66,34 +63,6 @@ export interface TaskErgebnis {
   error?: string;
 }
 
-interface TaskKonfiguration {
-  /** `projects/<p>/locations/<l>/queues/<q>` */
-  queue: string;
-  /** Der Service Account, mit dessen OIDC-Token die Aufgabe aufruft. */
-  invoker: string;
-}
-
-/**
- * Ohne Konfiguration wird nicht geplant, und das ist kein Fehler: In der
- * Entwicklung gibt es keine Queue, und die geöffnete Seite warnt dort selbst
- * (`useUeberwachungHinweise`).
- */
-function konfiguration(): TaskKonfiguration | undefined {
-  const queue = process.env.ATEMSCHUTZ_TASKS_QUEUE?.trim();
-  const invoker = process.env.ATEMSCHUTZ_TASKS_INVOKER?.trim();
-  if (!queue || !invoker) return undefined;
-  return { queue, invoker };
-}
-
-let auth: GoogleAuth | undefined;
-function getAuth(): GoogleAuth {
-  // Erst beim ersten Aufruf erzeugt — dieselbe Rücksicht wie in
-  // `actions/maps/routes.ts`: Vitest hebt die `vi.mock`-Factory über die
-  // Deklarationen des Testmoduls.
-  if (!auth) auth = new GoogleAuth({ scopes: [TASKS_SCOPE] });
-  return auth;
-}
-
 /**
  * Der Name der Aufgabe — die Dublettensperre.
  *
@@ -111,7 +80,7 @@ export function ueberwachungTaskId(
   // Cloud Tasks erlaubt im Namen nur Buchstaben, Ziffern, Bindestrich und
   // Unterstrich. Firestore-IDs halten das ein, ein Import von Hand muss es
   // nicht.
-  const id = truppId.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80);
+  const id = taskNamePart(truppId);
   return `asue-${id}-${warnung}-${minute}`;
 }
 
@@ -144,71 +113,19 @@ export async function planeUeberwachungTask({
   // Ein vergangener Termin läuft sofort an — er ist ja bereits fällig.
   const termin = new Date(Math.max(faelligMs, jetzt.getTime())).toISOString();
 
-  const config = konfiguration();
-  if (!config) {
+  if (!cloudTasksConfig()) {
     return { status: 'notConfigured', faelligAb: termin, warnung: plan.key };
   }
 
   const taskId = ueberwachungTaskId(trupp.id, plan.key, termin);
-  const basis = { faelligAb: termin, warnung: plan.key, taskId };
-
-  try {
-    const baseUrl = await getBaseUrl();
-    const token = await getAuth().getAccessToken();
-    const antwort = await fetch(
-      `https://cloudtasks.googleapis.com/v2/${config.queue}/tasks`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          task: {
-            name: `${config.queue}/tasks/${taskId}`,
-            scheduleTime: termin,
-            httpRequest: {
-              url: `${baseUrl}${CHECK_PATH}`,
-              httpMethod: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              // Der Rumpf trägt nur, was ins Log gehört: Der Lauf prüft ohnehin
-              // alle Trupps im Einsatz und braucht keine Zielangabe.
-              body: Buffer.from(
-                JSON.stringify({
-                  quelle: 'task',
-                  firecallId,
-                  truppId: trupp.id,
-                  warnung: plan.key,
-                }),
-              ).toString('base64'),
-              oidcToken: {
-                serviceAccountEmail: config.invoker,
-                // Dieselbe Audience, die `cronRequired` erwartet — ohne Angabe
-                // gilt dort `getBaseUrl()`.
-                audience: baseUrl,
-              },
-            },
-          },
-        }),
-      },
-    );
-
-    if (antwort.status === 409) {
-      // Dieselbe Aufgabe steht schon in der Queue. Der erwartete Fall, sobald
-      // ein zweiter Schreibvorgang denselben Termin ausrechnet.
-      return { ...basis, status: 'duplicate' };
-    }
-    if (!antwort.ok) {
-      const text = await antwort.text().catch(() => '');
-      console.error(
-        `Atemschutz-Terminplanung fehlgeschlagen (${antwort.status})`,
-        text.slice(0, 500),
-      );
-      return { ...basis, status: 'failed', error: `HTTP ${antwort.status}` };
-    }
-    return { ...basis, status: 'planned' };
-  } catch (err) {
-    console.error('Atemschutz-Terminplanung fehlgeschlagen', err);
-    return { ...basis, status: 'failed', error: (err as Error).message };
-  }
+  const result = await enqueueCloudTask({
+    taskId,
+    scheduleTime: termin,
+    path: CHECK_PATH,
+    // Der Rumpf trägt nur, was ins Log gehört: Der Lauf prüft ohnehin alle
+    // Trupps im Einsatz und braucht keine Zielangabe.
+    body: { quelle: 'task', firecallId, truppId: trupp.id, warnung: plan.key },
+    logLabel: 'Atemschutz-Terminplanung',
+  });
+  return { faelligAb: termin, warnung: plan.key, taskId, ...result };
 }

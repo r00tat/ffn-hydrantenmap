@@ -21,6 +21,14 @@ class WidgetFcmService : FirebaseMessagingService() {
                 )
                 AtemschutzWidgetProvider.renderAll(this)
             }
+            "zusagen" -> {
+                ZusagenWidgetStore(this).applyPush(
+                    firecallId = data["firecallId"].orEmpty(),
+                    payload = data["payload"].orEmpty(),
+                    revoked = data["revoked"] == "1",
+                )
+                ZusagenWidgetProvider.renderAll(this)
+            }
         }
     }
 

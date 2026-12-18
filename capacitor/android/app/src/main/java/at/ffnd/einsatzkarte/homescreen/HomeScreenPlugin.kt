@@ -150,6 +150,19 @@ class HomeScreenPlugin : Plugin() {
         call.resolve()
     }
 
+    /**
+     * Stand des Zusagen-Widgets aus der offenen App (`ZusagenWidgetSync`,
+     * `buildZusagenWidgetState`). Gilt immer; das Widget folgt danach wieder
+     * den FCM-Nachrichten des jüngsten Alarms.
+     */
+    @PluginMethod
+    fun updateZusagen(call: PluginCall) {
+        val state = call.getObject("state") ?: return call.reject("state required")
+        if (!ZusagenWidgetStore(context).save(state.toString())) return call.reject("invalid state")
+        ZusagenWidgetProvider.renderAll(context)
+        call.resolve()
+    }
+
     /** Antwort der Web-App auf einen Auftrag ([WidgetActionBus.complete]). */
     @PluginMethod
     fun completeWidgetAction(call: PluginCall) {
