@@ -611,6 +611,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Widget-Geräte der Android-App: nur Server Actions und der Versand
+    // (docs/startbildschirm.md). Die Admin-Regel unten bleibt additiv bestehen.
+    match /widgetDevice/{installationId} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if adminUser();
     }

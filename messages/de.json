@@ -5653,5 +5653,11 @@
   "homeScreen": {
     "pin": "Zum Startbildschirm hinzufügen",
     "menuDirect": "Einsatz"
+  },
+  "widgetAction": {
+    "saved": "{label} gespeichert",
+    "wrongFirecall": "In der App ist ein anderer Einsatz gewählt.",
+    "invalid": "Ungültiger Auftrag vom Widget.",
+    "failed": "Speichern fehlgeschlagen: {message}"
   }
 }

@@ -2,6 +2,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { FirecallArt } from '../common/firecallArt';
 import type { LaunchMenuSection } from '../common/launchMenu';
 import { parseTimestamp } from '../common/time-format';
+import type { WidgetActionResult } from '../common/widgetAction';
 import type { Firecall } from '../components/firebase/firestore';
 
 /**
@@ -44,11 +45,30 @@ export interface PinShortcutOptions {
   path: string;
 }
 
+export interface WidgetRegistration {
+  installationId: string;
+  /** Leer, solange FCM noch keinen Token geliefert hat. */
+  token: string;
+  widgets: string[];
+}
+
 interface HomeScreenPlugin {
   updateEinsatz(snapshot: EinsatzWidgetSnapshot): Promise<void>;
   isPinShortcutSupported(): Promise<{ supported: boolean }>;
   pinShortcut(options: PinShortcutOptions): Promise<void>;
   updateLaunchMenu(menu: { sections: LaunchMenuSection[] }): Promise<void>;
+  getWidgetRegistration(): Promise<WidgetRegistration>;
+  updateAtemschutz(state: { state: unknown }): Promise<void>;
+  completeWidgetAction(result: WidgetActionResult): Promise<void>;
+  takePendingWidgetAction(): Promise<{ request?: unknown }>;
+  addListener(
+    event: 'widgetAction',
+    listener: (request: unknown) => void,
+  ): Promise<{ remove: () => Promise<void> }>;
+  addListener(
+    event: 'widgetRegistrationChanged',
+    listener: () => void,
+  ): Promise<{ remove: () => Promise<void> }>;
 }
 
 const HomeScreen = registerPlugin<HomeScreenPlugin>(PLUGIN_NAME);
@@ -114,4 +134,50 @@ export async function pinShortcut(options: PinShortcutOptions): Promise<void> {
 export async function updateLaunchMenu(sections: LaunchMenuSection[]): Promise<void> {
   if (!available()) return;
   await HomeScreen.updateLaunchMenu({ sections });
+}
+
+/** Registrierung des Geräts für die Widget-Nachrichten; ohne Plugin `undefined`. */
+export async function getWidgetRegistration(): Promise<WidgetRegistration | undefined> {
+  if (!available()) return undefined;
+  try {
+    return await HomeScreen.getWidgetRegistration();
+  } catch {
+    return undefined; // ältere App ohne die Methode
+  }
+}
+
+export async function updateAtemschutzWidget(state: unknown): Promise<void> {
+  if (!available()) return;
+  await HomeScreen.updateAtemschutz({ state });
+}
+
+export async function completeWidgetAction(result: WidgetActionResult): Promise<void> {
+  if (!available()) return;
+  await HomeScreen.completeWidgetAction(result);
+}
+
+export async function takePendingWidgetAction(): Promise<unknown> {
+  if (!available()) return undefined;
+  try {
+    return (await HomeScreen.takePendingWidgetAction()).request;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Meldet Aufträge der Widget-Popups; gibt die Abmeldung zurück. */
+export function onWidgetAction(listener: (request: unknown) => void): () => void {
+  if (!available()) return () => {};
+  const handle = HomeScreen.addListener('widgetAction', listener);
+  return () => {
+    void handle.then((h) => h.remove());
+  };
+}
+
+export function onWidgetRegistrationChanged(listener: () => void): () => void {
+  if (!available()) return () => {};
+  const handle = HomeScreen.addListener('widgetRegistrationChanged', listener);
+  return () => {
+    void handle.then((h) => h.remove());
+  };
 }

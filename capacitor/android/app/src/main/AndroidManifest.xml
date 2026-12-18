@@ -37,6 +37,16 @@
             android:foregroundServiceType="connectedDevice|location"
         />
 
+        <!-- Datennachrichten an die Daten-Widgets (docs/startbildschirm.md,
+             „Natives FCM und Registrierung"). -->
+        <service
+            android:name=".homescreen.WidgetFcmService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- Widgets am Startbildschirm (Paket homescreen): Einsatz-Status und
              Schnellstart. Die Auswahl-Activity muss exportiert sein, der
              Launcher startet sie beim Ablegen. -->

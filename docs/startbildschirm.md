@@ -128,9 +128,10 @@ ID-Tokens, wie in den Firestore-Regeln; ein Einsatz-Gast (Claim `firecall`) lies
 nur seinen Einsatz. Die Datenbank (dev `ffndev` oder prod) kennt der native Teil
 erst, wenn die App sie einmal übergeben hat; bis dahin liest das Widget nicht.
 
-Natives FCM gibt es in der App nicht, deshalb kein Push an das Widget. Ein
-neuer Alarm erscheint, sobald die App offen ist oder spätestens beim nächsten
-periodischen Update.
+Das Einsatz-Status-Widget bekommt keinen Push: Es ist an keinen Auslöser am
+Server gebunden (siehe „Natives FCM und Registrierung“). Ein neuer Alarm
+erscheint, sobald die App offen ist oder spätestens beim nächsten periodischen
+Update.
 
 ### Laufend oder beendet
 
@@ -140,6 +141,85 @@ bekommen nie ein Abrücken; ohne Grenze stünde der letzte davon wochenlang als
 „laufend" am Startbildschirm. Die Dauer eines laufenden Einsatzes zählt ein
 `Chronometer` selbst weiter. Dafür braucht es keine Aktualisierung, die Basis ist
 die Alarmzeit umgerechnet auf `elapsedRealtime`.
+
+## Natives FCM und Registrierung
+
+Die Daten-Widgets (Atemschutz, später Zusagen) bekommen ihren Stand als
+**FCM-Datennachricht**. Web-Push gibt es im WebView der App nicht
+(`messaging/unsupported-browser`), deshalb hat die App einen eigenen
+`FirebaseMessagingService` (`WidgetFcmService.kt`). Er zeigt keine
+Benachrichtigung, sondern legt den Stand in den Store des Widget-Typs und
+zeichnet die Widgets neu.
+
+- **Eine Registrierung je Installation**, nicht je Benutzer:
+  `widgetDevice/{installationId}` mit `uid`, `token`, `firecallId` (der in der
+  App gewählte Einsatz) und `widgets` (welche Typen auf dem Gerät liegen). Am
+  Sammelplatz teilen sich oft mehrere Tablets ein Konto. Die ID erzeugt die App
+  einmal (`WidgetDevice.kt`).
+- **Nur der Server liest und schreibt** die Sammlung (Firestore-Regel `if
+  false`). Die Web-App meldet sich über die Server Action
+  `registerWidgetDevice` an (`WidgetDeviceSync`): beim Start, beim
+  Einsatzwechsel und wenn der native Teil `widgetRegistrationChanged` meldet
+  (neuer Token, Widget abgelegt oder entfernt). Ohne Widgets löscht die Action
+  die Registrierung, aber nur die eigene; dafür braucht es weder Einsatz noch
+  Token, die Abmeldung geht also auch ohne gewählten Einsatz hinaus. Scheitert
+  ein Aufruf (offline), versucht `WidgetDeviceSync` es beim nächsten Reconnect
+  erneut (`onReconnect`, siehe docs/offline-modus.md).
+- **Beim Logout** meldet `fbSignOut` das Gerät vorher ab
+  (`unregisterWidgetDeviceBeforeSignOut`), solange die Sitzung noch gilt —
+  sonst bekäme das Tablet weiter den Stand des abgemeldeten Kontos. Das ist
+  nach Kräften: höchstens 2 Sekunden, Fehler werden geschluckt, der Logout
+  wartet nicht länger.
+- **Der Versand** (`src/server/widgets/sendWidgetUpdate.ts`) prüft je Gerät, ob
+  der Benutzer den Einsatz noch sehen darf: Mitglied der Gruppe oder aktiver
+  Gast, dieselben Regeln wie `userAuthorized`, aber ohne Sitzung. Der Stand wird
+  höchstens zweimal gebaut, mit und ohne Schreibrecht (Knöpfe am Widget). Wer
+  keinen Zugriff mehr hat, bekommt eine letzte Nachricht `revoked`, danach ist
+  die Registrierung weg. Ungültige Token löscht der Versand ebenfalls. Er wirft
+  nie: Eine Druckabfrage darf nicht am Widget scheitern.
+- **Gelöscht wird nur bedingt** (`deleteDeviceIf`, in einer Transaktion):
+  ein ungültiger Token nur, wenn noch genau dieser Token gespeichert ist, eine
+  `revoked`-Registrierung nur, wenn noch derselbe Benutzer für denselben
+  Einsatz eingetragen ist. Zwischen Versand und Löschen kann sich das Gerät mit
+  neuem Token oder einem anderen Konto neu angemeldet haben; diese Anmeldung
+  bleibt stehen.
+- Je Multicast gehen höchstens 500 Tokens hinaus (Grenze von
+  `sendEachForMulticast`), mehr werden aufgeteilt. Andere Fehler als ungültige
+  Token protokolliert der Versand als Warnung mit Anzahl und Fehlercodes.
+- Gesendet wird mit hoher Priorität, damit die Nachricht auch bei beendeter App
+  ankommt. FCM-Daten dürfen 4 KB nicht übersteigen, deshalb begrenzt jeder
+  Widget-Typ seinen Stand selbst. Liegt die Nachricht über 3800 Bytes, warnt
+  der Versand im Log, bevor FCM sie ablehnt.
+
+## Aufträge vom Widget
+
+Knöpfe an einem Widget öffnen ein natives Popup. Das Popup erfasst nur die
+Eingabe; **gespeichert wird über die Web-App**, mit denselben Funktionen wie
+in ihren Dialogen. Tagebuch, Termine, Audit-Log und die Offline-Warteschlange
+gibt es so nur einmal.
+
+1. Das Popup baut einen Auftrag `{ id, type, firecallId, action, targetId,
+   values }` und gibt ihn an `WidgetActionBus`.
+2. Läuft der WebView, bekommt er das Ereignis `widgetAction`.
+   `WidgetActionRunner` prüft den Auftrag (`parseWidgetActionRequest`), gibt ihn
+   an den Handler des Widget-Typs und antwortet mit `completeWidgetAction`.
+3. Kommt binnen 4 Sekunden keine Antwort oder hört niemand zu, öffnet das
+   Popup die App mit dem Auftrag als Extra `WIDGET_ACTION`. `MainActivity`
+   reicht ihn an das Plugin; die Web-App holt ihn mit
+   `takePendingWidgetAction` ab und zeigt das Ergebnis als Snackbar. Läuft
+   die App schon, kommt der Auftrag über `onNewIntent` sofort als Ereignis
+   `widgetAction`, dann mit `fromStart: true` — das Popup ist zu, also zeigt
+   der Runner auch hier die Snackbar. Normale Zustellungen aus dem Popup
+   tragen das Feld nicht.
+
+Ein Auftrag kann so zweimal ankommen (Antwort nach dem Zeitlimit, dann der
+Start). Der Runner merkt sich erledigte IDs in `sessionStorage` und führt
+keinen zweimal aus. Braucht der Handler länger als die 4 Sekunden, ist der
+Auftrag beim zweiten Eintreffen noch nicht erledigt: Dafür hält der Runner
+laufende Aufträge modulweit fest, die zweite Zustellung wartet auf die erste
+und meldet dasselbe Ergebnis, statt den Handler erneut zu rufen.
+`notifyListeners` von Capacitor ist nicht threadsicher; Ereignisse aus dem
+FCM-Dienst und Aufträge an die Web-App gehen deshalb über den Main-Thread.
 
 ## Fahrzeug anheften
 

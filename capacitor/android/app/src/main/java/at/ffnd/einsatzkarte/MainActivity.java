@@ -37,8 +37,13 @@ import androidx.webkit.WebViewFeature;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
 import com.getcapacitor.CapConfig;
+import com.getcapacitor.JSObject;
 import com.google.firebase.crashlytics.FirebaseCrashlytics;
 
+import at.ffnd.einsatzkarte.homescreen.HomeScreenPlugin;
+import at.ffnd.einsatzkarte.homescreen.WidgetActionIntents;
+
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -260,12 +265,35 @@ public class MainActivity extends BridgeActivity {
 
     private void openStartPath(Intent intent) {
         if (intent == null || bridge == null) return;
+        handOverWidgetAction(intent);
         String url = StartPath.resolve(bridge.getAppUrl(), intent.getStringExtra(StartPath.EXTRA));
         if (url == null) return;
         // Nur einmal: ein recreate() nach einem Renderer-Absturz soll die
         // zuletzt offene Seite nicht wieder gegen den Shortcut tauschen.
         intent.removeExtra(StartPath.EXTRA);
         bridge.getWebView().loadUrl(url);
+    }
+
+    /**
+     * Ein Widget-Popup bekam binnen des Zeitlimits keine Antwort und öffnet
+     * die App mit dem Auftrag (WidgetActionIntents). Das Plugin gibt ihn an
+     * die Web-App weiter, sofern sie schon zuhört; sonst holt sie ihn beim
+     * Mount mit takePendingWidgetAction ab (docs/startbildschirm.md).
+     */
+    private void handOverWidgetAction(Intent intent) {
+        String widgetAction = intent.getStringExtra(WidgetActionIntents.EXTRA);
+        if (widgetAction == null) return;
+        // Nur einmal, wie beim Startpfad.
+        intent.removeExtra(WidgetActionIntents.EXTRA);
+        try {
+            HomeScreenPlugin.setPendingStartAction(new JSObject(widgetAction));
+        } catch (JSONException ex) {
+            // Unlesbarer Auftrag: Die Web-App prüft ohnehin jeden Auftrag.
+            Log.w(TAG, "Ignoring unreadable widget action", ex);
+            return;
+        }
+        HomeScreenPlugin active = HomeScreenPlugin.getActive();
+        if (active != null) active.notifyPendingStartAction();
     }
 
     /**

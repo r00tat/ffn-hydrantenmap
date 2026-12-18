@@ -5653,5 +5653,11 @@
   "homeScreen": {
     "pin": "Add to home screen",
     "menuDirect": "Operation"
+  },
+  "widgetAction": {
+    "saved": "{label} saved",
+    "wrongFirecall": "A different operation is selected in the app.",
+    "invalid": "Invalid request from the widget.",
+    "failed": "Saving failed: {message}"
   }
 }

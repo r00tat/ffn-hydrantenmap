@@ -1,14 +1,19 @@
 package at.ffnd.einsatzkarte.homescreen
 
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import at.ffnd.einsatzkarte.R
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.google.firebase.messaging.FirebaseMessaging
 
 /**
  * Brücke der Web-App zum Startbildschirm (`src/lib/nativeHomeScreen.ts`):
@@ -90,4 +95,120 @@ class HomeScreenPlugin : Plugin() {
     /** Zahlen kommen aus JSON als Double; fehlend → null. */
     private fun millis(call: PluginCall, key: String): Long? =
         if (call.data.has(key) && !call.data.isNull(key)) call.data.optDouble(key).toLong() else null
+
+    override fun load() {
+        active = this
+    }
+
+    override fun handleOnDestroy() {
+        if (active === this) active = null
+    }
+
+    /**
+     * Registrierung für die Widget-Nachrichten (docs/startbildschirm.md,
+     * „Natives FCM und Registrierung").
+     */
+    @PluginMethod
+    fun getWidgetRegistration(call: PluginCall) {
+        val ctx = context
+        val token = WidgetDevice.token(ctx)
+        if (token.isEmpty()) {
+            // Erster Start: Den Token liefert FCM asynchron; danach meldet
+            // `widgetRegistrationChanged`, und die Web-App fragt erneut.
+            try {
+                FirebaseMessaging.getInstance().token
+                    .addOnSuccessListener { fresh ->
+                        if (!fresh.isNullOrEmpty()) {
+                            WidgetDevice.saveToken(ctx, fresh)
+                            notifyRegistrationChanged()
+                        }
+                    }
+                    .addOnFailureListener { error -> Log.w(TAG, "FCM token unavailable", error) }
+            } catch (error: IllegalStateException) {
+                // Firebase ohne google-services.json nicht eingerichtet.
+                Log.w(TAG, "FirebaseMessaging unavailable", error)
+            }
+        }
+        call.resolve(
+            JSObject()
+                .put("installationId", WidgetDevice.installationId(ctx))
+                .put("token", token)
+                .put("widgets", JSArray(WidgetDevice.widgets(ctx))),
+        )
+    }
+
+    /** Antwort der Web-App auf einen Auftrag ([WidgetActionBus.complete]). */
+    @PluginMethod
+    fun completeWidgetAction(call: PluginCall) {
+        val id = call.getString("id")
+        if (id.isNullOrBlank()) return call.reject("id required")
+        bus.complete(id, call.getBoolean("ok") ?: false, call.getString("message"))
+        call.resolve()
+    }
+
+    /** Auftrag, mit dem die App gestartet wurde; danach ist er verbraucht. */
+    @PluginMethod
+    fun takePendingWidgetAction(call: PluginCall) {
+        val request = pendingStartAction
+        pendingStartAction = null
+        call.resolve(if (request != null) JSObject().put("request", request) else JSObject())
+    }
+
+    /**
+     * Für [WidgetActionBus]: `false`, wenn die Web-App nicht zuhört. Die Prüfung
+     * bleibt synchron für den Rückgabewert; das Ereignis selbst geht wie bei
+     * [emitRegistrationChanged] über den Main-Thread an das WebView.
+     */
+    fun deliverWidgetAction(request: JSObject): Boolean {
+        if (!hasListeners(EVENT_WIDGET_ACTION)) return false
+        bridge?.executeOnMainThread {
+            notifyListeners(EVENT_WIDGET_ACTION, request)
+        } ?: return false
+        return true
+    }
+
+    /**
+     * Gibt den Startauftrag sofort weiter, wenn die Web-App schon zuhört.
+     * Sonst bleibt er liegen, bis sie ihn mit `takePendingWidgetAction` holt.
+     * `fromStart` sagt der Web-App, dass der Auftrag über den Rückfall kam und
+     * sie das Ergebnis als Snackbar zeigen soll — das Popup ist da schon zu.
+     */
+    fun notifyPendingStartAction() {
+        val request = pendingStartAction ?: return
+        val event = JSObject(request.toString()).put("fromStart", true)
+        if (deliverWidgetAction(event)) pendingStartAction = null
+    }
+
+    private fun emitRegistrationChanged() {
+        // Kommt auch aus dem FCM-Dienst (eigener Thread); die Antwort an das
+        // WebView muss auf dem Main-Thread laufen.
+        bridge?.executeOnMainThread {
+            notifyListeners(EVENT_REGISTRATION_CHANGED, JSObject())
+        }
+    }
+
+    companion object {
+        private const val TAG = "HomeScreenPlugin"
+        private const val EVENT_WIDGET_ACTION = "widgetAction"
+        private const val EVENT_REGISTRATION_CHANGED = "widgetRegistrationChanged"
+
+        /** Das geladene Plugin der laufenden App, sonst `null`. */
+        @JvmStatic
+        @Volatile
+        var active: HomeScreenPlugin? = null
+
+        /** Auftrag, mit dem die App gestartet wurde (MainActivity, Extra WIDGET_ACTION). */
+        @JvmStatic
+        @Volatile
+        var pendingStartAction: JSObject? = null
+
+        val bus = WidgetActionBus { delayMs, block ->
+            Handler(Looper.getMainLooper()).postDelayed(block, delayMs)
+        }
+
+        @JvmStatic
+        fun notifyRegistrationChanged() {
+            active?.emitRegistrationChanged()
+        }
+    }
 }

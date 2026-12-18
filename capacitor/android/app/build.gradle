@@ -94,6 +94,10 @@ dependencies {
     implementation platform("com.google.firebase:firebase-bom:33.3.0")
     implementation "com.google.firebase:firebase-firestore-ktx"
     implementation "com.google.firebase:firebase-auth-ktx"
+    // Firebase Messaging — Datennachrichten an die Daten-Widgets am
+    // Startbildschirm, auch wenn die App nicht läuft (WidgetFcmService,
+    // docs/startbildschirm.md).
+    implementation "com.google.firebase:firebase-messaging-ktx"
     // Firebase App Check — die nativen Firestore-Schreibpfade (Live-Standort,
     // GPS-Tracks, Radiacode-Marker) laufen am WebView vorbei und trugen bisher
     // keinen App-Check-Token. Play Integrity attestiert Release-Builds aus dem

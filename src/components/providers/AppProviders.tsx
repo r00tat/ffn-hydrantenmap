@@ -68,6 +68,19 @@ const EinsatzWidgetSync = dynamic(
   () => import('../homeScreen/EinsatzWidgetSync'),
   { ssr: false },
 );
+// Registrierung für die Widget-Nachrichten (docs/startbildschirm.md). Nur in
+// der App mit Plugin geladen; im Browser bleibt es bei einem leeren Baustein.
+// Die Prüfung sitzt im Loader statt im Render, damit Server und Client gleich
+// rendern.
+const WidgetDeviceSync = dynamic(
+  () =>
+    import('../../lib/nativeHomeScreen').then(({ isHomeScreenAvailable }) =>
+      isHomeScreenAvailable()
+        ? import('../homeScreen/WidgetDeviceSync')
+        : { default: () => null },
+    ),
+  { ssr: false },
+);
 const PermissionOnboardingProvider = dynamic(
   () => import('../permissions/PermissionOnboardingProvider'),
   { ssr: false },
@@ -119,6 +132,7 @@ function LogedinApp({ children }: AppProps) {
                           <LaunchActions />
                           <EinsatzWidgetSync />
                           <LaunchMenuSync />
+                          <WidgetDeviceSync />
                           <Box
                             className="print-content-root"
                             sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}
