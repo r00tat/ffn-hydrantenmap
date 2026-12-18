@@ -424,6 +424,51 @@ Seit die Ankunft auch ohne Zahl gemeldet werden kann, sind das zwei
 verschiedene Dinge, und an `druckAmZiel` gehängt stand der Hinweis an einem
 Trupp, dessen Ankunft längst erfasst war.
 
+### Pause: Lungenautomat abgeschlossen
+
+Bei Einsätzen im Außenbereich schließt der Trupp den Lungenautomaten zeitweise
+ab und atmet Umgebungsluft — der Flaschendruck sinkt dann nicht. Die Karte bietet
+dafür **Pause** und **Fortsetzen** an. Beides ist eine Meldung im Verlauf
+(`pause: 'start' | 'ende'` an der Druckabfrage) und kein Feld am Trupp, aus
+demselben Grund wie beim Rückzug: Sie kommt über Funk, gern mit einem Druck, und
+genau dieses Paar ist eine Druckabfrage.
+
+Pausierte Zeit ist **keine Atemzeit** (`pauseIntervals`, `berechneStand`):
+
+- Der vermutete Druck bleibt während der Pause stehen.
+- Der gemessene Verbrauch rechnet mit der Atemzeit zwischen den Messpunkten,
+  nicht mit der verstrichenen Zeit — sonst sähe ein Trupp nach einer Pause
+  sparsamer aus, als er ist, und sein Rückzug käme zu spät.
+- Rückzug, Restdruckwarnung **und** Drittelmarken verschieben sich um die
+  Pause. Die Drittel messen Atemzeit; eine Pause vor einer Marke schiebt sie
+  hinaus, eine Marke vor der Pause bleibt stehen.
+- Während einer laufenden Pause rechnen die Zeiten „als ginge es jetzt weiter"
+  und wandern mit der Uhr mit; `pausiertSeit` sagt, dass das so ist.
+
+Während der Pause **ruhen die Warnungen** (`faelligeWarnungen` leer,
+`naechsteWarnung` ohne Termin). Das Fortsetzen ist eine Druckabfrage und plant
+deshalb wie jede andere neu (`useTruppActions.druckabfrage`). Das Widget der
+Android-App bekommt in der Pause keine Zielzeiten (`rueckzugAt`, `achtungAt`,
+`kritischAt`), sondern `pausiertSeit`: Ein Countdown liefe sonst weiter, obwohl
+nichts verbraucht wird. Ein „Ende" ohne laufende Pause und ein zweiter „Start"
+in einer laufenden zählen nicht — zwei Geräte können denselben Funkspruch
+erfassen.
+
+Der Druck ist bei Pause und Fortsetzen **freiwillig**. Der Dialog nennt den
+zuletzt vermuteten Druck als Hinweis, trägt ihn aber nicht ins Feld ein: Eine
+gespeicherte Schätzung wäre ein Messwert, und der gemessene Verbrauch rechnete
+mit ihr.
+
+### Statusknöpfe auf der Karte
+
+Im Einsatz stehen neben „Druckabfrage / Status" eigene Knöpfe mit Symbol:
+**Am Ziel** (Fahne), **Pause** bzw. **Fortsetzen** (Pause/Play), **Rückzug**
+(Wende) und **Rückkehr** (Stopp); der Einsatzauftrag trägt das Play-Symbol. Am
+Funk zählt jeder Handgriff, und im Dialog verbargen sich Ankunft und Rückzug
+hinter einem Haken. Die Knöpfe öffnen denselben Dialog mit vorgewähltem
+Ereignis (`DruckabfrageEreignis`); Ankunft und Rückzug erscheinen nur, solange
+sie fehlen.
+
 ### Die Anzeige nennt die Grundlage der Schätzung
 
 Links vom vermuteten Druck steht der **Abmarsch** mit „seit *n* min", und unter

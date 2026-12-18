@@ -534,6 +534,14 @@
       "abmarschZeit": "Departure (connecting the air supply)",
       "druckabfrageTitle": "Pressure check / status",
       "meldungBearbeitenTitle": "Edit report",
+      "amZielTitle": "Arrived at the target",
+      "rueckzugTitle": "Withdrawal started",
+      "pauseStartTitle": "Pause – demand valve disconnected",
+      "pauseEndeTitle": "End pause – demand valve connected",
+      "pauseStartHint": "No air is used during the pause: pressure and deadlines stand still, warnings are suspended. Withdrawal and the thirds shift by the length of the pause.",
+      "pauseEndeHint": "Breathing time runs again from now; warnings are rescheduled with the shifted times.",
+      "druckVermutet": "Last estimated at about {druck} bar.",
+      "pausiertSeit": "Paused since {zeit}",
       "abmarschBearbeitenTitle": "Edit departure",
       "rueckkehrBearbeitenTitle": "Edit return",
       "zeileBearbeiten": "Edit row",
@@ -635,7 +643,11 @@
         "einsatzauftrag": "Send in",
         "bereitZumAbmarsch": "Ready to move out",
         "truppErfassen": "Add team",
-        "pushErlauben": "Enable notifications"
+        "pushErlauben": "Enable notifications",
+        "amZiel": "At target",
+        "pause": "Pause",
+        "fortsetzen": "Resume",
+        "rueckzug": "Withdraw"
       },
       "errors": {
         "druckInvalid": "Pressure must be between 0 and 400 bar",

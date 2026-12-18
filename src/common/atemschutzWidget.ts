@@ -37,6 +37,13 @@ export interface AtemschutzWidgetTrupp {
   rueckzugAt?: number;
   /** Angetretener Rückzug — ab hier zählt der Countdown vorwärts. */
   rueckzugSeit?: number;
+  /**
+   * Laufende Pause (Lungenautomat ab). Dann fehlen `rueckzugAt`, `achtungAt`
+   * und `kritischAt`: Die Zeiten stehen still, ein Countdown liefe falsch.
+   * Ältere Apps kennen das Feld nicht und blenden den Countdown ohne
+   * `rueckzugAt` ohnehin aus.
+   */
+  pausiertSeit?: number;
   /** Ab hier gelb. Fehlt nach angetretenem Rückzug. */
   achtungAt?: number;
   /** Ab hier rot. Fehlt nach angetretenem Rückzug. */
@@ -110,6 +117,16 @@ function toWidgetTrupp(
   const abmarschAt = ms(trupp.abmarschZeit);
   const rueckzugAt = ms(stand.rueckzugZeit);
   const rueckzugSeit = ms(stand.rueckzugSeit);
+  const pausiertSeit = ms(stand.pausiertSeit);
+  if (pausiertSeit !== undefined && rueckzugSeit === undefined) {
+    return {
+      ...base,
+      ...(abmarschAt !== undefined ? { abmarschAt } : {}),
+      pausiertSeit,
+      dringlichkeit: dringlichkeit(stand),
+      fortschritt: Math.round(fortschrittProzent(stand)),
+    };
+  }
   return {
     ...base,
     ...(abmarschAt !== undefined ? { abmarschAt } : {}),

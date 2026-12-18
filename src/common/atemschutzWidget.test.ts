@@ -109,6 +109,25 @@ describe('buildAtemschutzWidgetState', () => {
     expect(w.dringlichkeit).toBe('achtung');
   });
 
+  it('schickt während einer Pause keine Zielzeiten, sondern pausiertSeit', () => {
+    // Der Countdown auf dem Startbildschirm liefe sonst weiter, obwohl der
+    // Trupp keine Luft verbraucht.
+    const [w] = build([
+      trupp({
+        id: '1',
+        status: 'imEinsatz',
+        abmarschZeit: minus(20),
+        druckAbmarsch: 300,
+        abfragen: [{ zeitpunkt: minus(5), pause: 'start' }],
+      }),
+    ]).trupps;
+    expect(w.pausiertSeit).toBe(Date.parse(minus(5)));
+    expect(w.rueckzugAt).toBeUndefined();
+    expect(w.achtungAt).toBeUndefined();
+    expect(w.kritischAt).toBeUndefined();
+    expect(w.dringlichkeit).toBeDefined();
+  });
+
   it('nimmt als Druck die jüngste Abfrage mit Druck, sonst den Abmarschdruck', () => {
     const [mitAbfrage] = build([
       trupp({

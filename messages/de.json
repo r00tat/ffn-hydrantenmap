@@ -534,6 +534,14 @@
       "abmarschZeit": "Abmarsch (Anschließen der Luftversorgung)",
       "druckabfrageTitle": "Druckabfrage / Status",
       "meldungBearbeitenTitle": "Meldung bearbeiten",
+      "amZielTitle": "Am Einsatzziel angekommen",
+      "rueckzugTitle": "Rückzug angetreten",
+      "pauseStartTitle": "Pause – Lungenautomat abgeschlossen",
+      "pauseEndeTitle": "Pause beenden – Lungenautomat angeschlossen",
+      "pauseStartHint": "Während der Pause wird keine Luft verbraucht: Druck und Fristen bleiben stehen, Warnungen ruhen. Rückzug und Drittelmarken verschieben sich um die Pause.",
+      "pauseEndeHint": "Ab jetzt läuft die Atemzeit weiter, die Warnungen werden mit den verschobenen Zeiten neu geplant.",
+      "druckVermutet": "Zuletzt vermutet etwa {druck} bar.",
+      "pausiertSeit": "Pausiert seit {zeit}",
       "abmarschBearbeitenTitle": "Abmarsch bearbeiten",
       "rueckkehrBearbeitenTitle": "Rückkehr bearbeiten",
       "zeileBearbeiten": "Zeile bearbeiten",
@@ -635,7 +643,11 @@
         "einsatzauftrag": "In den Einsatz schicken",
         "bereitZumAbmarsch": "Bereit zum Abmarsch",
         "truppErfassen": "Trupp erfassen",
-        "pushErlauben": "Benachrichtigungen einschalten"
+        "pushErlauben": "Benachrichtigungen einschalten",
+        "amZiel": "Am Ziel",
+        "pause": "Pause",
+        "fortsetzen": "Fortsetzen",
+        "rueckzug": "Rückzug"
       },
       "errors": {
         "druckInvalid": "Druck muss zwischen 0 und 400 bar liegen",

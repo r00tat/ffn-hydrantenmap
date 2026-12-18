@@ -54,6 +54,7 @@ interface RenderOptionen {
   onEditAbfrage?: (abfrage: Druckabfrage) => void;
   onEditEvent?: (event: 'abmarsch' | 'rueckkehr') => void;
   pendingSync?: boolean;
+  onEreignis?: (ereignis: string) => void;
 }
 
 function render(
@@ -67,6 +68,7 @@ function render(
     onEditAbfrage,
     onEditEvent,
     pendingSync,
+    onEreignis,
   }: RenderOptionen = {},
 ) {
   renderWithIntl(
@@ -88,6 +90,7 @@ function render(
       onEditAbfrage={onEditAbfrage}
       onEditEvent={onEditEvent}
       pendingSync={pendingSync}
+      onEreignis={onEreignis}
     />,
   );
 }
@@ -498,5 +501,48 @@ describe('UeberwachungCard — Zeilen bearbeiten', () => {
       onEditEvent: vi.fn(),
     });
     expect(screen.queryByRole('button', { name: 'Zeile bearbeiten' })).not.toBeInTheDocument();
+  });
+});
+
+describe('UeberwachungCard: Statusknöpfe', () => {
+  const pause = (minuten: number, art: 'start' | 'ende'): Druckabfrage => ({
+    zeitpunkt: nachAbmarsch(minuten).toISOString(),
+    pause: art,
+  });
+
+  it('bietet im Einsatz Ankunft, Pause und Rückzug als eigene Knöpfe an', () => {
+    const onEreignis = vi.fn();
+    render(trupp(), { onEreignis });
+    fireEvent.click(screen.getByRole('button', { name: 'Am Ziel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rückzug' }));
+    expect(onEreignis.mock.calls.map((c) => c[0])).toEqual(['amZiel', 'pauseStart', 'rueckzug']);
+  });
+
+  it('bietet Ankunft und Rückzug nur an, solange sie fehlen', () => {
+    render(
+      trupp({
+        abfragen: [abfrage(5, 200, true), { ...abfrage(8, 170), rueckzug: true }],
+      }),
+      { jetzt: nachAbmarsch(9), onEreignis: vi.fn() },
+    );
+    expect(screen.queryByRole('button', { name: 'Am Ziel' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Rückzug' })).toBeNull();
+  });
+
+  it('zeigt eine laufende Pause und bietet Fortsetzen an', () => {
+    const onEreignis = vi.fn();
+    render(trupp({ abfragen: [pause(5, 'start')] }), { jetzt: nachAbmarsch(9), onEreignis });
+    expect(screen.getByText(/Pausiert seit/)).toBeInTheDocument();
+    // Die Pause steht auch im Verlauf.
+    expect(screen.getAllByText('Pause').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Fortsetzen' }));
+    expect(onEreignis).toHaveBeenCalledWith('pauseEnde');
+  });
+
+  it('zeigt ohne Ereignis-Handler keine Statusknöpfe', () => {
+    render(trupp());
+    expect(screen.queryByRole('button', { name: 'Am Ziel' })).toBeNull();
   });
 });

@@ -300,13 +300,18 @@ function istPunkt(p: DruckPunkt): boolean {
 export function verbrauchAusPunkten(
   punkte: DruckPunkt[],
   satz: Geraetesatz,
+  /**
+   * Atemzeit zwischen zwei Zeitpunkten in Minuten (ms-Werte). Ohne Angabe die
+   * verstrichene Zeit; mit Pausen ohne die pausierte (`berechneStand`).
+   */
+  activeMinutes: (fromMs: number, toMs: number) => number = (a, b) => (b - a) / 60_000,
 ): Verbrauch | undefined {
   const gueltig = (punkte ?? []).filter(istPunkt);
   if (gueltig.length < 2) return undefined;
   const sortiert = [...gueltig].sort((a, b) => zeit(a.zeitpunkt) - zeit(b.zeitpunkt));
   const erster = sortiert[0];
   const letzter = sortiert[sortiert.length - 1];
-  const dauerMin = (zeit(letzter.zeitpunkt) - zeit(erster.zeitpunkt)) / 60_000;
+  const dauerMin = activeMinutes(zeit(erster.zeitpunkt), zeit(letzter.zeitpunkt));
   const abfall = erster.druck - letzter.druck;
   if (!(dauerMin > 0) || !(abfall > 0)) return undefined;
   const barProMin = abfall / dauerMin;
@@ -405,6 +410,74 @@ export function rueckmarschDruck(args: {
   return 2 * abfall;
 }
 
+/** Eine Pause in ms; `ende` fehlt, solange sie läuft. */
+export interface PauseInterval {
+  start: number;
+  ende?: number;
+}
+
+/**
+ * Die Pausen aus den Meldungen (aufsteigend sortiert). Ein „Ende" ohne
+ * laufende Pause und ein zweiter „Start" in einer laufenden zählen nicht:
+ * Zwei Geräte können denselben Funkspruch erfassen.
+ */
+export function pauseIntervals(abfragen: readonly Druckabfrage[]): PauseInterval[] {
+  const result: PauseInterval[] = [];
+  let open: number | undefined;
+  for (const a of abfragen) {
+    const t = zeit(a.zeitpunkt);
+    if (!Number.isFinite(t)) continue;
+    if (a.pause === 'start' && open === undefined) open = t;
+    else if (a.pause === 'ende' && open !== undefined) {
+      result.push({ start: open, ende: t });
+      open = undefined;
+    }
+  }
+  if (open !== undefined) result.push({ start: open });
+  return result;
+}
+
+/** Atemzeit in Minuten zwischen zwei Zeitpunkten, ohne die Pausen. */
+function activeMinutesBetween(
+  fromMs: number,
+  toMs: number,
+  pausen: readonly PauseInterval[],
+  jetztMs: number,
+): number {
+  let paused = 0;
+  for (const p of pausen) {
+    const ende = p.ende ?? Math.max(p.start, jetztMs);
+    paused += Math.max(0, Math.min(toMs, ende) - Math.max(fromMs, p.start));
+  }
+  return (toMs - fromMs - paused) / 60_000;
+}
+
+/**
+ * Der Zeitpunkt, an dem ab `startMs` so viele Minuten Atemzeit verstrichen
+ * sind. Pausen werden übersprungen; eine laufende gilt als jetzt beendet —
+ * die Prognose sagt dann „wenn es jetzt weitergeht".
+ */
+function addActiveMinutes(
+  startMs: number,
+  minuten: number,
+  pausen: readonly PauseInterval[],
+  jetztMs: number,
+): number {
+  let t = startMs;
+  let rest = minuten * 60_000;
+  for (const p of pausen) {
+    const ende = p.ende ?? Math.max(p.start, jetztMs);
+    if (ende <= t) continue;
+    if (p.start > t) {
+      const segment = p.start - t;
+      if (rest <= segment) return t + rest;
+      rest -= segment;
+    }
+    t = ende;
+  }
+  return t + rest;
+}
+
 export interface UeberwachungStand {
   satz: Geraetesatz;
   /** Druck beim Anschließen des Luftversorgungssystems. */
@@ -446,6 +519,12 @@ export interface UeberwachungStand {
    * aus der Flasche —, aber gewarnt wird nicht mehr.
    */
   rueckzugSeit?: string;
+  /**
+   * Seit wann der Trupp pausiert (ISO), solange eine Pause läuft. Dann steht
+   * der vermutete Druck, die Zeiten gelten „als ginge es jetzt weiter", und
+   * Warnungen ruhen.
+   */
+  pausiertSeit?: string;
   /** Doppelter Vormarschdruckabfall, wenn berechenbar. */
   rueckmarschDruck?: number;
   /** Der maßgebliche Druck: der höhere von Rückmarschdruck und Restdruck. */
@@ -523,6 +602,13 @@ export function berechneStand(
     : (trupp.druckAbmarsch as number);
 
   const abfragen = sortierteAbfragen(trupp);
+  const jetztMs = jetzt.getTime();
+  const pausen = pauseIntervals(abfragen);
+  const aktiv = (fromMs: number, toMs: number) =>
+    activeMinutesBetween(fromMs, toMs, pausen, jetztMs);
+  const nachAtemzeit = (startMs: number, minuten: number) =>
+    addActiveMinutes(startMs, minuten, pausen, jetztMs);
+  const offenePause = pausen.find((p) => p.ende === undefined);
   // Meldungen ohne Druck stehen im Verlauf, sind aber kein Messpunkt: Sie
   // tragen weder zum gemessenen Verbrauch noch zum vermuteten Druck bei, und
   // als `letzterPunkt` machten sie beide Rechnungen unmöglich.
@@ -534,12 +620,13 @@ export function berechneStand(
   ];
 
   const verbrauch = massgeblicherVerbrauch(
-    verbrauchAusPunkten(punkte, satz),
+    verbrauchAusPunkten(punkte, satz, aktiv),
     satz,
   );
 
   const letzterPunkt = punkte[punkte.length - 1];
-  const seitLetztemMin = (jetzt.getTime() - zeit(letzterPunkt.zeitpunkt)) / 60_000;
+  // Nur Atemzeit: Während einer Pause bleibt der vermutete Druck stehen.
+  const seitLetztemMin = aktiv(zeit(letzterPunkt.zeitpunkt), jetztMs);
   const vermuteterDruck = Math.max(
     0,
     letzterPunkt.druck - verbrauch.barProMin * Math.max(0, seitLetztemMin),
@@ -565,7 +652,11 @@ export function berechneStand(
 
   const zeitBisDruck = (druck: number): string => {
     const minuten = (letzterPunkt.druck - druck) / verbrauch.barProMin;
-    return new Date(zeit(letzterPunkt.zeitpunkt) + minuten * 60_000).toISOString();
+    // Rückwärts (schon unterschritten) gibt es keine Pause zu überspringen.
+    const start = zeit(letzterPunkt.zeitpunkt);
+    return new Date(
+      minuten > 0 ? nachAtemzeit(start, minuten) : start + minuten * 60_000,
+    ).toISOString();
   };
 
   const restdruckZeit = zeitBisDruck(RESERVEDRUCK_BAR);
@@ -577,8 +668,9 @@ export function berechneStand(
     : restdruckZeit;
 
   const erwarteteDauerMin = rechnerischeEinsatzdauerMin(satz, { startdruck });
+  // Die Drittel messen Atemzeit: Eine Pause davor schiebt sie hinaus.
   const markeNach = (minuten: number) =>
-    new Date(abmarsch + minuten * 60_000).toISOString();
+    new Date(nachAtemzeit(abmarsch, minuten)).toISOString();
 
   return {
     satz,
@@ -600,6 +692,7 @@ export function berechneStand(
         }
       : {}),
     ...(rueckzugAbfrage ? { rueckzugSeit: rueckzugAbfrage.zeitpunkt } : {}),
+    ...(offenePause ? { pausiertSeit: new Date(offenePause.start).toISOString() } : {}),
     ...(rueckmarsch != null ? { rueckmarschDruck: rueckmarsch } : {}),
     rueckzugsDruck,
     rueckzugsGrund: vormarschGreiftZuerst ? 'vormarsch' : 'restdruck',
@@ -654,6 +747,10 @@ export function faelligeWarnungen(
   // entwertet jede weitere Warnung. Beobachtet wird ab hier der Reservedruck
   // (`dringlichkeit`), gemeldet wird nicht mehr.
   if (stand.rueckzugSeit) return [];
+  // Lungenautomat ab: Es wird keine Luft verbraucht, und eine Frist, die
+  // nicht läuft, hat nichts zu melden. Nach dem Fortsetzen gelten die um die
+  // Pause verschobenen Zeiten.
+  if (stand.pausiertSeit) return [];
 
   const faellig: WarnungFaellig[] = [];
   // Nur Meldungen **mit Druck** stellen die Erinnerung zufrieden: Ihr Zweck
@@ -753,6 +850,9 @@ export function naechsteWarnung(
   // Kein Termin mehr nach der Rückzugsmeldung — s. `faelligeWarnungen`. Die
   // Aufgabe würde zur berechneten Zeit nichts finden und nur Kosten machen.
   if (stand.rueckzugSeit) return undefined;
+  // Während der Pause kein Termin: Das Fortsetzen ist eine Meldung und plant
+  // neu (`useTruppActions.druckabfrage`).
+  if (stand.pausiertSeit) return undefined;
 
   const verschickt = trupp.warnungen ?? {};
   const vorlauf = opts.vorlaufMin ?? RUECKZUG_VORLAUF_MIN;
