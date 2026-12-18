@@ -24,6 +24,18 @@
         <item name="colorAccent">@color/colorAccent</item>
     </style>
 
+    <!-- Popups am Atemschutz-Widget (AtemschutzActionActivity): schwebendes
+         Dialogfenster, hell/dunkel nach System. Als Floating Window zeichnet
+         es nicht unter die Systemleisten (anders als die randlose
+         QuickLaunchConfigActivity); die Activity rückt zusätzlich um Leisten
+         und Tastatur ein, falls das Fenster an den Rand reicht. -->
+    <style name="AppTheme.WidgetAction" parent="Theme.AppCompat.DayNight.Dialog.Alert">
+        <item name="windowNoTitle">true</item>
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorPrimary</item>
+    </style>
+
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
     </style>

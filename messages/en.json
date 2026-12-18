@@ -5658,6 +5658,18 @@
     "saved": "{label} saved",
     "wrongFirecall": "A different operation is selected in the app.",
     "invalid": "Invalid request from the widget.",
-    "failed": "Saving failed: {message}"
+    "failed": "Saving failed: {message}",
+    "atemschutz": {
+      "abmarsch": "Deployment {trupp}",
+      "druckabfrage": "Pressure check {trupp}",
+      "rueckkehr": "Return {trupp}",
+      "bereit": "{trupp} ready",
+      "notFound": "Team not found.",
+      "notCurrent": "The team has since been redeployed.",
+      "status": "Action does not fit status “{status}”.",
+      "druckInvalid": "Pressure between 0 and {max} bar.",
+      "leereMeldung": "The report needs a pressure, “at target”, “retreat” or a remark.",
+      "readOnly": "Read-only access to this operation."
+    }
   }
 }

@@ -221,6 +221,42 @@ und meldet dasselbe Ergebnis, statt den Handler erneut zu rufen.
 `notifyListeners` von Capacitor ist nicht threadsicher; Ereignisse aus dem
 FCM-Dienst und Aufträge an die Web-App gehen deshalb über den Main-Thread.
 
+## Atemschutz-Widget
+
+Für das Tablet am Sammelplatz: die Trupps des **in der App gewählten**
+Einsatzes mit Restzeit, letztem Druck und Ziel, wahlweise mit Fortschrittsbalken
+(Einstellung je Widget). Ein Tausch-Symbol im Kopf öffnet `/einsaetze` zum
+Wechseln, Titel und leerer Zustand öffnen `/atemschutzueberwachung`.
+
+- **Stand:** `buildAtemschutzWidgetState` (`src/common/atemschutzWidget.ts`)
+  baut ihn für Server und App gleich: nur die jüngste Bereitstellung je Trupp,
+  ohne abgemeldete und ohne schon an den Sammelplatz übergebene Trupps
+  (`ueberwachungBis`), im Einsatz nach Dringlichkeit, Wartende nach
+  `bereitSeit`. Höchstens 8 Trupps (`more`), Ziel auf 40 Zeichen gekürzt, und
+  notfalls werden die am wenigsten dringenden weggelassen, bis das ganze
+  Datenobjekt unter 3800 Bytes bleibt.
+- **Woher:** Der Server sendet aus `planeUeberwachungWarnung` (nach jeder
+  Änderung eines Trupps, die eine Warnung plant) und aus dem Cron
+  `/api/atemschutz/ueberwachung-check`; ohne angemeldetes Gerät liest er
+  nichts. Die offene App schreibt ihr eigenes Widget direkt
+  (`AtemschutzWidgetSync`). Ein neu angelegter oder an den Sammelplatz
+  übergebener Trupp löst keinen Push aus; andere Geräte sehen ihn erst mit dem
+  nächsten Cron bzw. der nächsten Änderung.
+- **Ohne Netz weiterzählen:** Die Restzeit läuft als `Chronometer`, die
+  Farbwechsel (gelb bei einem Drittel der erwarteten Dauer vor dem Rückzug, rot
+  ab `kritischAt`) plant ein `AlarmManager.setAndAllowWhileIdle`. Ein Stand
+  älter als 15 Minuten wird orange markiert.
+- **Reihenfolge der Pushes:** FCM garantiert keine Reihenfolge; ein Push mit
+  älterem `generatedAt` als der gespeicherte Stand desselben Einsatzes wird
+  verworfen, und die `firecallId` der Nachricht muss zur Nutzlast passen.
+- **Knöpfe** (nur mit `canWrite`): ▶ Abmarsch mit Einsatzauftrag (bereit,
+  zugeteilt), Druckabfrage und Rückkehr (im Einsatz), ↻ wieder bereit
+  (zurück, = `bereitZumAbmarsch`). Die Popups schicken die Aufträge über die
+  Auftragsbrücke; ausgeführt werden sie von `useAtemschutzWidgetAction` mit den
+  Funktionen aus `useTruppActions`, die auch die Überwachungsseite nutzt. Der
+  Handler lehnt einen Auftrag für einen anderen als den gewählten Einsatz ab und
+  wartet beim Kaltstart bis zu 10 Sekunden, bis der Einsatz bekannt ist.
+
 ## Fahrzeug anheften
 
 Auf der Fahrzeugseite im Fahrtenbuch heftet `PinToHomeScreenButton` die Seite

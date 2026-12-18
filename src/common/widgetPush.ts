@@ -21,3 +21,24 @@ export interface WidgetPushData {
 
 /** Höchstens so viele Trupps je Nachricht — FCM-Daten dürfen 4 KB nicht übersteigen. */
 export const MAX_WIDGET_TRUPPS = 8;
+
+/**
+ * Obergrenze für eine Widget-Nachricht in Bytes. FCM erlaubt 4096 für alle
+ * Daten zusammen; der Rest ist Reserve für Schlüssel und Kodierung.
+ */
+export const WIDGET_PUSH_MAX_BYTES = 3800;
+
+/**
+ * Größe der Nachricht, wie sie `sendWidgetUpdate` verschickt — gemessen wie
+ * dort (JSON der ganzen Datenmenge, `payload` als eingebetteter Text). Das
+ * zählt die Escapes doppelt und liegt damit sicher über der echten Größe.
+ */
+export function widgetPushBytes(type: WidgetType, firecallId: string, payload: unknown): number {
+  const data: WidgetPushData = {
+    type,
+    firecallId,
+    payload: JSON.stringify(payload),
+    revoked: '',
+  };
+  return new TextEncoder().encode(JSON.stringify(data)).length;
+}

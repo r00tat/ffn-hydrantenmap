@@ -111,6 +111,9 @@ dependencies {
     // damit Play-Store-Rejections nicht ohne Stack-Trace bleiben.
     implementation "com.google.firebase:firebase-crashlytics-ktx"
     testImplementation "junit:junit:$junitVersion"
+    // Echtes org.json für JVM-Tests: android.jar liefert nur Attrappen, die
+    // werfen. Gebraucht vom Parser des Atemschutz-Widgets (AtemschutzWidgetModel).
+    testImplementation "org.json:json:20250517"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')

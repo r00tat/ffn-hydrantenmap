@@ -81,6 +81,28 @@ const WidgetDeviceSync = dynamic(
     ),
   { ssr: false },
 );
+// Atemschutz-Widget: Stand aus der offenen App und Aufträge der Popups. Wie
+// `WidgetDeviceSync` nur in der App mit Plugin geladen. Der Runner braucht
+// `FirecallProvider` (gewählter Einsatz) und `SnackbarProvider` (Meldung nach
+// dem Rückfall) — beide liegen darüber.
+const AtemschutzWidgetSync = dynamic(
+  () =>
+    import('../../lib/nativeHomeScreen').then(({ isHomeScreenAvailable }) =>
+      isHomeScreenAvailable()
+        ? import('../homeScreen/AtemschutzWidgetSync')
+        : { default: () => null },
+    ),
+  { ssr: false },
+);
+const WidgetActionHost = dynamic(
+  () =>
+    import('../../lib/nativeHomeScreen').then(({ isHomeScreenAvailable }) =>
+      isHomeScreenAvailable()
+        ? import('../homeScreen/WidgetActionHost')
+        : { default: () => null },
+    ),
+  { ssr: false },
+);
 const PermissionOnboardingProvider = dynamic(
   () => import('../permissions/PermissionOnboardingProvider'),
   { ssr: false },
@@ -133,6 +155,8 @@ function LogedinApp({ children }: AppProps) {
                           <EinsatzWidgetSync />
                           <LaunchMenuSync />
                           <WidgetDeviceSync />
+                          <AtemschutzWidgetSync />
+                          <WidgetActionHost />
                           <Box
                             className="print-content-root"
                             sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}

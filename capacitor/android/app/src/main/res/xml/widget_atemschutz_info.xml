@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atemschutz-Widget: 4 × 3 Zellen, frei skalierbar. Kein periodisches
+     Update: aktuell halten FCM und die offene App, Farbwechsel plant der
+     Provider per AlarmManager. Die Konfiguration (Fortschrittsbalken) ist
+     optional und später über „Widget anpassen" erreichbar. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="at.ffnd.einsatzkarte.homescreen.AtemschutzConfigActivity"
+    android:description="@string/widget_atemschutz_description"
+    android:initialLayout="@layout/widget_atemschutz"
+    android:minWidth="250dp"
+    android:minHeight="180dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_atemschutz"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

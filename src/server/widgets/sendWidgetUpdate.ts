@@ -1,6 +1,10 @@
 import 'server-only';
 import { getMessaging } from 'firebase-admin/messaging';
-import type { WidgetPushData, WidgetType } from '../../common/widgetPush';
+import {
+  WIDGET_PUSH_MAX_BYTES,
+  type WidgetPushData,
+  type WidgetType,
+} from '../../common/widgetPush';
 import type { Firecall } from '../../components/firebase/firestore';
 import { FIRECALL_COLLECTION_ID } from '../../components/firebase/firestore';
 import { firestore } from '../firebase/admin';
@@ -15,7 +19,7 @@ const STALE_TOKEN_CODES = new Set([
 const MULTICAST_LIMIT = 500;
 
 /** FCM-Daten dürfen 4096 Bytes nicht übersteigen; darüber warnen wir vorher. */
-const PAYLOAD_WARN_BYTES = 3800;
+const PAYLOAD_WARN_BYTES = WIDGET_PUSH_MAX_BYTES;
 
 function chunk<T>(list: T[], size: number): T[][] {
   const chunks: T[][] = [];

@@ -10,6 +10,7 @@ import {
   type TaskStatus,
 } from '../../server/atemschutz/ueberwachungTasks';
 import { firestore } from '../../server/firebase/admin';
+import { sendAtemschutzWidgetUpdate } from '../../server/widgets/atemschutzWidgetUpdate';
 import { FIRECALL_COLLECTION_ID } from '../firebase/firestore';
 
 /**
@@ -48,11 +49,29 @@ export async function planeUeberwachungWarnung(
     .collection(ATEMSCHUTZ_TRUPP_COLLECTION_ID)
     .doc(id)
     .get();
-  if (!snap.exists) return 'nothingDue';
+  if (!snap.exists) {
+    // Ein gelöschter Trupp ändert die Liste am Widget.
+    await updateWidgets(firecallId);
+    return 'nothingDue';
+  }
 
   const { status } = await planeUeberwachungTask({
     firecallId,
     trupp: { ...(snap.data() as AtemschutzTrupp), id: snap.id },
   });
+  await updateWidgets(firecallId);
   return status;
+}
+
+/**
+ * Das Atemschutz-Widget am Startbildschirm bekommt den neuen Stand
+ * (docs/startbildschirm.md). Abgewartet, weil eine Server Action mit ihrer
+ * Antwort endet; ein Fehler darf die Planung der Warnung nie scheitern lassen.
+ */
+async function updateWidgets(firecallId: string): Promise<void> {
+  try {
+    await sendAtemschutzWidgetUpdate(firecallId);
+  } catch (err) {
+    console.warn('Atemschutz-Widget-Versand fehlgeschlagen', err);
+  }
 }

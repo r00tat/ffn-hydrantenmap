@@ -6,4 +6,9 @@
     <color name="widget_on_surface_variant">#CAC4D0</color>
     <color name="widget_button">#3A4A5E</color>
     <color name="widget_running">#FF8A80</color>
+    <color name="widget_ok">#66BB6A</color>
+    <color name="widget_achtung">#FDD835</color>
+    <color name="widget_kritisch">#EF5350</color>
+    <color name="widget_neutral">#9E9E9E</color>
+    <color name="widget_stale">#FFA726</color>
 </resources>

@@ -5658,6 +5658,18 @@
     "saved": "{label} gespeichert",
     "wrongFirecall": "In der App ist ein anderer Einsatz gewählt.",
     "invalid": "Ungültiger Auftrag vom Widget.",
-    "failed": "Speichern fehlgeschlagen: {message}"
+    "failed": "Speichern fehlgeschlagen: {message}",
+    "atemschutz": {
+      "abmarsch": "Abmarsch {trupp}",
+      "druckabfrage": "Druckabfrage {trupp}",
+      "rueckkehr": "Rückkehr {trupp}",
+      "bereit": "{trupp} bereit",
+      "notFound": "Trupp nicht gefunden.",
+      "notCurrent": "Der Trupp wurde inzwischen neu bereitgestellt.",
+      "status": "Aktion passt nicht zum Status „{status}“.",
+      "druckInvalid": "Druck zwischen 0 und {max} bar.",
+      "leereMeldung": "Die Meldung braucht einen Druck, „am Ziel“, „Rückzug“ oder eine Bemerkung.",
+      "readOnly": "Nur Lesezugriff auf diesen Einsatz."
+    }
   }
 }

@@ -137,6 +137,19 @@ class HomeScreenPlugin : Plugin() {
         )
     }
 
+    /**
+     * Stand des Atemschutz-Widgets aus der offenen App (`AtemschutzWidgetSync`,
+     * `buildAtemschutzWidgetState`). Er gilt sofort und legt den Einsatz fest,
+     * dessen FCM-Nachrichten das Widget danach annimmt.
+     */
+    @PluginMethod
+    fun updateAtemschutz(call: PluginCall) {
+        val state = call.getObject("state") ?: return call.reject("state required")
+        if (!AtemschutzWidgetStore(context).save(state.toString())) return call.reject("invalid state")
+        AtemschutzWidgetProvider.renderAll(context)
+        call.resolve()
+    }
+
     /** Antwort der Web-App auf einen Auftrag ([WidgetActionBus.complete]). */
     @PluginMethod
     fun completeWidgetAction(call: PluginCall) {

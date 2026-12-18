@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">FFN Einsatzkarte</string>
     <string name="title_activity_main">FFN Einsatzkarte</string>
-    <string name="package_name">at.ffnd.einsatzkarte</string>
-    <string name="custom_url_scheme">at.ffnd.einsatzkarte</string>
+    <string name="package_name" translatable="false">at.ffnd.einsatzkarte</string>
+    <string name="custom_url_scheme" translatable="false">at.ffnd.einsatzkarte</string>
     <string name="settings_label">Einstellungen</string>
     <string name="shortcut_einteilung_short">Einteilung</string>
     <string name="shortcut_einteilung_long">Fahrzeugeinteilung</string>
@@ -38,6 +38,50 @@
     <string name="widget_einsatz_updated">Stand %1$s</string>
     <string name="widget_einsatz_button_diary">Tagebuch</string>
     <string name="widget_separator">" · "</string>
+    <!-- Atemschutz-Widget (AtemschutzWidgetProvider) -->
+    <string name="widget_atemschutz_name">Atemschutz-Trupps</string>
+    <string name="widget_atemschutz_description">Restzeit, Druck und Ziel je Trupp, mit Knöpfen für Abmarsch, Druckabfrage und Rückkehr</string>
+    <string name="widget_atemschutz_empty">Keine Trupps in diesem Einsatz</string>
+    <string name="widget_atemschutz_no_state">Öffne die Atemschutzüberwachung einmal in der App</string>
+    <plurals name="widget_atemschutz_more">
+        <item quantity="one">+%d weiterer</item>
+        <item quantity="other">+%d weitere</item>
+    </plurals>
+    <string name="widget_atemschutz_rueckzug">Rückzug</string>
+    <string name="widget_atemschutz_stand">Stand %s</string>
+    <string name="widget_atemschutz_switch">Einsatz wechseln</string>
+    <string name="widget_atemschutz_druck">%1$s bar (%2$s)</string>
+    <string name="widget_atemschutz_progress">Fortschrittsbalken zeigen</string>
+    <string name="widget_atemschutz_progress_hint">Ein Balken je Trupp zeigt, wie viel der Luft bis zum Rückzugsdruck verbraucht ist.</string>
+    <string name="widget_atemschutz_config_title">Atemschutz-Widget</string>
+    <string name="widget_atemschutz_done">Fertig</string>
+    <!-- Wie atemschutz.trupp.status.* in messages/de.json -->
+    <string name="widget_atemschutz_status_bereit">In Bereitschaft</string>
+    <string name="widget_atemschutz_status_zugeteilt">Zugeteilt</string>
+    <string name="widget_atemschutz_status_imEinsatz">Im Einsatz</string>
+    <string name="widget_atemschutz_status_zurueck">Zurück &amp; Regeneration</string>
+    <!-- Popups am Atemschutz-Widget (AtemschutzActionActivity) -->
+    <string name="widget_action_abmarsch">Abmarsch</string>
+    <string name="widget_action_druckabfrage">Druckabfrage</string>
+    <string name="widget_action_rueckkehr">Rückkehr</string>
+    <string name="widget_action_bereit">%s wieder bereitstellen?</string>
+    <string name="widget_action_bereit_short">Wieder bereit</string>
+    <string name="widget_action_title">%1$s · %2$s</string>
+    <string name="widget_action_zeit">Uhrzeit</string>
+    <string name="widget_action_druck">Druck in bar</string>
+    <string name="widget_action_am_ziel">Am Einsatzziel</string>
+    <string name="widget_action_rueckzug">Rückzug angetreten</string>
+    <string name="widget_action_bemerkung">Bemerkung</string>
+    <string name="widget_action_auftrag">Auftrag</string>
+    <string name="widget_action_einsatzziel">Einsatzziel</string>
+    <string name="widget_action_cancel">Abbrechen</string>
+    <string name="widget_action_save">Speichern</string>
+    <string name="widget_action_confirm">Bestätigen</string>
+    <string name="widget_action_saved">Gespeichert</string>
+    <string name="widget_action_failed">Speichern fehlgeschlagen</string>
+    <string name="widget_action_druck_invalid">Druck zwischen 0 und 400 bar</string>
+    <string name="widget_action_zeit_invalid">Uhrzeit als hh:mm</string>
+    <string name="widget_action_opening_app">Die App übernimmt den Auftrag …</string>
     <string name="settings_url_label">Server-URL (Override)</string>
     <string name="settings_url_hint">Leer lassen für Produktions-URL. Nach dem Speichern App komplett beenden und neu starten.</string>
     <string name="settings_save">Speichern</string>

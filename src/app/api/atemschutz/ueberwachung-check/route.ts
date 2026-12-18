@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import de from '../../../../../messages/de.json';
 import { sendUeberwachungWarnungen } from '../../../../components/Atemschutz/sendUeberwachungWarnungen';
 import cronRequired from '../../../../server/auth/cronRequired';
+import { sendAtemschutzWidgetUpdate } from '../../../../server/widgets/atemschutzWidgetUpdate';
 import { ApiException } from '../../errors';
 
 /**
@@ -75,6 +76,21 @@ function uhrzeit(iso: string): string {
   });
 }
 
+/**
+ * Schickt je Einsatz einmal den Widget-Stand. Ein Fehler daran darf den Lauf
+ * der Warnungen nie scheitern lassen (`sendAtemschutzWidgetUpdate` wirft ohnehin
+ * nicht, hier steht die zweite Sicherung).
+ */
+async function updateWidgets(firecallIds: string[]): Promise<void> {
+  for (const firecallId of new Set(firecallIds)) {
+    try {
+      await sendAtemschutzWidgetUpdate(firecallId);
+    } catch (err) {
+      console.warn(`Atemschutz-Widget-Versand für ${firecallId} fehlgeschlagen`, err);
+    }
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     await cronRequired(req);
@@ -103,6 +119,13 @@ export async function POST(req: NextRequest) {
       t,
       uhrzeit,
     });
+
+    // Das Atemschutz-Widget je Einsatz mit Trupps im Einsatz auffrischen: Das
+    // hält Fortschritt und Farbe aktuell und repariert verlorene Nachrichten.
+    // `tasks` steht nur ohne `dryRun` und genau für die Trupps im Einsatz.
+    if (body.dryRun !== true) {
+      await updateWidgets(result.tasks.map((task) => task.firecallId));
+    }
 
     const gescheitert = result.results.filter(
       (r) => r.status === 'failed',

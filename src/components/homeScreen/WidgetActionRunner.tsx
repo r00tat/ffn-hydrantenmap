@@ -59,7 +59,7 @@ export default function WidgetActionRunner({
   handlers,
   onMessage,
 }: {
-  /** Bis Phase B (Atemschutz-Handler) ist die Standard-Map leer. */
+  /** Handler je Widget-Typ; eingehängt über `WidgetActionHost`. */
   handlers?: Handlers;
   /** Snackbar für Aufträge, die über den Rückfall (App geöffnet) ankamen. */
   onMessage?: (text: string) => void;
