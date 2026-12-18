@@ -136,6 +136,37 @@ describe('buildAtemschutzWidgetState', () => {
     expect(keiner.druckAt).toBeUndefined();
   });
 
+  it('liefert im Einsatz den Verbrauch, damit das Widget den Druck fortschreibt', () => {
+    const t = trupp({
+      id: '1',
+      status: 'imEinsatz',
+      abmarschZeit: minus(20),
+      druckAbmarsch: 300,
+      abfragen: [{ zeitpunkt: minus(10), druck: 220 }],
+    });
+    const stand = berechneStand(t, jetzt)!;
+    const [w] = build([t]).trupps;
+    expect(w.barProMin).toBe(Math.round(stand.verbrauch.barProMin * 100) / 100);
+    expect(w.barProMin).toBeGreaterThan(0);
+    // Fortgeschrieben ab genau dem Punkt, von dem auch die Karte rechnet.
+    expect(w.druck).toBe(stand.letzterPunkt.druck);
+    expect(w.druckAt).toBe(Date.parse(stand.letzterPunkt.zeitpunkt));
+  });
+
+  it('schreibt ohne Abmarschdruck vom angenommenen Fülldruck fort, wie die Karte', () => {
+    const t = trupp({ id: '1', status: 'imEinsatz', abmarschZeit: minus(5) });
+    const stand = berechneStand(t, jetzt)!;
+    const [w] = build([t]).trupps;
+    expect(w.druck).toBe(stand.startdruck);
+    expect(w.druckAt).toBe(Date.parse(minus(5)));
+    expect(w.barProMin).toBeGreaterThan(0);
+  });
+
+  it('liefert außerhalb des Einsatzes keinen Verbrauch', () => {
+    const [w] = build([trupp({ id: '1', status: 'zurueck', druckAbmarsch: 300 })]).trupps;
+    expect(w.barProMin).toBeUndefined();
+  });
+
   it('nimmt als Ziel das Einsatzziel, sonst den Auftrag', () => {
     const state = build([
       trupp({ id: '1', einsatzziel: 'OG 2', auftrag: 'Menschenrettung' }),

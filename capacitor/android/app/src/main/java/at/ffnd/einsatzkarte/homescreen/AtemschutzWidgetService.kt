@@ -72,7 +72,7 @@ class AtemschutzWidgetService : RemoteViewsService() {
             views.setTextViewText(R.id.status, context.getString(statusRes(trupp.status)))
 
             bindCountdown(views, trupp, now, color)
-            views.setTextViewText(R.id.detail, detail(trupp))
+            views.setTextViewText(R.id.detail, detail(trupp, now))
 
             val progress = trupp.fortschritt
             if (showProgress && progress != null) {
@@ -129,14 +129,25 @@ class AtemschutzWidgetService : RemoteViewsService() {
             views.setViewVisibility(R.id.rueckzug_label, View.GONE)
         }
 
-        /** „210 bar (10:38) · OG 2" — was fehlt, fällt weg. */
-        private fun detail(trupp: AtemschutzWidgetTrupp): String {
+        /**
+         * „≈ 182 bar (210 bar um 10:38) · OG 2" im Einsatz, sonst
+         * „210 bar (10:38) · OG 2" — was fehlt, fällt weg. Vorne steht der
+         * vermutete Druck, weil er für die Entscheidung zählt; die Messung
+         * dahinter zeigt, worauf er beruht.
+         */
+        private fun detail(trupp: AtemschutzWidgetTrupp, now: Long): String {
             val parts = mutableListOf<String>()
             val druck = trupp.druck
             if (druck != null) {
                 val time = trupp.druckAt?.let { DateFormat.getTimeFormat(context).format(Date(it)) }
-                parts += if (time != null) context.getString(R.string.widget_atemschutz_druck, druck.toString(), time)
-                else "$druck bar"
+                val estimated = AtemschutzWidgetModel.estimatedDruck(trupp, now)
+                parts += when {
+                    estimated != null && time != null -> context.getString(
+                        R.string.widget_atemschutz_druck_estimated, estimated.toString(), druck.toString(), time,
+                    )
+                    time != null -> context.getString(R.string.widget_atemschutz_druck, druck.toString(), time)
+                    else -> "$druck bar"
+                }
             }
             trupp.ziel?.let { parts += it }
             return parts.joinToString(context.getString(R.string.widget_separator))
