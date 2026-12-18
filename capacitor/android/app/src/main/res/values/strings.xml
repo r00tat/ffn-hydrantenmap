@@ -20,8 +20,10 @@
     <string name="shortcut_lager_long">Geräte &amp; Lager</string>
     <!-- Widgets -->
     <string name="widget_quick_launch_label">Schnellstart</string>
-    <string name="widget_quick_launch_description">Ein Symbol für eine Seite der Einsatzkarte: Sprach-Assistent, Tagebucheintrag, Karte, Einteilung, Fahrtenbuch oder Lager.</string>
+    <string name="widget_quick_launch_description">Ein Symbol für eine Seite der Einsatzkarte: Sprach-Assistent, Tagebucheintrag oder ein beliebiger Menüpunkt.</string>
     <string name="widget_quick_launch_config_title">Ziel des Schnellstarts</string>
+    <string name="widget_quick_launch_actions">Aktionen</string>
+    <string name="widget_quick_launch_menu_hint">Alle Menüpunkte erscheinen hier, sobald die Einsatzkarte einmal angemeldet geöffnet war.</string>
     <string name="widget_einsatz_label">Einsatz-Status</string>
     <string name="widget_einsatz_description">Der laufende Einsatz mit Stichwort, Alarmzeit und Dauer.</string>
     <string name="widget_einsatz_running">Laufender Einsatz</string>

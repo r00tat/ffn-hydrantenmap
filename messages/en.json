@@ -5651,6 +5651,7 @@
     "saveFailed": "Saving failed"
   },
   "homeScreen": {
-    "pin": "Add to home screen"
+    "pin": "Add to home screen",
+    "menuDirect": "Operation"
   }
 }

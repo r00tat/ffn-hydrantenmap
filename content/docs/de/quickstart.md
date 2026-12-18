@@ -36,11 +36,11 @@ Seiten, die du oft brauchst, kannst du als Favoriten oben im Menü anheften, dir
 
 ## Startbildschirm: Shortcuts und Widgets
 
-Tippe lange auf das App-Icon der Einsatzkarte, um direkt eine Seite zu öffnen: Sprach-Assistent, neuer Tagebucheintrag, Karte, Einteilung, Fahrtenbuch oder Lager. Einen Eintrag kannst du als eigenes Symbol auf den Startbildschirm ziehen. Die meisten Startbildschirme zeigen dort nur die ersten vier.
+Tippe lange auf das App-Icon der Einsatzkarte, um direkt eine Seite zu öffnen: Sprach-Assistent, neuer Tagebucheintrag, Karte oder Einstellungen (Server-URL). Einen Eintrag kannst du als eigenes Symbol auf den Startbildschirm ziehen. Weitere Ziele bietet das Widget „Schnellstart“.
 
 In der Android-App gibt es zusätzlich zwei Widgets:
 
-- **Schnellstart** – ein Symbol für ein Ziel deiner Wahl. Das Ziel wählst du beim Ablegen; so erreichst du auch die Ziele, die beim langen Tippen fehlen.
+- **Schnellstart** – ein Symbol für ein Ziel deiner Wahl. Das Ziel wählst du beim Ablegen: Sprach-Assistent, Tagebucheintrag oder jeden Menüpunkt, den du in der App siehst, etwa Atemschutzüberwachung oder Atemschutzsammelplatz. Die Menüpunkte erscheinen, sobald du die App einmal angemeldet geöffnet hast.
 - **Einsatz-Status** – der laufende bzw. letzte Einsatz mit Stichwort, Alarmzeit und Dauer, dazu Knöpfe für Tagebucheintrag, Einteilung und Sprach-Assistent. Ein Tipp auf den Einsatz öffnet die Karte. Solange die App offen ist, ist das Widget sofort aktuell; sonst liest es etwa alle 30 Minuten nach oder wenn du auf das Aktualisieren-Symbol tippst. Ohne Abrücken gilt ein Einsatz 24 Stunden lang als laufend.
 
 Ein einzelnes Fahrzeug aus dem Fahrtenbuch legst du über das Symbol „Zum Startbildschirm hinzufügen“ neben dem Fahrzeugnamen ab, etwa für das Tablet im Fahrzeug.

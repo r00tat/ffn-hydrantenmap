@@ -39,6 +39,18 @@ class HomeScreenPlugin : Plugin() {
         call.resolve()
     }
 
+    /**
+     * Menü der Web-App als Auswahl des Schnellstart-Widgets
+     * (`src/common/launchMenu.ts`). Unpassende Einträge fallen still weg.
+     */
+    @PluginMethod
+    fun updateLaunchMenu(call: PluginCall) {
+        val sections = LaunchMenuStore.parse(call.getArray("sections"))
+        LaunchMenuStore(context).save(sections)
+        QuickLaunchWidgetProvider.refreshFromMenu(context, sections)
+        call.resolve()
+    }
+
     @PluginMethod
     fun isPinShortcutSupported(call: PluginCall) {
         call.resolve(

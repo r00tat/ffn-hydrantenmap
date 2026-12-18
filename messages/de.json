@@ -5651,6 +5651,7 @@
     "saveFailed": "Speichern fehlgeschlagen"
   },
   "homeScreen": {
-    "pin": "Zum Startbildschirm hinzufügen"
+    "pin": "Zum Startbildschirm hinzufügen",
+    "menuDirect": "Einsatz"
   }
 }

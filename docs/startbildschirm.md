@@ -54,9 +54,44 @@ der App da sind. `launchTargets.test.ts` liest beide Android-Dateien und
 vergleicht Kennung, Pfad und Reihenfolge.
 
 Die Reihenfolge ist die Rangfolge. Die meisten Launcher zeigen beim langen
-Tippen nur die ersten vier Shortcuts. Deshalb gibt es das Widget „Schnellstart":
-Ein Symbol für ein frei gewähltes Ziel, gewählt beim Ablegen
-(`QuickLaunchConfigActivity`) und je Widget-ID gespeichert.
+Tippen nur die ersten vier Shortcuts. Die **Einstellungen** stehen deshalb an
+vierter Stelle, vor Einteilung, Fahrtenbuch und Lager: Sie sind der einzige Weg
+zur Server-URL, solange die Seite nicht lädt, und `launchTargets.test.ts` hält
+das fest. Die Ziele dahinter bleiben trotzdem im XML. Entfernt man einen
+statischen Shortcut, deaktiviert Android die bereits angehefteten Icons dazu,
+etwa „Einteilung" auf den Tablets.
+
+## Schnellstart-Widget: das ganze Menü
+
+Das Widget „Schnellstart" ist ein Symbol für ein frei gewähltes Ziel, gewählt
+beim Ablegen (`QuickLaunchConfigActivity`) und je Widget-ID gespeichert. Zur
+Wahl stehen oben die Startaktionen (Assistent, Tagebucheintrag) und darunter
+**alle Menüpunkte** in den Abschnitten des Menüs.
+
+Das Menü kommt aus der Web-App (`LaunchMenuSync`, `common/launchMenu.ts`),
+nicht aus einem vierten Katalog. Nur die Web-App weiß, welche Punkte der
+Benutzer sehen darf (`useDrawerItems`, `isVisible`) und in welcher Sprache.
+Neue Menüpunkte erscheinen so ohne App-Update. Sie schickt das Menü bei jeder
+Änderung über `HomeScreen.updateLaunchMenu`, die App legt es in den
+SharedPreferences ab. Bis zum ersten angemeldeten Öffnen bietet die Auswahl
+nur die festen Ziele aus `LaunchTarget.kt` und einen Hinweis.
+
+- **Pfad:** der `href` des Menüpunkts ohne `/einsatz/<id>`, denn die Seiten
+  folgen selbst dem aktuellen Einsatz. Die Karte öffnet `/map`. Es fehlen
+  Details (nur unter dem Einsatz erreichbar), Aktionen ohne Seite
+  (Feedback) und die Anmeldung.
+- **Symbol:** die SVG-Pfaddaten des Material-Icons aus dem Menü. Die Web-App
+  rendert die Symbole unsichtbar und liest die `d`-Attribute aus dem DOM.
+  Android zeichnet sie mit `PathParser` als weißes Motiv im blauen Kreis
+  (`LaunchIcons.kt`), wie die festen Shortcut-Symbole. Fehlt ein Pfad, gibt es
+  ein Ersatzsymbol.
+- **Gespeichert wird der ganze Punkt** (Name, Pfad, Symbol), nicht nur die
+  Kennung. Das Widget muss auch ohne Menü zeichnen können. Kommt ein neues
+  Menü, zieht `refreshFromMenu` Name und Symbol nach, etwa nach einem
+  Sprachwechsel. Fehlt der Punkt im neuen Menü, bleibt das Widget, wie es ist;
+  über das Recht entscheidet die Seite selbst.
+- Die Kennungen tragen das Präfix `menu:`, damit `diary` (Startaktion) und
+  `menu:diary` (Tagebuchseite) sich nicht ins Gehege kommen.
 
 ## Einsatz-Status
 

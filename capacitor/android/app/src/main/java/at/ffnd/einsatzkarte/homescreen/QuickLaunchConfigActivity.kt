@@ -3,6 +3,8 @@ package at.ffnd.einsatzkarte.homescreen
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -11,13 +13,17 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import at.ffnd.einsatzkarte.R
 
 /**
  * Wählt beim Ablegen eines Schnellstart-Widgets das Ziel. Eine schlichte
- * Liste in Code statt eines Layouts: sechs Zeilen mit Symbol und Namen.
+ * Liste in Code statt eines Layouts: oben die Startaktionen (Assistent,
+ * Tagebucheintrag), darunter das Menü der Web-App in seinen Abschnitten
+ * ([LaunchMenuStore]). Liegt das Menü noch nicht vor, die festen Ziele aus
+ * [LaunchTarget] und ein Hinweis.
  *
  * Randlos wie MainActivity (targetSdk ≥ 35 zeichnet ohnehin unter die
  * Systemleisten). Deshalb ohne ActionBar, mit eigenem Titel, und der Inhalt
@@ -54,7 +60,7 @@ class QuickLaunchConfigActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(8), 0, dp(8))
         }
-        LaunchTarget.ALL.forEach { target -> list.addView(row(target)) }
+        fillList(list)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(heading)
@@ -73,8 +79,43 @@ class QuickLaunchConfigActivity : AppCompatActivity() {
         setContentView(root)
     }
 
-    private fun row(target: LaunchTarget): TextView = TextView(this).apply {
-        text = getString(target.labelRes)
+    private fun fillList(list: LinearLayout) {
+        val menu = LaunchMenuStore(this).load()
+        val actions = LaunchTarget.ALL.filter { it.path.contains("?start=") }
+        list.addView(sectionHeader(getString(R.string.widget_quick_launch_actions)))
+        actions.forEach { target -> list.addView(targetRow(target)) }
+        if (menu.isEmpty()) {
+            (LaunchTarget.ALL - actions.toSet()).forEach { target -> list.addView(targetRow(target)) }
+            list.addView(hint(getString(R.string.widget_quick_launch_menu_hint)))
+            return
+        }
+        menu.forEach { section ->
+            list.addView(sectionHeader(section.title))
+            section.items.forEach { item -> list.addView(itemRow(item)) }
+        }
+    }
+
+    private fun sectionHeader(title: String): TextView = TextView(this).apply {
+        text = title
+        setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Body2)
+        setTextColor(ContextCompat.getColor(context, R.color.colorPrimary))
+        setPadding(dp(20), dp(20), dp(20), dp(4))
+    }
+
+    private fun hint(message: String): TextView = TextView(this).apply {
+        text = message
+        setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Caption)
+        setPadding(dp(20), dp(16), dp(20), dp(8))
+    }
+
+    private fun targetRow(target: LaunchTarget): TextView =
+        row(getString(target.labelRes), ContextCompat.getDrawable(this, target.iconRes)) { choose(target) }
+
+    private fun itemRow(item: LaunchMenuItem): TextView =
+        row(item.label, BitmapDrawable(resources, LaunchIcons.bitmap(this, item.iconPath))) { choose(item) }
+
+    private fun row(label: String, icon: Drawable?, onClick: () -> Unit): TextView = TextView(this).apply {
+        text = label
         // Primäre Textfarbe des Themes (hell/dunkel); ein nacktes TextView
         // nähme die blasse sekundäre.
         setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Subhead)
@@ -83,15 +124,24 @@ class QuickLaunchConfigActivity : AppCompatActivity() {
         minHeight = dp(64)
         setPadding(dp(20), dp(8), dp(20), dp(8))
         compoundDrawablePadding = dp(20)
-        setCompoundDrawablesRelativeWithIntrinsicBounds(target.iconRes, 0, 0, 0)
+        setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null)
         val outValue = TypedValue()
         context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
         setBackgroundResource(outValue.resourceId)
-        setOnClickListener { choose(target) }
+        setOnClickListener { onClick() }
     }
 
     private fun choose(target: LaunchTarget) {
         QuickLaunchWidgetProvider.saveTarget(this, appWidgetId, target)
+        finishWithWidget()
+    }
+
+    private fun choose(item: LaunchMenuItem) {
+        QuickLaunchWidgetProvider.saveItem(this, appWidgetId, item)
+        finishWithWidget()
+    }
+
+    private fun finishWithWidget() {
         QuickLaunchWidgetProvider.render(this, AppWidgetManager.getInstance(this), appWidgetId)
         setResult(
             Activity.RESULT_OK,

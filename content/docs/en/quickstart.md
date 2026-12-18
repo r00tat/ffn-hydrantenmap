@@ -36,11 +36,11 @@ Pin pages you use often to the top of the menu as favorites, right below Map, De
 
 ## Home screen: shortcuts and widgets
 
-Long-press the Einsatzkarte app icon to open a page directly: voice assistant, new diary entry, map, crew assignment, logbook or storage. You can drag an entry onto the home screen as its own icon. Most home screens only show the first four there.
+Long-press the Einsatzkarte app icon to open a page directly: voice assistant, new diary entry, map or settings (server URL). You can drag an entry onto the home screen as its own icon. The Quick launch widget offers more targets.
 
 The Android app also offers two widgets:
 
-- **Quick launch** – one icon for a target of your choice. You pick the target when placing it, which also gives you the targets missing from the long-press menu.
+- **Quick launch** – one icon for a target of your choice. You pick the target when placing it: voice assistant, diary entry or any menu item you can see in the app, such as breathing apparatus monitoring or the staging area. The menu items appear once you have opened the app signed in.
 - **Operation status** – the running or last operation with keyword, alarm time and duration, plus buttons for a diary entry, crew assignment and the voice assistant. Tapping the operation opens the map. While the app is open the widget is up to date immediately; otherwise it refreshes about every 30 minutes or when you tap the refresh icon. Without a departure time an operation counts as running for 24 hours.
 
 To place a single vehicle from the logbook on the home screen, use the "Add to home screen" icon next to the vehicle name, for example for the tablet in the vehicle.

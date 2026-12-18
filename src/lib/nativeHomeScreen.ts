@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { FirecallArt } from '../common/firecallArt';
+import type { LaunchMenuSection } from '../common/launchMenu';
 import { parseTimestamp } from '../common/time-format';
 import type { Firecall } from '../components/firebase/firestore';
 
@@ -47,9 +48,14 @@ interface HomeScreenPlugin {
   updateEinsatz(snapshot: EinsatzWidgetSnapshot): Promise<void>;
   isPinShortcutSupported(): Promise<{ supported: boolean }>;
   pinShortcut(options: PinShortcutOptions): Promise<void>;
+  updateLaunchMenu(menu: { sections: LaunchMenuSection[] }): Promise<void>;
 }
 
 const HomeScreen = registerPlugin<HomeScreenPlugin>(PLUGIN_NAME);
+
+export function isHomeScreenAvailable(): boolean {
+  return available();
+}
 
 function available(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable(PLUGIN_NAME);
@@ -98,4 +104,14 @@ export async function isPinShortcutSupported(): Promise<boolean> {
 export async function pinShortcut(options: PinShortcutOptions): Promise<void> {
   if (!available()) return;
   await HomeScreen.pinShortcut(options);
+}
+
+/**
+ * Übergibt das Menü als Auswahl des Schnellstart-Widgets. Ohne Plugin ein
+ * No-op; eine App, die das Plugin, aber noch nicht diese Methode kennt,
+ * lehnt ab — das schluckt der Aufrufer.
+ */
+export async function updateLaunchMenu(sections: LaunchMenuSection[]): Promise<void> {
+  if (!available()) return;
+  await HomeScreen.updateLaunchMenu({ sections });
 }

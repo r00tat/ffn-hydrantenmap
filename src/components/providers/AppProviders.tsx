@@ -61,6 +61,9 @@ const LiveLocationProvider = dynamic(() => import('./LiveLocationProvider'), {
 const LaunchActions = dynamic(() => import('../homeScreen/LaunchActions'), {
   ssr: false,
 });
+const LaunchMenuSync = dynamic(() => import('../homeScreen/LaunchMenuSync'), {
+  ssr: false,
+});
 const EinsatzWidgetSync = dynamic(
   () => import('../homeScreen/EinsatzWidgetSync'),
   { ssr: false },
@@ -115,6 +118,7 @@ function LogedinApp({ children }: AppProps) {
                           <GlobalHotkeys />
                           <LaunchActions />
                           <EinsatzWidgetSync />
+                          <LaunchMenuSync />
                           <Box
                             className="print-content-root"
                             sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}
