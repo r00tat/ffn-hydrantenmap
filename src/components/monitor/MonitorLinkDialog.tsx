@@ -305,22 +305,6 @@ export default function MonitorLinkDialog({
                   );
                 })}
               </FormGroup>
-              {config.details.sections.includes('crew') && (
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={config.details.hideCrewFunktionen}
-                      onChange={(e) =>
-                        update((c) => ({
-                          ...c,
-                          details: { ...c.details, hideCrewFunktionen: e.target.checked },
-                        }))
-                      }
-                    />
-                  }
-                  label={t('hideCrewFunktionen')}
-                />
-              )}
             </>
           )}
 
@@ -405,6 +389,22 @@ export default function MonitorLinkDialog({
               label={t('showHeader')}
             />
           </Stack>
+          {config.view !== 'map' && config.details.sections.includes('crew') && (
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={config.details.hideCrewFunktionen}
+                  onChange={(e) =>
+                    update((c) => ({
+                      ...c,
+                      details: { ...c.details, hideCrewFunktionen: e.target.checked },
+                    }))
+                  }
+                />
+              }
+              label={t('hideCrewFunktionen')}
+            />
+          )}
           <TextField
             select
             label={t('maxAgeHours')}

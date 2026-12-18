@@ -387,7 +387,8 @@ ohne Ausrückeordnung alle wie im Besatzungs-Board, eigene vor fremden. Je Perso
 (`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Am Link lässt
 sich die Funktion an den Personen auf einem Fahrzeug ausblenden
 (`details.hideCrewFunktionen`, „Funktionen der eingeteilten Personen
-ausblenden"); die Spalte entfällt dann, die Übersicht am Fahrzeug bleibt. Neben dem
+ausblenden", im Dialog unter „Darstellung", liegt aber bei den Details, weil
+es nur die Besatzung betrifft); die Spalte entfällt dann, die Übersicht am Fahrzeug bleibt. Neben dem
 Fahrzeugnamen stehen Personenzahl (mit Sitzplätzen, sofern bekannt) und
 besetzte bzw. offene Funktionen wie in der Einteilung (`VehicleCrewSummary`).
 Sitzplätze und ersetzte Funktionen (EL statt GK) stehen in den
