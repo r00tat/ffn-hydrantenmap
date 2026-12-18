@@ -50,8 +50,19 @@ export interface AtemschutzWidgetTrupp {
   kritischAt?: number;
   /** Zum Zeitpunkt `generatedAt`; nur im Einsatz mit Abmarsch. */
   dringlichkeit?: Dringlichkeit;
+  /**
+   * Letzter Messpunkt. Im Einsatz derselbe, von dem die Karte den vermuteten
+   * Druck fortschreibt (`berechneStand().letzterPunkt`, ohne Abmarschdruck
+   * also der angenommene Fülldruck), sonst die jüngste Abfrage mit Druck.
+   */
   druck?: number;
   druckAt?: number;
+  /**
+   * Maßgeblicher Verbrauch in bar/min, nur im Einsatz. Das Widget schreibt
+   * damit den vermuteten Druck ab `druck`/`druckAt` selbst fort — ohne Netz,
+   * wie die Karte (`vermuteterDruck`).
+   */
+  barProMin?: number;
   /** Einsatzziel, sonst Auftrag; gekürzt auf `ZIEL_MAX`. */
   ziel?: string;
   /** `fortschrittProzent` zum Zeitpunkt `generatedAt`, gerundet. */
@@ -115,6 +126,7 @@ function toWidgetTrupp(
   const stand = berechneStand(trupp, jetzt, { vorgabe });
   if (!stand) return base;
   const abmarschAt = ms(trupp.abmarschZeit);
+  const druckAt = ms(stand.letzterPunkt.zeitpunkt);
   const rueckzugAt = ms(stand.rueckzugZeit);
   const rueckzugSeit = ms(stand.rueckzugSeit);
   const pausiertSeit = ms(stand.pausiertSeit);
@@ -130,6 +142,13 @@ function toWidgetTrupp(
   return {
     ...base,
     ...(abmarschAt !== undefined ? { abmarschAt } : {}),
+    ...(druckAt !== undefined
+      ? {
+          druck: stand.letzterPunkt.druck,
+          druckAt,
+          barProMin: Math.round(stand.verbrauch.barProMin * 100) / 100,
+        }
+      : {}),
     ...(rueckzugAt !== undefined ? { rueckzugAt } : {}),
     dringlichkeit: dringlichkeit(stand),
     fortschritt: Math.round(fortschrittProzent(stand)),

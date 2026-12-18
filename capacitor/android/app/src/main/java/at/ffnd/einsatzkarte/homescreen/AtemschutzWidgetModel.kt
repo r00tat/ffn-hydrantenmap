@@ -31,8 +31,11 @@ data class AtemschutzWidgetTrupp(
     val kritischAt: Long? = null,
     /** Zum Zeitpunkt `generatedAt`. */
     val dringlichkeit: WidgetColor? = null,
+    /** Letzter Messpunkt; im Einsatz der Ausgangspunkt der Fortschreibung. */
     val druck: Int? = null,
     val druckAt: Long? = null,
+    /** Maßgeblicher Verbrauch in bar/min, nur im Einsatz. */
+    val barProMin: Double? = null,
     val ziel: String? = null,
     /** Verbrauch in Prozent (0–100) zum Zeitpunkt `generatedAt`. */
     val fortschritt: Int? = null,
@@ -81,6 +84,9 @@ object AtemschutzWidgetModel {
     /** Ab hier gilt der Stand als alt, „Stand hh:mm" wird orange. */
     const val STALE_MS = 15L * 60L * 1000L
 
+    /** Takt, in dem der vermutete Druck neu gezeichnet wird (±1 min genügt). */
+    const val ESTIMATE_REFRESH_MS = 60L * 1000L
+
     /** Kaputtes JSON → `null`; Zeilen mit unbekanntem Status fallen weg. */
     fun parse(json: String?): AtemschutzWidgetState? {
         if (json.isNullOrBlank()) return null
@@ -128,6 +134,7 @@ object AtemschutzWidgetModel {
             dringlichkeit = WidgetColor.fromWire(string(row, "dringlichkeit")),
             druck = long(row, "druck")?.toInt(),
             druckAt = long(row, "druckAt"),
+            barProMin = double(row, "barProMin")?.takeIf { it > 0 },
             ziel = string(row, "ziel")?.takeIf { it.isNotBlank() },
             fortschritt = long(row, "fortschritt")?.toInt()?.coerceIn(0, 100),
         )
@@ -138,6 +145,12 @@ object AtemschutzWidgetModel {
         if (!obj.has(key) || obj.isNull(key)) return null
         val value = obj.optDouble(key, Double.NaN)
         return if (value.isNaN() || value.isInfinite()) null else value.toLong()
+    }
+
+    private fun double(obj: JSONObject, key: String): Double? {
+        if (!obj.has(key) || obj.isNull(key)) return null
+        val value = obj.optDouble(key, Double.NaN)
+        return if (value.isNaN() || value.isInfinite()) null else value
     }
 
     private fun string(obj: JSONObject, key: String): String? =
@@ -171,10 +184,31 @@ object AtemschutzWidgetModel {
             .filter { it > nowMs }
             .minOrNull()
 
-    /** Wann neu gezeichnet werden muss: Farbwechsel oder „Stand" wird orange. */
+    /**
+     * Vermuteter Druck zum Zeitpunkt [nowMs], fortgeschrieben aus dem letzten
+     * Messpunkt mit dem maßgeblichen Verbrauch — dieselbe Rechnung wie
+     * `vermuteterDruck` in `berechneStand` (src/common/atemschutzUeberwachung.ts).
+     * Nur im Einsatz; fehlt etwas, `null`.
+     */
+    fun estimatedDruck(trupp: AtemschutzWidgetTrupp, nowMs: Long): Int? {
+        if (trupp.status != TruppStatus.IM_EINSATZ) return null
+        val druck = trupp.druck ?: return null
+        val druckAt = trupp.druckAt ?: return null
+        val barProMin = trupp.barProMin ?: return null
+        val minutes = (nowMs - druckAt).coerceAtLeast(0L) / 60_000.0
+        return Math.round(druck - barProMin * minutes).toInt().coerceAtLeast(0)
+    }
+
+    /**
+     * Wann neu gezeichnet werden muss: Farbwechsel, „Stand" wird orange oder —
+     * solange ein Druck fortgeschrieben wird — in einer Minute.
+     */
     fun nextRender(state: AtemschutzWidgetState, nowMs: Long): Long? {
         val staleAt = (state.generatedAt + STALE_MS).takeIf { state.generatedAt > 0 && it > nowMs }
-        return listOfNotNull(nextColorChange(state, nowMs), staleAt).minOrNull()
+        val estimateAt = (nowMs + ESTIMATE_REFRESH_MS).takeIf {
+            state.trupps.any { t -> estimatedDruck(t, nowMs)?.let { it > 0 } == true }
+        }
+        return listOfNotNull(nextColorChange(state, nowMs), staleAt, estimateAt).minOrNull()
     }
 
     fun isStale(state: AtemschutzWidgetState, nowMs: Long): Boolean =

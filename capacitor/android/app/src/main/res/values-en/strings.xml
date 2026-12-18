@@ -48,6 +48,7 @@
     <string name="widget_atemschutz_stand">As of %s</string>
     <string name="widget_atemschutz_switch">Switch operation</string>
     <string name="widget_atemschutz_druck">%1$s bar (%2$s)</string>
+    <string name="widget_atemschutz_druck_estimated">≈ %1$s bar (%2$s bar at %3$s)</string>
     <string name="widget_atemschutz_progress">Show progress bar</string>
     <string name="widget_atemschutz_progress_hint">A bar per team shows how much air has been used up to the retreat pressure.</string>
     <string name="widget_atemschutz_config_title">Breathing apparatus widget</string>

@@ -233,7 +233,7 @@ FCM-Dienst und Aufträge an die Web-App gehen deshalb über den Main-Thread.
 ## Atemschutz-Widget
 
 Für das Tablet am Sammelplatz: die Trupps des **in der App gewählten**
-Einsatzes mit Restzeit, letztem Druck und Ziel, wahlweise mit Fortschrittsbalken
+Einsatzes mit Restzeit, vermutetem Druck und Ziel, wahlweise mit Fortschrittsbalken
 (Einstellung je Widget). Ein Tausch-Symbol im Kopf öffnet `/einsaetze` zum
 Wechseln, Titel und leerer Zustand öffnen `/atemschutzueberwachung`.
 
@@ -256,6 +256,17 @@ Wechseln, Titel und leerer Zustand öffnen `/atemschutzueberwachung`.
   Farbwechsel (gelb bei einem Drittel der erwarteten Dauer vor dem Rückzug, rot
   ab `kritischAt`) plant ein `AlarmManager.setAndAllowWhileIdle`. Ein Stand
   älter als 15 Minuten wird orange markiert.
+- **Vermuteter Druck:** Im Einsatz zeigt die Zeile „≈ 182 bar (210 bar um
+  10:38)“: vorne der fortgeschriebene Druck, dahinter die Messung, auf der er
+  beruht. Der Stand liefert dafür den letzten Messpunkt aus `berechneStand`
+  (`druck`/`druckAt`, ohne Abmarschdruck der angenommene Fülldruck) und den
+  maßgeblichen Verbrauch `barProMin`; `AtemschutzWidgetModel.estimatedDruck`
+  rechnet wie `vermuteterDruck` der Karte, also auch ohne Netz. Nur der
+  letzte gemessene Druck half wenig: Er ist nach zehn Minuten Atemschutz
+  bei üblichem Verbrauch schon um rund 50 bar überholt. Solange ein Druck über 0 fortgeschrieben
+  wird, zeichnet das Widget jede Minute neu (`ESTIMATE_REFRESH_MS`, im Doze
+  seltener, das genügt). Außerhalb des Einsatzes bleibt es beim gemessenen
+  Druck.
 - **Reihenfolge der Pushes:** FCM garantiert keine Reihenfolge; ein Push mit
   älterem `generatedAt` als der gespeicherte Stand desselben Einsatzes wird
   verworfen, und die `firecallId` der Nachricht muss zur Nutzlast passen.

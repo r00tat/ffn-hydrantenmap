@@ -51,6 +51,7 @@
     <string name="widget_atemschutz_stand">Stand %s</string>
     <string name="widget_atemschutz_switch">Einsatz wechseln</string>
     <string name="widget_atemschutz_druck">%1$s bar (%2$s)</string>
+    <string name="widget_atemschutz_druck_estimated">≈ %1$s bar (%2$s bar um %3$s)</string>
     <string name="widget_atemschutz_progress">Fortschrittsbalken zeigen</string>
     <string name="widget_atemschutz_progress_hint">Ein Balken je Trupp zeigt, wie viel der Luft bis zum Rückzugsdruck verbraucht ist.</string>
     <string name="widget_atemschutz_config_title">Atemschutz-Widget</string>
