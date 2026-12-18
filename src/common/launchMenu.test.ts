@@ -18,10 +18,22 @@ describe('launchPathFor', () => {
     expect(launchPathFor(entry({ id: 'feedback', href: '#', onClick: () => {} }))).toBeUndefined();
   });
 
-  it('lässt Einsatzabschnitte ohne eigenen Pfad weg', () => {
+  it('öffnet Details und Geräte im Einsatz über ihre Seiten ohne Einsatz-ID', () => {
     expect(
-      launchPathFor(entry({ id: 'details', href: '/', einsatzSection: 'details' })),
-    ).toBeUndefined();
+      launchPathFor(
+        entry({ id: 'details', href: '/', einsatzSection: 'details', launchPath: '/details' }),
+      ),
+    ).toBe('/details');
+    expect(
+      launchPathFor(
+        entry({
+          id: 'geraetEinsatz',
+          href: '/einsaetze',
+          einsatzSection: 'geraete',
+          launchPath: '/einsatz-geraete',
+        }),
+      ),
+    ).toBe('/einsatz-geraete');
   });
 
   it('lässt die Anmeldung weg', () => {
@@ -32,7 +44,7 @@ describe('launchPathFor', () => {
 describe('buildLaunchMenu', () => {
   const directItems = [
     entry({ id: 'map', href: '/', einsatzSection: '' }),
-    entry({ id: 'details', href: '/', einsatzSection: 'details' }),
+    entry({ id: 'details', href: '/', einsatzSection: 'details', launchPath: '/details' }),
     entry({ id: 'firecalls', href: '/einsaetze', einsatzSection: 'einsaetze' }),
   ];
   const groups = [
@@ -61,6 +73,7 @@ describe('buildLaunchMenu', () => {
         title: 'Einsatz',
         items: [
           { id: 'menu:map', label: 'map', path: '/map' },
+          { id: 'menu:details', label: 'details', path: '/details' },
           { id: 'menu:firecalls', label: 'firecalls', path: '/einsaetze' },
         ],
       },

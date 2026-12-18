@@ -14,6 +14,11 @@ export interface MenuEntry {
   text: string;
   href: string;
   einsatzSection?: string;
+  /**
+   * Seite ohne Einsatz-ID für den Schnellstart, wenn `href` nicht dahin
+   * führt — etwa weil das Menü ohne Einsatz bewusst zur Einsatzwahl springt.
+   */
+  launchPath?: string;
   onClick?: () => void;
   admin?: boolean;
 }
@@ -51,11 +56,13 @@ const EXCLUDED_IDS = new Set(['login']);
  * Menüpunkt keine eigene Seite hat.
  *
  * Die Seiten folgen selbst dem aktuellen Einsatz, deshalb der Pfad ohne
- * `/einsatz/<id>`. Einzig die Karte liegt unter `/` und Details nur unter
- * dem Einsatz — die Karte öffnet `/map`, Details fehlen.
+ * `/einsatz/<id>`. Die Karte liegt unter `/` und öffnet `/map`; wo `href`
+ * nicht zur Seite des aktuellen Einsatzes führt (Details, Geräte im Einsatz),
+ * gibt der Menüpunkt `launchPath` an.
  */
 export function launchPathFor(item: MenuEntry): string | undefined {
   if (item.onClick || EXCLUDED_IDS.has(item.id)) return undefined;
+  if (item.launchPath) return item.launchPath;
   if (!item.href.startsWith('/') || item.href.startsWith('//')) return undefined;
   if (item.href === '/') return item.einsatzSection === '' ? '/map' : undefined;
   return item.href;

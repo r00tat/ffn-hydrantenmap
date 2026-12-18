@@ -107,6 +107,8 @@ export interface DrawerLink {
   signedInOnly?: boolean;
   /** When set, the link points to /einsatz/[firecallId]/[einsatzSection] */
   einsatzSection?: string;
+  /** Seite ohne Einsatz-ID für das Schnellstart-Widget, siehe `launchPathFor`. */
+  launchPath?: string;
   /** When set, render as a non-link clickable that invokes this handler. */
   onClick?: () => void;
 }
@@ -177,6 +179,7 @@ export function useDrawerItems(): {
       icon: <InfoIcon />,
       href: '/',
       einsatzSection: 'details',
+      launchPath: '/details',
     },
     {
       id: 'firecalls',
@@ -303,6 +306,7 @@ export function useDrawerItems(): {
           icon: <Inventory2Icon />,
           href: '/einsaetze',
           einsatzSection: 'geraete',
+          launchPath: '/einsatz-geraete',
         },
         {
           id: 'print',

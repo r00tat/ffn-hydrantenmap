@@ -77,9 +77,13 @@ SharedPreferences ab. Bis zum ersten angemeldeten Öffnen bietet die Auswahl
 nur die festen Ziele aus `LaunchTarget.kt` und einen Hinweis.
 
 - **Pfad:** der `href` des Menüpunkts ohne `/einsatz/<id>`, denn die Seiten
-  folgen selbst dem aktuellen Einsatz. Die Karte öffnet `/map`. Es fehlen
-  Details (nur unter dem Einsatz erreichbar), Aktionen ohne Seite
-  (Feedback) und die Anmeldung.
+  folgen selbst dem aktuellen Einsatz (dem gewählten, sonst dem jüngsten). Die
+  Karte öffnet `/map`. Wo der `href` nicht zur Seite des aktuellen Einsatzes
+  führt, trägt der Menüpunkt `launchPath`: Details öffnen `/details`, Geräte im
+  Einsatz `/einsatz-geraete` — deren `href` springt ohne Einsatz bewusst zur
+  Einsatzwahl, und `/geraete` ist das Lager. Ein Test in
+  `drawerItems.test.tsx` prüft, dass jeder Einsatzabschnitt so eine Seite hat.
+  Es fehlen Aktionen ohne Seite (Feedback) und die Anmeldung.
 - **Symbol:** die SVG-Pfaddaten des Material-Icons aus dem Menü. Die Web-App
   rendert die Symbole unsichtbar und liest die `d`-Attribute aus dem DOM.
   Android zeichnet sie mit `PathParser` als weißes Motiv im blauen Kreis
