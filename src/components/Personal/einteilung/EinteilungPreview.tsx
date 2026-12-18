@@ -27,6 +27,7 @@ import {
   DEFAULT_QUALIFICATION_RANK,
   toRankRows,
   withDispatchOrder,
+  withRequirementFunktionen,
   type EinteilungRules,
   type QualificationRank,
 } from '../../../common/crewProposal/einteilungRules';
@@ -185,10 +186,12 @@ function DispatchOrderSummary({ orders }: { orders: readonly DispatchOrder[] }) 
 
 export function RulesFlow({
   rules,
-  funktionen,
+  funktionen: groupFunktionen,
   catalog,
 }: Pick<PreviewProps, 'rules' | 'funktionen' | 'catalog'>) {
   const t = useTranslations('einteilungRules');
+  // Anforderungen (Technik) zeigen ihren Namen statt der ID.
+  const funktionen = withRequirementFunktionen(groupFunktionen, rules);
   const funktionName = (id: string) => findCrewFunktion(funktionen, id).shortForm;
   const seatVehicles = rules.vehicles.filter((v) => v.seats !== undefined);
 
@@ -329,7 +332,7 @@ export function RulesFlow({
  */
 export function RulesTestRun({
   rules,
-  funktionen,
+  funktionen: groupFunktionen,
   catalog,
   alarms,
   personal,
@@ -338,6 +341,7 @@ export function RulesTestRun({
   serviceArea,
 }: PreviewProps) {
   const t = useTranslations('einteilungRules');
+  const funktionen = withRequirementFunktionen(groupFunktionen, rules);
   const format = useFormatter();
   const [alarmId, setAlarmId] = useState<string>();
   const [chosen, setChosen] = useState<readonly string[]>();

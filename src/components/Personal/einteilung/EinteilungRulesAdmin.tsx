@@ -10,13 +10,16 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { saveEinteilungRules } from '../../../app/groups/einteilungRulesActions';
 import { DEFAULT_CREW_FUNKTION } from '../../../common/crewFunktionen';
+import { appQualificationShortForms } from '../../../common/crewProposal/appQualifications';
 import { firecallToSample } from '../../../common/crewProposal/firecallSamples';
 import {
   EMPTY_EINTEILUNG_RULES,
   type EinteilungRules,
   type EinteilungStage,
   type VehicleRules,
+  newRequirementId,
   usedShortForms,
+  withRequirementFunktionen,
 } from '../../../common/crewProposal/einteilungRules';
 import { crewVehicleNames } from '../../../common/vehicle-utils';
 import useEinteilungRules from '../../../hooks/useEinteilungRules';
@@ -63,7 +66,11 @@ export default function EinteilungRulesAdmin({ groupId }: { groupId: string }) {
 
   const rules = draft ?? stored ?? EMPTY_EINTEILUNG_RULES;
   const catalog = qualifications?.catalog ?? [];
-  const shortForms = shortFormOptions(catalog, usedShortForms(rules));
+  // Dazu die Kürzel, die nur in der Einsatzkarte vergeben sind (TEC).
+  const shortForms = shortFormOptions(catalog, [
+    ...usedShortForms(rules),
+    ...appQualificationShortForms(persons),
+  ]);
   const selectableFunktionen = funktionen.filter(
     (f) => !f.hidden && f.id !== DEFAULT_CREW_FUNKTION,
   );
@@ -96,6 +103,7 @@ export default function EinteilungRulesAdmin({ groupId }: { groupId: string }) {
   const removeStage = (index: number) => {
     const funktion = rules.stages[index].funktion;
     setDraft({
+      ...rules,
       stages: rules.stages.filter((_, i) => i !== index),
       vehicles: rules.vehicles.map((v) => ({
         ...v,
@@ -175,6 +183,24 @@ export default function EinteilungRulesAdmin({ groupId }: { groupId: string }) {
           >
             {t('addStage')}
           </Button>
+          {/* Anforderung ohne Funktion, etwa „Technik": Plätze am Fahrzeug
+              für Personen mit einem Kürzel, die als FM mitfahren. */}
+          <Button
+            startIcon={<AddIcon />}
+            onClick={() =>
+              setStages([
+                ...rules.stages,
+                {
+                  funktion: newRequirementId(rules.stages),
+                  requirement: t('requirementDefaultName'),
+                  qualifications: [],
+                },
+              ])
+            }
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            {t('addRequirement')}
+          </Button>
         </Stack>
 
         <Stack spacing={1}>
@@ -185,7 +211,7 @@ export default function EinteilungRulesAdmin({ groupId }: { groupId: string }) {
               key={name}
               vehicleName={name}
               value={rules.vehicles.find((v) => v.vehicleName === name)}
-              funktionen={selectableFunktionen}
+              funktionen={withRequirementFunktionen(selectableFunktionen, rules)}
               stageFunktionIds={rules.stages.map((s) => s.funktion)}
               catalog={catalog}
               shortForms={shortForms}

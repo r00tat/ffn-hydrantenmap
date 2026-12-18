@@ -77,8 +77,9 @@ Vergeben wird im Reiter „Rang je Qualifikation": In jeder Zelle ohne Kürzel
 aus dem Alarm (und außer FM, das jede Person hat) steht ein Haken. Eine
 vergebene Zelle ist gestrichelt umrandet und hinterlegt, der Rang darin gilt
 wie sonst. Ein Kürzel, das noch in keiner Regel und keinem Alarm steht, lässt
-sich mit „Kürzel ergänzen" als Spalte anlegen; danach steht es über die
-Personen, die es haben, in der Liste aller Kürzel. Geschrieben wird mit den
+sich mit „Kürzel ergänzen" als Spalte anlegen. Sobald eine Person es hat,
+bleibt es immer Spalte — auch wenn keine Regel es nennt — und wird in den
+Ranglisten der Einteilungsregeln angeboten (`appQualificationShortForms`). Geschrieben wird mit den
 Rängen in `savePersonQualificationRanks` (`personal.manage`); die Liste wird
 nur ersetzt, wenn sie mitkommt.
 
@@ -278,6 +279,24 @@ Fahrzeug mit ZK und GK beide braucht. Das wirkt nur auf noch offene
 Positionen; deshalb muss die ersetzende Stufe vor den ersetzten stehen. Früher
 war „ersetzt" ein einzelner Text; `sanitizeEinteilungRules` liest ihn als
 Liste mit einem Eintrag, eine Migration braucht es nicht.
+
+**Anforderung ohne Funktion** (Technik): Manche Plätze verlangen eine
+Erfahrung, aber keine Funktion — etwa bei technischen Einsätzen ab T2 zwei
+Personen mit `TEC` am RLF. Eine Anforderung ist eine Stufe mit eigener ID
+(`anforderung:…`, `REQUIREMENT_PREFIX`) und einem Namen (`requirement`) statt
+einer Funktion der Besatzung; am Fahrzeug wird sie wie eine Funktion als
+Position gewählt, mit Anzahl. Der Vorschlag besetzt ihre Plätze mit Personen,
+die ein Kürzel der Rangliste haben, setzt sie aber als **FM** aufs Fahrzeug:
+An der Person steht keine Funktion. Wer schon auf dem Fahrzeug sitzt — von
+Hand eingeteilt oder in einer früheren Stufe desselben Vorschlags, auch als
+MA oder GK — und ein Kürzel hat, deckt einen Platz (je Person einer). Sonst
+setzte jeder weitere Druck noch einmal zwei dazu. Deshalb gehört die
+Anforderung **hinter** die Funktionsstufen. Mit „Nur bei Ausrückeordnung"
+gilt sie nur für die gewählten Ordnungen; „ab T2" braucht dafür eine eigene
+Ausrückeordnung für T2/T3. Weder „einmal je Einsatz" noch „ersetzt" gibt es
+für Anforderungen. Für die Anzeige (Ablauf, Testlauf, offene Plätze,
+Positionsauswahl) liefert `requirementFunktionen` sie als Funktionen mit
+ihrem Namen.
 
 **Rangliste der übrigen Sitzplätze** (TMB): Die Hubrettung braucht einen
 Maschinisten mit `TMB` (Position MA mit eigener Rangliste) und darüber hinaus

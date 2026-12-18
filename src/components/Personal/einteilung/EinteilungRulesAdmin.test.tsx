@@ -147,6 +147,35 @@ describe('EinteilungRulesAdmin', () => {
     ]);
   });
 
+  it('legt eine Anforderung ohne Funktion an und bietet sie am Fahrzeug als Position an', async () => {
+    renderWithIntl(<EinteilungRulesAdmin groupId="ffnd" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anforderung hinzufügen' }));
+    const stage = within(screen.getByTestId('stage-0'));
+    // Ein Name statt der Funktionsauswahl, keine EL-Felder.
+    expect(stage.getByLabelText('Anforderung')).toHaveValue('Technik');
+    expect(stage.queryByLabelText('einmal je Einsatz')).toBeNull();
+
+    fireEvent.click(screen.getByText('KDTFA'));
+    fireEvent.click(screen.getByRole('button', { name: 'Position hinzufügen' }));
+    const selects = screen.getAllByRole('combobox', { name: 'Funktion' });
+    fireEvent.mouseDown(selects[selects.length - 1]);
+    fireEvent.click(await screen.findByRole('option', { name: 'Technik' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Regeln speichern' }));
+
+    await waitFor(() => expect(saveEinteilungRules).toHaveBeenCalledTimes(1));
+    const { rules } = saveEinteilungRules.mock.calls[0][0] as {
+      rules: {
+        stages: { funktion: string; requirement?: string }[];
+        vehicles: { positions: { funktion: string }[] }[];
+      };
+    };
+    expect(rules.stages).toHaveLength(1);
+    expect(rules.stages[0].funktion).toMatch(/^anforderung:/);
+    expect(rules.stages[0].requirement).toBe('Technik');
+    expect(rules.vehicles[0].positions).toEqual([{ funktion: rules.stages[0].funktion }]);
+  });
+
   it('bietet keine Anhänger und Aufbauten an', () => {
     renderWithIntl(<EinteilungRulesAdmin groupId="ffnd" />);
     expect(screen.getByText('KDTFA')).toBeInTheDocument();

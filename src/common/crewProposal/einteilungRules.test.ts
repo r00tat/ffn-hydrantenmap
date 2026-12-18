@@ -9,6 +9,8 @@ import {
   sanitizePersonRanks,
   sanitizeRankList,
   withDispatchOrder,
+  requirementFunktionen,
+  isRequirement,
   toStoredEinteilungRules,
 } from './einteilungRules';
 
@@ -297,5 +299,53 @@ describe('Stufen nur bei bestimmten Ausrückeordnungen', () => {
       stages: [{ funktion: 'ats', qualifications: [], dispatchOrderIds: ['geloescht'] }],
     };
     expect(withDispatchOrder(stale, technik).stages).toHaveLength(1);
+  });
+});
+
+describe('Anforderungen ohne Funktion', () => {
+  it('liest eine Anforderung mit Namen und ohne EL-Felder', () => {
+    const [stage] = sanitizeEinteilungRules({
+      stages: [
+        {
+          funktion: 'anforderung:tech',
+          requirement: ' Technik ',
+          qualifications: [{ shortForm: 'TEC' }],
+          oncePerFirecall: true,
+          replaces: ['Gruppenkommandant'],
+        },
+      ],
+      vehicles: [],
+    }).stages;
+    expect(stage).toEqual({
+      funktion: 'anforderung:tech',
+      requirement: 'Technik',
+      qualifications: [{ shortForm: 'TEC', rank: 1 }],
+    });
+  });
+
+  it('gibt einer Anforderung ohne Namen einen und ignoriert Namen an Funktionen', () => {
+    const { stages } = sanitizeEinteilungRules({
+      stages: [
+        { funktion: 'anforderung:x', qualifications: [] },
+        { funktion: 'Maschinist', requirement: 'Technik', qualifications: [] },
+      ],
+      vehicles: [],
+    });
+    expect(stages[0].requirement).toBe('Anforderung');
+    expect(stages[1]).not.toHaveProperty('requirement');
+  });
+
+  it('liefert die Anforderungen als Funktionen für die Anzeige', () => {
+    const defs = requirementFunktionen({
+      stages: [
+        { funktion: 'Maschinist', qualifications: [] },
+        { funktion: 'anforderung:tech', requirement: 'Technik', qualifications: [] },
+      ],
+    });
+    expect(defs).toEqual([
+      expect.objectContaining({ id: 'anforderung:tech', name: 'Technik', shortForm: 'Technik' }),
+    ]);
+    expect(isRequirement('anforderung:tech')).toBe(true);
+    expect(isRequirement('Maschinist')).toBe(false);
   });
 });

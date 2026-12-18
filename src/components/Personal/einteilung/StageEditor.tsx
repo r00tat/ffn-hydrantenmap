@@ -15,7 +15,7 @@ import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import type { CrewFunktionDef } from '../../../common/crewFunktionen';
 import type { DispatchOrder } from '../../../common/crewProposal/dispatchOrder';
-import type { EinteilungStage } from '../../../common/crewProposal/einteilungRules';
+import { isRequirement, type EinteilungStage } from '../../../common/crewProposal/einteilungRules';
 import type { CatalogQualification } from '../../../common/crewProposal/qualificationCatalog';
 import RankListEditor from './RankListEditor';
 
@@ -54,6 +54,7 @@ export default function StageEditor({
   const selectable = funktionen.filter(
     (f) => f.id === stage.funktion || !usedFunktionen.includes(f.id),
   );
+  const requirement = isRequirement(stage.funktion);
 
   return (
     <Paper variant="outlined" sx={{ p: 2 }} data-testid={`stage-${index}`}>
@@ -62,20 +63,33 @@ export default function StageEditor({
           <Typography variant="h6" sx={{ minWidth: 32 }}>
             {index + 1}.
           </Typography>
-          <TextField
-            select
-            size="small"
-            label={t('funktion')}
-            value={stage.funktion}
-            onChange={(event) => onChange({ ...stage, funktion: event.target.value })}
-            sx={{ minWidth: 220, flex: 1 }}
-          >
-            {selectable.map((f) => (
-              <MenuItem key={f.id} value={f.id}>
-                {f.name} ({f.shortForm})
-              </MenuItem>
-            ))}
-          </TextField>
+          {requirement ? (
+            // Anforderung: nur ein Name, die Person bleibt FM.
+            <TextField
+              size="small"
+              label={t('requirementName')}
+              helperText={t('requirementHint')}
+              value={stage.requirement ?? ''}
+              onChange={(event) => onChange({ ...stage, requirement: event.target.value })}
+              slotProps={{ htmlInput: { maxLength: 24 } }}
+              sx={{ minWidth: 220, flex: 1 }}
+            />
+          ) : (
+            <TextField
+              select
+              size="small"
+              label={t('funktion')}
+              value={stage.funktion}
+              onChange={(event) => onChange({ ...stage, funktion: event.target.value })}
+              sx={{ minWidth: 220, flex: 1 }}
+            >
+              {selectable.map((f) => (
+                <MenuItem key={f.id} value={f.id}>
+                  {f.name} ({f.shortForm})
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           <IconButton aria-label={t('moveUp')} disabled={index === 0} onClick={() => onMove(-1)}>
             <ArrowUpwardIcon />
           </IconButton>
@@ -99,55 +113,65 @@ export default function StageEditor({
           options={shortForms}
         />
 
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={!!stage.oncePerFirecall}
-                onChange={(event) =>
-                  onChange({
-                    ...stage,
-                    oncePerFirecall: event.target.checked || undefined,
-                    vehiclePreference: event.target.checked ? stage.vehiclePreference : undefined,
-                  })
-                }
+        {!requirement && (
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={2}
+            sx={{ alignItems: { md: 'center' } }}
+          >
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={!!stage.oncePerFirecall}
+                  onChange={(event) =>
+                    onChange({
+                      ...stage,
+                      oncePerFirecall: event.target.checked || undefined,
+                      vehiclePreference: event.target.checked ? stage.vehiclePreference : undefined,
+                    })
+                  }
+                />
+              }
+              label={t('oncePerFirecall')}
+            />
+            {stage.oncePerFirecall && (
+              <Autocomplete
+                multiple
+                size="small"
+                options={[...vehicleNames]}
+                value={stage.vehiclePreference ?? []}
+                onChange={(_, vehiclePreference) => onChange({ ...stage, vehiclePreference })}
+                sx={{ minWidth: 260, flex: 1 }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label={t('vehiclePreference')}
+                    helperText={t('vehiclePreferenceHint')}
+                  />
+                )}
               />
-            }
-            label={t('oncePerFirecall')}
-          />
-          {stage.oncePerFirecall && (
+            )}
             <Autocomplete
               multiple
               size="small"
-              options={[...vehicleNames]}
-              value={stage.vehiclePreference ?? []}
-              onChange={(_, vehiclePreference) => onChange({ ...stage, vehiclePreference })}
+              options={funktionen.filter((f) => f.id !== stage.funktion).map((f) => f.id)}
+              getOptionLabel={(id) => funktionen.find((f) => f.id === id)?.name ?? id}
+              value={stage.replaces ?? []}
+              onChange={(_, replaces) =>
+                onChange({ ...stage, replaces: replaces.length ? replaces : undefined })
+              }
               sx={{ minWidth: 260, flex: 1 }}
               renderInput={(params) => (
-                <TextField {...params} label={t('vehiclePreference')} helperText={t('vehiclePreferenceHint')} />
+                <TextField
+                  {...params}
+                  label={t('replaces')}
+                  placeholder={stage.replaces?.length ? undefined : t('replacesNone')}
+                  helperText={t('replacesHint')}
+                />
               )}
             />
-          )}
-          <Autocomplete
-            multiple
-            size="small"
-            options={funktionen.filter((f) => f.id !== stage.funktion).map((f) => f.id)}
-            getOptionLabel={(id) => funktionen.find((f) => f.id === id)?.name ?? id}
-            value={stage.replaces ?? []}
-            onChange={(_, replaces) =>
-              onChange({ ...stage, replaces: replaces.length ? replaces : undefined })
-            }
-            sx={{ minWidth: 260, flex: 1 }}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label={t('replaces')}
-                placeholder={stage.replaces?.length ? undefined : t('replacesNone')}
-                helperText={t('replacesHint')}
-              />
-            )}
-          />
-        </Stack>
+          </Stack>
+        )}
 
         {dispatchOrders.length > 0 && (
           <Autocomplete

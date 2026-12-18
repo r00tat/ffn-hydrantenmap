@@ -9,6 +9,7 @@
  * `resolveEinteilungRules`, damit der Algorithmus nur bereinigte Daten sieht.
  */
 
+import type { CrewFunktionDef } from '../crewFunktionen';
 import { sanitizeHiddenRecipients } from '../hiddenRecipients';
 import { sanitizeDispatchOrders, type DispatchOrder } from './dispatchOrder';
 
@@ -48,8 +49,18 @@ export interface QualificationRank {
 }
 
 export interface EinteilungStage {
-  /** ID einer Funktion der Besatzung (`CrewFunktion`). */
+  /**
+   * ID einer Funktion der Besatzung (`CrewFunktion`) — oder bei einer
+   * Anforderung eine eigene ID mit `REQUIREMENT_PREFIX`.
+   */
   funktion: string;
+  /**
+   * Anforderung ohne Funktion, etwa „Technik": Ihre Plätze am Fahrzeug
+   * bekommen Personen mit einem der Kürzel, die Person bleibt aber FM. Wer
+   * schon auf dem Fahrzeug sitzt und ein Kürzel hat, deckt einen Platz.
+   * Der Text ist zugleich Name und Kennzeichen in der Anzeige.
+   */
+  requirement?: string;
   /** Wer die Funktion übernehmen kann, nach Rang. */
   qualifications: QualificationRank[];
   /** Nur eine Position je Einsatz, etwa der Einsatzleiter. */
@@ -111,6 +122,52 @@ export interface EinteilungRules {
    * Besatzung, Einteilung und Monitor ausgeblendet (`hiddenRecipients.ts`).
    */
   hiddenRecipients?: string[];
+}
+
+/** Präfix der IDs von Anforderungen; keine Funktion der Besatzung hat ihn. */
+export const REQUIREMENT_PREFIX = 'anforderung:';
+const REQUIREMENT_DEFAULT_NAME = 'Anforderung';
+const REQUIREMENT_MAX_LENGTH = 24;
+
+/** Ob die ID einer Stufe bzw. Position eine Anforderung ist. */
+export function isRequirement(funktion: string): boolean {
+  return funktion.startsWith(REQUIREMENT_PREFIX);
+}
+
+/** Neue ID für eine Anforderung, eindeutig unter den Stufen. */
+export function newRequirementId(stages: readonly EinteilungStage[]): string {
+  for (;;) {
+    const id = `${REQUIREMENT_PREFIX}${Math.random().toString(36).slice(2, 10)}`;
+    if (!stages.some((s) => s.funktion === id)) return id;
+  }
+}
+
+/**
+ * Die Anforderungen als Funktionen für die Anzeige: So zeigen Chips,
+ * Auswahllisten und offene Plätze ihren Namen statt der ID.
+ */
+export function requirementFunktionen(
+  rules: Pick<EinteilungRules, 'stages'> | undefined,
+): CrewFunktionDef[] {
+  return (rules?.stages ?? [])
+    .filter((s) => s.requirement)
+    .map((s) => ({
+      id: s.funktion,
+      name: s.requirement!,
+      shortForm: s.requirement!,
+      backgroundColor: '#ffffff',
+      color: '#424242',
+      borderColor: '#757575',
+      builtin: false,
+    }));
+}
+
+/** Funktionen der Gruppe samt den Anforderungen der Regeln, für die Anzeige. */
+export function withRequirementFunktionen(
+  funktionen: readonly CrewFunktionDef[],
+  rules: Pick<EinteilungRules, 'stages'> | undefined,
+): CrewFunktionDef[] {
+  return [...funktionen, ...requirementFunktionen(rules)];
 }
 
 /**
@@ -244,6 +301,14 @@ function sanitizeStage(raw: unknown): EinteilungStage | undefined {
     funktion,
     qualifications: sanitizeRankList(raw.qualifications),
   };
+  if (isRequirement(funktion)) {
+    // Eine Anforderung hat einen Namen, aber weder EL-Regeln noch „ersetzt".
+    stage.requirement =
+      cleanString(raw.requirement)?.slice(0, REQUIREMENT_MAX_LENGTH) ?? REQUIREMENT_DEFAULT_NAME;
+    const dispatchOrderIds = uniqueNames(raw.dispatchOrderIds);
+    if (dispatchOrderIds.length) stage.dispatchOrderIds = dispatchOrderIds;
+    return stage;
+  }
   if (raw.oncePerFirecall === true) {
     stage.oncePerFirecall = true;
     const preference = uniqueNames(raw.vehiclePreference);

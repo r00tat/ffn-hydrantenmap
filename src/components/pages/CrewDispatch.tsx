@@ -44,7 +44,11 @@ import {
   sortByDispatchOrder,
 } from '../../common/crewProposal/dispatchOrder';
 import { replacedByFunktion, type ReplacedBy } from '../../common/crewProposal/crewDisplay';
-import { withDispatchOrder, type EinteilungRules } from '../../common/crewProposal/einteilungRules';
+import {
+  requirementFunktionen,
+  withDispatchOrder,
+  type EinteilungRules,
+} from '../../common/crewProposal/einteilungRules';
 import {
   buildProposalInput,
   overfilledVehicles,
@@ -695,6 +699,10 @@ export default function CrewDispatch() {
   // Ersetzte Funktionen laut Regel (EL statt GK) für die Anzeige am Fahrzeug.
   const replacedBy = useMemo(() => replacedByFunktion(rules), [rules]);
   const funktionen = useCrewFunktionen();
+  // Kennzeichen eines offenen Platzes; Anforderungen (Technik) mit Namen.
+  const slotLabel = (funktion: string) =>
+    (requirementFunktionen(rules).find((f) => f.id === funktion) ?? funktionen.get(funktion))
+      .shortForm;
   const showSnackbar = useSnackbar();
   const [openSlots, setOpenSlots] = useState<OpenSlot[]>([]);
   const hasAlarm = hasFirecall && firecallAlarmIds(firecall).length > 0;
@@ -1187,7 +1195,7 @@ export default function CrewDispatch() {
                 .map((slot) =>
                   slot.kind === 'seat'
                     ? `${t('proposalSeat')} ${slot.vehicleName}`
-                    : `${funktionen.get(slot.funktion).shortForm} ${slot.vehicleName}`,
+                    : `${slotLabel(slot.funktion)} ${slot.vehicleName}`,
                 )
                 .join(', '),
             })}
