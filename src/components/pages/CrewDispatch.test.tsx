@@ -238,19 +238,15 @@ describe('CrewDispatch', () => {
         .map((card) => card.getAttribute('data-name'));
     }
 
-    it('zeigt die Personen nach Namen, solange nicht umgeschaltet ist', () => {
+    it('zeigt die Personen immer nach Fahrzeug, ohne Umschalter', () => {
       render(<CrewDispatch />);
-      expect(screen.getByRole('button', { name: 'Personen' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      expect(cardNames()).toEqual(['Anna', 'Bert', 'Carla', 'Dora']);
-      expect(screen.queryByRole('heading', { name: /ohne Fahrzeug/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Ansicht' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Personen' })).not.toBeInTheDocument();
+      expect(screen.getAllByTestId('dispatch-group')).toHaveLength(3);
     });
 
     it('gruppiert nach Fahrzeug wie am Monitor, Führung zuerst, ohne Fahrzeug am Ende', () => {
       render(<CrewDispatch />);
-      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
       expect(cardNames()).toEqual(['Dora', 'Carla', 'Bert', 'Anna']);
       const groups = screen.getAllByTestId('dispatch-group');
       expect(
@@ -274,7 +270,6 @@ describe('CrewDispatch', () => {
         vehicles: [{ vehicleName: 'TLFA 4000', positions: [], seats: 7 }],
       };
       render(<CrewDispatch />);
-      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
       const heading = within(screen.getAllByTestId('dispatch-group')[1]).getByRole('heading');
       const markers = (root: HTMLElement) =>
         [...root.querySelectorAll('[data-present]')].map((m) => [
@@ -293,19 +288,9 @@ describe('CrewDispatch', () => {
 
     it('zeigt ohne Fahrzeug nur die Zahl, keine offenen Funktionen', () => {
       render(<CrewDispatch />);
-      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
       const heading = within(screen.getAllByTestId('dispatch-group')[2]).getByRole('heading');
       expect(within(heading).getByTestId('PersonIcon')).toBeInTheDocument();
       expect(heading.querySelector('[data-present]')).toBeNull();
-    });
-
-    it('merkt sich die Ansicht am Gerät', () => {
-      const first = render(<CrewDispatch />);
-      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
-      expect(localStorage.getItem('crewDispatch.view')).toBe('vehicles');
-      first.unmount();
-      render(<CrewDispatch />);
-      expect(screen.getAllByTestId('dispatch-group')).toHaveLength(3);
     });
   });
 
@@ -561,7 +546,6 @@ describe('CrewDispatch', () => {
 
     it('markiert das Fahrzeug in der Fahrzeugansicht', () => {
       render(<CrewDispatch />);
-      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge' }));
       const groups = screen.getAllByTestId('dispatch-group');
       const tlfa = groups.find((g) => g.textContent?.includes('TLFA 4000'))!;
       expect(within(tlfa).getByText('Überbelegt: 2/1')).toBeInTheDocument();

@@ -422,61 +422,6 @@ function RulesFlowDialog({
   );
 }
 
-/** Ansicht der Personen je Gerät: nach Namen oder nach Fahrzeug. */
-type PersonView = 'persons' | 'vehicles';
-const VIEW_STORAGE_KEY = 'crewDispatch.view';
-
-function readView(): PersonView {
-  try {
-    return localStorage.getItem(VIEW_STORAGE_KEY) === 'vehicles' ? 'vehicles' : 'persons';
-  } catch {
-    return 'persons';
-  }
-}
-
-/**
- * Wie die Kartengröße im localStorage des Geräts: Das Tablet in der Halle
- * bleibt bei der Ansicht, die dort gewählt wurde.
- */
-function usePersonView() {
-  const [view, setViewState] = useState(readView);
-  const setView = useCallback((next: PersonView) => {
-    setViewState(next);
-    try {
-      localStorage.setItem(VIEW_STORAGE_KEY, next);
-    } catch {
-      // Ohne Speicher gilt die Ansicht nur bis zum Neuladen.
-    }
-  }, []);
-  return [view, setView] as const;
-}
-
-function ViewControl({
-  view,
-  onChange,
-}: {
-  view: PersonView;
-  onChange: (view: PersonView) => void;
-}) {
-  const t = useTranslations('crewDispatch');
-  return (
-    <ToggleButtonGroup
-      exclusive
-      size="small"
-      value={view}
-      aria-label={t('view')}
-      onChange={(_, next: PersonView | null) => next && onChange(next)}
-    >
-      <ToggleButton value="persons" sx={{ minHeight: 48, px: 2 }}>
-        {t('viewPersons')}
-      </ToggleButton>
-      <ToggleButton value="vehicles" sx={{ minHeight: 48, px: 2 }}>
-        {t('viewVehicles')}
-      </ToggleButton>
-    </ToggleButtonGroup>
-  );
-}
-
 function ScaleControl({ scale, onChange }: { scale: number; onChange: (scale: number) => void }) {
   const t = useTranslations('crewDispatch');
   return (
@@ -764,7 +709,6 @@ export default function CrewDispatch() {
   const [toDeactivate, setToDeactivate] = useState<Fzg | undefined>();
   const [confirmClear, setConfirmClear] = useState(false);
   const [personScale, setPersonScale] = usePersonScale();
-  const [personView, setPersonView] = usePersonView();
   const [showFlow, setShowFlow] = useState(false);
   const [filter, setFilter] = useState<ReadonlySet<string>>(() => new Set());
   const toggleFilter = useCallback(
@@ -835,10 +779,7 @@ export default function CrewDispatch() {
     [ownVehicles],
   );
   const filterOptions = useMemo(() => countQualifications(persons), [persons]);
-  const entries = useMemo(
-    () => dispatchVehicles(catalogue, ownVehicles),
-    [catalogue, ownVehicles],
-  );
+  const entries = useMemo(() => dispatchVehicles(catalogue, ownVehicles), [catalogue, ownVehicles]);
   const seatsOf = useCallback((vehicle: Fzg) => vehicleSeats(vehicle, rules), [rules]);
   const overfilled = useMemo(
     () => overfilledVehicles(crewVehicles, crewAssignments, rules),
@@ -1045,7 +986,14 @@ export default function CrewDispatch() {
         crew,
       })),
       ...(grouped.unassigned.length
-        ? [{ key: '__none__', name: t('withoutVehicle'), vehicle: undefined, crew: grouped.unassigned }]
+        ? [
+            {
+              key: '__none__',
+              name: t('withoutVehicle'),
+              vehicle: undefined,
+              crew: grouped.unassigned,
+            },
+          ]
         : []),
     ];
   }, [crewVehicles, dispatchOrder, persons, t]);
@@ -1277,7 +1225,6 @@ export default function CrewDispatch() {
               />
             )}
           </Box>
-          <ViewControl view={personView} onChange={setPersonView} />
           <ScaleControl scale={personScale} onChange={setPersonScale} />
           {canWrite && (
             <Tooltip title={t('clearAll')}>
@@ -1312,57 +1259,53 @@ export default function CrewDispatch() {
             also stehen bei größerer Darstellung weniger Spalten nebeneinander
             statt über den Rand. */}
         <Box data-testid="dispatch-persons" style={{ zoom: personScale }}>
-          {personView === 'vehicles' ? (
-            <Stack spacing={2}>
-              {personGroups.map((group) => (
-                <Box key={group.key} data-testid="dispatch-group">
-                  {/* Das Fahrzeug als deutliche Überschrift mit Linie: Die
+          <Stack spacing={2}>
+            {personGroups.map((group) => (
+              <Box key={group.key} data-testid="dispatch-group">
+                {/* Das Fahrzeug als deutliche Überschrift mit Linie: Die
                       Gruppen sollen sich auf einen Blick trennen lassen. */}
-                  <Typography
-                    component="h3"
-                    variant="h5"
-                    color={group.key === '__none__' ? 'text.secondary' : 'primary'}
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: { xs: '1.6rem', xl: '1.9rem' },
-                      mb: 1,
-                      pb: 0.5,
-                      borderBottom: 3,
-                      borderColor: group.key === '__none__' ? 'divider' : 'primary.main',
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      columnGap: 1,
-                    }}
-                  >
-                    <span data-testid="group-name">{group.name}</span>
-                    <span aria-hidden>·</span>
-                    {/* Zahl und Funktionen wie in der Fahrzeugspalte. */}
-                    <VehicleCrewSummary
-                      large
-                      crew={group.crew}
-                      seats={group.vehicle && seatsOf(group.vehicle)}
-                      replacedBy={group.vehicle && replacedBy}
+                <Typography
+                  component="h3"
+                  variant="h5"
+                  color={group.key === '__none__' ? 'text.secondary' : 'primary'}
+                  sx={{
+                    fontWeight: 700,
+                    fontSize: { xs: '1.6rem', xl: '1.9rem' },
+                    mb: 1,
+                    pb: 0.5,
+                    borderBottom: 3,
+                    borderColor: group.key === '__none__' ? 'divider' : 'primary.main',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    columnGap: 1,
+                  }}
+                >
+                  <span data-testid="group-name">{group.name}</span>
+                  <span aria-hidden>·</span>
+                  {/* Zahl und Funktionen wie in der Fahrzeugspalte. */}
+                  <VehicleCrewSummary
+                    large
+                    crew={group.crew}
+                    seats={group.vehicle && seatsOf(group.vehicle)}
+                    replacedBy={group.vehicle && replacedBy}
+                  />
+                </Typography>
+                {(() => {
+                  const over = overfilled.find((v) => v.vehicleId === group.key);
+                  return over ? (
+                    <Chip
+                      color="warning"
+                      icon={<WarningAmberIcon />}
+                      label={t('overfilledShort', { count: over.count, seats: over.seats })}
+                      sx={{ mb: 1, fontWeight: 700 }}
                     />
-                  </Typography>
-                  {(() => {
-                    const over = overfilled.find((v) => v.vehicleId === group.key);
-                    return over ? (
-                      <Chip
-                        color="warning"
-                        icon={<WarningAmberIcon />}
-                        label={t('overfilledShort', { count: over.count, seats: over.seats })}
-                        sx={{ mb: 1, fontWeight: 700 }}
-                      />
-                    ) : null;
-                  })()}
-                  <Box sx={PERSON_GRID_SX}>{group.crew.map(renderPerson)}</Box>
-                </Box>
-              ))}
-            </Stack>
-          ) : (
-            <Box sx={PERSON_GRID_SX}>{persons.map(renderPerson)}</Box>
-          )}
+                  ) : null;
+                })()}
+                <Box sx={PERSON_GRID_SX}>{group.crew.map(renderPerson)}</Box>
+              </Box>
+            ))}
+          </Stack>
         </Box>
       </Stack>
 
