@@ -224,6 +224,15 @@ describe('PersonRanksTab', () => {
       ).toBeChecked();
     });
 
+    it('zeigt sie auch mit Regeln als Spalte, in denen das Kürzel nicht vorkommt', async () => {
+      state.rules = {
+        stages: [{ funktion: 'Gruppenkommandant', qualifications: [{ shortForm: 'KDT', rank: 1 }] }],
+        vehicles: [],
+      };
+      renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+      expect(await screen.findByLabelText('Rang von Anton Zeller in TEC')).toBeInTheDocument();
+    });
+
     it('bietet keinen Haken, wo BlaulichtSMS das Kürzel schon liefert, und keinen für FM', async () => {
       renderWithIntl(<PersonRanksTab groupId="ffnd" />);
       await screen.findByLabelText('Rang von Max Muster in KDT');

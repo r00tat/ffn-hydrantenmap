@@ -3,6 +3,7 @@ import type { CrewAssignment, CrewQualification } from '../../components/firebas
 import type { FahrtenbuchPerson } from '../fahrtenbuch';
 import {
   APP_QUALIFICATION_COLORS,
+  appQualificationShortForms,
   sanitizeAppQualifications,
   withAppQualifications,
 } from './appQualifications';
@@ -42,6 +43,18 @@ describe('sanitizeAppQualifications', () => {
     ]);
     expect(sanitizeAppQualifications('TEC')).toEqual([]);
     expect(sanitizeAppQualifications(undefined)).toEqual([]);
+  });
+});
+
+describe('appQualificationShortForms', () => {
+  it('sammelt die Kürzel aller Personen, eindeutig und sortiert', () => {
+    expect(
+      appQualificationShortForms([
+        person('A', { zusatzQualifikationen: ['TEC', 'SAN'] }),
+        person('B', { zusatzQualifikationen: ['TEC'] }),
+        person('C'),
+      ]),
+    ).toEqual(['SAN', 'TEC']);
   });
 });
 

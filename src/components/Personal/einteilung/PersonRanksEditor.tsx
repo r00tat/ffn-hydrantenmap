@@ -94,6 +94,7 @@ export default function PersonRanksEditor({
   recipients,
   catalog,
   ruleShortForms,
+  appShortForms = [],
   allShortForms,
 }: {
   groupId: string;
@@ -102,6 +103,11 @@ export default function PersonRanksEditor({
   catalog: readonly CatalogQualification[];
   /** Kürzel, die in den Regeln vorkommen — die Spalten der Vorgabe. */
   ruleShortForms: readonly string[];
+  /**
+   * Kürzel, die nur in der Einsatzkarte vergeben sind (TEC): immer Spalten,
+   * sonst verschwänden sie nach dem Speichern, solange keine Regel sie nennt.
+   */
+  appShortForms?: readonly string[];
   /** Alle Kürzel: Katalog aus BlaulichtSMS plus in den Regeln verwendete. */
   allShortForms: readonly string[];
 }) {
@@ -146,6 +152,7 @@ export default function PersonRanksEditor({
   const columns = useMemo(() => {
     const wanted = [
       ...(showAllColumns || ruleShortForms.length === 0 ? allShortForms : ruleShortForms),
+      ...appShortForms,
       ...addedColumns,
     ];
     const order = (sf: string) =>
@@ -158,7 +165,7 @@ export default function PersonRanksEditor({
         .filter((sf) => sf !== SEAT_RANK_KEY)
         .sort((a, b) => order(a) - order(b) || a.localeCompare(b)),
     ];
-  }, [showAllColumns, ruleShortForms, allShortForms, addedColumns, catalog]);
+  }, [showAllColumns, ruleShortForms, allShortForms, appShortForms, addedColumns, catalog]);
 
   const isEdited = (person: Person, shortForm: string) => shortForm in (edits[person.id] ?? {});
   const currentRank = (person: Person, shortForm: string) =>

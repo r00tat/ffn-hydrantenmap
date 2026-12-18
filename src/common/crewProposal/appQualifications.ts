@@ -37,6 +37,18 @@ export function sanitizeAppQualifications(value: unknown): string[] {
 }
 
 /**
+ * Alle Kürzel, die im Personalstand in der Einsatzkarte vergeben sind — für
+ * die Auswahl in den Regeln und die Spalten der Rangtabelle.
+ */
+export function appQualificationShortForms(
+  persons: readonly Pick<FahrtenbuchPerson, 'zusatzQualifikationen'>[],
+): string[] {
+  return [
+    ...new Set(persons.flatMap((p) => sanitizeAppQualifications(p.zusatzQualifikationen))),
+  ].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+/**
  * Die Einträge der Einteilung mit den Kürzeln aus dem Personalstand ergänzt.
  * Hat eine andere Person das Kürzel aus BlaulichtSMS, gelten dessen Name und
  * Farbe; sonst steht das Kürzel grau hinter den übrigen. Einträge ohne

@@ -7,7 +7,7 @@ import {
   EMPTY_EINTEILUNG_RULES,
   usedShortForms,
 } from '../../../common/crewProposal/einteilungRules';
-import { sanitizeAppQualifications } from '../../../common/crewProposal/appQualifications';
+import { appQualificationShortForms } from '../../../common/crewProposal/appQualifications';
 import useBlaulichtSmsQualifications from '../../../hooks/useBlaulichtSmsQualifications';
 import useEinteilungRules from '../../../hooks/useEinteilungRules';
 import useFahrtenbuchPersons from '../../../hooks/useFahrtenbuchPersons';
@@ -28,7 +28,7 @@ export default function PersonRanksTab({ groupId }: { groupId: string }) {
   const catalog = qualifications?.catalog ?? [];
   const ruleShortForms = usedShortForms(rules ?? EMPTY_EINTEILUNG_RULES);
   // Kürzel, die nur in der Einsatzkarte vergeben sind (TEC), sind auch Spalten.
-  const appShortForms = persons.flatMap((p) => sanitizeAppQualifications(p.zusatzQualifikationen));
+  const appShortForms = appQualificationShortForms(persons);
 
   return (
     <Stack spacing={2}>
@@ -42,6 +42,7 @@ export default function PersonRanksTab({ groupId }: { groupId: string }) {
         recipients={qualifications?.recipients ?? []}
         catalog={catalog}
         ruleShortForms={ruleShortForms}
+        appShortForms={appShortForms}
         allShortForms={shortFormOptions(catalog, [...ruleShortForms, ...appShortForms])}
       />
     </Stack>
