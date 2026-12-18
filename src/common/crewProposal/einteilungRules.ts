@@ -62,6 +62,12 @@ export interface EinteilungStage {
    * Text; `sanitizeEinteilungRules` liest beides.
    */
   replaces?: string[];
+  /**
+   * IDs der Ausrückeordnungen, bei denen die Stufe gilt — etwa Atemschutz nur
+   * bei Brand. Leer oder fehlend: bei jeder. Ohne gewählte Ausrückeordnung
+   * gilt die Stufe immer (`withDispatchOrder`).
+   */
+  dispatchOrderIds?: string[];
 }
 
 export interface VehiclePosition {
@@ -107,12 +113,45 @@ export interface EinteilungRules {
   hiddenRecipients?: string[];
 }
 
-/** Die Regeln mit der Reihenfolge einer Ausrückeordnung für den Vorschlag. */
+/**
+ * Was von einer Ausrückeordnung für den Vorschlag zählt: eine ganze Regel oder
+ * der Stand am Einsatz (`firecall.dispatchOrder`, ohne Stufen, älter ohne ID).
+ */
+export type SelectedDispatchOrder = Pick<DispatchOrder, 'vehicles'> &
+  Partial<Omit<DispatchOrder, 'vehicles'>>;
+
+/**
+ * Ob eine Stufe bei der gewählten Ausrückeordnung gilt. IDs gelöschter
+ * Ordnungen zählen nicht; bleibt keine übrig, gilt die Stufe immer. Ohne
+ * gewählte Ordnung (oder ohne deren ID, etwa ein älterer Stand am Einsatz)
+ * ist nicht bekannt, worum es geht — dann lieber vorschlagen als weglassen.
+ */
+export function stageApplies(
+  stage: EinteilungStage,
+  order: SelectedDispatchOrder | undefined,
+  knownOrderIds: readonly string[],
+): boolean {
+  const ids = (stage.dispatchOrderIds ?? []).filter((id) => knownOrderIds.includes(id));
+  if (!ids.length || !order?.id) return true;
+  return ids.includes(order.id);
+}
+
+/**
+ * Die Regeln für den Vorschlag bei einer Ausrückeordnung: deren Reihenfolge
+ * der Fahrzeuge, und nur die Stufen, die bei ihr gelten.
+ */
 export function withDispatchOrder(
   rules: EinteilungRules,
-  order: DispatchOrder | undefined,
+  order: SelectedDispatchOrder | undefined,
 ): EinteilungRules {
-  return order?.vehicles.length ? { ...rules, vehicleOrder: order.vehicles } : rules;
+  const knownOrderIds = (rules.dispatchOrders ?? []).map((o) => o.id);
+  const stages = rules.stages.filter((s) => stageApplies(s, order, knownOrderIds));
+  if (stages.length === rules.stages.length && !order?.vehicles.length) return rules;
+  return {
+    ...rules,
+    stages: stages.length === rules.stages.length ? rules.stages : stages,
+    ...(order?.vehicles.length ? { vehicleOrder: order.vehicles } : {}),
+  };
 }
 
 export const EMPTY_EINTEILUNG_RULES: EinteilungRules = { stages: [], vehicles: [] };
@@ -214,6 +253,8 @@ function sanitizeStage(raw: unknown): EinteilungStage | undefined {
     typeof raw.replaces === 'string' ? [raw.replaces] : raw.replaces,
   ).filter((id) => id !== funktion);
   if (replaces.length) stage.replaces = replaces;
+  const dispatchOrderIds = uniqueNames(raw.dispatchOrderIds);
+  if (dispatchOrderIds.length) stage.dispatchOrderIds = dispatchOrderIds;
   return stage;
 }
 

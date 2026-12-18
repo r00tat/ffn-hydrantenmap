@@ -151,6 +151,7 @@ export default function EinteilungRulesAdmin({ groupId }: { groupId: string }) {
               funktionen={selectableFunktionen}
               usedFunktionen={rules.stages.map((s) => s.funktion)}
               vehicleNames={vehicleNames}
+              dispatchOrders={rules.dispatchOrders ?? []}
               catalog={catalog}
               shortForms={shortForms}
               onChange={(next) => setStages(rules.stages.map((s, i) => (i === index ? next : s)))}

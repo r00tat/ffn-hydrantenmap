@@ -23,8 +23,17 @@ const CONFIRMED_COLOR = '#088a08';
  *
  * Mehrspaltig und kompakt, weil bei einem größeren Einsatz 25 Personen auf
  * den Schirm müssen.
+ *
+ * Mit `showFunktion={false}` entfällt die Spalte ganz (Schalter am
+ * Monitor-Link); die Namen rücken dann nach links.
  */
-export default function MonitorCrewList({ crew }: { crew: CrewAssignment[] }) {
+export default function MonitorCrewList({
+  crew,
+  showFunktion = true,
+}: {
+  crew: CrewAssignment[];
+  showFunktion?: boolean;
+}) {
   return (
     <Box
       sx={{
@@ -51,13 +60,15 @@ export default function MonitorCrewList({ crew }: { crew: CrewAssignment[] }) {
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Box sx={{ width: FUNKTION_WIDTH, flex: '0 0 auto' }}>
-              {(person.funktion || DEFAULT_CREW_FUNKTION) === DEFAULT_CREW_FUNKTION ? (
-                <span data-testid="funktion-placeholder" />
-              ) : (
-                <CrewFunktionChip funktion={person.funktion} sx={{ width: '100%' }} />
-              )}
-            </Box>
+            {showFunktion && (
+              <Box sx={{ width: FUNKTION_WIDTH, flex: '0 0 auto' }}>
+                {(person.funktion || DEFAULT_CREW_FUNKTION) === DEFAULT_CREW_FUNKTION ? (
+                  <span data-testid="funktion-placeholder" />
+                ) : (
+                  <CrewFunktionChip funktion={person.funktion} sx={{ width: '100%' }} />
+                )}
+              </Box>
+            )}
             {/* Umbrechen statt abschneiden: ein Name muss lesbar bleiben. */}
             <Typography sx={{ fontSize: '1.15em', fontWeight: 500, lineHeight: 1.3, minWidth: 0 }}>
               {person.name}
@@ -65,7 +76,7 @@ export default function MonitorCrewList({ crew }: { crew: CrewAssignment[] }) {
           </Box>
           <CrewQualificationChips
             qualifications={person.qualifications}
-            sx={{ mt: 0.5, pl: `calc(${FUNKTION_WIDTH} + 8px)` }}
+            sx={{ mt: 0.5, pl: showFunktion ? `calc(${FUNKTION_WIDTH} + 8px)` : 0 }}
           />
         </Box>
       ))}

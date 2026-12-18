@@ -49,7 +49,13 @@ vi.mock('../../../hooks/useFahrtenbuchPersons', () => ({
       { id: 'p2', name: 'Erika Beispiel', active: true, qualifikationRang: { KDT: 2 } },
       { id: 'p3', name: 'Hans Probe', active: true },
       { id: 'p4', name: 'Rita Reserve', active: true, reserve: true },
-      { id: 'p5', name: 'Anton Zeller', active: true, qualifikationRang: { TLF: 1 } },
+      {
+        id: 'p5',
+        name: 'Anton Zeller',
+        active: true,
+        qualifikationRang: { TLF: 1 },
+        zusatzQualifikationen: ['TEC'],
+      },
       // Gepflegt wie in BlaulichtSMS, „Nachname Vorname“.
       { id: 'p6', name: 'Zach Olga', blaulichtSmsRecipientId: 'r6', active: true },
     ],
@@ -207,4 +213,54 @@ describe('PersonRanksTab', () => {
       }),
     );
   });
+
+  describe('Qualifikationen nur in der Einsatzkarte', () => {
+    it('zeigt sie als eigene Spalte, angehakt und mit Vorgabe 50', async () => {
+      renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+      const cell = await screen.findByLabelText('Rang von Anton Zeller in TEC');
+      expect(cell).toHaveAttribute('placeholder', '50');
+      expect(
+        screen.getByRole('checkbox', { name: 'TEC für Anton Zeller in der Einsatzkarte vergeben' }),
+      ).toBeChecked();
+    });
+
+    it('bietet keinen Haken, wo BlaulichtSMS das Kürzel schon liefert, und keinen für FM', async () => {
+      renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+      await screen.findByLabelText('Rang von Max Muster in KDT');
+      expect(
+        screen.queryByRole('checkbox', { name: 'KDT für Max Muster in der Einsatzkarte vergeben' }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole('checkbox', { name: 'FM für Max Muster in der Einsatzkarte vergeben' }),
+      ).toBeNull();
+    });
+
+    it('vergibt und entzieht sie und speichert sie mit den Rängen', async () => {
+      renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+      await screen.findByLabelText('Rang von Max Muster in KDT');
+      fireEvent.click(screen.getByLabelText('Nur mit Qualifikation'));
+
+      const hans = screen.getByRole('checkbox', {
+        name: 'KDT für Hans Probe in der Einsatzkarte vergeben',
+      });
+      fireEvent.click(hans);
+      expect(hans).toBeChecked();
+      expect(screen.getByLabelText('Rang von Hans Probe in KDT')).toHaveAttribute('placeholder', '50');
+      fireEvent.click(
+        screen.getByRole('checkbox', { name: 'TEC für Anton Zeller in der Einsatzkarte vergeben' }),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Ränge speichern' }));
+
+      await waitFor(() =>
+        expect(savePersonQualificationRanks).toHaveBeenCalledWith({
+          groupId: 'ffnd',
+          ranks: [
+            { personId: 'p3', qualifikationRang: {}, zusatzQualifikationen: ['KDT'] },
+            { personId: 'p5', qualifikationRang: { TLF: 1 }, zusatzQualifikationen: [] },
+          ],
+        }),
+      );
+    });
+  });
 });
+

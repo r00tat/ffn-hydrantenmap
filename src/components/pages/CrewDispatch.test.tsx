@@ -108,9 +108,14 @@ vi.mock('../../hooks/useFirecallItemUpdate', () => ({
   default: () => updateFirecallItem,
 }));
 vi.mock('../../hooks/useFirecallWriteAccess', () => ({ default: writeAccess }));
-vi.mock('../../hooks/useFahrtenbuchPersons', () => ({
-  default: () => ({ persons: [], activePersons: [{ id: 'x1', name: 'Erik Eich' }] }),
+// Stabil wie der echte Hook (useMemo), sonst rechnet jede Darstellung neu.
+const personalState = vi.hoisted(() => ({
+  value: { persons: [], activePersons: [{ id: 'x1', name: 'Erik Eich' }] } as {
+    persons: unknown[];
+    activePersons: { id: string; name: string; zusatzQualifikationen?: string[] }[];
+  },
 }));
+vi.mock('../../hooks/useFahrtenbuchPersons', () => ({ default: () => personalState.value }));
 vi.mock('../../hooks/useCrewFunktionen', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../hooks/useCrewFunktionen')>();
   const { resolveCrewFunktionen } = await import('../../common/crewFunktionen');
@@ -398,6 +403,23 @@ describe('CrewDispatch', () => {
       ]);
     });
 
+    it('zählt Kürzel, die nur in der Einsatzkarte gepflegt sind, und zeigt sie an der Person', () => {
+      const before = personalState.value;
+      personalState.value = {
+        persons: [],
+        activePersons: [{ id: 'x2', name: 'Carl', zusatzQualifikationen: ['TEC'] }],
+      };
+      try {
+        render(<CrewDispatch />);
+        const bar = screen.getByRole('group', { name: 'Filter' });
+        expect(within(bar).getByRole('button', { name: 'TEC 1' })).toBeInTheDocument();
+        const carlRow = screen.getByText('Carl').closest('.MuiPaper-root') as HTMLElement;
+        expect(within(carlRow).getByText('TEC')).toBeInTheDocument();
+      } finally {
+        personalState.value = before;
+      }
+    });
+
     it('zählt auch Personen, die von Hand ergänzt wurden', () => {
       state.crew = [
         ...state.crew,
@@ -477,9 +499,10 @@ describe('CrewDispatch', () => {
     expect(updateFunktion).toHaveBeenCalledWith('p2', 'Feuerwehrmann');
   });
 
-  it('ordnet die Fahrzeuge wie das Besatzungs-Board: eigene vor fremden', () => {
+  it('zeigt nur eigene Fahrzeuge, keine fremden wie Rettung oder Polizei', () => {
     state.vehicles = [
       { id: 'v9', name: 'RTW', type: 'vehicle', fw: 'Rotes Kreuz' },
+      { id: 'v8', name: 'Funkstreife', type: 'vehicle', fremd: 'true' },
       { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
     ] as Fzg[];
     render(<CrewDispatch />);
@@ -487,7 +510,9 @@ describe('CrewDispatch', () => {
     const labels = Array.from(annaRow.querySelectorAll('button')).map(
       (b) => b.textContent,
     );
-    expect(labels).toEqual(['TLFA 4000', 'RTW']);
+    expect(labels).toEqual(['TLFA 4000']);
+    expect(screen.queryByText('RTW')).not.toBeInTheDocument();
+    expect(screen.queryByText('Funkstreife')).not.toBeInTheDocument();
   });
 
   it('zeigt am aktiven Fahrzeug die Personenzahl und ob GK, MA und ATS besetzt sind', () => {

@@ -28,9 +28,10 @@ Code: `src/common/crewProposal/` (rein, ohne Firebase), Server Actions in
 ## BlaulichtSMS ist die einzige Quelle der Berechtigung
 
 Berechtigt für eine Position ist nur, wer am **aktuellen Alarm** eine passende
-Qualifikation hat. Die App pflegt Qualifikationen nicht — zwei Listen liefen
-sonst auseinander, und BlaulichtSMS ist die Liste, die die Feuerwehr ohnehin
-aktuell hält.
+Qualifikation hat — oder sie ausdrücklich in der Einsatzkarte bekommen hat
+(siehe unten, „Eigene Qualifikationen"). Was BlaulichtSMS kennt, pflegt die
+App nicht nach: Zwei Listen liefen sonst auseinander, und BlaulichtSMS ist die
+Liste, die die Feuerwehr ohnehin aktuell hält.
 
 Was BlaulichtSMS nicht kennt, steht in der App: die Ranglisten der Funktionen,
 die Positionen je Fahrzeug und der Rang einer Person innerhalb einer
@@ -58,6 +59,33 @@ Stand von BlaulichtSMS (`loadCrewQualifications`, `useCrewQualifications`,
 `fillMissingQualifications`): je Name die Kürzel aus dem jüngsten Alarm, in
 dem die Person vorkommt. Über den Namen, weil die Empfänger-ID je Alarm neu
 ist. Gespeichert wird nichts, und gespeicherte Kürzel haben Vorrang.
+
+### Eigene Qualifikationen (nur in der Einsatzkarte)
+
+Manche Kürzel gibt es in BlaulichtSMS für die Personen nicht, die Einteilung
+braucht sie aber — etwa `TEC` für technische Einsätze. Sie stehen als Liste am
+Personaleintrag (`zusatzQualifikationen`, [appQualifications.ts](../src/common/crewProposal/appQualifications.ts))
+und zählen in der Einteilung **wie eine Qualifikation aus dem Alarm**: als
+Kennzeichen an der Person, im Filter und im Vorschlag. Verbunden wird wie beim
+Rang über die BlaulichtSMS-ID oder den eindeutigen Namen
+(`findPersonForRecipient`, im ganzen Personalstand, damit ein doppelter Name
+mehrdeutig bleibt). Das ist bewusst die einzige Ausnahme von „BlaulichtSMS ist
+die Quelle": Für ein Kürzel, das BlaulichtSMS liefert, gibt es keinen Haken,
+damit nicht zwei Stände derselben Qualifikation entstehen.
+
+Vergeben wird im Reiter „Rang je Qualifikation": In jeder Zelle ohne Kürzel
+aus dem Alarm (und außer FM, das jede Person hat) steht ein Haken. Eine
+vergebene Zelle ist gestrichelt umrandet und hinterlegt, der Rang darin gilt
+wie sonst. Ein Kürzel, das noch in keiner Regel und keinem Alarm steht, lässt
+sich mit „Kürzel ergänzen" als Spalte anlegen; danach steht es über die
+Personen, die es haben, in der Liste aller Kürzel. Geschrieben wird mit den
+Rängen in `savePersonQualificationRanks` (`personal.manage`); die Liste wird
+nur ersetzt, wenn sie mitkommt.
+
+Farbe und Name: Hat eine andere Person das Kürzel aus BlaulichtSMS, gelten
+deren Farben, sonst ein neutrales Grau hinter den Kürzeln aus BlaulichtSMS.
+Der **Monitor** zeigt die eigenen Kürzel nicht: Er darf den Personalstand der
+Gruppe nicht lesen und bekommt mit seiner Sitzung nur die Anzeigeregeln.
 
 ### Ausgeblendete Empfänger (Tablets)
 
@@ -444,6 +472,29 @@ Ordnung genauso, die freien Sitzplätze füllen zuerst das vordere Fahrzeug,
 unter gleichrangigen das mit den meisten freien Plätzen.
 
 „Einmal je Einsatz" (EL) behält seinen eigenen Vorzug je Stufe.
+
+#### Stufen nur bei bestimmten Ausrückeordnungen
+
+Eine Stufe kann auf Ausrückeordnungen beschränkt werden
+(`dispatchOrderIds` an der Stufe, im Stufen-Editor „Nur bei
+Ausrückeordnung"): Atemschutz etwa nur bei Brand, bei einem technischen
+Einsatz bleiben die ATS-Positionen dann nicht offen, sondern entfallen. Die
+Einschränkung hängt an der Stufe, nicht an der Position je Fahrzeug — eine
+Funktion wird bei einer Einsatzart für alle Fahrzeuge gleich gebraucht oder
+nicht.
+
+`withDispatchOrder` lässt Stufen weg, die bei der gewählten Ordnung nicht
+gelten; mit der Stufe fallen ihre Positionen auf allen Fahrzeugen. Ohne
+gewählte Ausrückeordnung — keine passt, keine angelegt — gilt jede Stufe:
+Dann ist nicht bekannt, worum es geht, und eine offene ATS-Position ist
+harmloser als eine fehlende. IDs gelöschter Ordnungen zählen nicht; bleibt
+keine übrig, gilt die Stufe wieder immer.
+
+Damit das Widget und andere Geräte ohne die Regeln dieselbe Wahl treffen,
+legt die Einteilung die **ID** der Ordnung mit am Einsatz ab
+(`firecall.dispatchOrder.id`, `usePersistDispatchOrder`). Ältere Einsätze
+haben nur Name und Fahrzeuge; dort gelten alle Stufen, bis die Einteilung die
+Ordnung einmal neu schreibt.
 
 ## Bedienung
 

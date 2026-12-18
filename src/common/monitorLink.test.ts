@@ -26,6 +26,14 @@ describe('normalizeMonitorConfig', () => {
     expect(config.display.language).toBe('auto');
   });
 
+  it('blendet die Funktionen der Eingeteilten nur auf ausdrücklichen Wunsch aus', () => {
+    const read = (details: unknown) =>
+      normalizeMonitorConfig({ details }, BASE_LAYERS, WMS_LAYERS).details.hideCrewFunktionen;
+    expect(read(undefined)).toBe(false);
+    expect(read({ hideCrewFunktionen: 'ja' })).toBe(false);
+    expect(read({ hideCrewFunktionen: true })).toBe(true);
+  });
+
   it('liefert die Vorgabe für leere oder kaputte Eingaben', () => {
     expect(normalizeMonitorConfig(undefined, BASE_LAYERS, WMS_LAYERS)).toEqual(
       DEFAULT_MONITOR_CONFIG,
@@ -46,7 +54,7 @@ describe('normalizeMonitorConfig', () => {
           zoom: 15,
           fitItems: false,
         },
-        details: { sections: ['crew', 'firecall'] },
+        details: { sections: ['crew', 'firecall'], hideCrewFunktionen: true },
         display: { theme: 'light', fontScale: 1.5, maxAgeHours: 6, showHeader: false, language: 'en' },
       },
       BASE_LAYERS,
@@ -61,7 +69,7 @@ describe('normalizeMonitorConfig', () => {
         zoom: 15,
         fitItems: false,
       },
-      details: { sections: ['crew', 'firecall'] },
+      details: { sections: ['crew', 'firecall'], hideCrewFunktionen: true },
       display: { theme: 'light', fontScale: 1.5, maxAgeHours: 6, showHeader: false, language: 'en' },
     });
   });

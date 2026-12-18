@@ -4,7 +4,7 @@ import { DEFAULT_CREW_FUNKTION, findCrewFunktion, type CrewFunktionDef } from '.
 import { collectHiddenRecipients, isHiddenCrewEntry, visibleCrewAssignments } from './crewMerge';
 import { replacedByFunktion } from './crewProposal/crewDisplay';
 import { sortByDispatchOrder } from './crewProposal/dispatchOrder';
-import type { EinteilungRules } from './crewProposal/einteilungRules';
+import { withDispatchOrder, type EinteilungRules } from './crewProposal/einteilungRules';
 import { buildProposalInput, vehicleSeats } from './crewProposal/proposalInput';
 import { proposeCrew, type ProposalInput } from './crewProposal/proposeCrew';
 import type { FahrtenbuchPerson } from './fahrtenbuch';
@@ -110,8 +110,8 @@ export function zusagenVehicles(
 /**
  * Eingabe des Einteilungsvorschlags für das Widget, oder `undefined` ohne
  * Regeln. Die Reihenfolge der Fahrzeuge kommt aus der am Einsatz
- * gespeicherten Ausrückeordnung (`firecall.dispatchOrder`), wie am Monitor —
- * wie `withDispatchOrder`, nur ohne die vollständige Regel.
+ * gespeicherten Ausrückeordnung (`firecall.dispatchOrder`), wie am Monitor;
+ * über deren ID gelten nur die passenden Stufen (`withDispatchOrder`).
  */
 export function zusagenProposalInput({
   crew,
@@ -124,14 +124,14 @@ export function zusagenProposalInput({
   vehicles: readonly Fzg[];
   personal: readonly FahrtenbuchPerson[];
   rules: EinteilungRules | undefined;
-  dispatchOrder: { name?: string; vehicles: string[] } | undefined;
+  dispatchOrder: { id?: string; name?: string; vehicles: string[] } | undefined;
 }): ProposalInput | undefined {
   if (!rules?.stages.length) return undefined;
   return buildProposalInput({
     persons: zusagenCrew(crew, rules),
     vehicles: zusagenVehicles(vehicles, dispatchOrder),
     personal,
-    rules: dispatchOrder?.vehicles.length ? { ...rules, vehicleOrder: dispatchOrder.vehicles } : rules,
+    rules: withDispatchOrder(rules, dispatchOrder),
   });
 }
 

@@ -120,4 +120,28 @@ describe('MonitorDetails — Mannschaft', () => {
       ).toHaveTextContent('1');
     });
   });
+
+  describe('Funktionen der Eingeteilten ausblenden', () => {
+    const member = (id: string, vehicleId: string | null, funktion: string) =>
+      ({ id, recipientId: id, name: id, vehicleId, vehicleName: '', funktion }) as CrewAssignment;
+    const cardOf = (name: string) => screen.getByText(name).closest('[data-testid="crew-card"]')!;
+
+    it('zeigt die Funktion an der Person ohne den Schalter', () => {
+      state.crew = [member('p1', 'v1', 'Gruppenkommandant')];
+      render(<MonitorDetails config={{ sections: ['crew'] } as never} />);
+      expect(within(cardOf('p1') as HTMLElement).getByText('GK')).toBeInTheDocument();
+    });
+
+    it('blendet die Funktion an der Person aus, die Übersicht am Fahrzeug bleibt', () => {
+      state.crew = [member('p1', 'v1', 'Gruppenkommandant')];
+      render(
+        <MonitorDetails config={{ sections: ['crew'], hideCrewFunktionen: true } as never} />,
+      );
+      const card = within(cardOf('p1') as HTMLElement);
+      expect(card.queryByText('GK')).not.toBeInTheDocument();
+      expect(card.queryByTestId('funktion-placeholder')).not.toBeInTheDocument();
+      expect(within(screen.getByTestId('vehicle-summary-v1')).getByText('GK')).toBeInTheDocument();
+    });
+  });
 });
+

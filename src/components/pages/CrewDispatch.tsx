@@ -52,7 +52,8 @@ import {
 } from '../../common/crewProposal/proposalInput';
 import { proposeCrew, type OpenSlot } from '../../common/crewProposal/proposeCrew';
 import { catalogueKategorie, nimmtBesatzung } from '../../common/vehicle-utils';
-import { sortVehiclesOwnFirst } from '../../common/vehicleGroups';
+import { isOwnVehicle } from '../../common/vehicleGroups';
+import { withAppQualifications } from '../../common/crewProposal/appQualifications';
 import useCrewAssignments from '../../hooks/useCrewAssignments';
 import useCrewFunktionen from '../../hooks/useCrewFunktionen';
 import useEinteilungRules from '../../hooks/useEinteilungRules';
@@ -801,6 +802,9 @@ export default function CrewDispatch() {
     hasFirecall ? firecall.id : undefined,
     crewAssignments,
   );
+  // Personalstand: Rang für den Vorschlag und Kürzel, die nur in der
+  // Einsatzkarte gepflegt sind (TEC), für Anzeige, Filter und Vorschlag.
+  const { activePersons } = useFahrtenbuchPersons(hasFirecall ? firecall.group : undefined);
   const persons = useMemo(() => {
     // Tablets auch dann ausblenden, wenn der Alarm nicht mehr geladen wird
     // und ihr übernommener Eintrag noch in der Besatzung steht.
@@ -811,25 +815,30 @@ export default function CrewDispatch() {
     const added = visibleCrewAssignments(crewAssignments, alarms).filter(
       (a) => isManualEntry(a) && !confirmed.includes(a),
     );
-    return fillMissingQualifications(
-      [...confirmed, ...added].sort((a, b) => a.name.localeCompare(b.name, 'de')),
-      catalogQualifications,
-    );
-  }, [crewAssignments, alarms, catalogQualifications, hiddenNames]);
-  const { activePersons } = useFahrtenbuchPersons(hasFirecall ? firecall.group : undefined);
-  const fleet = useOwnFleet();
-  // Dieselbe Reihenfolge wie das Besatzungs-Board: eigene Fahrzeuge vorne,
-  // fremde nach Feuerwehr (`groupVehiclesByFw`).
-  const crewVehicles = useMemo(
-    () =>
-      sortVehiclesOwnFirst(
-        vehicles.filter((v) => v.id && nimmtBesatzung(v)),
-        fleet,
+    return withAppQualifications(
+      fillMissingQualifications(
+        [...confirmed, ...added].sort((a, b) => a.name.localeCompare(b.name, 'de')),
+        catalogQualifications,
       ),
+      activePersons,
+    );
+  }, [crewAssignments, alarms, catalogQualifications, hiddenNames, activePersons]);
+  const fleet = useOwnFleet();
+  // Eingeteilt wird nur auf eigene Fahrzeuge: Nachbarwehr, Rettung oder
+  // Polizei im Einsatz besetzt die eigene Mannschaft nicht (`isOwnVehicle`).
+  const ownVehicles = useMemo(
+    () => vehicles.filter((v) => isOwnVehicle(v, fleet)),
     [vehicles, fleet],
   );
+  const crewVehicles = useMemo(
+    () => ownVehicles.filter((v) => v.id && nimmtBesatzung(v)),
+    [ownVehicles],
+  );
   const filterOptions = useMemo(() => countQualifications(persons), [persons]);
-  const entries = useMemo(() => dispatchVehicles(catalogue, vehicles), [catalogue, vehicles]);
+  const entries = useMemo(
+    () => dispatchVehicles(catalogue, ownVehicles),
+    [catalogue, ownVehicles],
+  );
   const seatsOf = useCallback((vehicle: Fzg) => vehicleSeats(vehicle, rules), [rules]);
   const overfilled = useMemo(
     () => overfilledVehicles(crewVehicles, crewAssignments, rules),
@@ -897,7 +906,7 @@ export default function CrewDispatch() {
     [entries, dispatchOrder],
   );
   const missingVehicles = (dispatchOrder?.vehicles ?? []).filter(
-    (name) => !vehicles.some((v) => v.name === name),
+    (name) => !ownVehicles.some((v) => v.name === name),
   );
 
   const proposalInput = useMemo(
@@ -1253,7 +1262,11 @@ export default function CrewDispatch() {
           direction="row"
           sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}
         >
-          <Box sx={{ flex: 1, minWidth: 0 }}>
+          {/* Mit Basis statt `flex: 1`: Sonst schrumpft die Box im schmalen
+              Hochformat neben den Knöpfen auf einen Chip Breite und die Chips
+              stehen untereinander. So rutschen die Knöpfe in die nächste
+              Zeile und die Chips nutzen die volle Breite. */}
+          <Box sx={{ flex: '1 1 26rem', minWidth: 0 }}>
             {filterOptions.length > 0 && (
               <QualificationFilter
                 options={filterOptions}

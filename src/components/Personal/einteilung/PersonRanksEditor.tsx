@@ -1,6 +1,7 @@
 'use client';
 
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import InputBase from '@mui/material/InputBase';
 import Paper from '@mui/material/Paper';
@@ -21,6 +22,11 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { savePersonQualificationRanks } from '../../../app/groups/einteilungRulesActions';
 import {
+  APP_QUALIFICATION_COLORS,
+  APP_QUALIFICATION_MAX_LENGTH,
+  sanitizeAppQualifications,
+} from '../../../common/crewProposal/appQualifications';
+import {
   DEFAULT_QUALIFICATION_RANK,
   MAX_QUALIFICATION_RANK,
   SEAT_RANK_KEY,
@@ -38,6 +44,8 @@ import { QualificationChip } from './RankListEditor';
 type Person = FahrtenbuchPerson & { id: string };
 /** Geänderte Ränge je Person und Kürzel; `undefined` heißt: Rang entfernen. */
 type Edits = Record<string, Record<string, number | undefined>>;
+/** Geänderte Kürzel aus der Einsatzkarte je Person, als ganze Liste. */
+type AppEdits = Record<string, string[]>;
 
 /** Farbe aus BlaulichtSMS abgeschwächt; ungültige Angaben ergeben keine Farbe. */
 function tint(color: string | undefined): string | undefined {
@@ -74,6 +82,11 @@ function parseRank(raw: string): number | undefined {
  * BlaulichtSMS, ist die Zelle in dessen Farbe hinterlegt — auch ohne Rang. Ein
  * Rang lässt sich in jede Zelle eintragen, etwa nach einer neuen Ausbildung,
  * die erst der nächste Alarm zeigt. Berechtigt macht der Rang niemanden.
+ *
+ * Wo BlaulichtSMS das Kürzel nicht liefert, vergibt ein Haken es nur in der
+ * Einsatzkarte (`zusatzQualifikationen`, etwa TEC): Das zählt dann in der
+ * Einteilung wie eine Qualifikation aus dem Alarm. Ein Kürzel, das noch in
+ * keiner Regel und keinem Alarm steht, lässt sich als Spalte ergänzen.
  */
 export default function PersonRanksEditor({
   groupId,
@@ -95,6 +108,9 @@ export default function PersonRanksEditor({
   const t = useTranslations('einteilungRules');
   const showSnackbar = useSnackbar();
   const [edits, setEdits] = useState<Edits>({});
+  const [appEdits, setAppEdits] = useState<AppEdits>({});
+  const [addedColumns, setAddedColumns] = useState<string[]>([]);
+  const [newColumn, setNewColumn] = useState('');
   const [saving, setSaving] = useState(false);
   const [showAllColumns, setShowAllColumns] = useState(false);
   const [onlyQualified, setOnlyQualified] = useState(true);
@@ -128,7 +144,10 @@ export default function PersonRanksEditor({
   }, [active, recipients]);
 
   const columns = useMemo(() => {
-    const wanted = showAllColumns || ruleShortForms.length === 0 ? allShortForms : ruleShortForms;
+    const wanted = [
+      ...(showAllColumns || ruleShortForms.length === 0 ? allShortForms : ruleShortForms),
+      ...addedColumns,
+    ];
     const order = (sf: string) =>
       catalog.find((q) => q.shortForm === sf)?.order ?? Number.MAX_SAFE_INTEGER;
     // FM vorne und immer: der Rang für die Sitzplätze ohne Anforderung, den
@@ -139,7 +158,7 @@ export default function PersonRanksEditor({
         .filter((sf) => sf !== SEAT_RANK_KEY)
         .sort((a, b) => order(a) - order(b) || a.localeCompare(b)),
     ];
-  }, [showAllColumns, ruleShortForms, allShortForms, catalog]);
+  }, [showAllColumns, ruleShortForms, allShortForms, addedColumns, catalog]);
 
   const isEdited = (person: Person, shortForm: string) => shortForm in (edits[person.id] ?? {});
   const currentRank = (person: Person, shortForm: string) =>
@@ -148,10 +167,14 @@ export default function PersonRanksEditor({
       : sanitizePersonRanks(person.qualifikationRang)[shortForm];
   const hasInAlarm = (person: Person, shortForm: string) =>
     !!alarmShortForms.get(person.id)?.has(shortForm);
+  const appQualifications = (person: Person) =>
+    appEdits[person.id] ?? sanitizeAppQualifications(person.zusatzQualifikationen);
+  const hasInApp = (person: Person, shortForm: string) =>
+    appQualifications(person).includes(shortForm);
   // FM kann jede Person: Vorgabe sichtbar, aber nicht „laut Alarm" — sonst
   // stünden mit „Nur mit Qualifikation" alle in der Liste.
   const showsDefault = (person: Person, shortForm: string) =>
-    shortForm === SEAT_RANK_KEY || hasInAlarm(person, shortForm);
+    shortForm === SEAT_RANK_KEY || hasInAlarm(person, shortForm) || hasInApp(person, shortForm);
 
   const words = search.trim().toLocaleLowerCase('de').split(/\s+/).filter(Boolean);
   // Sortiert wird nach dem gespeicherten Rang, nicht dem gerade getippten:
@@ -173,11 +196,33 @@ export default function PersonRanksEditor({
     // Qualifikation ergänzen.
     if (!onlyQualified || words.length > 0) return true;
     return columns.some(
-      (sf) => hasInAlarm(person, sf) || currentRank(person, sf) !== undefined || isEdited(person, sf),
+      (sf) =>
+        hasInAlarm(person, sf) ||
+        hasInApp(person, sf) ||
+        currentRank(person, sf) !== undefined ||
+        isEdited(person, sf),
     );
   });
 
-  const changedIds = Object.keys(edits);
+  const changedIds = [...new Set([...Object.keys(edits), ...Object.keys(appEdits)])];
+
+  const toggleApp = (person: Person, shortForm: string, granted: boolean) =>
+    setAppEdits((current) => {
+      const list = current[person.id] ?? sanitizeAppQualifications(person.zusatzQualifikationen);
+      return {
+        ...current,
+        [person.id]: granted
+          ? [...list.filter((sf) => sf !== shortForm), shortForm]
+          : list.filter((sf) => sf !== shortForm),
+      };
+    });
+
+  const addColumn = () => {
+    const shortForm = newColumn.trim();
+    if (!shortForm || shortForm.length > APP_QUALIFICATION_MAX_LENGTH) return;
+    if (!columns.includes(shortForm)) setAddedColumns((current) => [...current, shortForm]);
+    setNewColumn('');
+  };
 
   const setRank = (person: Person, shortForm: string, raw: string) =>
     setEdits((current) => ({
@@ -194,16 +239,21 @@ export default function PersonRanksEditor({
         .filter((p): p is Person => !!p)
         .map((p) => {
           const ranks = sanitizePersonRanks(p.qualifikationRang);
-          for (const [shortForm, rank] of Object.entries(edits[p.id])) {
+          for (const [shortForm, rank] of Object.entries(edits[p.id] ?? {})) {
             if (rank === undefined) delete ranks[shortForm];
             else ranks[shortForm] = rank;
           }
-          return { personId: p.id, qualifikationRang: ranks };
+          return {
+            personId: p.id,
+            qualifikationRang: ranks,
+            ...(p.id in appEdits && { zusatzQualifikationen: appEdits[p.id] }),
+          };
         }),
     });
     setSaving(false);
     if (result.success) {
       setEdits({});
+      setAppEdits({});
       showSnackbar(t('ranksSaved'), 'success');
     } else {
       showSnackbar(t('saveFailed'), 'error');
@@ -238,6 +288,18 @@ export default function PersonRanksEditor({
             />
           }
           label={t('allQualifications')}
+        />
+        <TextField
+          size="small"
+          label={t('addAppQualification')}
+          value={newColumn}
+          onChange={(event) => setNewColumn(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') addColumn();
+          }}
+          onBlur={addColumn}
+          slotProps={{ htmlInput: { maxLength: APP_QUALIFICATION_MAX_LENGTH } }}
+          sx={{ width: 160 }}
         />
         <Button
           variant="contained"
@@ -310,11 +372,31 @@ export default function PersonRanksEditor({
                   </TableCell>
                   {columns.map((sf) => {
                     const known = hasInAlarm(person, sf);
+                    const inApp = !known && hasInApp(person, sf);
                     const color = catalog.find((q) => q.shortForm === sf)?.backgroundColor;
                     const rank = currentRank(person, sf);
+                    // Vergeben in der Einsatzkarte: nur wo BlaulichtSMS das
+                    // Kürzel nicht liefert, und nicht FM (kann jede Person).
+                    const grantable = !known && sf !== SEAT_RANK_KEY;
                     return (
-                      <TableCell key={sf} align="center" sx={{ px: 0.5, py: 0.25 }}>
-                        <Tooltip title={known ? t('inAlarm') : ''} disableInteractive>
+                      <TableCell key={sf} align="center" sx={{ px: 0.5, py: 0.25, whiteSpace: 'nowrap' }}>
+                        {grantable && (
+                          <Checkbox
+                            size="small"
+                            checked={inApp}
+                            onChange={(event) => toggleApp(person, sf, event.target.checked)}
+                            slotProps={{
+                              input: {
+                                'aria-label': t('grantInApp', { name: person.name, qualification: sf }),
+                              },
+                            }}
+                            sx={{ p: 0.25 }}
+                          />
+                        )}
+                        <Tooltip
+                          title={known ? t('inAlarm') : inApp ? t('inApp') : ''}
+                          disableInteractive
+                        >
                           <InputBase
                             type="number"
                             value={rank ?? ''}
@@ -333,7 +415,12 @@ export default function PersonRanksEditor({
                               borderRadius: 1,
                               border: 1,
                               borderColor: isEdited(person, sf) ? 'primary.main' : 'divider',
-                              bgcolor: known ? tint(color) : undefined,
+                              bgcolor: known
+                                ? tint(color)
+                                : inApp
+                                  ? tint(color ?? APP_QUALIFICATION_COLORS.backgroundColor)
+                                  : undefined,
+                              borderStyle: inApp ? 'dashed' : 'solid',
                               '& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button':
                                 { WebkitAppearance: 'none', margin: 0 },
                               '& input': { MozAppearance: 'textfield' },

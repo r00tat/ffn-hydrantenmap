@@ -19,4 +19,12 @@ describe('appTheme', () => {
       appTheme.palette.error.main
     );
   });
+
+  it('lässt Reiter am Handy scrollen statt sie abzuschneiden', () => {
+    expect(appTheme.components?.MuiTabs?.defaultProps).toMatchObject({
+      variant: 'scrollable',
+      scrollButtons: 'auto',
+      allowScrollButtonsMobile: true,
+    });
+  });
 });

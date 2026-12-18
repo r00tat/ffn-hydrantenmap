@@ -35,7 +35,7 @@ describe('usePersistDispatchOrder', () => {
     );
     expect(updateDocLocal).toHaveBeenCalledWith(
       { path: 'call/fc1' },
-      { dispatchOrder: { name: 'B', vehicles: ['TB 23/12', 'KRF-S'] } },
+      { dispatchOrder: { id: 'B', name: 'B', vehicles: ['TB 23/12', 'KRF-S'] } },
     );
   });
 
@@ -43,7 +43,7 @@ describe('usePersistDispatchOrder', () => {
     renderHook(() =>
       usePersistDispatchOrder({
         firecallId: 'fc1',
-        stored: { name: 'B', vehicles: ['TB 23/12'] },
+        stored: { id: 'B', name: 'B', vehicles: ['TB 23/12'] },
         order: order('B', ['TB 23/12']),
         enabled: true,
       }),
@@ -63,7 +63,7 @@ describe('usePersistDispatchOrder', () => {
     const { rerender } = renderHook((props: Props) => usePersistDispatchOrder(props), {
       initialProps: {
         firecallId: 'fc1',
-        stored: { name: 'A', vehicles: ['KDTFA'] },
+        stored: { id: 'A', name: 'A', vehicles: ['KDTFA'] },
         order: order('A', ['KDTFA']),
         enabled: true,
       },
@@ -71,7 +71,7 @@ describe('usePersistDispatchOrder', () => {
     // Ein anderes Tablet wählt B: hier ändert sich nichts, also kein Zurückschreiben.
     rerender({
       firecallId: 'fc1',
-      stored: { name: 'B', vehicles: ['TB 23/12'] },
+      stored: { id: 'B', name: 'B', vehicles: ['TB 23/12'] },
       order: order('A', ['KDTFA']),
       enabled: true,
     });
@@ -79,10 +79,25 @@ describe('usePersistDispatchOrder', () => {
     // Hier schaltet jemand auf C um.
     rerender({
       firecallId: 'fc1',
-      stored: { name: 'B', vehicles: ['TB 23/12'] },
+      stored: { id: 'B', name: 'B', vehicles: ['TB 23/12'] },
       order: order('C', ['KRF-S']),
       enabled: true,
     });
     expect(updateDocLocal).toHaveBeenCalledTimes(1);
+  });
+
+  it('ergänzt die ID an einem älteren Stand ohne sie', () => {
+    renderHook(() =>
+      usePersistDispatchOrder({
+        firecallId: 'fc1',
+        stored: { name: 'B', vehicles: ['TB 23/12'] },
+        order: order('B', ['TB 23/12']),
+        enabled: true,
+      }),
+    );
+    expect(updateDocLocal).toHaveBeenCalledWith(
+      { path: 'call/fc1' },
+      { dispatchOrder: { id: 'B', name: 'B', vehicles: ['TB 23/12'] } },
+    );
   });
 });

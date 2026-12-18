@@ -1,6 +1,7 @@
 'use server';
 import 'server-only';
 
+import { sanitizeAppQualifications } from '../../common/crewProposal/appQualifications';
 import {
   sanitizeDispatchOrders,
   type DispatchOrder,
@@ -120,10 +121,18 @@ export async function saveHiddenRecipients(request: {
   }
 }
 
-/** Rang der Personen je Kürzel speichern, nur für die übergebenen Personen. */
+/**
+ * Rang der Personen je Kürzel speichern, nur für die übergebenen Personen.
+ * Kommen `zusatzQualifikationen` mit (Kürzel nur in der Einsatzkarte, etwa
+ * TEC), werden sie ersetzt; fehlen sie, bleiben sie unverändert.
+ */
 export async function savePersonQualificationRanks(request: {
   groupId: string;
-  ranks: { personId: string; qualifikationRang: Record<string, number> }[];
+  ranks: {
+    personId: string;
+    qualifikationRang: Record<string, number>;
+    zusatzQualifikationen?: string[];
+  }[];
 }): Promise<EinteilungActionResult> {
   try {
     const { groupId, ranks } = request;
@@ -134,6 +143,9 @@ export async function savePersonQualificationRanks(request: {
       if (typeof entry?.personId !== 'string' || !entry.personId) continue;
       batch.update(personDocRef(groupId, entry.personId), {
         qualifikationRang: sanitizePersonRanks(entry.qualifikationRang),
+        ...(entry.zusatzQualifikationen !== undefined && {
+          zusatzQualifikationen: sanitizeAppQualifications(entry.zusatzQualifikationen),
+        }),
         updatedAt: now,
         updatedBy: editor(session),
       });

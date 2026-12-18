@@ -102,7 +102,7 @@ export default function MonitorLinkDialog({
       const to = from + delta;
       if (from < 0 || to < 0 || to >= sections.length) return c;
       [sections[from], sections[to]] = [sections[to], sections[from]];
-      return { ...c, details: { sections } };
+      return { ...c, details: { ...c.details, sections } };
     });
 
   const handleSave = async () => {
@@ -272,6 +272,7 @@ export default function MonitorLinkDialog({
                               update((c) => ({
                                 ...c,
                                 details: {
+                                  ...c.details,
                                   sections: toggle(
                                     c.details.sections,
                                     section,
@@ -304,6 +305,22 @@ export default function MonitorLinkDialog({
                   );
                 })}
               </FormGroup>
+              {config.details.sections.includes('crew') && (
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={config.details.hideCrewFunktionen}
+                      onChange={(e) =>
+                        update((c) => ({
+                          ...c,
+                          details: { ...c.details, hideCrewFunktionen: e.target.checked },
+                        }))
+                      }
+                    />
+                  }
+                  label={t('hideCrewFunktionen')}
+                />
+              )}
             </>
           )}
 

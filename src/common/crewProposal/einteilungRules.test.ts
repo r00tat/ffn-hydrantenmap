@@ -256,3 +256,46 @@ describe('dispatchOrders', () => {
     expect(withDispatchOrder(rules, undefined)).toBe(rules);
   });
 });
+
+describe('Stufen nur bei bestimmten Ausrückeordnungen', () => {
+  const brand = { id: 'brand', name: 'Brand', levels: ['B1'], vehicles: ['TLFA'] };
+  const technik = { id: 'technik', name: 'Technik', levels: ['T1'], vehicles: ['RLFA'] };
+  const rules = {
+    stages: [
+      { funktion: 'gk', qualifications: [] },
+      { funktion: 'ats', qualifications: [], dispatchOrderIds: ['brand'] },
+    ],
+    vehicles: [],
+    dispatchOrders: [brand, technik],
+  };
+
+  it('liest die Ausrückeordnungen einer Stufe ohne Leerwerte und Dubletten', () => {
+    const stage = sanitizeEinteilungRules({
+      stages: [{ funktion: 'ats', qualifications: [], dispatchOrderIds: ['brand', ' ', 'brand', 3] }],
+      vehicles: [],
+    }).stages[0];
+    expect(stage.dispatchOrderIds).toEqual(['brand']);
+    expect(
+      sanitizeEinteilungRules({ stages: [{ funktion: 'gk', qualifications: [] }], vehicles: [] })
+        .stages[0],
+    ).not.toHaveProperty('dispatchOrderIds');
+  });
+
+  it('lässt eine Stufe weg, die bei der gewählten Ausrückeordnung nicht gilt', () => {
+    expect(withDispatchOrder(rules, technik).stages.map((s) => s.funktion)).toEqual(['gk']);
+    expect(withDispatchOrder(rules, brand).stages.map((s) => s.funktion)).toEqual(['gk', 'ats']);
+  });
+
+  it('behält alle Stufen ohne gewählte Ausrückeordnung oder ohne deren ID', () => {
+    expect(withDispatchOrder(rules, undefined).stages).toHaveLength(2);
+    expect(withDispatchOrder(rules, { name: 'Technik', vehicles: ['RLFA'] }).stages).toHaveLength(2);
+  });
+
+  it('übergeht IDs gelöschter Ausrückeordnungen', () => {
+    const stale = {
+      ...rules,
+      stages: [{ funktion: 'ats', qualifications: [], dispatchOrderIds: ['geloescht'] }],
+    };
+    expect(withDispatchOrder(stale, technik).stages).toHaveLength(1);
+  });
+});

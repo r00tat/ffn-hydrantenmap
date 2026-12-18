@@ -359,7 +359,16 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
   oder Umsortieren ließe die Karten springen. Jeder Knopf nennt die Anzahl
   der Personen mit dieser Qualifikation, Zusagen wie von Hand Ergänzte — der
   Filter ist zugleich die Funktionsübersicht, eine zweite Zeile Kennzeichen
-  wäre doppelt.
+  wäre doppelt. Die Knöpfe haben eine Mindestbreite als Basis
+  (`flex: 1 1 26rem`) statt `flex: 1`: Mit Basis 0 schrumpfte die Gruppe im
+  Hochformat neben Ansicht, Größe und Löschen auf einen Knopf Breite, und
+  alle standen untereinander. So rutschen die Bedienelemente in die nächste
+  Zeile.
+- **Nur eigene Fahrzeuge:** Spalte, Schaltflächen und Vorschlag kennen nur
+  die Fahrzeuge der eigenen Feuerwehr (`isOwnVehicle`, wie die Gruppierung im
+  Besatzungs-Board). Nachbarwehr, Rettung oder Polizei im Einsatz besetzt die
+  eigene Mannschaft nicht. Ein von Hand angelegtes Fahrzeug ohne Feuerwehr und
+  mit einem Namen außerhalb des Katalogs gilt dabei als fremd.
 - Aufbauten und Anhänger nehmen keine Personen auf (`nimmtBesatzung`) und
   bekommen keine Schaltfläche.
 - **Vorschlag:** Der Knopf „Vorschlag" besetzt die aktiven Fahrzeuge nach den
@@ -375,7 +384,10 @@ welches Fahrzeug noch besetzt werden muss. Die Fahrzeuge stehen in der Reihenfol
 der Ausrückeordnung, die die Einteilung am Einsatz ablegt (`dispatchOrder`,
 siehe [einteilung-vorschlag.md](einteilung-vorschlag.md)); die übrigen und
 ohne Ausrückeordnung alle wie im Besatzungs-Board, eigene vor fremden. Je Person eine kompakte Zeile
-(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Neben dem
+(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Am Link lässt
+sich die Funktion an den Personen auf einem Fahrzeug ausblenden
+(`details.hideCrewFunktionen`, „Funktionen der eingeteilten Personen
+ausblenden"); die Spalte entfällt dann, die Übersicht am Fahrzeug bleibt. Neben dem
 Fahrzeugnamen stehen Personenzahl (mit Sitzplätzen, sofern bekannt) und
 besetzte bzw. offene Funktionen wie in der Einteilung (`VehicleCrewSummary`).
 Sitzplätze und ersetzte Funktionen (EL statt GK) stehen in den

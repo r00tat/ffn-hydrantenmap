@@ -73,6 +73,12 @@ export interface MonitorMapConfig {
 
 export interface MonitorDetailsConfig {
   sections: MonitorDetailSection[];
+  /**
+   * Funktion (GK, MA, ATS …) an den Personen auf einem Fahrzeug weglassen. Die
+   * Übersicht am Fahrzeug zeigt sie weiter; an der Wand ist die Liste dann
+   * ruhiger, wenn nur zählt, wer auf welchem Fahrzeug sitzt.
+   */
+  hideCrewFunktionen: boolean;
 }
 
 export interface MonitorDisplayConfig {
@@ -157,7 +163,7 @@ export const DEFAULT_MONITOR_CONFIG: MonitorConfig = {
     zoom: 17,
     fitItems: true,
   },
-  details: { sections: ['firecall', 'crew', 'vehicles'] },
+  details: { sections: ['firecall', 'crew', 'vehicles'], hideCrewFunktionen: false },
   display: {
     theme: 'dark',
     fontScale: 1.25,
@@ -248,6 +254,10 @@ export function normalizeMonitorConfig(
         MONITOR_DETAIL_SECTIONS,
         defaults.details.sections,
       ),
+      hideCrewFunktionen:
+        typeof details.hideCrewFunktionen === 'boolean'
+          ? details.hideCrewFunktionen
+          : defaults.details.hideCrewFunktionen,
     },
     display: {
       theme: pickOne(display.theme, MONITOR_THEMES, defaults.display.theme),

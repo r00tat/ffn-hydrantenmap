@@ -2,6 +2,7 @@ import type { CrewAssignment, Fzg } from '../../components/firebase/firestore';
 import { findPersonForRecipient, type FahrtenbuchPerson } from '../fahrtenbuch';
 import { isReserve } from '../personal';
 import { einsatzmittelKategorie, einsatzmittelStaerke, parseBesatzung } from '../vehicle-utils';
+import { sanitizeAppQualifications } from './appQualifications';
 import { sanitizePersonRanks, type EinteilungRules } from './einteilungRules';
 import type { ProposalInput, ProposalPerson, ProposalVehicle } from './proposeCrew';
 
@@ -12,7 +13,8 @@ import type { ProposalInput, ProposalPerson, ProposalVehicle } from './proposeCr
  * Die Qualifikationen kommen von der Person der Einteilung (mit der Zusage aus
  * BlaulichtSMS übernommen), der Rang der Person aus dem Personalstand — über
  * die BlaulichtSMS-ID oder den eindeutigen Namen verbunden. Wer sich so nicht
- * zuordnen lässt, hat überall den Rang 99.
+ * zuordnen lässt, hat überall den Rang 99. Dazu kommen die Kürzel, die nur in
+ * der Einsatzkarte gepflegt sind (`zusatzQualifikationen`, etwa TEC).
  *
  * Reservisten (`reserve` am Personaleintrag) teilt der Vorschlag nie ein. Wer
  * trotzdem schon auf einem Fahrzeug steht, bleibt dort und belegt seinen Platz.
@@ -42,7 +44,12 @@ export function buildProposalInput({
         name: a.name,
         vehicleId: a.vehicleId,
         funktion: a.funktion,
-        qualifications: (a.qualifications ?? []).map((q) => q.shortForm),
+        qualifications: [
+          ...new Set([
+            ...(a.qualifications ?? []).map((q) => q.shortForm),
+            ...sanitizeAppQualifications(linked?.zusatzQualifikationen),
+          ]),
+        ],
         personRanks: sanitizePersonRanks(linked?.qualifikationRang),
       };
     });

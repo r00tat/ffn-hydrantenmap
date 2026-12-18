@@ -111,6 +111,24 @@ describe('savePersonQualificationRanks', () => {
     );
     expect(commitMock).toHaveBeenCalled();
   });
+
+  it('schreibt Kürzel der Einsatzkarte nur, wenn sie mitkommen, und bereinigt', async () => {
+    await savePersonQualificationRanks({
+      groupId: 'g1',
+      ranks: [
+        { personId: 'p1', qualifikationRang: {}, zusatzQualifikationen: [' TEC ', 'TEC', ''] },
+        { personId: 'p2', qualifikationRang: {} },
+      ],
+    });
+    expect(updateMock).toHaveBeenCalledWith(
+      'g1/p1',
+      expect.objectContaining({ zusatzQualifikationen: ['TEC'] }),
+    );
+    expect(updateMock).toHaveBeenCalledWith(
+      'g1/p2',
+      expect.not.objectContaining({ zusatzQualifikationen: expect.anything() }),
+    );
+  });
 });
 
 describe('loadBlaulichtSmsQualifications', () => {
