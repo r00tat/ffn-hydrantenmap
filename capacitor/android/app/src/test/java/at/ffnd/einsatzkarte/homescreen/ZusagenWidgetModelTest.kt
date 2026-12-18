@@ -136,6 +136,13 @@ class ZusagenWidgetModelTest {
     }
 
     @Test
+    fun elapsedCountsOnlyWithinOneDay() {
+        assertTrue(ZusagenWidgetModel.countsElapsed(state(alarmAt = now - 24 * 60 * min), now))
+        assertFalse(ZusagenWidgetModel.countsElapsed(state(alarmAt = now - 24 * 60 * min - 1), now))
+        assertFalse(ZusagenWidgetModel.countsElapsed(state(alarmAt = 0), now))
+    }
+
+    @Test
     fun staleAfterTwoMinutesDuringChain() {
         val s = state(alarmAt = now - 5 * min, generatedAt = now)
         assertFalse(ZusagenWidgetModel.isStale(s, now + 1 * min))

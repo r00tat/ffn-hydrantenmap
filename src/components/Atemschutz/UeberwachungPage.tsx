@@ -26,8 +26,8 @@ import {
   entsendePatch,
   erneuterEinsatz,
   mitUeberwachungsUid,
-  newTruppKey,
-  sanitizeMitglieder,
+  neuerUeberwachungsTrupp,
+  truppBasis,
   traegerUmbenennenPatch,
   sanitizeTruppGeraete,
   uebernahmePatch,
@@ -48,6 +48,7 @@ import OfflineListHint from '../site/OfflineListHint';
 import useAtemschutzGeraete, {
   useAtemschutzSearchGroupIds,
 } from '../../hooks/useAtemschutzGeraete';
+import { dedupePersonNames } from '../../common/personNameMatch';
 import useAtemschutzPersonSuggestions from '../../hooks/useAtemschutzPersonSuggestions';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import useFirecall, { useFirecallId } from '../../hooks/useFirecall';
@@ -87,6 +88,8 @@ import UeberwachungDialog, {
 } from './UeberwachungDialog';
 import {
   ALLE_EINHEITEN as ALLE,
+  EINHEIT_STORAGE_KEY,
+  leseEinheit,
   ASSP_EINHEIT,
   einheitOptionen,
   einheitTabs,
@@ -116,18 +119,8 @@ import useWakeLock from '../../hooks/useWakeLock';
  * entscheidet, für welche Trupps die offene Seite selbst warnt. Was angezeigt
  * wird, entscheidet dagegen der Reiter.
  */
-const EINHEIT_STORAGE_KEY = 'asue-einheit';
-
-function leseEinheit(): string {
-  if (typeof window === 'undefined') return ALLE;
-  try {
-    return window.localStorage.getItem(EINHEIT_STORAGE_KEY) || ALLE;
-  } catch {
-    // Ein Browser mit gesperrtem Speicher darf die Seite nicht mitnehmen —
-    // dann bleibt eben „alle Trupps".
-    return ALLE;
-  }
-}
+// Gespeichert unter `EINHEIT_STORAGE_KEY` (einheiten.ts); das Widget-Popup
+// „Neuer Trupp" liest dieselbe Angabe.
 
 /** Welcher Hinweistext zu welchem Erlaubniszustand gehört. */
 const PUSH_HINWEIS: Record<
@@ -479,23 +472,8 @@ export default function UeberwachungPage() {
   const handleSaveTrupp = useCallback(
     async (input: TruppInput, trupp?: AtemschutzTrupp) => {
       const stamp = actorNow();
-      const basis = {
-        feuerwehr: input.feuerwehr.trim(),
-        mitglieder: sanitizeMitglieder(input.mitglieder),
-        ...(input.truppName?.trim()
-          ? { truppName: input.truppName.trim() }
-          : {}),
-        ...(input.bemerkung?.trim()
-          ? { bemerkung: input.bemerkung.trim() }
-          : {}),
-        // Aus dem Dialog, sonst aus dem Reiter bzw. der eigenen Einheit: Wer
-        // bei seinem Fahrzeug einen Trupp erfasst, erfasst ihn für dieses.
-        ...(input.entsendetAn?.trim()
-          ? { entsendetAn: input.entsendetAn.trim() }
-          : zielEinheit
-            ? { entsendetAn: zielEinheit }
-            : {}),
-      };
+      // Aus dem Dialog, sonst aus dem Reiter bzw. der eigenen Einheit.
+      const basis = truppBasis(input, zielEinheit);
       if (trupp?.id) {
         await updateTrupp(
           firecallId,
@@ -512,21 +490,7 @@ export default function UeberwachungPage() {
         );
         return;
       }
-      await addTrupp(
-        firecallId,
-        {
-          ...basis,
-          truppKey: newTruppKey(),
-          laufendeNummer: 1,
-          status: 'bereit',
-          bereitSeit: stamp.now,
-          // Wer den Trupp hier erfasst, hat damit auch die Zeitkontrolle — der
-          // Umweg über ein zweites „Übernehmen" wäre ein Klick ohne Erkenntnis.
-          ueberwachungSeit: stamp.now,
-          ueberwachungUids: stamp.userId ? [stamp.userId] : [],
-        },
-        stamp,
-      );
+      await addTrupp(firecallId, neuerUeberwachungsTrupp(input, stamp, zielEinheit), stamp);
       // Wer hier einen Trupp erfasst, überwacht ihn ab sofort — und braucht
       // damit die Warnungen. Ohne diesen Aufruf gäbe es für einen Trupp, der
       // nie über eine Übernahme lief, weder Erlaubnis noch Push-Token.
@@ -930,11 +894,11 @@ export default function UeberwachungPage() {
           open
           trupp={dialog.trupp}
           vorgabe={vorgabe}
-          personSuggestions={[
+          personSuggestions={dedupePersonNames([
             ...dialog.trupp.mitglieder,
             displayName ?? email ?? '',
             ...suggestions,
-          ].filter(Boolean)}
+          ])}
           einheitVorschlaege={einheiten}
           istUebernahme={!dialog.trupp.ueberwachungSeit}
           onClose={() => setDialog(undefined)}
@@ -979,11 +943,11 @@ export default function UeberwachungPage() {
           open
           trupp={dialog.trupp}
           einheitVorschlaege={einheiten}
-          personSuggestions={[
+          personSuggestions={dedupePersonNames([
             ...dialog.trupp.mitglieder,
             displayName ?? email ?? '',
             ...suggestions,
-          ].filter(Boolean)}
+          ])}
           einheitVorgabe={zielEinheit}
           onClose={() => setDialog(undefined)}
           onSave={(eingabe) =>

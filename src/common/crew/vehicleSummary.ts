@@ -26,3 +26,32 @@ export function vehicleSummaryEntries(
   );
   return [...extra, ...base].map((id) => ({ id, count: count(id) }));
 }
+
+/**
+ * Offene Pflichtpositionen eines Fahrzeugs laut Einteilungsregel
+ * (`VehicleRules.positions`), je Funktion mit der Fehlmenge. Ohne Regel für das
+ * Fahrzeug fehlt nichts: Ein KDO ohne ATS-Platz soll nicht „ATS fehlt" zeigen.
+ * Eine ersetzende Funktion (EL statt GK, `replaces`) besetzt die ersetzte
+ * Position.
+ */
+export function missingPositions(
+  crew: readonly { funktion: string }[],
+  positions: readonly { funktion: string; count?: number }[] | undefined,
+  replacedBy: ReplacedBy,
+): { id: string; count: number }[] {
+  const have = new Map<string, number>();
+  for (const c of crew) have.set(c.funktion, (have.get(c.funktion) ?? 0) + 1);
+  const take = (id: string, wanted: number) => {
+    const used = Math.min(have.get(id) ?? 0, wanted);
+    have.set(id, (have.get(id) ?? 0) - used);
+    return used;
+  };
+  const missing: { id: string; count: number }[] = [];
+  for (const position of positions ?? []) {
+    let open = Math.max(1, position.count ?? 1);
+    open -= take(position.funktion, open);
+    for (const sub of replacedBy[position.funktion] ?? []) open -= take(sub, open);
+    if (open > 0) missing.push({ id: position.funktion, count: open });
+  }
+  return missing;
+}

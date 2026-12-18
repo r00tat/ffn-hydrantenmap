@@ -6,9 +6,11 @@ import {
   canTransition,
   entsendePatch,
   naechsteZuteilung,
+  neuerUeberwachungsTrupp,
   sammelplatzUebergabePatch,
   type AtemschutzTrupp,
   type DruckabfrageInput,
+  type TruppInput,
   type TruppPatch,
   type TruppStatus,
 } from '../../common/atemschutz';
@@ -216,6 +218,21 @@ export default function useTruppActions(
     [actorNow, firecallId],
   );
 
+  /**
+   * Neuer Trupp der Überwachung (Widget-Popup „+"). `planeWarnung` schickt den
+   * neuen Stand auch an die Widgets der anderen Geräte.
+   */
+  const anlegen = useCallback(
+    async (input: TruppInput): Promise<string | undefined> => {
+      if (!hatEinsatz) return undefined;
+      const stamp = actorNow();
+      const id = await addTrupp(firecallId, neuerUeberwachungsTrupp(input, stamp), stamp);
+      await planeWarnung(id);
+      return id;
+    },
+    [actorNow, firecallId, hatEinsatz, planeWarnung],
+  );
+
   return useMemo(
     () => ({
       actorNow,
@@ -225,7 +242,8 @@ export default function useTruppActions(
       rueckkehr,
       bereitZumAbmarsch,
       anSammelplatz,
+      anlegen,
     }),
-    [actorNow, planeWarnung, druckabfrage, einsatzauftrag, rueckkehr, bereitZumAbmarsch, anSammelplatz],
+    [actorNow, planeWarnung, druckabfrage, einsatzauftrag, rueckkehr, bereitZumAbmarsch, anSammelplatz, anlegen],
   );
 }

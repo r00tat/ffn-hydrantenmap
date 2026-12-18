@@ -29,6 +29,20 @@ const SAMMELKATEGORIEN: string[] = [
   OHNE_EINHEIT,
 ];
 
+/** Die eigene Einheit dieses Geräts (Atemschutzüberwachung), je Gerät im localStorage. */
+export const EINHEIT_STORAGE_KEY = 'asue-einheit';
+
+export function leseEinheit(): string {
+  if (typeof window === 'undefined') return ALLE_EINHEITEN;
+  try {
+    return window.localStorage.getItem(EINHEIT_STORAGE_KEY) || ALLE_EINHEITEN;
+  } catch {
+    // Ein Browser mit gesperrtem Speicher darf die Seite nicht mitnehmen —
+    // dann bleibt eben „alle Trupps".
+    return ALLE_EINHEITEN;
+  }
+}
+
 /** Steht der Schlüssel für eine wirkliche Einheit — oder für eine Kategorie? */
 export function istEinheitName(key: string): boolean {
   return !!key?.trim() && !SAMMELKATEGORIEN.includes(key);

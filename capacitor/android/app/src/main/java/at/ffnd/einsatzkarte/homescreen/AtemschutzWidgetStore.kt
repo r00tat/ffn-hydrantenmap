@@ -11,6 +11,7 @@ import androidx.core.content.edit
  * - `firecallId`: der Einsatz, den die App zuletzt gemeldet hat. Nachrichten
  *   eines anderen Einsatzes (alte Registrierung) werden verworfen.
  * - `progress_<appWidgetId>`: ob dieses Widget den Fortschrittsbalken zeigt.
+ * - `hints`: Vorschläge für das Popup „Neuer Trupp", nur aus der offenen App.
  */
 class AtemschutzWidgetStore(context: Context) {
 
@@ -51,6 +52,15 @@ class AtemschutzWidgetStore(context: Context) {
         }
     }
 
+    /** Vorschläge für „Neuer Trupp"; `false` bei kaputtem JSON. */
+    fun saveHints(json: String): Boolean {
+        if (json.isBlank()) return false
+        prefs.edit { putString(KEY_HINTS, json) }
+        return true
+    }
+
+    fun loadHints(): AtemschutzHints = AtemschutzCreateInput.parseHints(prefs.getString(KEY_HINTS, null))
+
     fun load(): AtemschutzWidgetState? = AtemschutzWidgetModel.parse(prefs.getString(KEY_STATE, null))
 
     fun showProgress(appWidgetId: Int): Boolean = prefs.getBoolean(progressKey(appWidgetId), false)
@@ -68,6 +78,7 @@ class AtemschutzWidgetStore(context: Context) {
         prefs.edit {
             remove(KEY_STATE)
             remove(KEY_FIRECALL)
+            remove(KEY_HINTS)
         }
     }
 
@@ -77,5 +88,6 @@ class AtemschutzWidgetStore(context: Context) {
         const val PREFS = "atemschutz_widget"
         const val KEY_STATE = "state"
         const val KEY_FIRECALL = "firecallId"
+        const val KEY_HINTS = "hints"
     }
 }

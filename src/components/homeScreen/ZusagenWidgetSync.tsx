@@ -2,14 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { parseTimestamp } from '../../common/time-format';
-import {
-  buildZusagenWidgetState,
-  emptyZusagenWidgetState,
-  isRunningAlarm,
-} from '../../common/zusagenWidget';
+import { buildZusagenWidgetState, emptyZusagenWidgetState } from '../../common/zusagenWidget';
 import useEinteilungRules from '../../hooks/useEinteilungRules';
 import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
-import useFirebaseCollection from '../../hooks/useFirebaseCollection';
+import { useFirebaseCollectionState } from '../../hooks/useFirebaseCollection';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useLastFirecall } from '../../hooks/useFirecall';
 import useGroupCrewFunktionen from '../../hooks/useGroupCrewFunktionen';
@@ -29,41 +25,40 @@ import {
 
 const isVehicle = (item: FirecallItem) => item?.type === 'vehicle' && item.deleted !== true;
 
-/** Hält den Stand aktuell, solange der Alarm läuft, und übergibt ihn bei jeder Änderung. */
+/** Hält den Stand des jüngsten Einsatzes aktuell und übergibt ihn bei jeder Änderung. */
 function ZusagenWidgetSender() {
   const firecall = useLastFirecall();
   const { groups, isAuthorized } = useFirebaseLogin();
-  // Erst beim Laden des Einsatzes neu gerechnet; das Widget zählt selbst weiter.
-  const [now, setNow] = useState(() => Date.now());
   const alarmAt = parseTimestamp(firecall.date)?.valueOf();
   const groupId =
     firecall.id !== 'unknown' && firecall.group && (groups ?? []).includes(firecall.group)
       ? firecall.group
       : undefined;
-  const running = !!groupId && firecall.deleted !== true && isRunningAlarm(alarmAt, now);
+  // Auch ein älterer Einsatz bleibt stehen, bis ein neuer kommt.
+  const running = !!groupId && firecall.deleted !== true;
   const firecallId = running ? firecall.id! : '';
 
-  const crew = useFirebaseCollection<CrewAssignment>({
+  const { records: crew, loading: crewLoading } = useFirebaseCollectionState<CrewAssignment>({
     collectionName: firecallId ? FIRECALL_COLLECTION_ID : '',
     pathSegments: firecallId ? [firecallId, FIRECALL_CREW_COLLECTION_ID] : [],
   });
-  const vehicles = useFirebaseCollection<FirecallItem>({
+  const { records: items, loading: vehiclesLoading } = useFirebaseCollectionState<FirecallItem>({
     collectionName: firecallId ? FIRECALL_COLLECTION_ID : '',
     pathSegments: firecallId ? [firecallId, FIRECALL_ITEMS_COLLECTION_ID] : [],
     filterFn: isVehicle,
-  }) as Fzg[];
-  const { rules } = useEinteilungRules(running ? groupId : undefined);
+  });
+  const vehicles = items as Fzg[];
+  const { rules, loaded: rulesLoaded } = useEinteilungRules(running ? groupId : undefined);
+  // Beim Start der App erst senden, wenn alles da ist: Sonst überschriebe ein
+  // halber Stand (kein Einsatz, keine Zusagen, keine Regeln) den guten im Widget.
+  const loading =
+    firecall.id === 'unknown' || (!!firecallId && (crewLoading || vehiclesLoading || !rulesLoaded));
   const funktionen = useGroupCrewFunktionen(running ? groupId : undefined);
   const { activePersons } = useFahrtenbuchPersons(running ? groupId : undefined);
   const lastSent = useRef('');
 
   useEffect(() => {
-    // Auch die 24-Stunden-Grenze ohne neue Daten erreichen.
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
+    if (loading) return;
     const generatedAt = Date.now();
     const state = firecallId
       ? buildZusagenWidgetState({
@@ -97,6 +92,7 @@ function ZusagenWidgetSender() {
     firecallId,
     funktionen,
     isAuthorized,
+    loading,
     rules,
     vehicles,
   ]);
@@ -108,7 +104,7 @@ function ZusagenWidgetSender() {
  * Hält das Zusagen-Widget aktuell, solange die App offen ist — sofort und
  * ohne Server (docs/startbildschirm.md, „Zusagen-Widget"). Bewusst der
  * **jüngste** Einsatz der Gruppen wie beim Einsatz-Status-Widget, nicht der in
- * der App gewählte; älter als 24 Stunden gilt als „kein laufender Alarm".
+ * der App gewählte — auch wenn er älter als 24 Stunden ist.
  * Abonniert nur, wenn ein Zusagen-Widget auf dem Startbildschirm liegt.
  */
 export default function ZusagenWidgetSync() {

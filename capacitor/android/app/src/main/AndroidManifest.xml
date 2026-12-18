@@ -127,6 +127,16 @@
             android:theme="@style/AppTheme.WidgetAction"
             android:windowSoftInputMode="stateVisible|adjustResize" />
 
+        <!-- Popup „Neuer Trupp" am Atemschutz-Widget, wie AtemschutzActionActivity. -->
+        <activity
+            android:name=".homescreen.AtemschutzCreateActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/widget_create_title"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.WidgetAction"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
+
         <!-- Zusagen-Widget (docs/startbildschirm.md): Listen-Widget mit
              RemoteViewsService. ZUSAGEN_RENDER kommt vom eigenen Wecker
              („Stand" wird orange), immer als expliziter Intent. -->

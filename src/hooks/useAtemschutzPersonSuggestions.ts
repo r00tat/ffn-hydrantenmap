@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import type { AtemschutzTrupp } from '../common/atemschutz';
 import { atemschutzPersons, type PersonQualifications } from '../common/personal';
+import { dedupePersonNames } from '../common/personNameMatch';
 import useCrewAssignments from './useCrewAssignments';
 import useFahrtenbuchPersons from './useFahrtenbuchPersons';
 
@@ -16,6 +17,10 @@ export interface PersonSuggestionSources {
 
 /**
  * Die Vorschlagsliste aus allen Quellen, sortiert und ohne Dubletten.
+ * Dublette heißt auch: dieselben Namensteile in anderer Reihenfolge oder
+ * Schreibung — der Personalstand führt „Nachname Vorname", BlaulichtSMS oft
+ * „Vorname Nachname". Die zuerst gesehene Schreibweise gewinnt, also die des
+ * Personalstands.
  *
  * Aus dem Personalstand kommen nur die eingetragenen Atemschutzträger
  * (`src/common/personal.ts`): Ein Name in der Trupp-Auswahl ist eine Aussage,
@@ -30,11 +35,8 @@ export function buildAtemschutzSuggestions({
   persons: (PersonQualifications & { name?: string })[];
   crewNames: string[];
 }): string[] {
-  const namen = new Set<string>();
-  const add = (value?: string) => {
-    const t = value?.trim();
-    if (t) namen.add(t);
-  };
+  const namen: (string | undefined)[] = [];
+  const add = (value?: string) => namen.push(value);
 
   for (const p of atemschutzPersons(persons)) add(p.name);
   for (const name of crewNames) add(name);
@@ -42,7 +44,7 @@ export function buildAtemschutzSuggestions({
   add(sources.asspLeiter);
   for (const p of sources.asspFuellpersonal ?? []) add(p);
 
-  return [...namen].sort((a, b) => a.localeCompare(b, 'de'));
+  return dedupePersonNames(namen).sort((a, b) => a.localeCompare(b, 'de'));
 }
 
 /**

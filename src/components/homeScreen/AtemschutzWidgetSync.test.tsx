@@ -5,10 +5,12 @@ import { gruppiereTrupps, type AtemschutzTrupp } from '../../common/atemschutz';
 
 const getWidgetRegistration = vi.fn();
 const updateAtemschutzWidget = vi.fn();
+const updateAtemschutzHints = vi.fn();
 let changed: (() => void) | undefined;
 vi.mock('../../lib/nativeHomeScreen', () => ({
   getWidgetRegistration: () => getWidgetRegistration(),
   updateAtemschutzWidget: (state: unknown) => updateAtemschutzWidget(state),
+  updateAtemschutzHints: (hints: unknown) => updateAtemschutzHints(hints),
   onWidgetRegistrationChanged: (listener: () => void) => {
     changed = listener;
     return () => {
@@ -17,7 +19,7 @@ vi.mock('../../lib/nativeHomeScreen', () => ({
   },
 }));
 
-let firecall = { id: 'call1', name: 'Brand Musterstraße' };
+let firecall: Record<string, unknown> = { id: 'call1', name: 'Brand Musterstraße' };
 vi.mock('../../hooks/useFirecall', () => ({ useFirecall: () => firecall }));
 vi.mock('../../hooks/useFirecallWriteAccess', () => ({ default: () => true }));
 
@@ -25,6 +27,12 @@ const einsatzdaten = vi.fn();
 vi.mock('../../hooks/useAtemschutzEinsatzdaten', () => ({
   default: (id: string) => einsatzdaten(id),
 }));
+
+vi.mock('../../hooks/useAtemschutzPersonSuggestions', () => ({
+  default: () => ['Max Muster', 'Eva Beispiel'],
+}));
+const units = [{ id: 'v1', name: 'TLF', type: 'vehicle' }];
+vi.mock('../../hooks/useFirebaseCollection', () => ({ default: () => units }));
 
 import AtemschutzWidgetSync from './AtemschutzWidgetSync';
 
@@ -63,9 +71,24 @@ beforeEach(() => {
     widgets: ['atemschutz'],
   });
   updateAtemschutzWidget.mockResolvedValue(undefined);
+  updateAtemschutzHints.mockResolvedValue(undefined);
+  window.localStorage.clear();
 });
 
 describe('AtemschutzWidgetSync', () => {
+  it('übergibt die Vorschläge für das Popup „Neuer Trupp"', async () => {
+    firecall = { ...firecall, fw: 'FF Muster' };
+    window.localStorage.setItem('asue-einheit', 'TLF');
+    render(<AtemschutzWidgetSync />);
+    await flush();
+    expect(updateAtemschutzHints).toHaveBeenCalledWith({
+      names: ['Max Muster', 'Eva Beispiel'],
+      feuerwehren: ['FF Muster'],
+      einheiten: ['TLF'],
+      einheit: 'TLF',
+    });
+  });
+
   it('übergibt den Stand des gewählten Einsatzes an das Widget', async () => {
     render(<AtemschutzWidgetSync />);
     await flush();

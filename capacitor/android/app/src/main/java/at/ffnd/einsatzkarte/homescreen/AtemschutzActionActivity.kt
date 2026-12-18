@@ -227,7 +227,7 @@ class AtemschutzActionActivity : AppCompatActivity() {
      */
     private fun openAppWith(request: JSObject) {
         val app = applicationContext
-        app.startActivity(WidgetActionIntents.open(app, request.toString()))
+        app.startActivity(WidgetActionIntents.open(app, WIDGET_TYPE, request.toString()))
         Toast.makeText(app, R.string.widget_action_opening_app, Toast.LENGTH_SHORT).show()
         if (!isFinishing && !isDestroyed) finish()
     }
@@ -254,7 +254,7 @@ class AtemschutzActionActivity : AppCompatActivity() {
         const val EXTRA_FIRECALL_ID = "firecallId"
 
         /** `type` des Auftrags (`WidgetType` in src/common/widgetPush.ts). */
-        private const val WIDGET_TYPE = "atemschutz"
+        const val WIDGET_TYPE = "atemschutz"
         private const val CLOSE_DELAY_MS = 900L
     }
 }

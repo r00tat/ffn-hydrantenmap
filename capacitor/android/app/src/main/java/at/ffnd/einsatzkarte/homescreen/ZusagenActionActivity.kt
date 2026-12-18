@@ -62,7 +62,7 @@ class ZusagenActionActivity : AppCompatActivity() {
         val kind = extras?.getString(EXTRA_KIND).orEmpty()
         val firecallId = extras?.getString(EXTRA_FIRECALL_ID).orEmpty()
         val targetId = extras?.getString(EXTRA_TARGET_ID).orEmpty()
-        if (kind != KIND_PERSON && kind != KIND_VEHICLE) {
+        if (kind != KIND_PERSON && kind != KIND_VEHICLE && kind != KIND_QUICK_ASSIGN) {
             // „+N weitere" oder unbekannt: zur Fahrzeugeinteilung.
             openEinteilung()
             return
@@ -84,7 +84,12 @@ class ZusagenActionActivity : AppCompatActivity() {
         applyInsets()
         onBackPressedDispatcher.addCallback(this, backToVehicles)
 
-        if (kind == KIND_PERSON) {
+        if (kind == KIND_QUICK_ASSIGN) {
+            val person = state.persons.firstOrNull { it.id == targetId } ?: return gone()
+            val vehicleId = extras?.getString(EXTRA_VEHICLE_ID).orEmpty()
+            val vehicle = state.vehicles.firstOrNull { it.id == vehicleId } ?: return gone()
+            showQuickAssign(person, vehicle)
+        } else if (kind == KIND_PERSON) {
             val person = state.persons.firstOrNull { it.id == targetId } ?: return gone()
             currentPerson = person
             showVehicleChoice(person)
@@ -145,12 +150,33 @@ class ZusagenActionActivity : AppCompatActivity() {
         title.text = getString(R.string.widget_zusagen_function_title, person.name, vehicleName)
         setHint(person.qualifications)
         val options = ZusagenActionInput.functionChoices(state)
-        val labels = options.map { it.short ?: getString(R.string.widget_zusagen_no_function) }
-        singleChoice(labels, ZusagenActionInput.preselectedFunction(state, person)) { position ->
+        // Antippen teilt sofort ein; „Einteilen" übernimmt die Vorwahl (bisherige Funktion oder FM).
+        singleChoice(options.map { it.short }, ZusagenActionInput.preselectedFunction(state, person)) { position ->
             submitAssign(person, vehicleId, options[position].functionId)
         }
         cancel.setText(R.string.widget_zusagen_back)
         cancel.setOnClickListener { if (!submitted) showVehicleChoice(person) }
+        save.setText(R.string.widget_zusagen_assign)
+        save.visibility = View.VISIBLE
+        save.setOnClickListener {
+            val position = choices.checkedItemPosition
+            if (!submitted && position in options.indices) {
+                submitAssign(person, vehicleId, options[position].functionId)
+            }
+        }
+    }
+
+    /** Chip am Widget: sofort als FM einteilen, das Popup zeigt nur den Fortschritt. */
+    private fun showQuickAssign(person: ZusagenPerson, vehicle: ZusagenVehicle) {
+        title.text = getString(R.string.widget_zusagen_quick_title, person.name, vehicle.name)
+        setHint(null)
+        choices.visibility = View.GONE
+        save.visibility = View.GONE
+        cancel.setText(R.string.widget_action_cancel)
+        cancel.setOnClickListener { finish() }
+        val values = JSObject()
+        ZusagenActionInput.quickAssignValues(state, vehicle.id).forEach { (key, value) -> values.put(key, value) }
+        dispatch(ZusagenActionInput.ACTION_ASSIGN, person.id, values)
     }
 
     private fun submitAssign(person: ZusagenPerson, vehicleId: String, functionId: String?) {
@@ -189,6 +215,7 @@ class ZusagenActionActivity : AppCompatActivity() {
 
         cancel.setText(R.string.widget_action_cancel)
         cancel.setOnClickListener { finish() }
+        save.setText(R.string.widget_action_save)
         save.visibility = View.VISIBLE
         save.setOnClickListener {
             val checked = entries.indices
@@ -274,7 +301,7 @@ class ZusagenActionActivity : AppCompatActivity() {
     /** Keine Antwort binnen des Zeitlimits: die App mit dem Auftrag öffnen. */
     private fun openAppWith(request: JSObject) {
         val app = applicationContext
-        app.startActivity(WidgetActionIntents.open(app, request.toString()))
+        app.startActivity(WidgetActionIntents.open(app, ZusagenActionInput.WIDGET_TYPE, request.toString()))
         Toast.makeText(app, R.string.widget_action_opening_app, Toast.LENGTH_SHORT).show()
         if (!isFinishing && !isDestroyed) finish()
     }
@@ -313,10 +340,12 @@ class ZusagenActionActivity : AppCompatActivity() {
         const val EXTRA_KIND = "kind"
         const val EXTRA_TARGET_ID = "targetId"
         const val EXTRA_FIRECALL_ID = "firecallId"
+        const val EXTRA_VEHICLE_ID = "vehicleId"
 
         const val KIND_PERSON = "person"
         const val KIND_VEHICLE = "vehicle"
         const val KIND_OPEN = "open"
+        const val KIND_QUICK_ASSIGN = "quickAssign"
 
         private const val CLOSE_DELAY_MS = 900L
         private const val DIMMED_ALPHA = 0.55f

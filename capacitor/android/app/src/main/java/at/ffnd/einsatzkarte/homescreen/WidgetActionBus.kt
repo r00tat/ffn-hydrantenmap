@@ -3,6 +3,7 @@ package at.ffnd.einsatzkarte.homescreen
 import android.content.Context
 import android.content.Intent
 import at.ffnd.einsatzkarte.MainActivity
+import at.ffnd.einsatzkarte.StartPath
 
 /**
  * Brücke zwischen den Widget-Popups und der Web-App (docs/startbildschirm.md,
@@ -50,12 +51,24 @@ class WidgetActionBus(private val scheduler: Scheduler) {
 /**
  * Rückfall ohne Antwort: die App mit dem Auftrag öffnen. `MainActivity` gibt
  * das Extra an [HomeScreenPlugin] weiter, die Web-App holt es dort ab.
+ *
+ * Dazu die Seite des Widgets als Startpfad: Ohne ihn zeigt die WebView die
+ * zuletzt offene Seite, und wer aus dem Zusagen-Widget kam, landete etwa in
+ * der Atemschutzüberwachung. Der Auftrag liegt nativ bereit und überlebt das
+ * Laden der Seite.
  */
 object WidgetActionIntents {
     const val EXTRA = "at.ffnd.einsatzkarte.WIDGET_ACTION"
 
-    fun open(context: Context, requestJson: String): Intent =
+    fun pathFor(widgetType: String): String? = when (widgetType) {
+        ZusagenActionInput.WIDGET_TYPE -> ZusagenWidgetProvider.PATH_EINTEILUNG
+        AtemschutzActionActivity.WIDGET_TYPE -> AtemschutzWidgetProvider.PATH_UEBERWACHUNG
+        else -> null
+    }
+
+    fun open(context: Context, widgetType: String, requestJson: String): Intent =
         Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra(EXTRA, requestJson)
+            .apply { pathFor(widgetType)?.let { putExtra(StartPath.EXTRA, it) } }
 }

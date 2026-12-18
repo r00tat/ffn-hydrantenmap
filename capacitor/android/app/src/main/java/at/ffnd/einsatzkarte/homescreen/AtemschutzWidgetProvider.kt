@@ -71,6 +71,7 @@ class AtemschutzWidgetProvider : AppWidgetProvider() {
         private const val SLOT_TEMPLATE = 2
         private const val SLOT_SWITCH = 3
         private const val SLOT_EMPTY = 4
+        private const val SLOT_ADD = 5
 
         /** Rendert alle abgelegten Atemschutz-Widgets und plant den nächsten Farbwechsel. */
         fun renderAll(context: Context) {
@@ -148,6 +149,21 @@ class AtemschutzWidgetProvider : AppWidgetProvider() {
                 R.id.empty,
                 StartIntents.pendingForPath(context, PATH_UEBERWACHUNG, requestCode(appWidgetId, SLOT_EMPTY)),
             )
+            // „+": neuer Trupp, nur mit Schreibrecht und gewähltem Einsatz.
+            if (state != null && state.canWrite && state.firecallId.isNotBlank()) {
+                views.setViewVisibility(R.id.add_trupp, View.VISIBLE)
+                views.setOnClickPendingIntent(
+                    R.id.add_trupp,
+                    PendingIntent.getActivity(
+                        context,
+                        requestCode(appWidgetId, SLOT_ADD),
+                        AtemschutzCreateActivity.intent(context, state.firecallId),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    ),
+                )
+            } else {
+                views.setViewVisibility(R.id.add_trupp, View.GONE)
+            }
             views.setOnClickPendingIntent(
                 R.id.switch_firecall,
                 StartIntents.pendingForPath(context, PATH_EINSAETZE, requestCode(appWidgetId, SLOT_SWITCH)),

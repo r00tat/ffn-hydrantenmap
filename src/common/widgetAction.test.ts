@@ -149,3 +149,29 @@ describe('parseWidgetActionRequest – Zusagen', () => {
     ).toBeUndefined();
   });
 });
+
+describe('parseWidgetActionRequest – Trupp anlegen', () => {
+  const anlegen = {
+    ...valid,
+    action: 'anlegen',
+    targetId: 'egal',
+    values: {
+      truppName: 'Trupp 3',
+      feuerwehr: 'FF Muster',
+      mitglieder: ['Max Muster', 'Eva Beispiel'],
+      entsendetAn: 'TLF',
+    },
+  };
+
+  it('hat kein Ziel und übernimmt Name, Feuerwehr, Mitglieder und Einheit', () => {
+    expect(parseWidgetActionRequest(anlegen)).toEqual({ ...anlegen, targetId: '' });
+  });
+
+  it('lehnt zu viele oder falsche Mitglieder ab', () => {
+    expect(
+      parseWidgetActionRequest({ ...anlegen, values: { mitglieder: ['a', 'b', 'c', 'd', 'e'] } }),
+    ).toBeUndefined();
+    expect(parseWidgetActionRequest({ ...anlegen, values: { mitglieder: 'Max' } })).toBeUndefined();
+    expect(parseWidgetActionRequest({ ...anlegen, values: { mitglieder: [1] } })).toBeUndefined();
+  });
+});

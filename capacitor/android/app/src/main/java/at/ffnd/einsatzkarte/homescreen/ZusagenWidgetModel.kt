@@ -85,6 +85,9 @@ object ZusagenWidgetModel {
     /** … danach erst nach 15 min, wie beim Atemschutz-Widget. */
     const val STALE_MS = 15L * 60L * 1000L
 
+    /** Bis dahin zählt die Zeit seit dem Alarm; danach zeigt das Widget Datum und Uhrzeit. */
+    const val ELAPSED_MAX_MS = 24L * 60L * 60L * 1000L
+
     private const val ATS = "ATS"
     private val QUALIFICATION_SEPARATOR = Regex("""[\s,;/·|+]+""")
 
@@ -189,6 +192,10 @@ object ZusagenWidgetModel {
         }
         return rows
     }
+
+    /** Läuft die Uhr seit dem Alarm? Ältere Einsätze bleiben stehen, nur ohne Uhr. */
+    fun countsElapsed(state: ZusagenWidgetState, nowMs: Long): Boolean =
+        state.hasAlarm && state.alarmAt > 0 && nowMs - state.alarmAt <= ELAPSED_MAX_MS
 
     private fun chainActive(state: ZusagenWidgetState, nowMs: Long): Boolean =
         state.alarmAt > 0 && nowMs < state.alarmAt + CHAIN_MS

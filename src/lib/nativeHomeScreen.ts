@@ -60,6 +60,7 @@ interface HomeScreenPlugin {
   getWidgetRegistration(): Promise<WidgetRegistration>;
   updateAtemschutz(state: { state: unknown }): Promise<void>;
   updateZusagen(state: { state: unknown }): Promise<void>;
+  updateAtemschutzHints(hints: { hints: unknown }): Promise<void>;
   completeWidgetAction(result: WidgetActionResult): Promise<void>;
   takePendingWidgetAction(): Promise<{ request?: unknown }>;
   addListener(
@@ -150,6 +151,16 @@ export async function getWidgetRegistration(): Promise<WidgetRegistration | unde
 export async function updateAtemschutzWidget(state: unknown): Promise<void> {
   if (!available()) return;
   await HomeScreen.updateAtemschutz({ state });
+}
+
+/**
+ * Vorschläge für das Popup „Neuer Trupp" (`AtemschutzHints`), nur aus der
+ * offenen App. Eine ältere App ohne die Methode lehnt ab — das schluckt der
+ * Aufrufer.
+ */
+export async function updateAtemschutzHints(hints: unknown): Promise<void> {
+  if (!available()) return;
+  await HomeScreen.updateAtemschutzHints({ hints });
 }
 
 /**

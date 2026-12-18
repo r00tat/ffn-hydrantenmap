@@ -41,6 +41,16 @@
             android:textSize="11sp" />
 
         <ImageView
+            android:id="@+id/add_trupp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@string/widget_create_title"
+            android:padding="6dp"
+            android:src="@drawable/ic_widget_add"
+            android:visibility="gone" />
+
+        <ImageView
             android:id="@+id/switch_firecall"
             android:layout_width="32dp"
             android:layout_height="32dp"

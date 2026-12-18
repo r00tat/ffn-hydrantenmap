@@ -82,7 +82,7 @@ class ZusagenQuickActionActivity : Activity() {
 
                 override fun onFallback() = runOnUiThread {
                     val app = applicationContext
-                    app.startActivity(WidgetActionIntents.open(app, request.toString()))
+                    app.startActivity(WidgetActionIntents.open(app, ZusagenActionInput.WIDGET_TYPE, request.toString()))
                     Toast.makeText(app, R.string.widget_action_opening_app, Toast.LENGTH_SHORT).show()
                     finishQuietly()
                 }

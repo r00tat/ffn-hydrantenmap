@@ -24,7 +24,11 @@ class ZusagenActionInputTest {
         proposeLabel = ProposeLabel.VORSCHLAG,
         vehicles = listOf(rlf, klf),
         persons = listOf(max, eva, tom),
-        functions = listOf(ZusagenFunction("Maschinist", "MA"), ZusagenFunction("Gruppenkommandant", "GK")),
+        functions = listOf(
+            ZusagenFunction("Maschinist", "MA"),
+            ZusagenFunction("Gruppenkommandant", "GK"),
+            ZusagenFunction("Feuerwehrmann", "FM"),
+        ),
         more = 0,
     )
 
@@ -37,11 +41,31 @@ class ZusagenActionInputTest {
     }
 
     @Test
-    fun functionChoicesWithoutFunctionFirst() {
+    fun functionChoicesPreselectCurrentElseFm() {
         val choices = ZusagenActionInput.functionChoices(state)
-        assertEquals(listOf(null, "Maschinist", "Gruppenkommandant"), choices.map { it.functionId })
-        assertEquals(1, ZusagenActionInput.preselectedFunction(state, max))
-        assertEquals(0, ZusagenActionInput.preselectedFunction(state, eva))
+        assertEquals(listOf("Maschinist", "Gruppenkommandant", "Feuerwehrmann"), choices.map { it.functionId })
+        assertEquals(0, ZusagenActionInput.preselectedFunction(state, max))
+        // Ohne Funktion ist FM — wie in der Fahrzeugeinteilung der Web-App.
+        assertEquals(2, ZusagenActionInput.preselectedFunction(state, eva))
+        val withoutFm = state.copy(functions = state.functions.take(2))
+        assertEquals(0, ZusagenActionInput.preselectedFunction(withoutFm, eva))
+    }
+
+    @Test
+    fun quickVehiclesAreTheFirstFour() {
+        val many = state.copy(vehicles = (1..6).map { ZusagenVehicle("v$it", "F$it", "") })
+        assertEquals(listOf("v1", "v2", "v3", "v4"), ZusagenActionInput.quickVehicles(many).map { it.id })
+        assertEquals(listOf("rlf", "klf"), ZusagenActionInput.quickVehicles(state).map { it.id })
+    }
+
+    @Test
+    fun quickAssignAsFmOrWithoutFunction() {
+        assertEquals(
+            mapOf("vehicleId" to "rlf", "funktion" to "Feuerwehrmann"),
+            ZusagenActionInput.quickAssignValues(state, "rlf"),
+        )
+        val withoutFm = state.copy(functions = state.functions.take(2))
+        assertEquals(mapOf("vehicleId" to "rlf"), ZusagenActionInput.quickAssignValues(withoutFm, "rlf"))
     }
 
     @Test
@@ -50,7 +74,6 @@ class ZusagenActionInputTest {
             mapOf("vehicleId" to "rlf", "funktion" to "Gruppenkommandant"),
             ZusagenActionInput.assignValues("rlf", "Gruppenkommandant"),
         )
-        assertEquals(mapOf("vehicleId" to "rlf"), ZusagenActionInput.assignValues("rlf", null))
         assertEquals(mapOf("vehicleId" to ""), ZusagenActionInput.assignValues("", "Maschinist"))
     }
 

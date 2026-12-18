@@ -30,17 +30,25 @@ object ZusagenActionInput {
                 VehicleChoice(vehicle.id, vehicle.name, person.vehicle == index)
             }
 
-    /** Eine Zeile der Funktionswahl; [functionId] `null` = „ohne Funktion". */
-    data class FunctionChoice(val functionId: String?, val short: String?)
+    /**
+     * Funktion der Vorgabe (`DEFAULT_CREW_FUNKTION` in src/common/crewFunktionen.ts):
+     * „ohne Funktion" gibt es nicht, wer nichts Besonderes macht, ist FM.
+     */
+    const val DEFAULT_FUNCTION_ID = "Feuerwehrmann"
+
+    /** Eine Zeile der Funktionswahl. */
+    data class FunctionChoice(val functionId: String, val short: String)
 
     fun functionChoices(state: ZusagenWidgetState): List<FunctionChoice> =
-        listOf(FunctionChoice(null, null)) + state.functions.map { FunctionChoice(it.id, it.short) }
+        state.functions.map { FunctionChoice(it.id, it.short) }
 
-    /** Vorwahl der Funktion: die bisherige der Person, sonst „ohne Funktion" (Index 0). */
+    /** Vorwahl der Funktion: die bisherige der Person, sonst FM, sonst die erste. */
     fun preselectedFunction(state: ZusagenWidgetState, person: ZusagenPerson): Int {
-        val current = ZusagenWidgetModel.currentFunction(state, person) ?: return 0
-        val index = state.functions.indexOf(current)
-        return if (index >= 0) index + 1 else 0
+        ZusagenWidgetModel.currentFunction(state, person)
+            ?.let { state.functions.indexOf(it) }
+            ?.takeIf { it >= 0 }
+            ?.let { return it }
+        return state.functions.indexOfFirst { it.id == DEFAULT_FUNCTION_ID }.coerceAtLeast(0)
     }
 
     /** Ob die Auswahl nichts ändert — dann schickt das Popup keinen Auftrag. */
@@ -51,7 +59,17 @@ object ZusagenActionInput {
         return ZusagenWidgetModel.currentFunction(state, person)?.id == functionId
     }
 
-    /** `values` von `assign`: ohne Fahrzeug keine Funktion; „ohne Funktion" lässt `funktion` weg. */
+    /** So viele Fahrzeug-Chips trägt eine offene Zusage im Widget. */
+    const val QUICK_VEHICLES = 4
+
+    /** Fahrzeuge der Chips: die ersten in der Reihenfolge der Ausrückeordnung. */
+    fun quickVehicles(state: ZusagenWidgetState): List<ZusagenVehicle> = state.vehicles.take(QUICK_VEHICLES)
+
+    /** Ein Tipp auf einen Chip: als FM einteilen, ohne FM in der Auswahl ohne Funktion. */
+    fun quickAssignValues(state: ZusagenWidgetState, vehicleId: String): Map<String, Any> =
+        assignValues(vehicleId, DEFAULT_FUNCTION_ID.takeIf { id -> state.functions.any { it.id == id } })
+
+    /** `values` von `assign`: ohne Fahrzeug keine Funktion. */
     fun assignValues(vehicleId: String, functionId: String?): Map<String, Any> {
         val values = linkedMapOf<String, Any>("vehicleId" to vehicleId)
         if (vehicleId != UNASSIGNED && !functionId.isNullOrBlank()) values["funktion"] = functionId

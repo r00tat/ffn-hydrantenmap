@@ -26,11 +26,24 @@ vi.mock('../../lib/nativeHomeScreen', () => ({
 vi.mock('../../hooks/useFirecall', () => ({ useLastFirecall: () => state.firecall }));
 vi.mock('../../hooks/useFirebaseLogin', () => ({ default: () => state.login }));
 const EMPTY: unknown[] = [];
+let loading = false;
+let rulesLoaded = true;
 vi.mock('../../hooks/useFirebaseCollection', () => ({
-  default: ({ collectionName, pathSegments }: { collectionName: string; pathSegments: string[] }) =>
-    collectionName ? (collections[[collectionName, ...pathSegments].join('/')] ?? EMPTY) : EMPTY,
+  useFirebaseCollectionState: ({
+    collectionName,
+    pathSegments,
+  }: {
+    collectionName: string;
+    pathSegments: string[];
+  }) => ({
+    records: collectionName ? (collections[[collectionName, ...pathSegments].join('/')] ?? EMPTY) : EMPTY,
+    loading: !!collectionName && loading,
+    fromCache: false,
+  }),
 }));
-vi.mock('../../hooks/useEinteilungRules', () => ({ default: () => ({ rules: undefined }) }));
+vi.mock('../../hooks/useEinteilungRules', () => ({
+  default: () => ({ rules: undefined, loaded: rulesLoaded }),
+}));
 vi.mock('../../hooks/useGroupCrewFunktionen', async () => {
   const { BUILTIN_CREW_FUNKTIONEN } = await import('../../common/crewFunktionen');
   return { default: () => BUILTIN_CREW_FUNKTIONEN };
@@ -50,6 +63,8 @@ const recent = () => new Date(Date.now() - 5 * 60_000).toISOString();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  loading = false;
+  rulesLoaded = true;
   state.changed = undefined;
   for (const key of Object.keys(collections)) delete collections[key];
   state.firecall = { id: 'call1', name: 'Brand Musterstraße', group: 'ffnd', date: recent() };
@@ -87,15 +102,31 @@ describe('ZusagenWidgetSync', () => {
     expect(updateZusagenWidget).not.toHaveBeenCalled();
   });
 
-  it('sendet nach 24 Stunden den leeren Stand', async () => {
-    state.firecall = { ...state.firecall, date: new Date(Date.now() - 25 * 3600_000).toISOString() };
+  it('sendet nichts, solange der jüngste Einsatz noch lädt', async () => {
+    state.firecall = { id: 'unknown' };
     render(<ZusagenWidgetSync />);
     await flush();
-    expect(updateZusagenWidget.mock.calls[0][0]).toMatchObject({
-      firecallId: '',
-      vehicles: [],
-      persons: [],
-    });
+    expect(updateZusagenWidget).not.toHaveBeenCalled();
+  });
+
+  it('sendet nichts, solange Besatzung, Fahrzeuge oder Regeln laden', async () => {
+    loading = true;
+    const { unmount } = render(<ZusagenWidgetSync />);
+    await flush();
+    expect(updateZusagenWidget).not.toHaveBeenCalled();
+    unmount();
+    loading = false;
+    rulesLoaded = false;
+    render(<ZusagenWidgetSync />);
+    await flush();
+    expect(updateZusagenWidget).not.toHaveBeenCalled();
+  });
+
+  it('zeigt den jüngsten Einsatz auch nach mehr als 24 Stunden', async () => {
+    state.firecall = { ...state.firecall, date: new Date(Date.now() - 72 * 3600_000).toISOString() };
+    render(<ZusagenWidgetSync />);
+    await flush();
+    expect(updateZusagenWidget.mock.calls[0][0]).toMatchObject({ firecallId: state.firecall.id });
   });
 
   it('sendet für einen Einsatz außerhalb der eigenen Gruppen (Gast) den leeren Stand', async () => {

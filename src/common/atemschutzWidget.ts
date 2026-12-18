@@ -194,3 +194,56 @@ export function buildAtemschutzWidgetState({
   }
   return state;
 }
+
+/** Höchstens so viele Namensvorschläge im Popup „Neuer Trupp". */
+export const HINT_NAMES_MAX = 300;
+
+/**
+ * Vorschläge für das Popup „Neuer Trupp" am Atemschutz-Widget. Anders als der
+ * Stand gehen sie nicht über FCM (zu groß für 4 KB, und sie ändern sich kaum),
+ * sondern nur aus der offenen App ans Gerät (docs/startbildschirm.md).
+ */
+export interface AtemschutzHints {
+  /** Namen wie im Dialog der Seite (`useAtemschutzPersonSuggestions`). */
+  names: string[];
+  /** Die eigene Feuerwehr zuerst (Vorbelegung), dann die an den Trupps. */
+  feuerwehren: string[];
+  /** Fahrzeuge des Einsatzes und die an den Trupps vergebenen Einheiten. */
+  einheiten: string[];
+  /** Vorbelegung der Einheit: die auf diesem Gerät gewählte eigene Einheit. */
+  einheit?: string;
+}
+
+function unique(values: Iterable<string | undefined>): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of values) {
+    const value = raw?.trim();
+    if (!value || seen.has(value.toLowerCase())) continue;
+    seen.add(value.toLowerCase());
+    out.push(value);
+  }
+  return out;
+}
+
+export function buildAtemschutzHints({
+  names,
+  feuerwehr,
+  trupps,
+  einheiten,
+  einheit,
+}: {
+  names: readonly string[];
+  feuerwehr: string | undefined;
+  trupps: readonly AtemschutzTrupp[];
+  einheiten: readonly string[];
+  einheit?: string;
+}): AtemschutzHints {
+  const gewaehlt = einheit?.trim();
+  return {
+    names: unique(names).slice(0, HINT_NAMES_MAX),
+    feuerwehren: unique([feuerwehr, ...trupps.map((t) => t.feuerwehr)]),
+    einheiten: unique([...einheiten, ...trupps.map((t) => t.entsendetAn)]),
+    ...(gewaehlt ? { einheit: gewaehlt } : {}),
+  };
+}

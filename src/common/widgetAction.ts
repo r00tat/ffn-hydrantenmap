@@ -5,6 +5,7 @@ export const ATEMSCHUTZ_WIDGET_ACTIONS = [
   'druckabfrage',
   'rueckkehr',
   'bereit',
+  'anlegen',
 ] as const;
 export type AtemschutzWidgetAction = (typeof ATEMSCHUTZ_WIDGET_ACTIONS)[number];
 
@@ -24,12 +25,16 @@ const ACTIONS_BY_TYPE: Record<WidgetType, readonly string[]> = {
 };
 
 /** Aufträge ohne Ziel: `targetId` ist leer. */
-const UNTARGETED_ACTIONS: readonly string[] = ['propose', 'refresh'];
+const UNTARGETED_ACTIONS: readonly string[] = ['propose', 'refresh', 'anlegen'];
 
 /** Mehr Personen kann ein Fahrzeug nicht haben; die Grenze hält nur Müll fern. */
 export const MAX_WIDGET_PERSON_IDS = 100;
 /** Längste Funktions-ID, die ein Auftrag tragen darf. */
 const MAX_FUNKTION_LENGTH = 100;
+/** Mehr Namen fasst ein Trupp nicht (`MAX_TRUPP_MITGLIEDER`). */
+const MAX_WIDGET_MITGLIEDER = 4;
+/** Längster Name eines Mitglieds aus dem Popup. */
+const MAX_WIDGET_NAME_LENGTH = 100;
 
 /** Was ein Popup erfasst. Alle Felder optional, die Web-App prüft fachlich. */
 export interface WidgetActionValues {
@@ -52,6 +57,11 @@ export interface WidgetActionValues {
    * niemand (`planSetVehicle`).
    */
   shownIds?: string[];
+  /** Atemschutz `anlegen`: Felder des neuen Trupps wie im Dialog. */
+  truppName?: string;
+  feuerwehr?: string;
+  mitglieder?: string[];
+  entsendetAn?: string;
 }
 
 export interface WidgetActionRequest {
@@ -70,7 +80,15 @@ export interface WidgetActionResult {
   message?: string;
 }
 
-const STRING_VALUES = ['zeitpunkt', 'bemerkung', 'auftrag', 'einsatzziel'] as const;
+const STRING_VALUES = [
+  'zeitpunkt',
+  'bemerkung',
+  'auftrag',
+  'einsatzziel',
+  'truppName',
+  'feuerwehr',
+  'entsendetAn',
+] as const;
 const BOOLEAN_VALUES = ['amZiel', 'rueckzug'] as const;
 
 function isSafeId(value: unknown): value is string {
@@ -120,6 +138,17 @@ export function parseWidgetActionRequest(raw: unknown): WidgetActionRequest | un
     source.funktion.length <= MAX_FUNKTION_LENGTH
   ) {
     values.funktion = source.funktion;
+  }
+  if (source.mitglieder !== undefined) {
+    const names = source.mitglieder;
+    if (
+      !Array.isArray(names) ||
+      names.length > MAX_WIDGET_MITGLIEDER ||
+      !names.every((n) => typeof n === 'string' && n.length <= MAX_WIDGET_NAME_LENGTH)
+    ) {
+      return undefined;
+    }
+    values.mitglieder = names as string[];
   }
   for (const key of ['personIds', 'shownIds'] as const) {
     const ids = source[key];

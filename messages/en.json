@@ -5669,7 +5669,9 @@
       "status": "Action does not fit status “{status}”.",
       "druckInvalid": "Pressure between 0 and {max} bar.",
       "leereMeldung": "The report needs a pressure, “at target”, “retreat” or a remark.",
-      "readOnly": "Read-only access to this operation."
+      "readOnly": "Read-only access to this operation.",
+      "anlegen": "{trupp} created",
+      "anlegenInvalid": "Fire brigade and at least one name are required."
     },
     "zusagen": {
       "assign": "Assignment {name}",

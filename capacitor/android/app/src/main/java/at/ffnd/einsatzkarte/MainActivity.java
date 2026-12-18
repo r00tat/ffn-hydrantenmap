@@ -265,8 +265,10 @@ public class MainActivity extends BridgeActivity {
 
     private void openStartPath(Intent intent) {
         if (intent == null || bridge == null) return;
-        handOverWidgetAction(intent);
         String url = StartPath.resolve(bridge.getAppUrl(), intent.getStringExtra(StartPath.EXTRA));
+        // Wird gleich eine Seite geladen, holt erst sie den Auftrag ab: Die
+        // alte Seite könnte ihn sonst annehmen und mitten im Speichern verlieren.
+        handOverWidgetAction(intent, url == null);
         if (url == null) return;
         // Nur einmal: ein recreate() nach einem Renderer-Absturz soll die
         // zuletzt offene Seite nicht wieder gegen den Shortcut tauschen.
@@ -280,7 +282,7 @@ public class MainActivity extends BridgeActivity {
      * die Web-App weiter, sofern sie schon zuhört; sonst holt sie ihn beim
      * Mount mit takePendingWidgetAction ab (docs/startbildschirm.md).
      */
-    private void handOverWidgetAction(Intent intent) {
+    private void handOverWidgetAction(Intent intent, boolean notifyCurrentPage) {
         String widgetAction = intent.getStringExtra(WidgetActionIntents.EXTRA);
         if (widgetAction == null) return;
         // Nur einmal, wie beim Startpfad.
@@ -292,6 +294,7 @@ public class MainActivity extends BridgeActivity {
             Log.w(TAG, "Ignoring unreadable widget action", ex);
             return;
         }
+        if (!notifyCurrentPage) return;
         HomeScreenPlugin active = HomeScreenPlugin.getActive();
         if (active != null) active.notifyPendingStartAction();
     }

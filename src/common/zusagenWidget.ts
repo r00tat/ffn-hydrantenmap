@@ -1,5 +1,5 @@
 import type { CrewAssignment, Fzg } from '../components/firebase/firestore';
-import { vehicleSummaryEntries } from './crew/vehicleSummary';
+import { missingPositions, vehicleSummaryEntries } from './crew/vehicleSummary';
 import { DEFAULT_CREW_FUNKTION, findCrewFunktion, type CrewFunktionDef } from './crewFunktionen';
 import { collectHiddenRecipients, isHiddenCrewEntry, visibleCrewAssignments } from './crewMerge';
 import { replacedByFunktion } from './crewProposal/crewDisplay';
@@ -19,8 +19,6 @@ export const ZUSAGEN_NAME_MAX = 30;
 export const ZUSAGEN_QUALIFICATIONS_MAX = 24;
 /** Höchstens so viele Personen je Nachricht, vor der Byte-Grenze. */
 export const ZUSAGEN_MAX_PERSONS = 60;
-/** Ein Einsatz, der älter ist, gilt nicht mehr als laufender Alarm. */
-export const ZUSAGEN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export interface ZusagenWidgetVehicle {
   id: string;
@@ -81,11 +79,6 @@ export function emptyZusagenWidgetState(now: number, canWrite = false): ZusagenW
     functions: [],
     more: 0,
   };
-}
-
-/** Läuft der Alarm noch (nicht älter als 24 h)? */
-export function isRunningAlarm(alarmAt: number | undefined, now: number): boolean {
-  return alarmAt !== undefined && Number.isFinite(alarmAt) && now - alarmAt <= ZUSAGEN_MAX_AGE_MS;
 }
 
 /**
@@ -203,7 +196,11 @@ export function buildZusagenWidgetState({
         const short = shortOf(funktionen, e.id);
         return e.count > 1 ? `${short}×${e.count}` : short;
       });
-    const missing = entries.filter((e) => e.count === 0).map((e) => shortOf(funktionen, e.id));
+    const missing = missingPositions(
+      onVehicle,
+      rules?.vehicles.find((r) => r.vehicleName === vehicle.name)?.positions,
+      replacedBy,
+    ).map((m) => (m.count > 1 ? `${shortOf(funktionen, m.id)}×${m.count}` : shortOf(funktionen, m.id)));
     const count = seats !== undefined ? `${onVehicle.length}/${seats}` : `${onVehicle.length}`;
     return {
       id: vehicle.id,

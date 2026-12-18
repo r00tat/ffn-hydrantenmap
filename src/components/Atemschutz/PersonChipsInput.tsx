@@ -5,6 +5,7 @@ import Autocomplete from '@mui/material/Autocomplete';
 import Chip from '@mui/material/Chip';
 import TextField from '@mui/material/TextField';
 import { sanitizePersonen } from '../../common/atemschutz';
+import { dedupePersonNames, personNameKey } from '../../common/personNameMatch';
 
 export interface PersonChipsInputProps {
   label: string;
@@ -79,6 +80,7 @@ export default function PersonChipsInput({
   };
 
   const voll = max != null && value.length >= max;
+  const gewaehlt = new Set(value.map(personNameKey));
 
   const korrigieren = (index: number) => {
     const name = value[index];
@@ -98,13 +100,16 @@ export default function PersonChipsInput({
       fullWidth
       disabled={disabled}
       // Bereits gewählte Namen verschwinden aus der Liste: Ein Vorschlag, der
-      // schon als Chip dasteht, ist nur noch im Weg. Bereinigt, weil der Name
-      // der Schlüssel der Option ist — zweimal darin, und React warnt („two
-      // children with the same key") und kann Einträge verschlucken.
+      // schon als Chip dasteht, ist nur noch im Weg — auch in anderer
+      // Schreibweise („Muster Anna" zum Chip „Anna Muster"). Bereinigt, weil
+      // der Name der Schlüssel der Option ist — zweimal darin, und React warnt
+      // („two children with the same key") und kann Einträge verschlucken.
       options={
         voll
           ? []
-          : sanitizePersonen(options).filter((o) => !value.includes(o))
+          : dedupePersonNames(sanitizePersonen(options)).filter(
+              (o) => !gewaehlt.has(personNameKey(o)),
+            )
       }
       value={value}
       inputValue={eingabe}

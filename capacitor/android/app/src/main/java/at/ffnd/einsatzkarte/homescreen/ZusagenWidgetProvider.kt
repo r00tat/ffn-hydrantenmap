@@ -120,7 +120,7 @@ class ZusagenWidgetProvider : AppWidgetProvider() {
                 state?.takeIf { it.hasAlarm }?.firecallName?.takeIf { it.isNotBlank() }
                     ?: context.getString(R.string.widget_zusagen_name),
             )
-            bindElapsed(views, state, now)
+            bindElapsed(context, views, state, now)
             bindStand(context, views, state, now)
             bindCounts(context, views, state)
             bindButtons(context, views, appWidgetId, state)
@@ -143,16 +143,27 @@ class ZusagenWidgetProvider : AppWidgetProvider() {
             manager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.list)
         }
 
-        /** Zeit seit dem Alarm; das Chronometer zählt in `elapsedRealtime`. */
-        private fun bindElapsed(views: RemoteViews, state: ZusagenWidgetState?, now: Long) {
+        /**
+         * Zeit seit dem Alarm; das Chronometer zählt in `elapsedRealtime`.
+         * Nach einem Tag steht dort Datum und Uhrzeit des Alarms: Das
+         * angehaltene Chronometer zeigt das Format ohne `%s` wörtlich.
+         */
+        private fun bindElapsed(context: Context, views: RemoteViews, state: ZusagenWidgetState?, now: Long) {
             val elapsedNow = SystemClock.elapsedRealtime()
             if (state == null || !state.hasAlarm || state.alarmAt <= 0) {
                 views.setChronometer(R.id.elapsed, elapsedNow, null, false)
                 views.setViewVisibility(R.id.elapsed, View.GONE)
                 return
             }
-            views.setChronometer(R.id.elapsed, elapsedNow - (now - state.alarmAt).coerceAtLeast(0), null, true)
             views.setChronometerCountDown(R.id.elapsed, false)
+            if (ZusagenWidgetModel.countsElapsed(state, now)) {
+                views.setChronometer(R.id.elapsed, elapsedNow - (now - state.alarmAt).coerceAtLeast(0), null, true)
+            } else {
+                val alarm = Date(state.alarmAt)
+                val text = DateFormat.getDateFormat(context).format(alarm) + " " +
+                    DateFormat.getTimeFormat(context).format(alarm)
+                views.setChronometer(R.id.elapsed, elapsedNow, text.replace("%", ""), false)
+            }
             views.setViewVisibility(R.id.elapsed, View.VISIBLE)
         }
 

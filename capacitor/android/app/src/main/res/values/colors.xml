@@ -9,6 +9,7 @@
     <color name="widget_on_surface">#1C1B1F</color>
     <color name="widget_on_surface_variant">#49454F</color>
     <color name="widget_button">#E3EEFA</color>
+    <color name="widget_card">#F2EFF6</color>
     <color name="widget_running">#D32F2F</color>
     <!-- Atemschutz-Widget: Farben der Dringlichkeit wie die Karte der Überwachung -->
     <color name="widget_ok">#2E7D32</color>

@@ -109,14 +109,15 @@
     </plurals>
     <string name="widget_zusagen_missing">%s fehlt</string>
     <string name="widget_zusagen_vehicle_empty">niemand eingeteilt</string>
-    <string name="widget_zusagen_with_function">%1$s (%2$s)</string>
     <!-- Popups am Zusagen-Widget (ZusagenActionActivity) -->
     <string name="widget_zusagen_person_title">%s: Fahrzeug</string>
     <string name="widget_zusagen_function_title">%1$s · %2$s: Funktion</string>
     <string name="widget_zusagen_vehicle_title">%s: Besatzung</string>
     <string name="widget_zusagen_unassigned">nicht eingeteilt</string>
     <string name="widget_zusagen_current">%s (aktuell)</string>
-    <string name="widget_zusagen_no_function">ohne Funktion</string>
+    <string name="widget_zusagen_assign">Einteilen</string>
+    <string name="widget_zusagen_quick_title">%1$s → %2$s</string>
+    <string name="widget_zusagen_quick_chip">%1$s als FM einteilen</string>
     <string name="widget_zusagen_on_vehicle">%1$s · auf %2$s</string>
     <string name="widget_zusagen_no_persons">Keine Zusagen</string>
     <string name="widget_zusagen_back">Zurück</string>
@@ -143,4 +144,14 @@
     <string name="radiacode_notification_action_stop_track">Tracking beenden</string>
     <string name="radiacode_notification_action_exit_app">App beenden</string>
     <string name="radiacode_notification_background_hint">Läuft im Hintergrund · zum Beenden tippen</string>
+    <string name="widget_create_title">Neuer Trupp</string>
+    <string name="widget_create_trupp_name">Truppname (optional)</string>
+    <string name="widget_create_feuerwehr">Feuerwehr</string>
+    <string name="widget_create_name1">Truppführer</string>
+    <string name="widget_create_name2">Truppmann 1</string>
+    <string name="widget_create_name3">Truppmann 2</string>
+    <string name="widget_create_einheit">Einheit (optional)</string>
+    <string name="widget_create_save">Anlegen</string>
+    <string name="widget_create_feuerwehr_missing">Feuerwehr fehlt</string>
+    <string name="widget_create_names_missing">Mindestens ein Name</string>
 </resources>

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AtemschutzTrupp } from './atemschutz';
 import {
+  buildAtemschutzHints,
   buildAtemschutzWidgetState,
+  HINT_NAMES_MAX,
   NAME_MAX,
   ZIEL_MAX,
   type AtemschutzWidgetState,
@@ -217,5 +219,34 @@ describe('buildAtemschutzWidgetState', () => {
     expect(widgetPushBytes('atemschutz', state.firecallId, state)).toBeLessThanOrEqual(
       WIDGET_PUSH_MAX_BYTES,
     );
+  });
+});
+
+describe('buildAtemschutzHints', () => {
+  it('liefert Namen, Feuerwehren und Einheiten ohne Doppelte, eigene Feuerwehr zuerst', () => {
+    const hints = buildAtemschutzHints({
+      names: ['Max Muster', 'max muster', ' ', 'Eva Beispiel'],
+      feuerwehr: 'FF Neusiedl',
+      trupps: [
+        trupp({ id: 'a', feuerwehr: 'FF Weiden', entsendetAn: 'TLF' }),
+        trupp({ id: 'b', feuerwehr: 'FF Neusiedl', entsendetAn: 'RLF' }),
+      ],
+      einheiten: ['RLF', 'KDO'],
+      einheit: 'KDO',
+    });
+    expect(hints).toEqual({
+      names: ['Max Muster', 'Eva Beispiel'],
+      feuerwehren: ['FF Neusiedl', 'FF Weiden'],
+      einheiten: ['RLF', 'KDO', 'TLF'],
+      einheit: 'KDO',
+    });
+  });
+
+  it('begrenzt die Namen und lässt eine leere Einheit weg', () => {
+    const names = Array.from({ length: HINT_NAMES_MAX + 5 }, (_, i) => `Person ${i}`);
+    const hints = buildAtemschutzHints({ names, feuerwehr: '', trupps: [], einheiten: [] });
+    expect(hints.names).toHaveLength(HINT_NAMES_MAX);
+    expect(hints.einheit).toBeUndefined();
+    expect(hints.feuerwehren).toEqual([]);
   });
 });

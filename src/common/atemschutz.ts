@@ -1594,6 +1594,46 @@ export function validateTruppInput(input: TruppInput): string[] {
 }
 
 /**
+ * Die Felder eines Trupps aus der Eingabe des Dialogs bzw. des Widget-Popups,
+ * bereinigt. Die Einheit kommt aus der Eingabe, sonst aus [zielEinheit]: Wer
+ * bei seinem Fahrzeug einen Trupp erfasst, erfasst ihn für dieses.
+ */
+export function truppBasis(
+  input: TruppInput,
+  zielEinheit?: string,
+): Pick<AtemschutzTrupp, 'feuerwehr' | 'mitglieder' | 'truppName' | 'bemerkung' | 'entsendetAn'> {
+  const einheit = input.entsendetAn?.trim() || zielEinheit?.trim();
+  return {
+    feuerwehr: input.feuerwehr.trim(),
+    mitglieder: sanitizeMitglieder(input.mitglieder),
+    ...(input.truppName?.trim() ? { truppName: input.truppName.trim() } : {}),
+    ...(input.bemerkung?.trim() ? { bemerkung: input.bemerkung.trim() } : {}),
+    ...(einheit ? { entsendetAn: einheit } : {}),
+  };
+}
+
+/**
+ * Ein neuer Trupp der Atemschutzüberwachung: bereit, und wer ihn erfasst, hat
+ * damit auch die Zeitkontrolle — der Umweg über ein zweites „Übernehmen" wäre
+ * ein Klick ohne Erkenntnis. Seite und Widget legen ihn gleich an.
+ */
+export function neuerUeberwachungsTrupp(
+  input: TruppInput,
+  stamp: { userId: string; now: string },
+  zielEinheit?: string,
+): Omit<AtemschutzTrupp, 'id' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'> {
+  return {
+    ...truppBasis(input, zielEinheit),
+    truppKey: newTruppKey(),
+    laufendeNummer: 1,
+    status: 'bereit',
+    bereitSeit: stamp.now,
+    ueberwachungSeit: stamp.now,
+    ueberwachungUids: stamp.userId ? [stamp.userId] : [],
+  };
+}
+
+/**
  * Ein neuer `truppKey`. `crypto.randomUUID` ist im Browser und in Node 19+
  * vorhanden; der Fallback deckt einen alten WebView ab, in dem der Wert nur
  * innerhalb eines Einsatzes eindeutig sein muss.

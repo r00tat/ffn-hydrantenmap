@@ -211,11 +211,15 @@ gibt es so nur einmal.
 3. Kommt binnen 4 Sekunden keine Antwort oder hört niemand zu, öffnet das
    Popup die App mit dem Auftrag als Extra `WIDGET_ACTION`. `MainActivity`
    reicht ihn an das Plugin; die Web-App holt ihn mit
-   `takePendingWidgetAction` ab und zeigt das Ergebnis als Snackbar. Läuft
-   die App schon, kommt der Auftrag über `onNewIntent` sofort als Ereignis
-   `widgetAction`, dann mit `fromStart: true` — das Popup ist zu, also zeigt
-   der Runner auch hier die Snackbar. Normale Zustellungen aus dem Popup
-   tragen das Feld nicht.
+   `takePendingWidgetAction` ab und zeigt das Ergebnis als Snackbar. Dazu
+   kommt die Seite des Widgets als Startpfad (`WidgetActionIntents.pathFor`:
+   Zusagen `/einteilung`, Atemschutz `/atemschutzueberwachung`); ohne ihn
+   zeigte die WebView die zuletzt offene Seite, und wer aus dem Zusagen-Widget
+   kam, landete etwa in der Atemschutzüberwachung. Weil die App dann eine Seite
+   lädt, bekommt die alte Seite den Auftrag nicht mehr als Ereignis: Sie könnte
+   ihn annehmen und beim Neuladen mitten im Speichern verlieren. Die neue Seite
+   holt ihn beim Mount ab (`fromStart`, Snackbar). Normale Zustellungen aus
+   dem Popup tragen das Feld nicht.
 
 Ein Auftrag kann so zweimal ankommen (Antwort nach dem Zeitlimit, dann der
 Start). Der Runner merkt sich erledigte IDs in `sessionStorage` und führt
@@ -244,9 +248,10 @@ Wechseln, Titel und leerer Zustand öffnen `/atemschutzueberwachung`.
   Änderung eines Trupps, die eine Warnung plant) und aus dem Cron
   `/api/atemschutz/ueberwachung-check`; ohne angemeldetes Gerät liest er
   nichts. Die offene App schreibt ihr eigenes Widget direkt
-  (`AtemschutzWidgetSync`). Ein neu angelegter oder an den Sammelplatz
-  übergebener Trupp löst keinen Push aus; andere Geräte sehen ihn erst mit dem
-  nächsten Cron bzw. der nächsten Änderung.
+  (`AtemschutzWidgetSync`). Ein im Widget angelegter Trupp plant über
+  `planeWarnung` und schickt damit den neuen Stand. Ein auf der Seite angelegter
+  oder an den Sammelplatz übergebener Trupp löst keinen Push aus; andere Geräte
+  sehen ihn erst mit dem nächsten Cron bzw. der nächsten Änderung.
 - **Ohne Netz weiterzählen:** Die Restzeit läuft als `Chronometer`, die
   Farbwechsel (gelb bei einem Drittel der erwarteten Dauer vor dem Rückzug, rot
   ab `kritischAt`) plant ein `AlarmManager.setAndAllowWhileIdle`. Ein Stand
@@ -261,20 +266,36 @@ Wechseln, Titel und leerer Zustand öffnen `/atemschutzueberwachung`.
   Funktionen aus `useTruppActions`, die auch die Überwachungsseite nutzt. Der
   Handler lehnt einen Auftrag für einen anderen als den gewählten Einsatz ab und
   wartet beim Kaltstart bis zu 10 Sekunden, bis der Einsatz bekannt ist.
+- **Neuer Trupp („+" im Kopf, nur mit `canWrite`):** `AtemschutzCreateActivity`
+  mit Truppname, Feuerwehr, drei Namen und Einheit, Auftrag `anlegen` ohne Ziel.
+  Der Handler prüft wie der Dialog (`validateTruppInput`: Feuerwehr und ein
+  Name) und legt über `useTruppActions().anlegen` an, mit demselben
+  `neuerUeberwachungsTrupp` wie die Seite: bereit, überwacht vom Anlegenden.
+  Die Vorschläge (`AtemschutzHints`: Namen wie im Dialog, Feuerwehr des
+  Einsatzes zuerst, Fahrzeuge und Einheiten, die eigene Einheit des Geräts aus
+  `asue-einheit`) legt nur die offene App ab (`updateAtemschutzHints`), nicht
+  FCM: Mit bis zu 300 Namen sprengten sie die 4 KB, und sie ändern sich kaum.
+  Sie bleiben wie der Stand bis zum Entfernen des letzten Widgets am Gerät.
 
 ## Zusagen-Widget
 
 Für den laufenden Alarm: wer zugesagt hat und wer auf welchem Fahrzeug sitzt,
 mit Einteilen direkt aus dem Widget. Es zeigt den **jüngsten Einsatz der
 eigenen Gruppen** (wie das Einsatz-Status-Widget), nicht den in der App
-gewählten; älter als 24 Stunden heißt „Kein laufender Alarm“. Gäste sehen es
-nicht.
+gewählten. Anders als das Einsatz-Status-Widget gibt es **keine
+24-Stunden-Grenze**: Der jüngste Einsatz bleibt stehen, bis ein neuer kommt,
+damit sich die Einteilung auch nach einem Tag noch nachtragen und prüfen lässt.
+„Kein laufender Alarm“ heißt nur noch: kein Einsatz der eigenen Gruppen
+(etwa als Gast). Die Uhr seit dem Alarm zählt bis 24 Stunden
+(`ZusagenWidgetModel.ELAPSED_MAX_MS`); danach stehen dort Datum und Uhrzeit des
+Alarms, weil „77:05:12“ niemandem hilft. Gäste sehen es nicht.
 
 - **Stand:** `buildZusagenWidgetState` (`src/common/zusagenWidget.ts`):
   Fahrzeuge mit Zusammenfassung `"<Anzahl>[/<Sitze>] GK MA ATS×2"` (die
   Schreibweise „1:6“ geht nicht, die Trennung Führung/Mannschaft ist nicht
-  verlässlich gespeichert) und fehlenden Pflichtpositionen als Kürzel
-  (`missing`, der native Teil hängt „fehlt“ an), dann die Personen mit Index
+  verlässlich gespeichert) und fehlenden Positionen als Kürzel, bei mehr als
+  einer mit Fehlmenge (`ATS×2`; `missing`, der native Teil hängt „fehlt“ an),
+  dann die Personen mit Index
   des Fahrzeugs, Kürzel der Funktion und Qualifikationen. Ausgeblendete
   Empfänger (Tablets) fehlen. Höchstens 60 Personen, Namen auf 30 Zeichen, und
   notfalls fallen Personen ohne Fahrzeug weg, bis 3800 Bytes eingehalten sind.
@@ -290,6 +311,18 @@ nicht.
   heißt; fehlt es, gibt es keine Regeln und der Knopf ist ausgegraut. Am Server
   wird es ohne Personalstand gerechnet (jeder Tick wäre sonst teuer), es kann
   also bei Reservisten ohne Fahrzeug von der App abweichen.
+- **Was fehlt:** `missingPositions` (`src/common/crew/vehicleSummary.ts`) nimmt
+  die Positionen des Fahrzeugs aus den Einteilungsregeln
+  (`groupConfig/einteilung`, `positions` je Fahrzeug, Anzahl fehlt → 1) und
+  zieht die Besatzung mit dieser Funktion ab, danach die mit einer ersetzenden
+  Funktion (`replacedBy`, etwa EL statt ZK). Nicht die Zählfunktionen der
+  Zusammenfassung: Die gelten für jedes Fahrzeug gleich und meldeten auf einem
+  Kommando- oder Tankfahrzeug ATS als fehlend, das dort gar nicht vorgesehen
+  ist. Ein Fahrzeug ohne Regel meldet nichts.
+- **Erst senden, wenn alles geladen ist:** `ZusagenWidgetSync` schweigt,
+  solange der jüngste Einsatz, die Besatzung, die Fahrzeuge oder die Regeln
+  noch laden. Sonst ginge beim Start der App erst ein leerer oder halber Stand
+  hinaus und überschriebe den guten Stand im Widget, bis die Daten da sind.
 - **Kette am Server:** `POST /api/einsatz` ruft `startZusagenChain` und wartet
   darauf; die Funktion ist bewusst schlank (eine Abfrage, ein Cloud Task) und
   wirft nie. Abgleich und erster Versand laufen erst im ersten Tick,
@@ -336,9 +369,24 @@ nicht.
 - **Veraltet:** Während der 20 Minuten der Kette wird der Stand nach 2 Minuten
   ohne Push orange, danach nach 15 Minuten; ein Wecker zeichnet an der Grenze
   neu.
-- **Einteilen** (nur mit `canWrite`): Person antippen → Fahrzeug (oder „nicht
-  eingeteilt“) → Funktion, Auftrag `assign` mit der **ID** der Funktion; ohne
-  Funktion gilt FM. Fahrzeug antippen → Liste zum Abhaken, Auftrag `setVehicle`
+- **Aufbau:** Jedes Fahrzeug ist eine Karte mit Farbbalken (grün vollständig,
+  rot mit fehlenden Positionen laut Regel), Stärke und Positionen, darunter die
+  Besatzung mit fettem Kürzel der Funktion. Darunter jede noch nicht
+  eingeteilte Zusage als Karte mit je einem Chip für die ersten vier Fahrzeuge
+  der Ausrückeordnung (`ZusagenActionInput.QUICK_VEHICLES`; vier, weil mehr in
+  einer Zeile nicht mehr lesbar ist, für die übrigen bleibt das Popup). Ein
+  RemoteViews-Listeneintrag kann keine beliebig vielen Knöpfe tragen, deshalb
+  feste Plätze, leere unsichtbar statt weg, damit alle gleich breit bleiben.
+- **Einteilen** (nur mit `canWrite`): Chip antippen teilt sofort als FM ein
+  (`quickAssignValues`; fehlt FM in der Auswahl, ohne Funktion), das Popup zeigt
+  nur den Fortschritt. Alle Listeneinträge teilen sich eine
+  PendingIntent-Vorlage, darum läuft auch der Chip über `ZusagenActionActivity`
+  (`KIND_QUICK_ASSIGN`) und nicht über die unsichtbare Activity.
+  Karte antippen → Fahrzeug (oder „nicht eingeteilt“) → Funktion, Auftrag
+  `assign` mit der **ID** der Funktion. „Ohne Funktion“ gibt es dort nicht: FM
+  ist die Vorgabe der Fahrzeugeinteilung, vorgewählt ist die bisherige Funktion,
+  sonst FM; Antippen teilt ein, „Einteilen“ übernimmt die Vorwahl.
+  Fahrzeug antippen → Liste zum Abhaken, Auftrag `setVehicle`
   mit allen Abgehakten (`personIds`) und allen, die in der Liste standen
   (`shownIds`, je höchstens 100). Wer von einem anderen Fahrzeug kommt, behält
   seine Funktion (wie beim Ziehen in der App), Abgehakte verlieren sie.

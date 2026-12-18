@@ -151,6 +151,17 @@ class HomeScreenPlugin : Plugin() {
     }
 
     /**
+     * Vorschläge für das Popup „Neuer Trupp" aus der offenen App
+     * (`AtemschutzHintsSender`). Nicht per FCM: zu groß und kaum veränderlich.
+     */
+    @PluginMethod
+    fun updateAtemschutzHints(call: PluginCall) {
+        val hints = call.getObject("hints") ?: return call.reject("hints required")
+        if (!AtemschutzWidgetStore(context).saveHints(hints.toString())) return call.reject("invalid hints")
+        call.resolve()
+    }
+
+    /**
      * Stand des Zusagen-Widgets aus der offenen App (`ZusagenWidgetSync`,
      * `buildZusagenWidgetState`). Gilt immer; das Widget folgt danach wieder
      * den FCM-Nachrichten des jüngsten Alarms.

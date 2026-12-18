@@ -9,8 +9,10 @@ import {
   rueckkehrPatch,
   truppLabel,
   validateDruckabfrage,
+  validateTruppInput,
   type AtemschutzTrupp,
   type DruckabfrageInput,
+  type TruppInput,
 } from '../../common/atemschutz';
 import {
   ATEMSCHUTZ_WIDGET_ACTIONS,
@@ -78,6 +80,24 @@ export default function useAtemschutzWidgetAction() {
     }
     const action = request.action as AtemschutzWidgetAction;
     if (!writable) throw new Error(tw('atemschutz.readOnly'));
+
+    if (action === 'anlegen') {
+      const v = request.values;
+      const input: TruppInput = {
+        truppName: v.truppName,
+        feuerwehr: v.feuerwehr ?? '',
+        mitglieder: v.mitglieder ?? [],
+        entsendetAn: v.entsendetAn,
+      };
+      // Wie der Dialog: Feuerwehr und mindestens ein Name.
+      if (validateTruppInput(input).length > 0) throw new Error(tw('atemschutz.anlegenInvalid'));
+      await run.anlegen(input);
+      return {
+        label: tw('atemschutz.anlegen', {
+          trupp: truppLabel({ feuerwehr: input.feuerwehr.trim(), truppName: input.truppName?.trim() }),
+        }),
+      };
+    }
 
     const col = collection(firestore, FIRECALL_COLLECTION_ID, current, ATEMSCHUTZ_TRUPP_COLLECTION_ID);
     // Offline liefern beide Abfragen aus dem lokalen Cache.

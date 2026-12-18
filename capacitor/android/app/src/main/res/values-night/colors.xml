@@ -5,6 +5,7 @@
     <color name="widget_on_surface">#E6E1E5</color>
     <color name="widget_on_surface_variant">#CAC4D0</color>
     <color name="widget_button">#3A4A5E</color>
+    <color name="widget_card">#36343B</color>
     <color name="widget_running">#FF8A80</color>
     <color name="widget_ok">#66BB6A</color>
     <color name="widget_achtung">#FDD835</color>

@@ -27,6 +27,7 @@ const actions = {
   einsatzauftrag: vi.fn(),
   rueckkehr: vi.fn(),
   bereitZumAbmarsch: vi.fn(),
+  anlegen: vi.fn(),
 };
 vi.mock('./useTruppActions', async () => {
   class TransitionError extends Error {
@@ -88,6 +89,34 @@ beforeEach(() => {
 });
 
 describe('useAtemschutzWidgetAction', () => {
+  it('legt einen Trupp an, ohne einen bestehenden zu laden', async () => {
+    actions.anlegen.mockResolvedValue('neu1');
+    const { result } = setup();
+    const out = await result.current(
+      request({
+        action: 'anlegen',
+        targetId: '',
+        values: { truppName: 'Trupp 3', feuerwehr: 'FF Muster', mitglieder: ['Max Muster'], entsendetAn: 'TLF' },
+      }),
+    );
+    expect(getDoc).not.toHaveBeenCalled();
+    expect(actions.anlegen).toHaveBeenCalledWith({
+      truppName: 'Trupp 3',
+      feuerwehr: 'FF Muster',
+      mitglieder: ['Max Muster'],
+      entsendetAn: 'TLF',
+    });
+    expect(out.label).toContain('Trupp 3');
+  });
+
+  it('verlangt beim Anlegen Feuerwehr und mindestens einen Namen', async () => {
+    const { result } = setup();
+    await expect(
+      result.current(request({ action: 'anlegen', targetId: '', values: { feuerwehr: 'FF', mitglieder: [' '] } })),
+    ).rejects.toThrow();
+    expect(actions.anlegen).not.toHaveBeenCalled();
+  });
+
   it('lehnt einen Auftrag für einen anderen Einsatz ab', async () => {
     const { result } = setup();
     await expect(result.current(request({ firecallId: 'call2' }))).rejects.toThrow(

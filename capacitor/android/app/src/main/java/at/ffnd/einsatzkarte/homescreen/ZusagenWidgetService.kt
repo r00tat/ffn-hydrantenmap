@@ -2,6 +2,10 @@ package at.ffnd.einsatzkarte.homescreen
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.StyleSpan
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
@@ -54,6 +58,11 @@ class ZusagenWidgetService : RemoteViewsService() {
             views.setTextViewText(R.id.name, row.vehicle.name)
             views.setTextViewText(R.id.summary, row.vehicle.summary)
             val missing = row.vehicle.missing
+            views.setInt(
+                R.id.bar,
+                "setBackgroundColor",
+                context.getColor(if (missing != null) R.color.widget_kritisch else R.color.widget_ok),
+            )
             if (missing != null) {
                 views.setTextViewText(R.id.missing, context.getString(R.string.widget_zusagen_missing, missing))
                 views.setViewVisibility(R.id.missing, View.VISIBLE)
@@ -65,10 +74,7 @@ class ZusagenWidgetService : RemoteViewsService() {
                 if (row.crew.isEmpty()) {
                     context.getString(R.string.widget_zusagen_vehicle_empty)
                 } else {
-                    row.crew.joinToString(", ") { person ->
-                        person.function?.let { context.getString(R.string.widget_zusagen_with_function, person.name, it) }
-                            ?: person.name
-                    }
+                    crewText(row.crew)
                 },
             )
             if (state.canWrite) {
@@ -81,10 +87,48 @@ class ZusagenWidgetService : RemoteViewsService() {
             val views = RemoteViews(context.packageName, R.layout.widget_zusagen_person)
             views.setTextViewText(R.id.name, person.name)
             views.setTextViewText(R.id.qualifications, person.qualifications.orEmpty())
+            val chips = listOf(R.id.chip1, R.id.chip2, R.id.chip3, R.id.chip4)
+            val vehicles = if (state.canWrite) ZusagenActionInput.quickVehicles(state) else emptyList()
+            views.setViewVisibility(R.id.chips, if (vehicles.isEmpty()) View.GONE else View.VISIBLE)
+            chips.forEachIndexed { index, chip ->
+                val vehicle = vehicles.getOrNull(index)
+                if (vehicle == null) {
+                    // Unsichtbar statt weg: Die Chips behalten dieselbe Breite.
+                    views.setViewVisibility(chip, View.INVISIBLE)
+                    return@forEachIndexed
+                }
+                views.setViewVisibility(chip, View.VISIBLE)
+                views.setTextViewText(chip, vehicle.name)
+                views.setContentDescription(chip, context.getString(R.string.widget_zusagen_quick_chip, vehicle.name))
+                views.setTextColor(
+                    chip,
+                    context.getColor(if (vehicle.missing != null) R.color.widget_kritisch else R.color.widget_on_surface),
+                )
+                views.setOnClickFillInIntent(
+                    chip,
+                    fillIn(ZusagenActionActivity.KIND_QUICK_ASSIGN, state, person.id)
+                        .putExtra(ZusagenActionActivity.EXTRA_VEHICLE_ID, vehicle.id),
+                )
+            }
             if (state.canWrite) {
                 views.setOnClickFillInIntent(R.id.row, fillIn(ZusagenActionActivity.KIND_PERSON, state, person.id))
             }
             return views
+        }
+
+        /** „Horvath **MA** · Back · Köck": Kürzel der Funktion fett. */
+        private fun crewText(crew: List<ZusagenPerson>): CharSequence {
+            val text = SpannableStringBuilder()
+            crew.forEachIndexed { index, person ->
+                if (index > 0) text.append(" · ")
+                text.append(person.name)
+                val function = person.function ?: return@forEachIndexed
+                text.append(' ')
+                val start = text.length
+                text.append(function)
+                text.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            return text
         }
 
         private fun label(text: String): RemoteViews =

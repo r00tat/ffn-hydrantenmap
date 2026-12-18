@@ -90,4 +90,11 @@ class WidgetActionBusTest {
         assertEquals(listOf(true to null as String?), second.results)
         assertNull(second.results.single().second)
     }
+
+    @Test
+    fun fallbackOpensThePageOfTheWidget() {
+        assertEquals("/einteilung", WidgetActionIntents.pathFor("zusagen"))
+        assertEquals("/atemschutzueberwachung", WidgetActionIntents.pathFor("atemschutz"))
+        assertNull(WidgetActionIntents.pathFor("unbekannt"))
+    }
 }

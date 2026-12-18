@@ -103,13 +103,14 @@
     </plurals>
     <string name="widget_zusagen_missing">%s missing</string>
     <string name="widget_zusagen_vehicle_empty">nobody assigned</string>
-    <string name="widget_zusagen_with_function">%1$s (%2$s)</string>
     <string name="widget_zusagen_person_title">%s: vehicle</string>
     <string name="widget_zusagen_function_title">%1$s · %2$s: function</string>
     <string name="widget_zusagen_vehicle_title">%s: crew</string>
     <string name="widget_zusagen_unassigned">not assigned</string>
     <string name="widget_zusagen_current">%s (current)</string>
-    <string name="widget_zusagen_no_function">no function</string>
+    <string name="widget_zusagen_assign">Assign</string>
+    <string name="widget_zusagen_quick_title">%1$s → %2$s</string>
+    <string name="widget_zusagen_quick_chip">Assign to %1$s as FM</string>
     <string name="widget_zusagen_on_vehicle">%1$s · on %2$s</string>
     <string name="widget_zusagen_no_persons">No responses</string>
     <string name="widget_zusagen_back">Back</string>
@@ -136,4 +137,14 @@
     <string name="radiacode_notification_action_stop_track">Stop tracking</string>
     <string name="radiacode_notification_action_exit_app">Quit app</string>
     <string name="radiacode_notification_background_hint">Running in the background · tap to stop</string>
+    <string name="widget_create_title">New team</string>
+    <string name="widget_create_trupp_name">Team name (optional)</string>
+    <string name="widget_create_feuerwehr">Fire brigade</string>
+    <string name="widget_create_name1">Team leader</string>
+    <string name="widget_create_name2">Team member 1</string>
+    <string name="widget_create_name3">Team member 2</string>
+    <string name="widget_create_einheit">Unit (optional)</string>
+    <string name="widget_create_save">Create</string>
+    <string name="widget_create_feuerwehr_missing">Fire brigade missing</string>
+    <string name="widget_create_names_missing">At least one name</string>
 </resources>

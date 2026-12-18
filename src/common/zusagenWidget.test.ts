@@ -6,8 +6,6 @@ import { widgetPushBytes } from './widgetPush';
 import {
   buildZusagenWidgetState,
   emptyZusagenWidgetState,
-  isRunningAlarm,
-  ZUSAGEN_MAX_AGE_MS,
   zusagenCrew,
 } from './zusagenWidget';
 
@@ -106,6 +104,56 @@ describe('buildZusagenWidgetState', () => {
     expect(state.vehicles).toEqual([
       { id: 'v1', name: 'RLF', summary: '3/9 MA ATS×2', missing: 'GK' },
     ]);
+  });
+
+  it('nennt nur Positionen aus der Regel des Fahrzeugs, mit Fehlmenge', () => {
+    const withAts: EinteilungRules = {
+      ...rules,
+      vehicles: [
+        {
+          vehicleName: 'RLF',
+          positions: [{ funktion: 'Maschinist' }, { funktion: 'Atemschutzträger', count: 4 }],
+          seats: 9,
+        },
+        { vehicleName: 'KDO', positions: [{ funktion: 'Maschinist' }], seats: 3 },
+      ],
+    };
+    const state = buildZusagenWidgetState({
+      ...base,
+      rules: withAts,
+      vehicles: [vehicle('v1', 'RLF'), vehicle('v2', 'KDO'), vehicle('v3', 'LFA')],
+      crew: [
+        person('p1', 'A', { vehicleId: 'v1', funktion: 'Maschinist' }),
+        person('p2', 'B', { vehicleId: 'v1', funktion: 'Atemschutzträger' }),
+        person('p3', 'C', { vehicleId: 'v2', funktion: 'Maschinist' }),
+      ],
+    });
+    const byName = Object.fromEntries(state.vehicles.map((v) => [v.name, v]));
+    // RLF: kein GK verlangt, drei ATS fehlen.
+    expect(byName.RLF.missing).toBe('ATS×3');
+    // KDO verlangt nur MA: kein ATS, kein GK als fehlend.
+    expect(byName.KDO).not.toHaveProperty('missing');
+    // Ohne Regel für das Fahrzeug fehlt nichts.
+    expect(byName.LFA).not.toHaveProperty('missing');
+  });
+
+  it('zählt eine ersetzende Funktion für die ersetzte Position', () => {
+    const replacing: EinteilungRules = {
+      ...rules,
+      stages: [
+        { funktion: 'Einsatzleiter', qualifications: [{ shortForm: 'EL' }], replaces: ['Gruppenkommandant'] },
+      ],
+    };
+    const state = buildZusagenWidgetState({
+      ...base,
+      rules: replacing,
+      vehicles: [vehicle('v1', 'RLF')],
+      crew: [
+        person('p1', 'A', { vehicleId: 'v1', funktion: 'Maschinist' }),
+        person('p2', 'B', { vehicleId: 'v1', funktion: 'Einsatzleiter' }),
+      ],
+    });
+    expect(state.vehicles[0]).not.toHaveProperty('missing');
   });
 
   it('lässt missing ganz weg, wenn nichts fehlt', () => {
@@ -276,7 +324,7 @@ describe('zusagenCrew', () => {
   });
 });
 
-describe('emptyZusagenWidgetState / isRunningAlarm', () => {
+describe('emptyZusagenWidgetState', () => {
   it('liefert einen leeren Stand ohne Einsatz', () => {
     expect(emptyZusagenWidgetState(NOW)).toEqual({
       firecallId: '',
@@ -289,11 +337,5 @@ describe('emptyZusagenWidgetState / isRunningAlarm', () => {
       functions: [],
       more: 0,
     });
-  });
-
-  it('gilt bis 24 Stunden nach dem Alarm als laufend', () => {
-    expect(isRunningAlarm(ALARM, ALARM + ZUSAGEN_MAX_AGE_MS)).toBe(true);
-    expect(isRunningAlarm(ALARM, ALARM + ZUSAGEN_MAX_AGE_MS + 1)).toBe(false);
-    expect(isRunningAlarm(undefined, NOW)).toBe(false);
   });
 });
