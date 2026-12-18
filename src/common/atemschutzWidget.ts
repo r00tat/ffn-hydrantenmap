@@ -58,9 +58,17 @@ export interface AtemschutzWidgetTrupp {
   druck?: number;
   druckAt?: number;
   /**
-   * Maßgeblicher Verbrauch in bar/min, nur im Einsatz. Das Widget schreibt
-   * damit den vermuteten Druck ab `druck`/`druckAt` selbst fort — ohne Netz,
-   * wie die Karte (`vermuteterDruck`).
+   * Vermuteter Druck der Karte (`vermuteterDruck`) zu `generatedAt`, gerundet;
+   * nur im Einsatz. Ausgangswert des Widgets — nicht `druck`, weil die Karte
+   * Pausen seit der Messung nicht als Atemzeit zählt und das Widget die
+   * Pausen nicht kennt.
+   */
+  vermutet?: number;
+  /**
+   * Maßgeblicher Verbrauch in bar/min, nur im Einsatz und nicht in einer
+   * Pause. Das Widget schreibt damit `vermutet` ab `generatedAt` selbst fort —
+   * ohne Netz. Fehlt er, bleibt `vermutet` stehen; das Ende der Pause ist eine
+   * Meldung und schickt einen neuen Stand.
    */
   barProMin?: number;
   /** Einsatzziel, sonst Auftrag; gekürzt auf `ZIEL_MAX`. */
@@ -130,10 +138,15 @@ function toWidgetTrupp(
   const rueckzugAt = ms(stand.rueckzugZeit);
   const rueckzugSeit = ms(stand.rueckzugSeit);
   const pausiertSeit = ms(stand.pausiertSeit);
+  const gemessen =
+    druckAt !== undefined ? { druck: stand.letzterPunkt.druck, druckAt } : {};
+  const vermutet = Math.round(stand.vermuteterDruck);
   if (pausiertSeit !== undefined && rueckzugSeit === undefined) {
     return {
       ...base,
       ...(abmarschAt !== undefined ? { abmarschAt } : {}),
+      ...gemessen,
+      vermutet,
       pausiertSeit,
       dringlichkeit: dringlichkeit(stand),
       fortschritt: Math.round(fortschrittProzent(stand)),
@@ -142,13 +155,9 @@ function toWidgetTrupp(
   return {
     ...base,
     ...(abmarschAt !== undefined ? { abmarschAt } : {}),
-    ...(druckAt !== undefined
-      ? {
-          druck: stand.letzterPunkt.druck,
-          druckAt,
-          barProMin: Math.round(stand.verbrauch.barProMin * 100) / 100,
-        }
-      : {}),
+    ...gemessen,
+    vermutet,
+    barProMin: Math.round(stand.verbrauch.barProMin * 100) / 100,
     ...(rueckzugAt !== undefined ? { rueckzugAt } : {}),
     dringlichkeit: dringlichkeit(stand),
     fortschritt: Math.round(fortschrittProzent(stand)),

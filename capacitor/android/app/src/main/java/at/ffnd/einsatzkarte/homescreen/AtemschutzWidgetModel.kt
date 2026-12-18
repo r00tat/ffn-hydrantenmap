@@ -34,7 +34,9 @@ data class AtemschutzWidgetTrupp(
     /** Letzter Messpunkt; im Einsatz der Ausgangspunkt der Fortschreibung. */
     val druck: Int? = null,
     val druckAt: Long? = null,
-    /** Maßgeblicher Verbrauch in bar/min, nur im Einsatz. */
+    /** Vermuteter Druck zu `generatedAt` (Pausen schon abgezogen), nur im Einsatz. */
+    val vermutet: Int? = null,
+    /** Maßgeblicher Verbrauch in bar/min; fehlt in einer Pause. */
     val barProMin: Double? = null,
     val ziel: String? = null,
     /** Verbrauch in Prozent (0–100) zum Zeitpunkt `generatedAt`. */
@@ -134,6 +136,7 @@ object AtemschutzWidgetModel {
             dringlichkeit = WidgetColor.fromWire(string(row, "dringlichkeit")),
             druck = long(row, "druck")?.toInt(),
             druckAt = long(row, "druckAt"),
+            vermutet = long(row, "vermutet")?.toInt(),
             barProMin = double(row, "barProMin")?.takeIf { it > 0 },
             ziel = string(row, "ziel")?.takeIf { it.isNotBlank() },
             fortschritt = long(row, "fortschritt")?.toInt()?.coerceIn(0, 100),
@@ -185,18 +188,18 @@ object AtemschutzWidgetModel {
             .minOrNull()
 
     /**
-     * Vermuteter Druck zum Zeitpunkt [nowMs], fortgeschrieben aus dem letzten
-     * Messpunkt mit dem maßgeblichen Verbrauch — dieselbe Rechnung wie
-     * `vermuteterDruck` in `berechneStand` (src/common/atemschutzUeberwachung.ts).
-     * Nur im Einsatz; fehlt etwas, `null`.
+     * Vermuteter Druck zum Zeitpunkt [nowMs]: `vermutet` (der Wert der Karte zu
+     * [generatedAt], Pausen schon abgezogen) mit dem maßgeblichen Verbrauch
+     * fortgeschrieben, wie `vermuteterDruck` in `berechneStand`
+     * (src/common/atemschutzUeberwachung.ts). Ohne Verbrauch (Pause) bleibt er
+     * stehen. Nur im Einsatz; fehlt `vermutet`, `null`.
      */
-    fun estimatedDruck(trupp: AtemschutzWidgetTrupp, nowMs: Long): Int? {
+    fun estimatedDruck(trupp: AtemschutzWidgetTrupp, generatedAt: Long, nowMs: Long): Int? {
         if (trupp.status != TruppStatus.IM_EINSATZ) return null
-        val druck = trupp.druck ?: return null
-        val druckAt = trupp.druckAt ?: return null
-        val barProMin = trupp.barProMin ?: return null
-        val minutes = (nowMs - druckAt).coerceAtLeast(0L) / 60_000.0
-        return Math.round(druck - barProMin * minutes).toInt().coerceAtLeast(0)
+        val vermutet = trupp.vermutet ?: return null
+        val barProMin = trupp.barProMin ?: return vermutet.coerceAtLeast(0)
+        val minutes = (nowMs - generatedAt).coerceAtLeast(0L) / 60_000.0
+        return Math.round(vermutet - barProMin * minutes).toInt().coerceAtLeast(0)
     }
 
     /**
@@ -206,7 +209,9 @@ object AtemschutzWidgetModel {
     fun nextRender(state: AtemschutzWidgetState, nowMs: Long): Long? {
         val staleAt = (state.generatedAt + STALE_MS).takeIf { state.generatedAt > 0 && it > nowMs }
         val estimateAt = (nowMs + ESTIMATE_REFRESH_MS).takeIf {
-            state.trupps.any { t -> estimatedDruck(t, nowMs)?.let { it > 0 } == true }
+            state.trupps.any { t ->
+                t.barProMin != null && (estimatedDruck(t, state.generatedAt, nowMs) ?: 0) > 0
+            }
         }
         return listOfNotNull(nextColorChange(state, nowMs), staleAt, estimateAt).minOrNull()
     }
