@@ -68,7 +68,7 @@
             android:name=".homescreen.QuickLaunchConfigActivity"
             android:exported="true"
             android:label="@string/widget_quick_launch_config_title"
-            android:theme="@style/AppTheme">
+            android:theme="@style/AppTheme.WidgetConfig">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>

@@ -48,6 +48,14 @@ describe('LAUNCH_TARGETS', () => {
     }
   });
 
+  it('zeigt die Einstellungen unter den ersten vier App-Shortcuts', () => {
+    // Launcher zeigen beim langen Tippen meist nur vier Einträge; die
+    // Einstellungen sind der einzige Weg zur Server-URL.
+    const xml = readFileSync(path.join(ANDROID_MAIN, 'res/xml/shortcuts.xml'), 'utf8');
+    const ids = [...xml.matchAll(/android:shortcutId="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids.slice(0, 4)).toContain('settings');
+  });
+
   it('hat eindeutige Kennungen', () => {
     const ids = LAUNCH_TARGETS.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);

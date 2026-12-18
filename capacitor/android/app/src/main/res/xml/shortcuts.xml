@@ -8,7 +8,12 @@
          Dieselben Ziele in derselben Reihenfolge wie src/common/launchTargets.ts
          und homescreen/LaunchTarget.kt — launchTargets.test.ts prüft das. Die
          Reihenfolge ist die Rangfolge: Die meisten Launcher zeigen nur die
-         ersten vier, alle Ziele bietet das Schnellstart-Widget. -->
+         ersten vier, alle Ziele bietet das Schnellstart-Widget.
+
+         Die Einstellungen stehen deshalb an vierter Stelle: Sie sind der
+         einzige Weg zur Server-URL, solange die Seite noch lädt. Die Ziele
+         danach bleiben trotzdem hier, sonst würde Android bereits angeheftete
+         Icons (etwa „Einteilung“ am Tablet) deaktivieren. -->
     <shortcut
         android:shortcutId="assistant"
         android:enabled="true"
@@ -55,6 +60,16 @@
         </intent>
     </shortcut>
     <shortcut
+        android:shortcutId="settings"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_settings"
+        android:shortcutShortLabel="@string/settings_label">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="at.ffnd.einsatzkarte"
+            android:targetClass="at.ffnd.einsatzkarte.SettingsActivity" />
+    </shortcut>
+    <shortcut
         android:shortcutId="einteilung"
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_einteilung"
@@ -98,15 +113,5 @@
                 android:name="at.ffnd.einsatzkarte.START_PATH"
                 android:value="/geraete" />
         </intent>
-    </shortcut>
-    <shortcut
-        android:shortcutId="settings"
-        android:enabled="true"
-        android:icon="@drawable/ic_shortcut_settings"
-        android:shortcutShortLabel="@string/settings_label">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="at.ffnd.einsatzkarte"
-            android:targetClass="at.ffnd.einsatzkarte.SettingsActivity" />
     </shortcut>
 </shortcuts>

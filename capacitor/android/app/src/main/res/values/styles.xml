@@ -16,6 +16,14 @@
     </style>
 
 
+    <!-- Auswahl des Schnellstart-Widgets: randlos ohne ActionBar, hell/dunkel
+         nach System (QuickLaunchConfigActivity setzt Titel und Abstände selbst). -->
+    <style name="AppTheme.WidgetConfig" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
     </style>

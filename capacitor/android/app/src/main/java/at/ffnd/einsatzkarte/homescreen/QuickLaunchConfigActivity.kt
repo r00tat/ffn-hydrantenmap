@@ -9,12 +9,20 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import at.ffnd.einsatzkarte.R
 
 /**
  * Wählt beim Ablegen eines Schnellstart-Widgets das Ziel. Eine schlichte
  * Liste in Code statt eines Layouts: sechs Zeilen mit Symbol und Namen.
+ *
+ * Randlos wie MainActivity (targetSdk ≥ 35 zeichnet ohnehin unter die
+ * Systemleisten). Deshalb ohne ActionBar, mit eigenem Titel, und der Inhalt
+ * rückt um Statusleiste, Navigationsleiste und Kamera-Aussparung ein —
+ * sonst lagen die ersten Zeilen unter den Leisten.
  *
  * Bricht der Benutzer ab, bleibt das Ergebnis `RESULT_CANCELED` — der
  * Launcher entfernt das Widget dann wieder.
@@ -34,18 +42,42 @@ class QuickLaunchConfigActivity : AppCompatActivity() {
             finish()
             return
         }
-        title = getString(R.string.widget_quick_launch_config_title)
+        enableEdgeToEdge()
 
+        val heading = TextView(this).apply {
+            text = getString(R.string.widget_quick_launch_config_title)
+            setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Title)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setPadding(dp(20), dp(16), dp(20), dp(8))
+        }
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(8), 0, dp(8))
         }
         LaunchTarget.ALL.forEach { target -> list.addView(row(target)) }
-        setContentView(ScrollView(this).apply { addView(list) })
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(heading)
+            addView(
+                ScrollView(this@QuickLaunchConfigActivity).apply { addView(list) },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f),
+            )
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        setContentView(root)
     }
 
     private fun row(target: LaunchTarget): TextView = TextView(this).apply {
         text = getString(target.labelRes)
+        // Primäre Textfarbe des Themes (hell/dunkel); ein nacktes TextView
+        // nähme die blasse sekundäre.
+        setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Subhead)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
         gravity = Gravity.CENTER_VERTICAL
         minHeight = dp(64)
