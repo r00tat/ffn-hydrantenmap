@@ -112,9 +112,11 @@ function VehicleHeading({
 
 interface SectionProps {
   crewDisplay?: CrewDisplayRules;
+  /** `MonitorDetailsConfig.hideCrewQualifications`. */
+  hideCrewQualifications?: boolean;
 }
 
-function CrewSection({ crewDisplay }: SectionProps) {
+function CrewSection({ crewDisplay, hideCrewQualifications }: SectionProps) {
   const t = useTranslations('monitor');
   const { crewAssignments } = useContext(FirecallContext);
   const firecall = useFirecall();
@@ -178,7 +180,7 @@ function CrewSection({ crewDisplay }: SectionProps) {
               }}
             />
             {crew.length > 0 ? (
-              <MonitorCrewList crew={crew} />
+              <MonitorCrewList crew={crew} showQualifications={!hideCrewQualifications} />
             ) : (
               <Typography color="text.secondary">{t('noCrewOnVehicle')}</Typography>
             )}
@@ -259,6 +261,7 @@ const SECTION_COMPONENTS: Record<MonitorDetailSection, ComponentType<SectionProp
 function Column({
   sections,
   crewDisplay,
+  hideCrewQualifications,
 }: SectionProps & { sections: MonitorDetailSection[] }) {
   return (
     <Box
@@ -276,7 +279,13 @@ function Column({
     >
       {sections.map((section) => {
         const Component = SECTION_COMPONENTS[section];
-        return <Component key={section} crewDisplay={crewDisplay} />;
+        return (
+          <Component
+            key={section}
+            crewDisplay={crewDisplay}
+            hideCrewQualifications={hideCrewQualifications}
+          />
+        );
       })}
     </Box>
   );
@@ -293,14 +302,18 @@ export default function MonitorDetails({
   config,
   crewDisplay,
 }: SectionProps & { config: MonitorDetailsConfig }) {
-  const { sections } = config;
+  const { sections, hideCrewQualifications } = config;
   const crewIndex = sections.indexOf('crew');
   const others = sections.filter((section) => section !== 'crew');
 
   if (crewIndex < 0 || others.length === 0) {
     return (
       <Box sx={{ p: 1.5, height: '100%' }}>
-        <Column sections={sections} crewDisplay={crewDisplay} />
+        <Column
+          sections={sections}
+          crewDisplay={crewDisplay}
+          hideCrewQualifications={hideCrewQualifications}
+        />
       </Box>
     );
   }
@@ -318,9 +331,21 @@ export default function MonitorDetails({
           : 'minmax(20rem, 1fr) minmax(0, 2fr)',
       }}
     >
-      {crewFirst && <Column sections={['crew']} crewDisplay={crewDisplay} />}
+      {crewFirst && (
+        <Column
+          sections={['crew']}
+          crewDisplay={crewDisplay}
+          hideCrewQualifications={hideCrewQualifications}
+        />
+      )}
       <Column sections={others} />
-      {!crewFirst && <Column sections={['crew']} crewDisplay={crewDisplay} />}
+      {!crewFirst && (
+        <Column
+          sections={['crew']}
+          crewDisplay={crewDisplay}
+          hideCrewQualifications={hideCrewQualifications}
+        />
+      )}
     </Box>
   );
 }

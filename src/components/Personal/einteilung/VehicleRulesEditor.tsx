@@ -118,7 +118,7 @@ export default function VehicleRulesEditor({
                   >
                     {funktionen.map((f) => (
                       <MenuItem key={f.id} value={f.id}>
-                        {f.name} ({f.shortForm})
+                        {f.name === f.shortForm ? f.name : `${f.name} (${f.shortForm})`}
                       </MenuItem>
                     ))}
                   </TextField>

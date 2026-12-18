@@ -562,8 +562,9 @@ export function getStatusColor(
 // ============================================================================
 
 /**
- * Calculate duration in hours between two ISO timestamps
- * Rounds up to nearest hour
+ * Calculate the billable duration in hours between two ISO timestamps.
+ * Die erste Stunde zählt immer voll, danach jede angefangene halbe Stunde
+ * (wie `roundHoursForBilling`): 13:30–14:31 → 1,5 h, 13:30–15:15 → 2 h.
  */
 export function calculateDurationHours(
   startTime: string | undefined,
@@ -582,9 +583,7 @@ export function calculateDurationHours(
       return undefined;
     }
 
-    // Convert to hours and round up
-    const hours = Math.ceil(diffMs / (1000 * 60 * 60));
-    return hours;
+    return Math.max(1, roundHoursForBilling(diffMs / (1000 * 60 * 60)));
   } catch {
     return undefined;
   }

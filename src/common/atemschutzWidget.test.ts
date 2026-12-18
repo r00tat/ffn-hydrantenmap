@@ -109,6 +109,25 @@ describe('buildAtemschutzWidgetState', () => {
     expect(w.dringlichkeit).toBe('achtung');
   });
 
+  it('schickt während einer Pause keine Zielzeiten, sondern pausiertSeit', () => {
+    // Der Countdown auf dem Startbildschirm liefe sonst weiter, obwohl der
+    // Trupp keine Luft verbraucht.
+    const [w] = build([
+      trupp({
+        id: '1',
+        status: 'imEinsatz',
+        abmarschZeit: minus(20),
+        druckAbmarsch: 300,
+        abfragen: [{ zeitpunkt: minus(5), pause: 'start' }],
+      }),
+    ]).trupps;
+    expect(w.pausiertSeit).toBe(Date.parse(minus(5)));
+    expect(w.rueckzugAt).toBeUndefined();
+    expect(w.achtungAt).toBeUndefined();
+    expect(w.kritischAt).toBeUndefined();
+    expect(w.dringlichkeit).toBeDefined();
+  });
+
   it('nimmt als Druck die jüngste Abfrage mit Druck, sonst den Abmarschdruck', () => {
     const [mitAbfrage] = build([
       trupp({
@@ -151,6 +170,47 @@ describe('buildAtemschutzWidgetState', () => {
     // Fortgeschrieben ab genau dem Punkt, von dem auch die Karte rechnet.
     expect(w.druck).toBe(stand.letzterPunkt.druck);
     expect(w.druckAt).toBe(Date.parse(stand.letzterPunkt.zeitpunkt));
+    // Ausgangswert des Widgets: der vermutete Druck der Karte zu `generatedAt`.
+    expect(w.vermutet).toBe(Math.round(stand.vermuteterDruck));
+  });
+
+  it('rechnet eine beendete Pause nicht als Atemzeit, wie die Karte', () => {
+    const t = trupp({
+      id: '1',
+      status: 'imEinsatz',
+      abmarschZeit: minus(30),
+      druckAbmarsch: 300,
+      abfragen: [
+        { zeitpunkt: minus(20), druck: 240 },
+        { zeitpunkt: minus(15), pause: 'start' },
+        { zeitpunkt: minus(5), pause: 'ende' },
+      ],
+    });
+    const stand = berechneStand(t, jetzt)!;
+    const [w] = build([t]).trupps;
+    expect(w.vermutet).toBe(Math.round(stand.vermuteterDruck));
+    // Linear ab der Messung wäre zehn Minuten Verbrauch zu viel.
+    const linear = 240 - w.barProMin! * 20;
+    expect(w.vermutet!).toBeGreaterThan(Math.round(linear));
+  });
+
+  it('friert den vermuteten Druck während einer Pause ein', () => {
+    const t = trupp({
+      id: '1',
+      status: 'imEinsatz',
+      abmarschZeit: minus(20),
+      druckAbmarsch: 300,
+      abfragen: [
+        { zeitpunkt: minus(10), druck: 240 },
+        { zeitpunkt: minus(5), pause: 'start' },
+      ],
+    });
+    const stand = berechneStand(t, jetzt)!;
+    const [w] = build([t]).trupps;
+    expect(w.vermutet).toBe(Math.round(stand.vermuteterDruck));
+    expect(w.druck).toBe(240);
+    // Ohne Verbrauch schreibt das Widget nichts fort.
+    expect(w.barProMin).toBeUndefined();
   });
 
   it('schreibt ohne Abmarschdruck vom angenommenen Fülldruck fort, wie die Karte', () => {
@@ -165,6 +225,7 @@ describe('buildAtemschutzWidgetState', () => {
   it('liefert außerhalb des Einsatzes keinen Verbrauch', () => {
     const [w] = build([trupp({ id: '1', status: 'zurueck', druckAbmarsch: 300 })]).trupps;
     expect(w.barProMin).toBeUndefined();
+    expect(w.vermutet).toBeUndefined();
   });
 
   it('nimmt als Ziel das Einsatzziel, sonst den Auftrag', () => {

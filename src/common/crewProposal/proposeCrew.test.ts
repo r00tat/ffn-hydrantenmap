@@ -469,3 +469,65 @@ describe('proposeCrew — Rang für Sitzplätze (FM)', () => {
     expect(placeOf(result, 'a')).toBeUndefined();
   });
 });
+
+describe('proposeCrew — Anforderung ohne Funktion', () => {
+  const TECH = 'anforderung:tech';
+  const techRules: EinteilungRules = {
+    stages: [
+      { funktion: MA, qualifications: [{ shortForm: 'MA', rank: 1 }] },
+      { funktion: TECH, requirement: 'Technik', qualifications: [{ shortForm: 'TEC', rank: 1 }] },
+    ],
+    vehicles: [
+      { vehicleName: 'RLFA', positions: [{ funktion: MA }, { funktion: TECH, count: 2 }], seats: 9 },
+    ],
+  };
+
+  it('setzt Personen mit dem Kürzel aufs Fahrzeug, ohne ihnen eine Funktion zu geben', () => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [person('a', ['TEC']), person('b', ['TEC']), person('c', [])],
+      rules: techRules,
+    });
+    expect(result.mode).toBe('positions');
+    expect(result.assignments.map((a) => [a.personId, a.vehicleName, a.funktion])).toEqual([
+      ['a', 'RLFA', FM],
+      ['b', 'RLFA', FM],
+    ]);
+    expect(result.assignments[0].reason?.stageIndex).toBe(1);
+  });
+
+  it('rechnet schon eingeteilte mit dem Kürzel an, auch mit anderer Funktion', () => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [
+        person('ma', ['MA', 'TEC'], { vehicleId: RLFA.id, funktion: MA }),
+        person('fm', ['TEC'], { vehicleId: RLFA.id }),
+        person('x', ['TEC']),
+      ],
+      rules: techRules,
+    });
+    // Zwei Plätze, beide schon gedeckt: nichts zu tun, nächster Druck füllt Sitze.
+    expect(result.mode).toBe('seats');
+    expect(result.open).toEqual([]);
+  });
+
+  it('zählt Personen an, die dieser Vorschlag in einer früheren Stufe setzt', () => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [person('ma', ['MA', 'TEC']), person('t', ['TEC']), person('u', ['TEC'])],
+      rules: techRules,
+    });
+    expect(result.assignments.map((a) => [a.personId, a.funktion])).toEqual([
+      ['ma', MA],
+      ['t', FM],
+    ]);
+  });
+
+  it('meldet offene Plätze der Anforderung', () => {
+    const result = proposeCrew({ vehicles: [RLFA], persons: [person('a', ['TEC'])], rules: techRules });
+    expect(result.open).toEqual([
+      { vehicleName: 'RLFA', funktion: MA, kind: 'position' },
+      { vehicleName: 'RLFA', funktion: TECH, kind: 'position' },
+    ]);
+  });
+});

@@ -40,6 +40,7 @@ import {
   type TruppInput,
 } from '../../common/atemschutz';
 import {
+  berechneStand,
   sortierteAbfragen,
   vorgabeGeraetesatz,
 } from '../../common/atemschutzUeberwachung';
@@ -78,7 +79,7 @@ import TruppDialog from './TruppDialog';
 import TruppEventDialog from './TruppEventDialog';
 import TruppZeitDialog from './TruppZeitDialog';
 import TruppGeraeteDialog from './TruppGeraeteDialog';
-import DruckabfrageDialog from './DruckabfrageDialog';
+import DruckabfrageDialog, { type DruckabfrageEreignis } from './DruckabfrageDialog';
 import EinsatzauftragDialog, {
   type EinsatzauftragEingabe,
 } from './EinsatzauftragDialog';
@@ -137,7 +138,7 @@ const PUSH_HINWEIS: Record<
 type Dialog =
   | { art: 'trupp'; trupp?: AtemschutzTrupp }
   | { art: 'ueberwachung'; trupp: AtemschutzTrupp }
-  | { art: 'druckabfrage'; trupp: AtemschutzTrupp }
+  | { art: 'druckabfrage'; trupp: AtemschutzTrupp; ereignis?: DruckabfrageEreignis }
   | { art: 'geraete'; trupp: AtemschutzTrupp }
   | {
       art: 'einsatzauftrag';
@@ -626,6 +627,7 @@ export default function UeberwachungPage() {
       onGeraete={() => setDialog({ art: 'geraete', trupp })}
       onEinsatzauftrag={() => setDialog({ art: 'einsatzauftrag', trupp })}
       onRueckkehr={() => setDialog({ art: 'rueckkehr', trupp })}
+      onEreignis={(ereignis) => setDialog({ art: 'druckabfrage', trupp, ereignis })}
       onErneutEinsatz={() =>
         setDialog({ art: 'einsatzauftrag', trupp, neueZeile: true })
       }
@@ -911,6 +913,8 @@ export default function UeberwachungPage() {
           key={dialog.trupp.id}
           open
           trupp={dialog.trupp}
+          ereignis={dialog.ereignis}
+          vermuteterDruck={berechneStand(dialog.trupp, jetzt, { vorgabe })?.vermuteterDruck}
           zielMeldungFehlt={
             !sortierteAbfragen(dialog.trupp).some((a) => a.amZiel)
           }

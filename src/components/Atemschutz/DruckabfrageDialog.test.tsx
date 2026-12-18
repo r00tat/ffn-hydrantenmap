@@ -273,3 +273,52 @@ describe('DruckabfrageDialog — bearbeiten', () => {
     await waitFor(() => expect(onDelete).toHaveBeenCalled());
   });
 });
+
+describe('DruckabfrageDialog mit Ereignis aus der Karte', () => {
+  function renderEreignis(
+    ereignis: 'amZiel' | 'rueckzug' | 'pauseStart' | 'pauseEnde',
+    vermuteterDruck?: number,
+  ) {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderWithIntl(
+      <DruckabfrageDialog
+        open
+        trupp={trupp}
+        zielMeldungFehlt
+        rueckzugGemeldet={false}
+        ereignis={ereignis}
+        vermuteterDruck={vermuteterDruck}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />,
+    );
+    return onSave;
+  }
+
+  it('hakt die Ankunft vor, wenn sie über den Knopf kommt', () => {
+    renderEreignis('amZiel');
+    expect(ankunftHaken()).toBeChecked();
+  });
+
+  it('hakt den Rückzug vor, wenn er über den Knopf kommt', () => {
+    renderEreignis('rueckzug');
+    expect(rueckzugHaken()).toBeChecked();
+  });
+
+  it('speichert eine Pause auch ohne Druck und nennt den vermuteten Druck', async () => {
+    const onSave = renderEreignis('pauseStart', 212.4);
+    expect(screen.getByText(/vermutet etwa 212 bar/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /am Einsatzziel angekommen/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).toMatchObject({ pause: 'start' });
+    expect(onSave.mock.calls[0][0].druck).toBeUndefined();
+  });
+
+  it('beendet die Pause mit dem Fortsetzen', async () => {
+    const onSave = renderEreignis('pauseEnde');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).toMatchObject({ pause: 'ende' });
+  });
+});

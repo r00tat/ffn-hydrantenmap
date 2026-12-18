@@ -925,3 +925,90 @@ describe('berechneStand mit Meldungen ohne Druck', () => {
     expect(stand?.letzterPunkt.zeitpunkt).toBe('2026-09-03T08:00:00.000Z');
   });
 });
+
+describe('Pause (Lungenautomat abgeschlossen)', () => {
+  /** Standardwert 300er-Satz: 50 l/min ÷ (6 l × 0,9) = 9,26 bar/min. */
+  const STANDARD_BAR_MIN = 50 / (6 * 0.9);
+  const pause = (minuten: number, art: 'start' | 'ende', druck?: number): Druckabfrage => ({
+    zeitpunkt: nachAbmarsch(minuten).toISOString(),
+    pause: art,
+    ...(druck != null ? { druck } : {}),
+  });
+  const mitPause = (abfragen: Druckabfrage[]) =>
+    trupp({ paTyp: 'standard300', abmarschZeit: ABMARSCH, druckAbmarsch: 300, abfragen });
+
+  it('hält den vermuteten Druck während der Pause an', () => {
+    const stand = berechneStand(mitPause([pause(5, 'start')]), nachAbmarsch(12))!;
+    expect(stand.vermuteterDruck).toBeCloseTo(300 - 5 * STANDARD_BAR_MIN, 1);
+    expect(stand.pausiertSeit).toBe(nachAbmarsch(5).toISOString());
+  });
+
+  it('zählt eine beendete Pause nicht als Atemzeit', () => {
+    const stand = berechneStand(
+      mitPause([pause(5, 'start'), pause(15, 'ende')]),
+      nachAbmarsch(20),
+    )!;
+    expect(stand.pausiertSeit).toBeUndefined();
+    expect(stand.vermuteterDruck).toBeCloseTo(300 - 10 * STANDARD_BAR_MIN, 1);
+  });
+
+  it('verschiebt Rückzug und Drittelmarken um die Pause', () => {
+    const ohne = berechneStand(mitPause([]), nachAbmarsch(20))!;
+    const mit = berechneStand(mitPause([pause(5, 'start'), pause(15, 'ende')]), nachAbmarsch(20))!;
+    const minuten = (a: string, b: string) => (Date.parse(a) - Date.parse(b)) / 60_000;
+    expect(minuten(mit.restdruckZeit, ohne.restdruckZeit)).toBeCloseTo(10, 5);
+    expect(minuten(mit.rueckzugZeit, ohne.rueckzugZeit)).toBeCloseTo(10, 5);
+    // Die erste Drittelmarke (8,6 min) liegt hinter dem Pausenbeginn.
+    expect(minuten(mit.drittelZeit, ohne.drittelZeit)).toBeCloseTo(10, 5);
+    expect(minuten(mit.zweiDrittelZeit, ohne.zweiDrittelZeit)).toBeCloseTo(10, 5);
+  });
+
+  it('lässt eine Marke vor der Pause stehen', () => {
+    const ohne = berechneStand(mitPause([]), nachAbmarsch(20))!;
+    const mit = berechneStand(mitPause([pause(9, 'start'), pause(12, 'ende')]), nachAbmarsch(20))!;
+    expect(mit.drittelZeit).toBe(ohne.drittelZeit);
+  });
+
+  it('rechnet während der Pause, als ginge es jetzt weiter', () => {
+    const stand = berechneStand(mitPause([pause(5, 'start')]), nachAbmarsch(12))!;
+    const restMin = (300 - RESERVEDRUCK_BAR) / STANDARD_BAR_MIN;
+    expect(Date.parse(stand.restdruckZeit)).toBeCloseTo(
+      nachAbmarsch(12 + restMin - 5).getTime(),
+      -3,
+    );
+  });
+
+  it('misst den Verbrauch ohne die Pause', () => {
+    const stand = berechneStand(
+      mitPause([pause(5, 'start', 250), pause(15, 'ende', 250), abfrage(20, 200)]),
+      nachAbmarsch(20),
+    )!;
+    expect(stand.verbrauch.quelle).toBe('gemessen');
+    // 100 bar in 10 Minuten Atemzeit (20 minus 10 Pause), nicht in 20.
+    expect(stand.verbrauch.barProMin).toBeCloseTo(10, 5);
+    expect(stand.verbrauch.fensterMin).toBeCloseTo(10, 5);
+  });
+
+  it('lässt die Warnungen während der Pause ruhen', () => {
+    const pausiert = mitPause([pause(5, 'start')]);
+    expect(faelligeWarnungen(pausiert, nachAbmarsch(40))).toEqual([]);
+    expect(naechsteWarnung(pausiert, nachAbmarsch(40))).toBeUndefined();
+  });
+
+  it('plant nach dem Fortsetzen mit den verschobenen Zeiten', () => {
+    const fortgesetzt = mitPause([pause(5, 'start'), pause(15, 'ende')]);
+    expect(faelligeWarnungen(fortgesetzt, nachAbmarsch(16))).toEqual([]);
+    const plan = naechsteWarnung(fortgesetzt, nachAbmarsch(16))!;
+    expect(plan.key).toBe('drittel');
+    expect(Date.parse(plan.faelligAb)).toBeCloseTo(
+      nachAbmarsch(10 + rechnerischeEinsatzdauerMin(PA_SAETZE.standard300, { startdruck: 300 }) / 3).getTime(),
+      -3,
+    );
+  });
+
+  it('wertet ein „Ende" ohne vorherigen Start nicht als Pause', () => {
+    const stand = berechneStand(mitPause([pause(5, 'ende')]), nachAbmarsch(10))!;
+    expect(stand.pausiertSeit).toBeUndefined();
+    expect(stand.vermuteterDruck).toBeCloseTo(300 - 10 * STANDARD_BAR_MIN, 1);
+  });
+});

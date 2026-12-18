@@ -28,9 +28,10 @@ Code: `src/common/crewProposal/` (rein, ohne Firebase), Server Actions in
 ## BlaulichtSMS ist die einzige Quelle der Berechtigung
 
 Berechtigt für eine Position ist nur, wer am **aktuellen Alarm** eine passende
-Qualifikation hat. Die App pflegt Qualifikationen nicht — zwei Listen liefen
-sonst auseinander, und BlaulichtSMS ist die Liste, die die Feuerwehr ohnehin
-aktuell hält.
+Qualifikation hat — oder sie ausdrücklich in der Einsatzkarte bekommen hat
+(siehe unten, „Eigene Qualifikationen"). Was BlaulichtSMS kennt, pflegt die
+App nicht nach: Zwei Listen liefen sonst auseinander, und BlaulichtSMS ist die
+Liste, die die Feuerwehr ohnehin aktuell hält.
 
 Was BlaulichtSMS nicht kennt, steht in der App: die Ranglisten der Funktionen,
 die Positionen je Fahrzeug und der Rang einer Person innerhalb einer
@@ -58,6 +59,34 @@ Stand von BlaulichtSMS (`loadCrewQualifications`, `useCrewQualifications`,
 `fillMissingQualifications`): je Name die Kürzel aus dem jüngsten Alarm, in
 dem die Person vorkommt. Über den Namen, weil die Empfänger-ID je Alarm neu
 ist. Gespeichert wird nichts, und gespeicherte Kürzel haben Vorrang.
+
+### Eigene Qualifikationen (nur in der Einsatzkarte)
+
+Manche Kürzel gibt es in BlaulichtSMS für die Personen nicht, die Einteilung
+braucht sie aber — etwa `TEC` für technische Einsätze. Sie stehen als Liste am
+Personaleintrag (`zusatzQualifikationen`, [appQualifications.ts](../src/common/crewProposal/appQualifications.ts))
+und zählen in der Einteilung **wie eine Qualifikation aus dem Alarm**: als
+Kennzeichen an der Person, im Filter und im Vorschlag. Verbunden wird wie beim
+Rang über die BlaulichtSMS-ID oder den eindeutigen Namen
+(`findPersonForRecipient`, im ganzen Personalstand, damit ein doppelter Name
+mehrdeutig bleibt). Das ist bewusst die einzige Ausnahme von „BlaulichtSMS ist
+die Quelle": Für ein Kürzel, das BlaulichtSMS liefert, gibt es keinen Haken,
+damit nicht zwei Stände derselben Qualifikation entstehen.
+
+Vergeben wird im Reiter „Rang je Qualifikation": In jeder Zelle ohne Kürzel
+aus dem Alarm (und außer FM, das jede Person hat) steht ein Haken. Eine
+vergebene Zelle ist gestrichelt umrandet und hinterlegt, der Rang darin gilt
+wie sonst. Ein Kürzel, das noch in keiner Regel und keinem Alarm steht, lässt
+sich mit „Kürzel ergänzen" als Spalte anlegen. Sobald eine Person es hat,
+bleibt es immer Spalte — auch wenn keine Regel es nennt — und wird in den
+Ranglisten der Einteilungsregeln angeboten (`appQualificationShortForms`). Geschrieben wird mit den
+Rängen in `savePersonQualificationRanks` (`personal.manage`); die Liste wird
+nur ersetzt, wenn sie mitkommt.
+
+Farbe und Name: Hat eine andere Person das Kürzel aus BlaulichtSMS, gelten
+deren Farben, sonst ein neutrales Grau hinter den Kürzeln aus BlaulichtSMS.
+Der **Monitor** zeigt die eigenen Kürzel nicht: Er darf den Personalstand der
+Gruppe nicht lesen und bekommt mit seiner Sitzung nur die Anzeigeregeln.
 
 ### Ausgeblendete Empfänger (Tablets)
 
@@ -107,6 +136,11 @@ Alarm alle 10 Sekunden**, danach alle 30 (`alarmRefreshMs`, gemessen ab
   freigegebenen Einsatzes ab (`syncMonitorCrewForToken`, `syncCrewFromAlarms`),
   und die Mannschaft kommt über den Listener des Monitors herein. Damit bleibt
   sie aktuell, auch wenn keine Einteilung offen ist.
+  Einträgen ohne gespeicherte Qualifikationen (älterer Einsatz, Alarm nicht
+  mehr in der Liste, Personen von Hand) schreibt der Abgleich sie dabei über
+  den Namen aus dem aktuellen BlaulichtSMS-Stand der Gruppe dazu — dieselbe
+  Quelle, aus der die Einteilung sie nur anzeigt (`recipientQualifications.ts`).
+  Der Monitor fragt BlaulichtSMS nicht selbst und sähe sonst keine.
 - **Besatzung in den Einsatzdetails:** lädt einmal beim Öffnen.
 
 Viele offene Monitore und Tablets dürfen die Abfragen bei BlaulichtSMS nicht
@@ -250,6 +284,24 @@ Fahrzeug mit ZK und GK beide braucht. Das wirkt nur auf noch offene
 Positionen; deshalb muss die ersetzende Stufe vor den ersetzten stehen. Früher
 war „ersetzt" ein einzelner Text; `sanitizeEinteilungRules` liest ihn als
 Liste mit einem Eintrag, eine Migration braucht es nicht.
+
+**Anforderung ohne Funktion** (Technik): Manche Plätze verlangen eine
+Erfahrung, aber keine Funktion — etwa bei technischen Einsätzen ab T2 zwei
+Personen mit `TEC` am RLF. Eine Anforderung ist eine Stufe mit eigener ID
+(`anforderung:…`, `REQUIREMENT_PREFIX`) und einem Namen (`requirement`) statt
+einer Funktion der Besatzung; am Fahrzeug wird sie wie eine Funktion als
+Position gewählt, mit Anzahl. Der Vorschlag besetzt ihre Plätze mit Personen,
+die ein Kürzel der Rangliste haben, setzt sie aber als **FM** aufs Fahrzeug:
+An der Person steht keine Funktion. Wer schon auf dem Fahrzeug sitzt — von
+Hand eingeteilt oder in einer früheren Stufe desselben Vorschlags, auch als
+MA oder GK — und ein Kürzel hat, deckt einen Platz (je Person einer). Sonst
+setzte jeder weitere Druck noch einmal zwei dazu. Deshalb gehört die
+Anforderung **hinter** die Funktionsstufen. Mit „Nur bei Ausrückeordnung"
+gilt sie nur für die gewählten Ordnungen; „ab T2" braucht dafür eine eigene
+Ausrückeordnung für T2/T3. Weder „einmal je Einsatz" noch „ersetzt" gibt es
+für Anforderungen. Für die Anzeige (Ablauf, Testlauf, offene Plätze,
+Positionsauswahl) liefert `requirementFunktionen` sie als Funktionen mit
+ihrem Namen.
 
 **Rangliste der übrigen Sitzplätze** (TMB): Die Hubrettung braucht einen
 Maschinisten mit `TMB` (Position MA mit eigener Rangliste) und darüber hinaus
@@ -444,6 +496,29 @@ Ordnung genauso, die freien Sitzplätze füllen zuerst das vordere Fahrzeug,
 unter gleichrangigen das mit den meisten freien Plätzen.
 
 „Einmal je Einsatz" (EL) behält seinen eigenen Vorzug je Stufe.
+
+#### Stufen nur bei bestimmten Ausrückeordnungen
+
+Eine Stufe kann auf Ausrückeordnungen beschränkt werden
+(`dispatchOrderIds` an der Stufe, im Stufen-Editor „Nur bei
+Ausrückeordnung"): Atemschutz etwa nur bei Brand, bei einem technischen
+Einsatz bleiben die ATS-Positionen dann nicht offen, sondern entfallen. Die
+Einschränkung hängt an der Stufe, nicht an der Position je Fahrzeug — eine
+Funktion wird bei einer Einsatzart für alle Fahrzeuge gleich gebraucht oder
+nicht.
+
+`withDispatchOrder` lässt Stufen weg, die bei der gewählten Ordnung nicht
+gelten; mit der Stufe fallen ihre Positionen auf allen Fahrzeugen. Ohne
+gewählte Ausrückeordnung — keine passt, keine angelegt — gilt jede Stufe:
+Dann ist nicht bekannt, worum es geht, und eine offene ATS-Position ist
+harmloser als eine fehlende. IDs gelöschter Ordnungen zählen nicht; bleibt
+keine übrig, gilt die Stufe wieder immer.
+
+Damit das Widget und andere Geräte ohne die Regeln dieselbe Wahl treffen,
+legt die Einteilung die **ID** der Ordnung mit am Einsatz ab
+(`firecall.dispatchOrder.id`, `usePersistDispatchOrder`). Ältere Einsätze
+haben nur Name und Fahrzeuge; dort gelten alle Stufen, bis die Einteilung die
+Ordnung einmal neu schreibt.
 
 ## Bedienung
 

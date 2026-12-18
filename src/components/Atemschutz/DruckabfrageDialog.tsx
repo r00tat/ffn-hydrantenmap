@@ -22,6 +22,13 @@ import {
 } from '../../common/atemschutz';
 import { fromLocalInput, toLocalInput } from '../../common/zeitEingabe';
 
+/**
+ * Was ein Statusknopf der Karte meldet. Der Dialog bleibt derselbe — Ankunft,
+ * Rückzug und Pause kommen über Funk, gern mit einem Druck —, nur ist das
+ * Ereignis schon gewählt.
+ */
+export type DruckabfrageEreignis = 'amZiel' | 'rueckzug' | 'pauseStart' | 'pauseEnde';
+
 export interface DruckabfrageDialogProps {
   open: boolean;
   trupp: AtemschutzTrupp;
@@ -55,6 +62,14 @@ export interface DruckabfrageDialogProps {
    * geschrieben und wird nicht nachgezogen.
    */
   abfrage?: Druckabfrage;
+  /** Über einen Statusknopf geöffnet: das Ereignis ist vorgewählt. */
+  ereignis?: DruckabfrageEreignis;
+  /**
+   * Der zuletzt vermutete Druck, als Hinweis. Bewusst nicht ins Feld
+   * eingetragen: Gespeichert wäre eine Schätzung ein Messwert, und der
+   * gemessene Verbrauch rechnete mit ihr.
+   */
+  vermuteterDruck?: number;
   onClose: () => void;
   onSave: (input: DruckabfrageInput) => Promise<void>;
   /** Nur beim Bearbeiten: die Meldung entfernen. */
@@ -74,16 +89,23 @@ export default function DruckabfrageDialog({
   zielMeldungFehlt,
   rueckzugGemeldet,
   abfrage,
+  ereignis,
+  vermuteterDruck,
   onClose,
   onSave,
   onDelete,
 }: DruckabfrageDialogProps) {
   const isEdit = !!abfrage;
+  // Eine Pause ist eine eigene Meldung: Ankunft und Rückzug stehen dabei nicht
+  // zur Wahl. Beim Bearbeiten bleibt sie, was sie war.
+  const pause: Druckabfrage['pause'] =
+    abfrage?.pause ??
+    (ereignis === 'pauseStart' ? 'start' : ereignis === 'pauseEnde' ? 'ende' : undefined);
   // Beim Bearbeiten trägt womöglich genau diese Meldung die Ankunft oder den
   // Rückzug — dann muss der Haken da sein, sonst ließe sich ein versehentlich
   // gesetztes Ereignis nicht zurücknehmen.
-  const showZiel = zielMeldungFehlt || !!abfrage?.amZiel;
-  const showRueckzug = !rueckzugGemeldet || !!abfrage?.rueckzug;
+  const showZiel = !pause && (zielMeldungFehlt || !!abfrage?.amZiel);
+  const showRueckzug = !pause && (!rueckzugGemeldet || !!abfrage?.rueckzug);
   const t = useTranslations('atemschutz');
   const tCommon = useTranslations('common');
 
@@ -92,8 +114,9 @@ export default function DruckabfrageDialog({
   );
   // Nie vorbelegt: Beides ist ein Ereignis *dieser* Meldung. Was schon
   // gemeldet ist, wird gar nicht erst angeboten — s. `zielMeldungFehlt`.
-  const [amZiel, setAmZiel] = useState(!!abfrage?.amZiel);
-  const [rueckzug, setRueckzug] = useState(!!abfrage?.rueckzug);
+  // Vorbelegt nur, wenn der Knopf genau dieses Ereignis meldet.
+  const [amZiel, setAmZiel] = useState(!!abfrage?.amZiel || ereignis === 'amZiel');
+  const [rueckzug, setRueckzug] = useState(!!abfrage?.rueckzug || ereignis === 'rueckzug');
   const [bemerkung, setBemerkung] = useState(abfrage?.bemerkung ?? '');
   // Vorbelegt mit jetzt, aber änderbar: Die Meldung kommt über Funk und wird
   // eine Minute später eingetippt — mit dem Erfassungszeitpunkt gerechnet,
@@ -135,8 +158,9 @@ export default function DruckabfrageDialog({
   const zwingend = !isEdit && (amZiel || rueckzug);
   const input: DruckabfrageInput = {
     druck: druckWert,
-    amZiel,
-    rueckzug,
+    amZiel: showZiel && amZiel,
+    rueckzug: showRueckzug && rueckzug,
+    ...(pause ? { pause } : {}),
     bemerkung,
     tagebuch: !isEdit && (tagebuch || zwingend),
     // Ohne Änderung kein Zeitpunkt im Input — dann gilt der Moment des
@@ -171,7 +195,15 @@ export default function DruckabfrageDialog({
       <DialogTitle>
         {isEdit
           ? t('ueberwachung.meldungBearbeitenTitle')
-          : t('ueberwachung.druckabfrageTitle')}
+          : pause === 'start'
+            ? t('ueberwachung.pauseStartTitle')
+            : pause === 'ende'
+              ? t('ueberwachung.pauseEndeTitle')
+              : ereignis === 'amZiel'
+                ? t('ueberwachung.amZielTitle')
+                : ereignis === 'rueckzug'
+                  ? t('ueberwachung.rueckzugTitle')
+                  : t('ueberwachung.druckabfrageTitle')}
       </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
@@ -183,7 +215,15 @@ export default function DruckabfrageDialog({
             autoFocus
             type="number"
             label={t('ueberwachung.druck')}
-            helperText={`${t('ueberwachung.druckHint')} ${t('ueberwachung.druckOptionalHint')}`}
+            helperText={[
+              t('ueberwachung.druckHint'),
+              t('ueberwachung.druckOptionalHint'),
+              typeof vermuteterDruck === 'number' && Number.isFinite(vermuteterDruck)
+                ? t('ueberwachung.druckVermutet', { druck: Math.round(vermuteterDruck) })
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             value={druck}
             slotProps={{ htmlInput: { inputMode: 'numeric' } }}
             onChange={(e) => setDruck(e.target.value)}
@@ -199,6 +239,13 @@ export default function DruckabfrageDialog({
             }}
             slotProps={{ inputLabel: { shrink: true } }}
           />
+          {pause && !isEdit && (
+            <Alert severity="info">
+              {pause === 'start'
+                ? t('ueberwachung.pauseStartHint')
+                : t('ueberwachung.pauseEndeHint')}
+            </Alert>
+          )}
           {/* Nur solange die Ankunft fehlt. Ist sie gemeldet, hat diese
               Abfrage dazu nichts zu sagen — und ein vorbelegter Haken schrieb
               sie an jede weitere Zeile. */}

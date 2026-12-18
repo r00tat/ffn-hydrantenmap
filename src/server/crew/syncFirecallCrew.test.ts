@@ -44,6 +44,11 @@ describe('syncFirecallCrewFromBlaulichtSms', () => {
       [{ alarmId: 'a1', recipients: [] }],
       'Zusagen-Widget',
       [],
+      // Alle Alarme der Gruppe: Quelle für fehlende Qualifikationen.
+      [
+        { alarmId: 'a1', recipients: [] },
+        { alarmId: 'fremd', recipients: [] },
+      ],
     );
   });
 
@@ -54,7 +59,17 @@ describe('syncFirecallCrewFromBlaulichtSms', () => {
     expect(alarmsMock).not.toHaveBeenCalled();
   });
 
-  it('tut nichts, wenn BlaulichtSMS den Alarm nicht mehr liefert und nichts auszublenden ist', async () => {
+  it('ergänzt Qualifikationen auch, wenn BlaulichtSMS den Alarm nicht mehr liefert', async () => {
+    await syncFirecallCrewFromBlaulichtSms(
+      'call1',
+      { name: 'Brand', group: 'ffnd', blaulichtSmsAlarmId: 'alt' },
+      'x',
+    );
+    expect(syncMock).toHaveBeenCalledWith('call1', [], 'x', [], expect.any(Array));
+  });
+
+  it('tut nichts, wenn BlaulichtSMS gar keine Alarme liefert und nichts auszublenden ist', async () => {
+    alarmsMock.mockResolvedValue([]);
     expect(
       await syncFirecallCrewFromBlaulichtSms(
         'call1',

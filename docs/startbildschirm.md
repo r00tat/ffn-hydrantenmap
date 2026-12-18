@@ -258,15 +258,19 @@ Wechseln, Titel und leerer Zustand öffnen `/atemschutzueberwachung`.
   älter als 15 Minuten wird orange markiert.
 - **Vermuteter Druck:** Im Einsatz zeigt die Zeile „≈ 182 bar (210 bar um
   10:38)“: vorne der fortgeschriebene Druck, dahinter die Messung, auf der er
-  beruht. Der Stand liefert dafür den letzten Messpunkt aus `berechneStand`
-  (`druck`/`druckAt`, ohne Abmarschdruck der angenommene Fülldruck) und den
-  maßgeblichen Verbrauch `barProMin`; `AtemschutzWidgetModel.estimatedDruck`
-  rechnet wie `vermuteterDruck` der Karte, also auch ohne Netz. Nur der
-  letzte gemessene Druck half wenig: Er ist nach zehn Minuten Atemschutz
-  bei üblichem Verbrauch schon um rund 50 bar überholt. Solange ein Druck über 0 fortgeschrieben
-  wird, zeichnet das Widget jede Minute neu (`ESTIMATE_REFRESH_MS`, im Doze
-  seltener, das genügt). Außerhalb des Einsatzes bleibt es beim gemessenen
-  Druck.
+  beruht (`druck`/`druckAt`, der letzte Messpunkt aus `berechneStand`, ohne
+  Abmarschdruck der angenommene Fülldruck). Nur der letzte gemessene Druck half
+  wenig: Er ist nach zehn Minuten Atemschutz bei üblichem Verbrauch schon um
+  rund 50 bar überholt. Ausgangswert ist `vermutet`, der vermutete Druck der
+  Karte zu `generatedAt`, nicht die Messung: Die Karte zählt Pausen
+  (abgeschlossener Lungenautomat) nicht als Atemzeit, und das Widget kennt die
+  Pausen nicht. Ab `generatedAt` schreibt `AtemschutzWidgetModel.estimatedDruck`
+  mit dem maßgeblichen Verbrauch `barProMin` fort, also auch ohne Netz. In
+  einer laufenden Pause fehlt `barProMin` und der Wert bleibt stehen; ihr Ende
+  ist eine Meldung und schickt einen neuen Stand. Solange ein Druck über 0
+  fortgeschrieben wird, zeichnet das Widget jede Minute neu
+  (`ESTIMATE_REFRESH_MS`, im Doze seltener, das genügt). Außerhalb des
+  Einsatzes bleibt es beim gemessenen Druck.
 - **Reihenfolge der Pushes:** FCM garantiert keine Reihenfolge; ein Push mit
   älterem `generatedAt` als der gespeicherte Stand desselben Einsatzes wird
   verworfen, und die `firecallId` der Nachricht muss zur Nutzlast passen.

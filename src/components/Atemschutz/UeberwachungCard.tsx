@@ -4,6 +4,11 @@ import { Fragment } from 'react';
 import AirIcon from '@mui/icons-material/Air';
 import BuildIcon from '@mui/icons-material/Build';
 import EditIcon from '@mui/icons-material/Edit';
+import FlagIcon from '@mui/icons-material/Flag';
+import PauseIcon from '@mui/icons-material/Pause';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import StopIcon from '@mui/icons-material/Stop';
+import UTurnLeftIcon from '@mui/icons-material/UTurnLeft';
 import SpeedIcon from '@mui/icons-material/Speed';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -39,6 +44,7 @@ import {
   type Dringlichkeit,
 } from '../../common/atemschutzUeberwachung';
 import DruckVerlaufChart from './DruckVerlaufChart';
+import type { DruckabfrageEreignis } from './DruckabfrageDialog';
 import PendingSyncIcon from '../site/PendingSyncIcon';
 import { ASSP_EINHEIT, istEinheitName, zuordnungKey } from './einheiten';
 
@@ -58,6 +64,11 @@ export interface UeberwachungCardProps {
   /** Erneut bereitstellen bei derselben Einheit — ohne Abmarsch. */
   onBereitZumAbmarsch: () => void;
   onRueckkehr: () => void;
+  /**
+   * Statusknöpfe im Einsatz: Ankunft, Pause/Fortsetzen und Rückzug öffnen die
+   * Druckabfrage mit vorgewähltem Ereignis. Ohne Handler entfallen sie.
+   */
+  onEreignis?: (ereignis: DruckabfrageEreignis) => void;
   /** Zurückgekehrter Trupp geht erneut hinein — als neue Bereitstellung. */
   onErneutEinsatz: () => void;
   /** Zurückgekehrter Trupp geht zurück an den Sammelplatz. */
@@ -103,6 +114,7 @@ export default function UeberwachungCard({
   onEinsatzauftrag,
   onBereitZumAbmarsch,
   onRueckkehr,
+  onEreignis,
   onErneutEinsatz,
   onAnSammelplatz,
   onEditAbfrage,
@@ -188,6 +200,8 @@ export default function UeberwachungCard({
         [
           a === ersteZielmeldung && t('ueberwachung.amZielKurz'),
           a === ersteRueckzugsmeldung && t('ueberwachung.rueckzugKurz'),
+          a.pause === 'start' && t('ueberwachung.actions.pause'),
+          a.pause === 'ende' && t('ueberwachung.actions.fortsetzen'),
         ]
           .filter(Boolean)
           .join(' · ') || (a.bemerkung ?? ''),
@@ -229,6 +243,14 @@ export default function UeberwachungCard({
             color={imEinsatz ? 'warning' : wartetAufAuftrag ? 'success' : 'info'}
             label={t(`trupp.status.${trupp.status}`)}
           />
+          {imEinsatz && stand?.pausiertSeit && (
+            <Chip
+              size="small"
+              color="info"
+              icon={<PauseIcon />}
+              label={t('ueberwachung.pausiertSeit', { zeit: uhrzeit(stand.pausiertSeit) })}
+            />
+          )}
           {trupp.laufendeNummer > 1 && (
             <Chip
               size="small"
@@ -632,6 +654,7 @@ export default function UeberwachungCard({
             <Button
               size="small"
               variant={uebernommen ? 'contained' : 'outlined'}
+              startIcon={<PlayArrowIcon />}
               onClick={onEinsatzauftrag}
             >
               {t('ueberwachung.actions.einsatzauftrag')}
@@ -647,7 +670,44 @@ export default function UeberwachungCard({
               >
                 {t('ueberwachung.actions.druckabfrage')}
               </Button>
-              <Button size="small" onClick={onRueckkehr}>
+              {/* Die Ereignisse als eigene Knöpfe: Am Funk zählt jeder
+                  Handgriff, und „Druckabfrage / Status" verbirgt sie hinter
+                  einem Haken. Ankunft und Rückzug nur, solange sie fehlen. */}
+              {onEreignis && !ersteZielmeldung && !ersteRueckzugsmeldung && (
+                <Button size="small" startIcon={<FlagIcon />} onClick={() => onEreignis('amZiel')}>
+                  {t('ueberwachung.actions.amZiel')}
+                </Button>
+              )}
+              {onEreignis &&
+                (stand?.pausiertSeit ? (
+                  <Button
+                    size="small"
+                    variant="contained"
+                    color="info"
+                    startIcon={<PlayArrowIcon />}
+                    onClick={() => onEreignis('pauseEnde')}
+                  >
+                    {t('ueberwachung.actions.fortsetzen')}
+                  </Button>
+                ) : (
+                  <Button
+                    size="small"
+                    startIcon={<PauseIcon />}
+                    onClick={() => onEreignis('pauseStart')}
+                  >
+                    {t('ueberwachung.actions.pause')}
+                  </Button>
+                ))}
+              {onEreignis && !ersteRueckzugsmeldung && (
+                <Button
+                  size="small"
+                  startIcon={<UTurnLeftIcon />}
+                  onClick={() => onEreignis('rueckzug')}
+                >
+                  {t('ueberwachung.actions.rueckzug')}
+                </Button>
+              )}
+              <Button size="small" startIcon={<StopIcon />} onClick={onRueckkehr}>
                 {t('trupp.actions.rueckkehr')}
               </Button>
             </>

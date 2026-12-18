@@ -102,7 +102,7 @@ export default function MonitorLinkDialog({
       const to = from + delta;
       if (from < 0 || to < 0 || to >= sections.length) return c;
       [sections[from], sections[to]] = [sections[to], sections[from]];
-      return { ...c, details: { sections } };
+      return { ...c, details: { ...c.details, sections } };
     });
 
   const handleSave = async () => {
@@ -272,6 +272,7 @@ export default function MonitorLinkDialog({
                               update((c) => ({
                                 ...c,
                                 details: {
+                                  ...c.details,
                                   sections: toggle(
                                     c.details.sections,
                                     section,
@@ -388,6 +389,22 @@ export default function MonitorLinkDialog({
               label={t('showHeader')}
             />
           </Stack>
+          {config.view !== 'map' && config.details.sections.includes('crew') && (
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={config.details.hideCrewQualifications}
+                  onChange={(e) =>
+                    update((c) => ({
+                      ...c,
+                      details: { ...c.details, hideCrewQualifications: e.target.checked },
+                    }))
+                  }
+                />
+              }
+              label={t('hideCrewQualifications')}
+            />
+          )}
           <TextField
             select
             label={t('maxAgeHours')}

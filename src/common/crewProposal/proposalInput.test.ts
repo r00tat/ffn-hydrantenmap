@@ -79,6 +79,16 @@ describe('buildProposalInput — Reserve', () => {
     { ...personal[0], name: 'Person r', blaulichtSmsRecipientId: 'bls-r', reserve: true },
   ] satisfies FahrtenbuchPerson[];
 
+  it('zählt die Kürzel aus der Einsatzkarte wie die aus BlaulichtSMS, ohne Dubletten', () => {
+    const input = buildProposalInput({
+      persons: [assignment('a', 'bls-a', ['RLF'])],
+      vehicles: [],
+      personal: [{ ...personal[0], zusatzQualifikationen: ['TEC', 'RLF'] }],
+      rules,
+    });
+    expect(input.persons[0].qualifications).toEqual(['RLF', 'TEC']);
+  });
+
   it('teilt Reservisten nicht ein', () => {
     const input = buildProposalInput({
       persons: [assignment('a', 'bls-a', ['RLF']), assignment('r', 'bls-r', ['RLF'])],

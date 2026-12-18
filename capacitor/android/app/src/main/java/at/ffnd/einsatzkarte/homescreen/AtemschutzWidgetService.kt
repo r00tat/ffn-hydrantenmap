@@ -72,7 +72,7 @@ class AtemschutzWidgetService : RemoteViewsService() {
             views.setTextViewText(R.id.status, context.getString(statusRes(trupp.status)))
 
             bindCountdown(views, trupp, now, color)
-            views.setTextViewText(R.id.detail, detail(trupp, now))
+            views.setTextViewText(R.id.detail, detail(trupp, state.generatedAt, now))
 
             val progress = trupp.fortschritt
             if (showProgress && progress != null) {
@@ -135,12 +135,12 @@ class AtemschutzWidgetService : RemoteViewsService() {
          * vermutete Druck, weil er für die Entscheidung zählt; die Messung
          * dahinter zeigt, worauf er beruht.
          */
-        private fun detail(trupp: AtemschutzWidgetTrupp, now: Long): String {
+        private fun detail(trupp: AtemschutzWidgetTrupp, generatedAt: Long, now: Long): String {
             val parts = mutableListOf<String>()
             val druck = trupp.druck
             if (druck != null) {
                 val time = trupp.druckAt?.let { DateFormat.getTimeFormat(context).format(Date(it)) }
-                val estimated = AtemschutzWidgetModel.estimatedDruck(trupp, now)
+                val estimated = AtemschutzWidgetModel.estimatedDruck(trupp, generatedAt, now)
                 parts += when {
                     estimated != null && time != null -> context.getString(
                         R.string.widget_atemschutz_druck_estimated, estimated.toString(), druck.toString(), time,

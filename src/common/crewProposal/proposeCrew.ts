@@ -1,6 +1,7 @@
 import { DEFAULT_CREW_FUNKTION } from '../crewFunktionen';
 import {
   DEFAULT_QUALIFICATION_RANK,
+  isRequirement,
   SEAT_RANK_KEY,
   rankOf,
   type EinteilungRules,
@@ -266,8 +267,31 @@ export function proposeCrew({ vehicles, persons, rules, random }: ProposalInput)
     fixed.some((p) => p.funktion === funktion && vehicleIndex.get(p.vehicleId!) === index) ||
     assignments.some((a) => a.funktion === funktion && vehicleIndex.get(a.vehicleId) === index);
 
+  const byId = new Map(persons.map((p) => [p.id, p]));
+  // Wer auf einem Fahrzeug sitzt: schon eingeteilt oder von diesem Vorschlag.
+  const onVehicle = (index: number): ProposalPerson[] => [
+    ...fixed.filter((p) => vehicleIndex.get(p.vehicleId!) === index),
+    ...assignments
+      .filter((a) => vehicleIndex.get(a.vehicleId) === index)
+      .map((a) => byId.get(a.personId)!),
+  ];
+
   // --- Stufen der Reihe nach ---
   rules.stages.forEach((stage, stageIndex) => {
+    // Anforderung (Technik): Wer schon auf dem Fahrzeug sitzt und ein Kürzel
+    // hat, deckt einen Platz — gleich mit welcher Funktion, je Person einen.
+    if (isRequirement(stage.funktion)) {
+      vehicles.forEach((_, index) => {
+        const qualified = onVehicle(index);
+        for (const slot of slots) {
+          if (slot.stageIndex !== stageIndex || slot.vehicleIndex !== index || !open(slot)) continue;
+          const at = qualified.findIndex((p) => rankFor(p, slot.qualifications));
+          if (at < 0) break;
+          slot.filledBy = qualified[at].id;
+          qualified.splice(at, 1);
+        }
+      });
+    }
     const stageSlots = slots.filter((s) => s.stageIndex === stageIndex && open(s));
     const candidates = [...free].filter((p) =>
       stageSlots.some((s) => rankFor(p, s.qualifications)),
@@ -295,7 +319,8 @@ export function proposeCrew({ vehicles, persons, rules, random }: ProposalInput)
         personId: person.id,
         vehicleId: vehicle.id,
         vehicleName: vehicle.name,
-        funktion: slot.funktion,
+        // Eine Anforderung ist keine Funktion: Die Person fährt als FM.
+        funktion: isRequirement(slot.funktion) ? DEFAULT_CREW_FUNKTION : slot.funktion,
         reason: {
           stageIndex,
           ...reasonFor(person, slot.qualifications),

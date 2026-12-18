@@ -9,6 +9,7 @@
  * `resolveEinteilungRules`, damit der Algorithmus nur bereinigte Daten sieht.
  */
 
+import type { CrewFunktionDef } from '../crewFunktionen';
 import { sanitizeHiddenRecipients } from '../hiddenRecipients';
 import { sanitizeDispatchOrders, type DispatchOrder } from './dispatchOrder';
 
@@ -48,8 +49,18 @@ export interface QualificationRank {
 }
 
 export interface EinteilungStage {
-  /** ID einer Funktion der Besatzung (`CrewFunktion`). */
+  /**
+   * ID einer Funktion der Besatzung (`CrewFunktion`) — oder bei einer
+   * Anforderung eine eigene ID mit `REQUIREMENT_PREFIX`.
+   */
   funktion: string;
+  /**
+   * Anforderung ohne Funktion, etwa „Technik": Ihre Plätze am Fahrzeug
+   * bekommen Personen mit einem der Kürzel, die Person bleibt aber FM. Wer
+   * schon auf dem Fahrzeug sitzt und ein Kürzel hat, deckt einen Platz.
+   * Der Text ist zugleich Name und Kennzeichen in der Anzeige.
+   */
+  requirement?: string;
   /** Wer die Funktion übernehmen kann, nach Rang. */
   qualifications: QualificationRank[];
   /** Nur eine Position je Einsatz, etwa der Einsatzleiter. */
@@ -62,6 +73,12 @@ export interface EinteilungStage {
    * Text; `sanitizeEinteilungRules` liest beides.
    */
   replaces?: string[];
+  /**
+   * IDs der Ausrückeordnungen, bei denen die Stufe gilt — etwa Atemschutz nur
+   * bei Brand. Leer oder fehlend: bei jeder. Ohne gewählte Ausrückeordnung
+   * gilt die Stufe immer (`withDispatchOrder`).
+   */
+  dispatchOrderIds?: string[];
 }
 
 export interface VehiclePosition {
@@ -107,12 +124,91 @@ export interface EinteilungRules {
   hiddenRecipients?: string[];
 }
 
-/** Die Regeln mit der Reihenfolge einer Ausrückeordnung für den Vorschlag. */
+/** Präfix der IDs von Anforderungen; keine Funktion der Besatzung hat ihn. */
+export const REQUIREMENT_PREFIX = 'anforderung:';
+const REQUIREMENT_DEFAULT_NAME = 'Anforderung';
+const REQUIREMENT_MAX_LENGTH = 24;
+
+/** Ob die ID einer Stufe bzw. Position eine Anforderung ist. */
+export function isRequirement(funktion: string): boolean {
+  return funktion.startsWith(REQUIREMENT_PREFIX);
+}
+
+/** Neue ID für eine Anforderung, eindeutig unter den Stufen. */
+export function newRequirementId(stages: readonly EinteilungStage[]): string {
+  for (;;) {
+    const id = `${REQUIREMENT_PREFIX}${Math.random().toString(36).slice(2, 10)}`;
+    if (!stages.some((s) => s.funktion === id)) return id;
+  }
+}
+
+/**
+ * Die Anforderungen als Funktionen für die Anzeige: So zeigen Chips,
+ * Auswahllisten und offene Plätze ihren Namen statt der ID.
+ */
+export function requirementFunktionen(
+  rules: Pick<EinteilungRules, 'stages'> | undefined,
+): CrewFunktionDef[] {
+  return (rules?.stages ?? [])
+    .filter((s) => s.requirement)
+    .map((s) => ({
+      id: s.funktion,
+      name: s.requirement!,
+      shortForm: s.requirement!,
+      backgroundColor: '#ffffff',
+      color: '#424242',
+      borderColor: '#757575',
+      builtin: false,
+    }));
+}
+
+/** Funktionen der Gruppe samt den Anforderungen der Regeln, für die Anzeige. */
+export function withRequirementFunktionen(
+  funktionen: readonly CrewFunktionDef[],
+  rules: Pick<EinteilungRules, 'stages'> | undefined,
+): CrewFunktionDef[] {
+  return [...funktionen, ...requirementFunktionen(rules)];
+}
+
+/**
+ * Was von einer Ausrückeordnung für den Vorschlag zählt: eine ganze Regel oder
+ * der Stand am Einsatz (`firecall.dispatchOrder`, ohne Stufen, älter ohne ID).
+ */
+export type SelectedDispatchOrder = Pick<DispatchOrder, 'vehicles'> &
+  Partial<Omit<DispatchOrder, 'vehicles'>>;
+
+/**
+ * Ob eine Stufe bei der gewählten Ausrückeordnung gilt. IDs gelöschter
+ * Ordnungen zählen nicht; bleibt keine übrig, gilt die Stufe immer. Ohne
+ * gewählte Ordnung (oder ohne deren ID, etwa ein älterer Stand am Einsatz)
+ * ist nicht bekannt, worum es geht — dann lieber vorschlagen als weglassen.
+ */
+export function stageApplies(
+  stage: EinteilungStage,
+  order: SelectedDispatchOrder | undefined,
+  knownOrderIds: readonly string[],
+): boolean {
+  const ids = (stage.dispatchOrderIds ?? []).filter((id) => knownOrderIds.includes(id));
+  if (!ids.length || !order?.id) return true;
+  return ids.includes(order.id);
+}
+
+/**
+ * Die Regeln für den Vorschlag bei einer Ausrückeordnung: deren Reihenfolge
+ * der Fahrzeuge, und nur die Stufen, die bei ihr gelten.
+ */
 export function withDispatchOrder(
   rules: EinteilungRules,
-  order: DispatchOrder | undefined,
+  order: SelectedDispatchOrder | undefined,
 ): EinteilungRules {
-  return order?.vehicles.length ? { ...rules, vehicleOrder: order.vehicles } : rules;
+  const knownOrderIds = (rules.dispatchOrders ?? []).map((o) => o.id);
+  const stages = rules.stages.filter((s) => stageApplies(s, order, knownOrderIds));
+  if (stages.length === rules.stages.length && !order?.vehicles.length) return rules;
+  return {
+    ...rules,
+    stages: stages.length === rules.stages.length ? rules.stages : stages,
+    ...(order?.vehicles.length ? { vehicleOrder: order.vehicles } : {}),
+  };
 }
 
 export const EMPTY_EINTEILUNG_RULES: EinteilungRules = { stages: [], vehicles: [] };
@@ -205,6 +301,14 @@ function sanitizeStage(raw: unknown): EinteilungStage | undefined {
     funktion,
     qualifications: sanitizeRankList(raw.qualifications),
   };
+  if (isRequirement(funktion)) {
+    // Eine Anforderung hat einen Namen, aber weder EL-Regeln noch „ersetzt".
+    stage.requirement =
+      cleanString(raw.requirement)?.slice(0, REQUIREMENT_MAX_LENGTH) ?? REQUIREMENT_DEFAULT_NAME;
+    const dispatchOrderIds = uniqueNames(raw.dispatchOrderIds);
+    if (dispatchOrderIds.length) stage.dispatchOrderIds = dispatchOrderIds;
+    return stage;
+  }
   if (raw.oncePerFirecall === true) {
     stage.oncePerFirecall = true;
     const preference = uniqueNames(raw.vehiclePreference);
@@ -214,6 +318,8 @@ function sanitizeStage(raw: unknown): EinteilungStage | undefined {
     typeof raw.replaces === 'string' ? [raw.replaces] : raw.replaces,
   ).filter((id) => id !== funktion);
   if (replaces.length) stage.replaces = replaces;
+  const dispatchOrderIds = uniqueNames(raw.dispatchOrderIds);
+  if (dispatchOrderIds.length) stage.dispatchOrderIds = dispatchOrderIds;
   return stage;
 }
 

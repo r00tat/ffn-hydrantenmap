@@ -44,7 +44,11 @@ import {
   sortByDispatchOrder,
 } from '../../common/crewProposal/dispatchOrder';
 import { replacedByFunktion, type ReplacedBy } from '../../common/crewProposal/crewDisplay';
-import { withDispatchOrder, type EinteilungRules } from '../../common/crewProposal/einteilungRules';
+import {
+  requirementFunktionen,
+  withDispatchOrder,
+  type EinteilungRules,
+} from '../../common/crewProposal/einteilungRules';
 import {
   buildProposalInput,
   overfilledVehicles,
@@ -52,7 +56,8 @@ import {
 } from '../../common/crewProposal/proposalInput';
 import { proposeCrew, type OpenSlot } from '../../common/crewProposal/proposeCrew';
 import { catalogueKategorie, nimmtBesatzung } from '../../common/vehicle-utils';
-import { sortVehiclesOwnFirst } from '../../common/vehicleGroups';
+import { isOwnVehicle } from '../../common/vehicleGroups';
+import { withAppQualifications } from '../../common/crewProposal/appQualifications';
 import useCrewAssignments from '../../hooks/useCrewAssignments';
 import useCrewFunktionen from '../../hooks/useCrewFunktionen';
 import useEinteilungRules from '../../hooks/useEinteilungRules';
@@ -421,61 +426,6 @@ function RulesFlowDialog({
   );
 }
 
-/** Ansicht der Personen je Gerät: nach Namen oder nach Fahrzeug. */
-type PersonView = 'persons' | 'vehicles';
-const VIEW_STORAGE_KEY = 'crewDispatch.view';
-
-function readView(): PersonView {
-  try {
-    return localStorage.getItem(VIEW_STORAGE_KEY) === 'vehicles' ? 'vehicles' : 'persons';
-  } catch {
-    return 'persons';
-  }
-}
-
-/**
- * Wie die Kartengröße im localStorage des Geräts: Das Tablet in der Halle
- * bleibt bei der Ansicht, die dort gewählt wurde.
- */
-function usePersonView() {
-  const [view, setViewState] = useState(readView);
-  const setView = useCallback((next: PersonView) => {
-    setViewState(next);
-    try {
-      localStorage.setItem(VIEW_STORAGE_KEY, next);
-    } catch {
-      // Ohne Speicher gilt die Ansicht nur bis zum Neuladen.
-    }
-  }, []);
-  return [view, setView] as const;
-}
-
-function ViewControl({
-  view,
-  onChange,
-}: {
-  view: PersonView;
-  onChange: (view: PersonView) => void;
-}) {
-  const t = useTranslations('crewDispatch');
-  return (
-    <ToggleButtonGroup
-      exclusive
-      size="small"
-      value={view}
-      aria-label={t('view')}
-      onChange={(_, next: PersonView | null) => next && onChange(next)}
-    >
-      <ToggleButton value="persons" sx={{ minHeight: 48, px: 2 }}>
-        {t('viewPersons')}
-      </ToggleButton>
-      <ToggleButton value="vehicles" sx={{ minHeight: 48, px: 2 }}>
-        {t('viewVehicles')}
-      </ToggleButton>
-    </ToggleButtonGroup>
-  );
-}
-
 function ScaleControl({ scale, onChange }: { scale: number; onChange: (scale: number) => void }) {
   const t = useTranslations('crewDispatch');
   return (
@@ -749,6 +699,10 @@ export default function CrewDispatch() {
   // Ersetzte Funktionen laut Regel (EL statt GK) für die Anzeige am Fahrzeug.
   const replacedBy = useMemo(() => replacedByFunktion(rules), [rules]);
   const funktionen = useCrewFunktionen();
+  // Kennzeichen eines offenen Platzes; Anforderungen (Technik) mit Namen.
+  const slotLabel = (funktion: string) =>
+    (requirementFunktionen(rules).find((f) => f.id === funktion) ?? funktionen.get(funktion))
+      .shortForm;
   const showSnackbar = useSnackbar();
   const [openSlots, setOpenSlots] = useState<OpenSlot[]>([]);
   const hasAlarm = hasFirecall && firecallAlarmIds(firecall).length > 0;
@@ -763,7 +717,6 @@ export default function CrewDispatch() {
   const [toDeactivate, setToDeactivate] = useState<Fzg | undefined>();
   const [confirmClear, setConfirmClear] = useState(false);
   const [personScale, setPersonScale] = usePersonScale();
-  const [personView, setPersonView] = usePersonView();
   const [showFlow, setShowFlow] = useState(false);
   const [filter, setFilter] = useState<ReadonlySet<string>>(() => new Set());
   const toggleFilter = useCallback(
@@ -801,6 +754,9 @@ export default function CrewDispatch() {
     hasFirecall ? firecall.id : undefined,
     crewAssignments,
   );
+  // Personalstand: Rang für den Vorschlag und Kürzel, die nur in der
+  // Einsatzkarte gepflegt sind (TEC), für Anzeige, Filter und Vorschlag.
+  const { activePersons } = useFahrtenbuchPersons(hasFirecall ? firecall.group : undefined);
   const persons = useMemo(() => {
     // Tablets auch dann ausblenden, wenn der Alarm nicht mehr geladen wird
     // und ihr übernommener Eintrag noch in der Besatzung steht.
@@ -811,25 +767,27 @@ export default function CrewDispatch() {
     const added = visibleCrewAssignments(crewAssignments, alarms).filter(
       (a) => isManualEntry(a) && !confirmed.includes(a),
     );
-    return fillMissingQualifications(
-      [...confirmed, ...added].sort((a, b) => a.name.localeCompare(b.name, 'de')),
-      catalogQualifications,
-    );
-  }, [crewAssignments, alarms, catalogQualifications, hiddenNames]);
-  const { activePersons } = useFahrtenbuchPersons(hasFirecall ? firecall.group : undefined);
-  const fleet = useOwnFleet();
-  // Dieselbe Reihenfolge wie das Besatzungs-Board: eigene Fahrzeuge vorne,
-  // fremde nach Feuerwehr (`groupVehiclesByFw`).
-  const crewVehicles = useMemo(
-    () =>
-      sortVehiclesOwnFirst(
-        vehicles.filter((v) => v.id && nimmtBesatzung(v)),
-        fleet,
+    return withAppQualifications(
+      fillMissingQualifications(
+        [...confirmed, ...added].sort((a, b) => a.name.localeCompare(b.name, 'de')),
+        catalogQualifications,
       ),
+      activePersons,
+    );
+  }, [crewAssignments, alarms, catalogQualifications, hiddenNames, activePersons]);
+  const fleet = useOwnFleet();
+  // Eingeteilt wird nur auf eigene Fahrzeuge: Nachbarwehr, Rettung oder
+  // Polizei im Einsatz besetzt die eigene Mannschaft nicht (`isOwnVehicle`).
+  const ownVehicles = useMemo(
+    () => vehicles.filter((v) => isOwnVehicle(v, fleet)),
     [vehicles, fleet],
   );
+  const crewVehicles = useMemo(
+    () => ownVehicles.filter((v) => v.id && nimmtBesatzung(v)),
+    [ownVehicles],
+  );
   const filterOptions = useMemo(() => countQualifications(persons), [persons]);
-  const entries = useMemo(() => dispatchVehicles(catalogue, vehicles), [catalogue, vehicles]);
+  const entries = useMemo(() => dispatchVehicles(catalogue, ownVehicles), [catalogue, ownVehicles]);
   const seatsOf = useCallback((vehicle: Fzg) => vehicleSeats(vehicle, rules), [rules]);
   const overfilled = useMemo(
     () => overfilledVehicles(crewVehicles, crewAssignments, rules),
@@ -897,7 +855,7 @@ export default function CrewDispatch() {
     [entries, dispatchOrder],
   );
   const missingVehicles = (dispatchOrder?.vehicles ?? []).filter(
-    (name) => !vehicles.some((v) => v.name === name),
+    (name) => !ownVehicles.some((v) => v.name === name),
   );
 
   const proposalInput = useMemo(
@@ -1036,7 +994,14 @@ export default function CrewDispatch() {
         crew,
       })),
       ...(grouped.unassigned.length
-        ? [{ key: '__none__', name: t('withoutVehicle'), vehicle: undefined, crew: grouped.unassigned }]
+        ? [
+            {
+              key: '__none__',
+              name: t('withoutVehicle'),
+              vehicle: undefined,
+              crew: grouped.unassigned,
+            },
+          ]
         : []),
     ];
   }, [crewVehicles, dispatchOrder, persons, t]);
@@ -1230,7 +1195,7 @@ export default function CrewDispatch() {
                 .map((slot) =>
                   slot.kind === 'seat'
                     ? `${t('proposalSeat')} ${slot.vehicleName}`
-                    : `${funktionen.get(slot.funktion).shortForm} ${slot.vehicleName}`,
+                    : `${slotLabel(slot.funktion)} ${slot.vehicleName}`,
                 )
                 .join(', '),
             })}
@@ -1253,7 +1218,11 @@ export default function CrewDispatch() {
           direction="row"
           sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}
         >
-          <Box sx={{ flex: 1, minWidth: 0 }}>
+          {/* Mit Basis statt `flex: 1`: Sonst schrumpft die Box im schmalen
+              Hochformat neben den Knöpfen auf einen Chip Breite und die Chips
+              stehen untereinander. So rutschen die Knöpfe in die nächste
+              Zeile und die Chips nutzen die volle Breite. */}
+          <Box sx={{ flex: '1 1 26rem', minWidth: 0 }}>
             {filterOptions.length > 0 && (
               <QualificationFilter
                 options={filterOptions}
@@ -1264,7 +1233,6 @@ export default function CrewDispatch() {
               />
             )}
           </Box>
-          <ViewControl view={personView} onChange={setPersonView} />
           <ScaleControl scale={personScale} onChange={setPersonScale} />
           {canWrite && (
             <Tooltip title={t('clearAll')}>
@@ -1299,57 +1267,53 @@ export default function CrewDispatch() {
             also stehen bei größerer Darstellung weniger Spalten nebeneinander
             statt über den Rand. */}
         <Box data-testid="dispatch-persons" style={{ zoom: personScale }}>
-          {personView === 'vehicles' ? (
-            <Stack spacing={2}>
-              {personGroups.map((group) => (
-                <Box key={group.key} data-testid="dispatch-group">
-                  {/* Das Fahrzeug als deutliche Überschrift mit Linie: Die
+          <Stack spacing={2}>
+            {personGroups.map((group) => (
+              <Box key={group.key} data-testid="dispatch-group">
+                {/* Das Fahrzeug als deutliche Überschrift mit Linie: Die
                       Gruppen sollen sich auf einen Blick trennen lassen. */}
-                  <Typography
-                    component="h3"
-                    variant="h5"
-                    color={group.key === '__none__' ? 'text.secondary' : 'primary'}
-                    sx={{
-                      fontWeight: 700,
-                      fontSize: { xs: '1.6rem', xl: '1.9rem' },
-                      mb: 1,
-                      pb: 0.5,
-                      borderBottom: 3,
-                      borderColor: group.key === '__none__' ? 'divider' : 'primary.main',
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      columnGap: 1,
-                    }}
-                  >
-                    <span data-testid="group-name">{group.name}</span>
-                    <span aria-hidden>·</span>
-                    {/* Zahl und Funktionen wie in der Fahrzeugspalte. */}
-                    <VehicleCrewSummary
-                      large
-                      crew={group.crew}
-                      seats={group.vehicle && seatsOf(group.vehicle)}
-                      replacedBy={group.vehicle && replacedBy}
+                <Typography
+                  component="h3"
+                  variant="h5"
+                  color={group.key === '__none__' ? 'text.secondary' : 'primary'}
+                  sx={{
+                    fontWeight: 700,
+                    fontSize: { xs: '1.6rem', xl: '1.9rem' },
+                    mb: 1,
+                    pb: 0.5,
+                    borderBottom: 3,
+                    borderColor: group.key === '__none__' ? 'divider' : 'primary.main',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    columnGap: 1,
+                  }}
+                >
+                  <span data-testid="group-name">{group.name}</span>
+                  <span aria-hidden>·</span>
+                  {/* Zahl und Funktionen wie in der Fahrzeugspalte. */}
+                  <VehicleCrewSummary
+                    large
+                    crew={group.crew}
+                    seats={group.vehicle && seatsOf(group.vehicle)}
+                    replacedBy={group.vehicle && replacedBy}
+                  />
+                </Typography>
+                {(() => {
+                  const over = overfilled.find((v) => v.vehicleId === group.key);
+                  return over ? (
+                    <Chip
+                      color="warning"
+                      icon={<WarningAmberIcon />}
+                      label={t('overfilledShort', { count: over.count, seats: over.seats })}
+                      sx={{ mb: 1, fontWeight: 700 }}
                     />
-                  </Typography>
-                  {(() => {
-                    const over = overfilled.find((v) => v.vehicleId === group.key);
-                    return over ? (
-                      <Chip
-                        color="warning"
-                        icon={<WarningAmberIcon />}
-                        label={t('overfilledShort', { count: over.count, seats: over.seats })}
-                        sx={{ mb: 1, fontWeight: 700 }}
-                      />
-                    ) : null;
-                  })()}
-                  <Box sx={PERSON_GRID_SX}>{group.crew.map(renderPerson)}</Box>
-                </Box>
-              ))}
-            </Stack>
-          ) : (
-            <Box sx={PERSON_GRID_SX}>{persons.map(renderPerson)}</Box>
-          )}
+                  ) : null;
+                })()}
+                <Box sx={PERSON_GRID_SX}>{group.crew.map(renderPerson)}</Box>
+              </Box>
+            ))}
+          </Stack>
         </Box>
       </Stack>
 

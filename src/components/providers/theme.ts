@@ -21,4 +21,18 @@ export const appTheme = createTheme({
     secondary: { main: '#455a64' },
     error: { main: BRAND_ACCENT },
   },
+  components: {
+    // Reiter laufen am Handy oft über die Breite (Ausrückeordnung,
+    // Einteilungsregeln, Rang …). Ohne `scrollable` quetscht MUI sie
+    // zusammen oder schneidet sie ab; so lassen sie sich wischen, und die
+    // Pfeile erscheinen auch am Touchgerät, sobald nicht alles passt. Eine
+    // Seite kann das mit `variant="fullWidth"` weiterhin überschreiben.
+    MuiTabs: {
+      defaultProps: {
+        variant: 'scrollable',
+        scrollButtons: 'auto',
+        allowScrollButtonsMobile: true,
+      },
+    },
+  },
 });

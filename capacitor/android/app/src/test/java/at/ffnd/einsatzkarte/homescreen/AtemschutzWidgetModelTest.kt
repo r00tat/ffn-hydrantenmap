@@ -26,7 +26,7 @@ class AtemschutzWidgetModelTest {
               "abmarschAt": ${now - 10 * min}, "rueckzugAt": ${now + 14 * min},
               "achtungAt": ${now + 6 * min}, "kritischAt": ${now + 11 * min},
               "dringlichkeit": "ok", "druck": 280, "druckAt": ${now - 2 * min},
-              "barProMin": 7.5, "ziel": "OG 2", "fortschritt": 35
+              "vermutet": 265, "barProMin": 7.5, "ziel": "OG 2", "fortschritt": 35
             },
             { "id": "t2", "name": "FF Muster Trupp 2", "status": "bereit", "druck": 300 },
             { "id": "t3", "name": "Unbekannt", "status": "abgemeldet" },
@@ -86,6 +86,7 @@ class AtemschutzWidgetModelTest {
         assertEquals(280, t1.druck)
         assertEquals(now - 2 * min, t1.druckAt)
         assertEquals(7.5, t1.barProMin!!, 0.0)
+        assertEquals(265, t1.vermutet)
         assertEquals("OG 2", t1.ziel)
         assertEquals(35, t1.fortschritt)
     }
@@ -181,36 +182,39 @@ class AtemschutzWidgetModelTest {
     }
 
     private fun estimating(
-        druck: Int? = 280,
-        druckAt: Long? = now - 2 * min,
+        vermutet: Int? = 265,
         barProMin: Double? = 7.5,
         status: TruppStatus = TruppStatus.IM_EINSATZ,
-    ) = trupp(status = status).copy(druck = druck, druckAt = druckAt, barProMin = barProMin)
+    ) = trupp(status = status).copy(druck = 280, druckAt = now - 2 * min, vermutet = vermutet, barProMin = barProMin)
 
     @Test
-    fun estimatedPressureFollowsTheConsumptionSinceTheLastReading() {
-        // 280 bar vor 2 min, 7,5 bar/min → 265 bar jetzt.
-        assertEquals(265, AtemschutzWidgetModel.estimatedDruck(estimating(), now))
-        assertEquals(258, AtemschutzWidgetModel.estimatedDruck(estimating(), now + min - 1))
-        // Nie unter 0, und eine Messung aus der Zukunft (Uhr des Geräts) zieht nichts ab.
-        assertEquals(0, AtemschutzWidgetModel.estimatedDruck(estimating(), now + 60 * min))
-        assertEquals(280, AtemschutzWidgetModel.estimatedDruck(estimating(druckAt = now + min), now))
+    fun estimatedPressureContinuesFromTheEstimateAtGeneratedAt() {
+        // 265 bar zu `generatedAt`, 7,5 bar/min → nach 2 min 250 bar.
+        assertEquals(265, AtemschutzWidgetModel.estimatedDruck(estimating(), now, now))
+        assertEquals(250, AtemschutzWidgetModel.estimatedDruck(estimating(), now, now + 2 * min))
+        // Nie unter 0, und vor `generatedAt` (Uhr des Geräts) zieht nichts ab.
+        assertEquals(0, AtemschutzWidgetModel.estimatedDruck(estimating(), now, now + 60 * min))
+        assertEquals(265, AtemschutzWidgetModel.estimatedDruck(estimating(), now, now - min))
     }
 
     @Test
-    fun noEstimateWithoutConsumptionTimeOrDeployment() {
-        assertNull(AtemschutzWidgetModel.estimatedDruck(estimating(barProMin = null), now))
-        assertNull(AtemschutzWidgetModel.estimatedDruck(estimating(druckAt = null), now))
-        assertNull(AtemschutzWidgetModel.estimatedDruck(estimating(druck = null), now))
-        assertNull(AtemschutzWidgetModel.estimatedDruck(estimating(status = TruppStatus.ZURUECK), now))
+    fun estimateStaysDuringAPause() {
+        // Pause: kein Verbrauch mitgeliefert, der Wert bleibt stehen.
+        assertEquals(265, AtemschutzWidgetModel.estimatedDruck(estimating(barProMin = null), now, now + 10 * min))
+    }
+
+    @Test
+    fun noEstimateWithoutValueOrDeployment() {
+        assertNull(AtemschutzWidgetModel.estimatedDruck(estimating(vermutet = null), now, now))
+        assertNull(AtemschutzWidgetModel.estimatedDruck(estimating(status = TruppStatus.ZURUECK), now, now))
     }
 
     @Test
     fun nextRenderEveryMinuteWhileAPressureIsEstimated() {
         val far = trupp(achtungAt = now + 30 * min, kritischAt = now + 40 * min, rueckzugAt = now + 50 * min)
-            .copy(druck = 280, druckAt = now - 2 * min, barProMin = 7.5)
+            .copy(vermutet = 265, barProMin = 7.5)
         assertEquals(now + AtemschutzWidgetModel.ESTIMATE_REFRESH_MS, AtemschutzWidgetModel.nextRender(state(far), now))
-        // Ohne Verbrauch bleibt es beim alten Takt: hier „Stand" wird nach 15 min orange.
+        // Ohne Verbrauch (Pause) bleibt es beim alten Takt: hier „Stand" wird nach 15 min orange.
         assertEquals(now + 15 * min, AtemschutzWidgetModel.nextRender(state(far.copy(barProMin = null)), now))
     }
 

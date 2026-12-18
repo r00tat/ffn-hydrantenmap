@@ -310,6 +310,16 @@ export interface Druckabfrage {
    * zweite Wahrheit über denselben Funkspruch.
    */
   rueckzug?: boolean;
+  /**
+   * Beginn oder Ende einer Pause: Der Trupp hat den Lungenautomaten
+   * abgeschlossen (etwa im Außenbereich) und verbraucht keine Luft.
+   *
+   * Wie Ankunft und Rückzug eine Meldung und kein Feld am Trupp — sie kommt
+   * über Funk, gern mit einem Druck. Pausierte Zeit zählt nicht als Atemzeit:
+   * Druckprognose, Rückzug und Drittelmarken verschieben sich um sie, und
+   * während der Pause ruhen die Warnungen (`berechneStand`).
+   */
+  pause?: 'start' | 'ende';
   bemerkung?: string;
   /** Wer abgefragt hat — `uid`, für die Nachvollziehbarkeit. */
   erfasstVon?: string;
@@ -1783,6 +1793,8 @@ export interface DruckabfrageInput {
   druck?: number;
   amZiel?: boolean;
   rueckzug?: boolean;
+  /** Pause beginnt oder endet mit dieser Meldung. */
+  pause?: 'start' | 'ende';
   bemerkung?: string;
   /** Ohne Angabe gilt der Jetzt-Zeitpunkt des Aufrufers. */
   zeitpunkt?: string;
@@ -1812,7 +1824,7 @@ export function validateDruckabfrage(input: DruckabfrageInput): string[] {
     if (input.druck < 0 || input.druck > MAX_DRUCK_BAR) return ['druckInvalid'];
     return [];
   }
-  if (input.amZiel || input.rueckzug || input.bemerkung?.trim()) return [];
+  if (input.amZiel || input.rueckzug || input.pause || input.bemerkung?.trim()) return [];
   return ['leereMeldung'];
 }
 
@@ -1828,6 +1840,7 @@ export function buildDruckabfrage(
   }
   if (input.amZiel) abfrage.amZiel = true;
   if (input.rueckzug) abfrage.rueckzug = true;
+  if (input.pause === 'start' || input.pause === 'ende') abfrage.pause = input.pause;
   const bemerkung = input.bemerkung?.trim();
   if (bemerkung) abfrage.bemerkung = bemerkung;
   const uid = ctx.uid?.trim();

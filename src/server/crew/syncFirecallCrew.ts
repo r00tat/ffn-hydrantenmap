@@ -12,7 +12,8 @@ import { syncCrewFromAlarms } from './syncCrewFromAlarms';
  * höchstens eine je Gruppe in 5 s, egal wie viele Aufrufer.
  *
  * Die Namensliste räumt Tablets auch ab, wenn BlaulichtSMS den Alarm nicht
- * mehr liefert (nur aktuelle Alarme) — dann ohne neue Zusagen.
+ * mehr liefert (nur aktuelle Alarme) — dann ohne neue Zusagen. Alle Alarme
+ * der Gruppe gehen als Quelle für fehlende Qualifikationen mit.
  *
  * @returns die Zahl der Schreibvorgänge
  */
@@ -29,6 +30,6 @@ export async function syncFirecallCrewFromBlaulichtSms(
     loadHiddenRecipients(groupId),
   ]);
   const alarms = allAlarms.filter((a) => ids.includes(a.alarmId));
-  if (alarms.length === 0 && hiddenNames.length === 0) return 0;
-  return syncCrewFromAlarms(firecallId, alarms, editor, hiddenNames);
+  if (allAlarms.length === 0 && hiddenNames.length === 0) return 0;
+  return syncCrewFromAlarms(firecallId, alarms, editor, hiddenNames, allAlarms);
 }

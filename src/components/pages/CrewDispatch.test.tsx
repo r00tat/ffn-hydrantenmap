@@ -108,9 +108,14 @@ vi.mock('../../hooks/useFirecallItemUpdate', () => ({
   default: () => updateFirecallItem,
 }));
 vi.mock('../../hooks/useFirecallWriteAccess', () => ({ default: writeAccess }));
-vi.mock('../../hooks/useFahrtenbuchPersons', () => ({
-  default: () => ({ persons: [], activePersons: [{ id: 'x1', name: 'Erik Eich' }] }),
+// Stabil wie der echte Hook (useMemo), sonst rechnet jede Darstellung neu.
+const personalState = vi.hoisted(() => ({
+  value: { persons: [], activePersons: [{ id: 'x1', name: 'Erik Eich' }] } as {
+    persons: unknown[];
+    activePersons: { id: string; name: string; zusatzQualifikationen?: string[] }[];
+  },
 }));
+vi.mock('../../hooks/useFahrtenbuchPersons', () => ({ default: () => personalState.value }));
 vi.mock('../../hooks/useCrewFunktionen', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../hooks/useCrewFunktionen')>();
   const { resolveCrewFunktionen } = await import('../../common/crewFunktionen');
@@ -233,19 +238,15 @@ describe('CrewDispatch', () => {
         .map((card) => card.getAttribute('data-name'));
     }
 
-    it('zeigt die Personen nach Namen, solange nicht umgeschaltet ist', () => {
+    it('zeigt die Personen immer nach Fahrzeug, ohne Umschalter', () => {
       render(<CrewDispatch />);
-      expect(screen.getByRole('button', { name: 'Personen' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      expect(cardNames()).toEqual(['Anna', 'Bert', 'Carla', 'Dora']);
-      expect(screen.queryByRole('heading', { name: /ohne Fahrzeug/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Ansicht' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Personen' })).not.toBeInTheDocument();
+      expect(screen.getAllByTestId('dispatch-group')).toHaveLength(3);
     });
 
     it('gruppiert nach Fahrzeug wie am Monitor, Führung zuerst, ohne Fahrzeug am Ende', () => {
       render(<CrewDispatch />);
-      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
       expect(cardNames()).toEqual(['Dora', 'Carla', 'Bert', 'Anna']);
       const groups = screen.getAllByTestId('dispatch-group');
       expect(
@@ -269,7 +270,6 @@ describe('CrewDispatch', () => {
         vehicles: [{ vehicleName: 'TLFA 4000', positions: [], seats: 7 }],
       };
       render(<CrewDispatch />);
-      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
       const heading = within(screen.getAllByTestId('dispatch-group')[1]).getByRole('heading');
       const markers = (root: HTMLElement) =>
         [...root.querySelectorAll('[data-present]')].map((m) => [
@@ -288,19 +288,9 @@ describe('CrewDispatch', () => {
 
     it('zeigt ohne Fahrzeug nur die Zahl, keine offenen Funktionen', () => {
       render(<CrewDispatch />);
-      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
       const heading = within(screen.getAllByTestId('dispatch-group')[2]).getByRole('heading');
       expect(within(heading).getByTestId('PersonIcon')).toBeInTheDocument();
       expect(heading.querySelector('[data-present]')).toBeNull();
-    });
-
-    it('merkt sich die Ansicht am Gerät', () => {
-      const first = render(<CrewDispatch />);
-      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge', pressed: false }));
-      expect(localStorage.getItem('crewDispatch.view')).toBe('vehicles');
-      first.unmount();
-      render(<CrewDispatch />);
-      expect(screen.getAllByTestId('dispatch-group')).toHaveLength(3);
     });
   });
 
@@ -398,6 +388,23 @@ describe('CrewDispatch', () => {
       ]);
     });
 
+    it('zählt Kürzel, die nur in der Einsatzkarte gepflegt sind, und zeigt sie an der Person', () => {
+      const before = personalState.value;
+      personalState.value = {
+        persons: [],
+        activePersons: [{ id: 'x2', name: 'Carl', zusatzQualifikationen: ['TEC'] }],
+      };
+      try {
+        render(<CrewDispatch />);
+        const bar = screen.getByRole('group', { name: 'Filter' });
+        expect(within(bar).getByRole('button', { name: 'TEC 1' })).toBeInTheDocument();
+        const carlRow = screen.getByText('Carl').closest('.MuiPaper-root') as HTMLElement;
+        expect(within(carlRow).getByText('TEC')).toBeInTheDocument();
+      } finally {
+        personalState.value = before;
+      }
+    });
+
     it('zählt auch Personen, die von Hand ergänzt wurden', () => {
       state.crew = [
         ...state.crew,
@@ -477,9 +484,10 @@ describe('CrewDispatch', () => {
     expect(updateFunktion).toHaveBeenCalledWith('p2', 'Feuerwehrmann');
   });
 
-  it('ordnet die Fahrzeuge wie das Besatzungs-Board: eigene vor fremden', () => {
+  it('zeigt nur eigene Fahrzeuge, keine fremden wie Rettung oder Polizei', () => {
     state.vehicles = [
       { id: 'v9', name: 'RTW', type: 'vehicle', fw: 'Rotes Kreuz' },
+      { id: 'v8', name: 'Funkstreife', type: 'vehicle', fremd: 'true' },
       { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
     ] as Fzg[];
     render(<CrewDispatch />);
@@ -487,7 +495,9 @@ describe('CrewDispatch', () => {
     const labels = Array.from(annaRow.querySelectorAll('button')).map(
       (b) => b.textContent,
     );
-    expect(labels).toEqual(['TLFA 4000', 'RTW']);
+    expect(labels).toEqual(['TLFA 4000']);
+    expect(screen.queryByText('RTW')).not.toBeInTheDocument();
+    expect(screen.queryByText('Funkstreife')).not.toBeInTheDocument();
   });
 
   it('zeigt am aktiven Fahrzeug die Personenzahl und ob GK, MA und ATS besetzt sind', () => {
@@ -536,7 +546,6 @@ describe('CrewDispatch', () => {
 
     it('markiert das Fahrzeug in der Fahrzeugansicht', () => {
       render(<CrewDispatch />);
-      fireEvent.click(screen.getByRole('button', { name: 'Fahrzeuge' }));
       const groups = screen.getAllByTestId('dispatch-group');
       const tlfa = groups.find((g) => g.textContent?.includes('TLFA 4000'))!;
       expect(within(tlfa).getByText('Überbelegt: 2/1')).toBeInTheDocument();

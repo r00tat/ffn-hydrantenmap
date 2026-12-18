@@ -292,8 +292,8 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
   ATS: besetzt in den Farben der Funktion, mehrfach besetzt mit Anzahl
   („2× ATS"), fehlend blass gestrichelt. Ein Badge am Rand ragte über die
   Seite hinaus.
-- **Links die Mannschaft**, alphabetisch und nicht nach Zuordnung: Sonst
-  spränge die Zeile weg, die man gerade antippt. Die Karten sehen aus wie die
+- **Links die Mannschaft**, nach Fahrzeug gruppiert (siehe „Ansicht nach
+  Fahrzeug"), innerhalb der Gruppe Führung zuerst. Die Karten sehen aus wie die
   Rückmeldungen im BlaulichtSMS-Dashboard und am Monitor: Rand links grün
   (Zusage), grau (nachgetragen) oder blau (eingeteilt), davor das Kürzel der
   Funktion, darunter die Qualifikationen. Ohne Fahrzeug je aktivem Fahrzeug
@@ -306,16 +306,16 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
   Funktion setzt darauf zurück. Funktionen und Fahrzeuge stehen in einem
   Raster, das mit der Karte mitgeht — in einer Zeile waren sie breiter als
   die Karte und schoben die Fahrzeugspalte über den Rand.
-- **Ansicht „Personen | Fahrzeuge":** Umschalter in der Zeile der Filter.
-  „Personen" ist die Vorgabe und bleibt alphabetisch (siehe oben).
-  „Fahrzeuge" gruppiert die Karten wie der Monitor (`crewByVehicle`): je
+- **Ansicht nach Fahrzeug:** Die Karten stehen gruppiert wie am Monitor
+  (`crewByVehicle`). Die frühere alphabetische Ansicht „Personen" samt
+  Umschalter ist entfallen: In der Halle wurde nur nach Fahrzeug
+  kontrolliert, und der Umschalter kostete Platz in der Filterzeile. Je
   aktivem Fahrzeug eine Überschrift mit Personenzahl und besetzten bzw.
   offenen Funktionen wie in der Fahrzeugspalte (`VehicleCrewSummary`; bei „ohne
   Fahrzeug" nur die Zahl), die Fahrzeuge in der
   Reihenfolge der Ausrückeordnung, darin Führung zuerst (EL, ZK, GK, MA, ATS,
   FM), am Ende „ohne Fahrzeug". Gedacht zum Kontrollieren, wer wo sitzt; die
   Karten bleiben bedienbar, springen beim Umteilen aber in ihre neue Gruppe.
-  Die Wahl liegt wie die Kartengröße im localStorage (`crewDispatch.view`).
   Die Überschrift ist groß und in der Primärfarbe mit Linie darunter, damit
   sich die Gruppen auf einen Blick trennen.
 - **Überfülltes Fahrzeug:** Sitzen mehr Personen auf einem Fahrzeug, als es
@@ -359,7 +359,16 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
   oder Umsortieren ließe die Karten springen. Jeder Knopf nennt die Anzahl
   der Personen mit dieser Qualifikation, Zusagen wie von Hand Ergänzte — der
   Filter ist zugleich die Funktionsübersicht, eine zweite Zeile Kennzeichen
-  wäre doppelt.
+  wäre doppelt. Die Knöpfe haben eine Mindestbreite als Basis
+  (`flex: 1 1 26rem`) statt `flex: 1`: Mit Basis 0 schrumpfte die Gruppe im
+  Hochformat neben Ansicht, Größe und Löschen auf einen Knopf Breite, und
+  alle standen untereinander. So rutschen die Bedienelemente in die nächste
+  Zeile.
+- **Nur eigene Fahrzeuge:** Spalte, Schaltflächen und Vorschlag kennen nur
+  die Fahrzeuge der eigenen Feuerwehr (`isOwnVehicle`, wie die Gruppierung im
+  Besatzungs-Board). Nachbarwehr, Rettung oder Polizei im Einsatz besetzt die
+  eigene Mannschaft nicht. Ein von Hand angelegtes Fahrzeug ohne Feuerwehr und
+  mit einem Namen außerhalb des Katalogs gilt dabei als fremd.
 - Aufbauten und Anhänger nehmen keine Personen auf (`nimmtBesatzung`) und
   bekommen keine Schaltfläche.
 - **Vorschlag:** Der Knopf „Vorschlag" besetzt die aktiven Fahrzeuge nach den
@@ -375,7 +384,14 @@ welches Fahrzeug noch besetzt werden muss. Die Fahrzeuge stehen in der Reihenfol
 der Ausrückeordnung, die die Einteilung am Einsatz ablegt (`dispatchOrder`,
 siehe [einteilung-vorschlag.md](einteilung-vorschlag.md)); die übrigen und
 ohne Ausrückeordnung alle wie im Besatzungs-Board, eigene vor fremden. Je Person eine kompakte Zeile
-(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Neben dem
+(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Am Link lassen
+sich die Qualifikationen der Personen auf einem Fahrzeug ausblenden
+(`details.hideCrewQualifications`, „Qualifikationen der eingeteilten Personen
+ausblenden", im Dialog unter „Darstellung", liegt aber bei den Details, weil
+es nur die Besatzung betrifft): Ist jemand eingeteilt, zählt am Monitor die
+Funktion, die Karte wird einzeilig und es passen mehr Personen auf den Schirm.
+Personen ohne Fahrzeug behalten ihre Qualifikationen, die helfen noch beim
+Einteilen; die Zählung der Qualifikationen oben bleibt. Neben dem
 Fahrzeugnamen stehen Personenzahl (mit Sitzplätzen, sofern bekannt) und
 besetzte bzw. offene Funktionen wie in der Einteilung (`VehicleCrewSummary`).
 Sitzplätze und ersetzte Funktionen (EL statt GK) stehen in den

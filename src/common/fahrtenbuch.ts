@@ -142,6 +142,12 @@ export interface FahrtenbuchPerson {
    * Action (docs/einteilung-vorschlag.md).
    */
   qualifikationRang?: Record<string, number>;
+  /**
+   * Qualifikationen, die nur in der Einsatzkarte gepflegt werden (etwa „TEC"),
+   * als Kürzel. Zählen in der Einteilung wie die aus BlaulichtSMS
+   * (`appQualifications.ts`). Geschrieben nur per Server Action.
+   */
+  zusatzQualifikationen?: string[];
   /** Aus dem BlaulichtSMS-CSV-Export übernommen, im Dialog korrigierbar. */
   phone?: string;
   email?: string;

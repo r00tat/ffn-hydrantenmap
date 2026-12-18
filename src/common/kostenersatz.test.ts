@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   roundHoursForBilling,
+  calculateDurationHours,
   calculateItemSum,
   calculateCustomItemSum,
   roundCurrency,
@@ -64,6 +65,28 @@ describe('roundHoursForBilling', () => {
   it('rounds up to next full hour for fractions > 0.5', () => {
     expect(roundHoursForBilling(1.75)).toBe(2);
     expect(roundHoursForBilling(2.9)).toBe(3);
+  });
+});
+
+describe('calculateDurationHours', () => {
+  const at = (time: string) => `2026-12-18T${time}:00`;
+
+  it('verrechnet die erste Stunde voll, auch wenn kürzer', () => {
+    expect(calculateDurationHours(at('13:30'), at('13:50'))).toBe(1);
+    expect(calculateDurationHours(at('13:30'), at('14:30'))).toBe(1);
+  });
+
+  it('rundet danach je angefangene halbe Stunde auf', () => {
+    expect(calculateDurationHours(at('13:30'), at('14:31'))).toBe(1.5);
+    expect(calculateDurationHours(at('13:30'), at('15:00'))).toBe(1.5);
+    expect(calculateDurationHours(at('13:30'), at('15:01'))).toBe(2);
+    expect(calculateDurationHours(at('13:30'), at('15:15'))).toBe(2);
+    expect(calculateDurationHours(at('13:30'), at('15:31'))).toBe(2.5);
+  });
+
+  it('liefert nichts ohne Zeitraum', () => {
+    expect(calculateDurationHours(undefined, at('14:00'))).toBeUndefined();
+    expect(calculateDurationHours(at('14:00'), at('13:00'))).toBeUndefined();
   });
 });
 

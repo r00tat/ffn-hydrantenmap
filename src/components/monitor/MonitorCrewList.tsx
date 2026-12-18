@@ -23,8 +23,18 @@ const CONFIRMED_COLOR = '#088a08';
  *
  * Mehrspaltig und kompakt, weil bei einem größeren Einsatz 25 Personen auf
  * den Schirm müssen.
+ *
+ * Mit `showQualifications={false}` entfallen die Qualifikationen unter dem
+ * Namen (Schalter am Monitor-Link); die Funktion bleibt, die Karte wird
+ * einzeilig.
  */
-export default function MonitorCrewList({ crew }: { crew: CrewAssignment[] }) {
+export default function MonitorCrewList({
+  crew,
+  showQualifications = true,
+}: {
+  crew: CrewAssignment[];
+  showQualifications?: boolean;
+}) {
   return (
     <Box
       sx={{
@@ -63,10 +73,12 @@ export default function MonitorCrewList({ crew }: { crew: CrewAssignment[] }) {
               {person.name}
             </Typography>
           </Box>
-          <CrewQualificationChips
-            qualifications={person.qualifications}
-            sx={{ mt: 0.5, pl: `calc(${FUNKTION_WIDTH} + 8px)` }}
-          />
+          {showQualifications && (
+            <CrewQualificationChips
+              qualifications={person.qualifications}
+              sx={{ mt: 0.5, pl: `calc(${FUNKTION_WIDTH} + 8px)` }}
+            />
+          )}
         </Box>
       ))}
     </Box>
