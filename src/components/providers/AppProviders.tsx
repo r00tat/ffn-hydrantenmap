@@ -57,6 +57,14 @@ const GlobalHotkeys = dynamic(() => import('../hotkeys/GlobalHotkeys'), {
 const LiveLocationProvider = dynamic(() => import('./LiveLocationProvider'), {
   ssr: false,
 });
+// Startbildschirm der Android-App: Startaktion der Shortcuts und Einsatz-Widget.
+const LaunchActions = dynamic(() => import('../homeScreen/LaunchActions'), {
+  ssr: false,
+});
+const EinsatzWidgetSync = dynamic(
+  () => import('../homeScreen/EinsatzWidgetSync'),
+  { ssr: false },
+);
 const PermissionOnboardingProvider = dynamic(
   () => import('../permissions/PermissionOnboardingProvider'),
   { ssr: false },
@@ -105,6 +113,8 @@ function LogedinApp({ children }: AppProps) {
                           <NativeNotificationTaps />
                           <OfflineWarmup />
                           <GlobalHotkeys />
+                          <LaunchActions />
+                          <EinsatzWidgetSync />
                           <Box
                             className="print-content-root"
                             sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}

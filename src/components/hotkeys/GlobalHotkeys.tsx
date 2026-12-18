@@ -12,6 +12,7 @@ import { useFirecallId } from '../../hooks/useFirecall';
 import useFirecallNavigate from '../../hooks/useFirecallNavigate';
 import { useMapEditorCanEdit } from '../../hooks/useMapEditor';
 import { useHotkey } from './HotkeyProvider';
+import { documentEntryRequests, usePendingRequest } from './pendingRequest';
 
 // Erst beim ersten Öffnen geladen: Die Suche zieht Elementklassen und Leaflet
 // nach, die Dokument-Dialoge den ganzen Elementdialog.
@@ -55,6 +56,9 @@ export default function GlobalHotkeys() {
   useHotkey('general.help', () => setOpen('help'));
   useHotkey('documents.diary', () => setOpen('diary'), canWriteDocuments);
   useHotkey('documents.geschaeftsbuch', () => setOpen('gb'), canWriteDocuments);
+  // Von außen (App-Shortcut `?start=diary`): wartet, bis der Einsatz geladen
+  // ist und geschrieben werden darf — wie das Kürzel.
+  usePendingRequest(documentEntryRequests, setOpen, canWriteDocuments);
 
   useNavigationHotkey('navigation.map');
   useNavigationHotkey('navigation.diary');

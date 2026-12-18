@@ -26,6 +26,10 @@ import { LatencyRun, startLatencyRun } from '../../hooks/aiAssistant/latency';
 import { createLiveAvailability } from '../../hooks/aiAssistant/liveAvailability';
 import { useDebugLogging } from '../../hooks/useDebugging';
 import { reportLiveFailure } from '../../app/actions/aiLiveToken';
+import { assistantStartRequests, usePendingRequest } from '../hotkeys/pendingRequest';
+
+/** Abstand zwischen Laden der Karte und Start über einen Shortcut. */
+const LAUNCH_START_DELAY_MS = 1000;
 
 interface AiAssistantButtonProps {
   firecallItems: FirecallItem[];
@@ -177,10 +181,7 @@ export default function AiAssistantButton({ firecallItems, containerSx }: AiAssi
    * Live-Sitzung nicht zur Verfügung, bleibt es beim Aufnehmen und Absenden
    * eines einzelnen Befehls.
    */
-  const handleClick = useCallback(async (event: React.MouseEvent) => {
-    event.stopPropagation();
-    event.preventDefault();
-
+  const toggleAssistant = useCallback(async () => {
     if (live.isActive) {
       playStopBeep();
       await live.endConversation();
@@ -229,6 +230,33 @@ export default function AiAssistantButton({ firecallItems, containerSx }: AiAssi
       void stopAndProcess('sprachbefehl (zeitlimit)');
     }, MAX_RECORDING_TIME_MS);
   }, [live, liveAvailability, logWarn, recorderState, startRecording, stopAndProcess, t]);
+
+  const handleClick = useCallback(async (event: React.MouseEvent) => {
+    event.stopPropagation();
+    event.preventDefault();
+    await toggleAssistant();
+  }, [toggleAssistant]);
+
+  /**
+   * App-Shortcut bzw. Widget „Sprach-Assistent" (`?start=assistant`). Erst
+   * wenn der Einsatz feststeht, und mit kurzem Abstand: Der Kartenkontext geht
+   * zu Beginn des Gesprächs hinaus (docs/ai-sprachassistent.md), die
+   * Elemente sollen dann schon geladen sein. Offline fällt der Start weg,
+   * statt später unvermittelt loszulegen.
+   */
+  usePendingRequest(
+    assistantStartRequests,
+    () => {
+      if (offline) {
+        setToast({ open: true, message: offlineHint, severity: 'info' });
+        return;
+      }
+      window.setTimeout(() => {
+        void toggleAssistant();
+      }, LAUNCH_START_DELAY_MS);
+    },
+    firecallId !== 'unknown',
+  );
 
   /**
    * „Fertig" — schließt den gesprochenen Beitrag sofort. Ohne das wartet der

@@ -37,6 +37,43 @@
             android:foregroundServiceType="connectedDevice|location"
         />
 
+        <!-- Widgets am Startbildschirm (Paket homescreen): Einsatz-Status und
+             Schnellstart. Die Auswahl-Activity muss exportiert sein, der
+             Launcher startet sie beim Ablegen. -->
+        <receiver
+            android:name=".homescreen.EinsatzWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_einsatz_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_einsatz_info" />
+        </receiver>
+
+        <receiver
+            android:name=".homescreen.QuickLaunchWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_quick_launch_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_launch_info" />
+        </receiver>
+
+        <activity
+            android:name=".homescreen.QuickLaunchConfigActivity"
+            android:exported="true"
+            android:label="@string/widget_quick_launch_config_title"
+            android:theme="@style/AppTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

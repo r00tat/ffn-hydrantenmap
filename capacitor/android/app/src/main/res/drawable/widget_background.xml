@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hintergrund der Widgets: Fläche mit dem Eckenradius des Launchers
+     (system_app_widget_background_radius ab Android 12, sonst 16 dp). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/widget_surface" />
+    <corners android:radius="@dimen/widget_corner_radius" />
+</shape>

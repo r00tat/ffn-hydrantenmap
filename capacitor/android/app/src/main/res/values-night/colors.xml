@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widgets am Startbildschirm im dunklen Design -->
+    <color name="widget_surface">#2B2930</color>
+    <color name="widget_on_surface">#E6E1E5</color>
+    <color name="widget_on_surface_variant">#CAC4D0</color>
+    <color name="widget_button">#3A4A5E</color>
+    <color name="widget_running">#FF8A80</color>
+</resources>

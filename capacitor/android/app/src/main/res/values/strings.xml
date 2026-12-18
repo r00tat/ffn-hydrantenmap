@@ -7,6 +7,35 @@
     <string name="settings_label">Einstellungen</string>
     <string name="shortcut_einteilung_short">Einteilung</string>
     <string name="shortcut_einteilung_long">Fahrzeugeinteilung</string>
+    <!-- Schnellstart: dieselben Ziele wie src/common/launchTargets.ts -->
+    <string name="shortcut_assistant_short">Assistent</string>
+    <string name="shortcut_assistant_long">Sprach-Assistent</string>
+    <string name="shortcut_diary_short">Tagebucheintrag</string>
+    <string name="shortcut_diary_long">Neuer Tagebucheintrag</string>
+    <string name="shortcut_map_short">Karte</string>
+    <string name="shortcut_map_long">Einsatzkarte</string>
+    <string name="shortcut_fahrtenbuch_short">Fahrtenbuch</string>
+    <string name="shortcut_fahrtenbuch_long">Fahrtenbuch</string>
+    <string name="shortcut_lager_short">Lager</string>
+    <string name="shortcut_lager_long">Geräte &amp; Lager</string>
+    <!-- Widgets -->
+    <string name="widget_quick_launch_label">Schnellstart</string>
+    <string name="widget_quick_launch_description">Ein Symbol für eine Seite der Einsatzkarte: Sprach-Assistent, Tagebucheintrag, Karte, Einteilung, Fahrtenbuch oder Lager.</string>
+    <string name="widget_quick_launch_config_title">Ziel des Schnellstarts</string>
+    <string name="widget_einsatz_label">Einsatz-Status</string>
+    <string name="widget_einsatz_description">Der laufende Einsatz mit Stichwort, Alarmzeit und Dauer.</string>
+    <string name="widget_einsatz_running">Laufender Einsatz</string>
+    <string name="widget_einsatz_last">Letzter Einsatz</string>
+    <string name="widget_einsatz_running_uebung">Laufende Übung</string>
+    <string name="widget_einsatz_last_uebung">Letzte Übung</string>
+    <string name="widget_einsatz_empty">Noch kein Einsatz bekannt. Einmal die App öffnen.</string>
+    <string name="widget_einsatz_alarm">Alarm %1$s</string>
+    <string name="widget_einsatz_elapsed">seit %s</string>
+    <string name="widget_einsatz_duration">Dauer %1$s</string>
+    <string name="widget_einsatz_refresh">Aktualisieren</string>
+    <string name="widget_einsatz_updated">Stand %1$s</string>
+    <string name="widget_einsatz_button_diary">Tagebuch</string>
+    <string name="widget_separator">" · "</string>
     <string name="settings_url_label">Server-URL (Override)</string>
     <string name="settings_url_hint">Leer lassen für Produktions-URL. Nach dem Speichern App komplett beenden und neu starten.</string>
     <string name="settings_save">Speichern</string>

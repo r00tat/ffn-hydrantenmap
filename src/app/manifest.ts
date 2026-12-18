@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { appIconPath, withEnvironmentPrefix } from '../common/appEnvironment';
+import { LAUNCH_TARGETS } from '../common/launchTargets';
 
 /**
  * Als Route statt als statische `manifest.json`, damit `name` und `short_name`
@@ -18,20 +19,19 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     // Ein Homescreen-Link aus Chrome wird bei einer installierbaren Seite zur
     // installierten App und startet dann immer mit `start_url` — nie mit der
-    // Seite, auf der er angelegt wurde. Für das Tablet der Einteilung gibt es
-    // deshalb einen Shortcut: lange auf das App-Icon tippen und ihn als eigenes
-    // Icon ablegen. /einteilung folgt selbst immer dem aktuellen Einsatz.
-    shortcuts: [
-      {
-        name: 'Fahrzeugeinteilung',
-        short_name: 'Einteilung',
-        description: 'Fahrzeugeinteilung des aktuellen Einsatzes',
-        url: '/einteilung',
-        icons: [
-          { src: appIconPath('icon-192.png'), sizes: '192x192', type: 'image/png' },
-        ],
-      },
-    ],
+    // Seite, auf der er angelegt wurde. Deshalb Shortcuts: lange auf das
+    // App-Icon tippen und einen davon als eigenes Icon ablegen, etwa die
+    // Einteilung für das Tablet. Dieselben Ziele wie in der Android-App
+    // (`common/launchTargets.ts`).
+    shortcuts: LAUNCH_TARGETS.map((target) => ({
+      name: target.name,
+      short_name: target.shortName,
+      description: target.description,
+      url: target.path,
+      icons: [
+        { src: appIconPath('icon-192.png'), sizes: '192x192', type: 'image/png' },
+      ],
+    })),
     // Weißer Hintergrund mit farbigem Logo — die Android-App hat das Motiv
     // weiß auf Blau, damit beide auf einem Homescreen unterscheidbar sind.
     icons: [

@@ -1,9 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Fahrzeugeinteilung am Tablet: lange auf das App-Icon tippen und den
-         Eintrag als eigenes Icon auf den Startbildschirm ziehen. Die Seite
-         folgt selbst immer dem aktuellen Einsatz. Den Pfad wertet
-         MainActivity.openStartPath aus (StartPath). -->
+    <!-- Schnellstart: lange auf das App-Icon tippen und einen Eintrag als
+         eigenes Icon auf den Startbildschirm ziehen. Den Pfad wertet
+         MainActivity.openStartPath aus (StartPath); `?start=` löst in der Web-App
+         eine Aktion aus (src/common/launchAction.ts).
+
+         Dieselben Ziele in derselben Reihenfolge wie src/common/launchTargets.ts
+         und homescreen/LaunchTarget.kt — launchTargets.test.ts prüft das. Die
+         Reihenfolge ist die Rangfolge: Die meisten Launcher zeigen nur die
+         ersten vier, alle Ziele bietet das Schnellstart-Widget. -->
+    <shortcut
+        android:shortcutId="assistant"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_assistant"
+        android:shortcutShortLabel="@string/shortcut_assistant_short"
+        android:shortcutLongLabel="@string/shortcut_assistant_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="at.ffnd.einsatzkarte"
+            android:targetClass="at.ffnd.einsatzkarte.MainActivity">
+            <extra
+                android:name="at.ffnd.einsatzkarte.START_PATH"
+                android:value="/map?start=assistant" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="diary"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_diary"
+        android:shortcutShortLabel="@string/shortcut_diary_short"
+        android:shortcutLongLabel="@string/shortcut_diary_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="at.ffnd.einsatzkarte"
+            android:targetClass="at.ffnd.einsatzkarte.MainActivity">
+            <extra
+                android:name="at.ffnd.einsatzkarte.START_PATH"
+                android:value="/tagebuch?start=diary" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="map"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_map"
+        android:shortcutShortLabel="@string/shortcut_map_short"
+        android:shortcutLongLabel="@string/shortcut_map_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="at.ffnd.einsatzkarte"
+            android:targetClass="at.ffnd.einsatzkarte.MainActivity">
+            <extra
+                android:name="at.ffnd.einsatzkarte.START_PATH"
+                android:value="/map" />
+        </intent>
+    </shortcut>
     <shortcut
         android:shortcutId="einteilung"
         android:enabled="true"
@@ -17,6 +67,36 @@
             <extra
                 android:name="at.ffnd.einsatzkarte.START_PATH"
                 android:value="/einteilung" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="fahrtenbuch"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_fahrtenbuch"
+        android:shortcutShortLabel="@string/shortcut_fahrtenbuch_short"
+        android:shortcutLongLabel="@string/shortcut_fahrtenbuch_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="at.ffnd.einsatzkarte"
+            android:targetClass="at.ffnd.einsatzkarte.MainActivity">
+            <extra
+                android:name="at.ffnd.einsatzkarte.START_PATH"
+                android:value="/fahrtenbuch" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="lager"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_lager"
+        android:shortcutShortLabel="@string/shortcut_lager_short"
+        android:shortcutLongLabel="@string/shortcut_lager_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="at.ffnd.einsatzkarte"
+            android:targetClass="at.ffnd.einsatzkarte.MainActivity">
+            <extra
+                android:name="at.ffnd.einsatzkarte.START_PATH"
+                android:value="/geraete" />
         </intent>
     </shortcut>
     <shortcut

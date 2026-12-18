@@ -4,4 +4,10 @@
     <color name="colorPrimary">#1976D2</color>
     <color name="colorPrimaryDark">#1565C0</color>
     <color name="colorAccent">#D32F2F</color>
+    <!-- Widgets am Startbildschirm; dunkel siehe values-night/colors.xml -->
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_on_surface">#1C1B1F</color>
+    <color name="widget_on_surface_variant">#49454F</color>
+    <color name="widget_button">#E3EEFA</color>
+    <color name="widget_running">#D32F2F</color>
 </resources>

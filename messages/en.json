@@ -5649,5 +5649,8 @@
     "discard": "Discard",
     "saved": "Hidden recipients saved",
     "saveFailed": "Saving failed"
+  },
+  "homeScreen": {
+    "pin": "Add to home screen"
   }
 }

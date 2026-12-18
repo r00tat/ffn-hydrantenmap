@@ -5649,5 +5649,8 @@
     "discard": "Verwerfen",
     "saved": "Ausgeblendete Empfänger gespeichert",
     "saveFailed": "Speichern fehlgeschlagen"
+  },
+  "homeScreen": {
+    "pin": "Zum Startbildschirm hinzufügen"
   }
 }

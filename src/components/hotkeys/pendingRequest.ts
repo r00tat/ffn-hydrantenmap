@@ -74,6 +74,22 @@ export const documentHighlightRequests = createPendingRequest<{
 }>();
 
 /**
+ * Neuer Eintrag in Einsatztagebuch bzw. Geschäftsbuch, angestoßen von außen
+ * (App-Shortcut `?start=diary`). Holt `GlobalHotkeys` ab, sobald der Einsatz
+ * geladen ist und geschrieben werden darf.
+ */
+export const documentEntryRequests = createPendingRequest<'diary' | 'gb'>();
+
+/**
+ * Sprach-Assistent starten (`?start=assistant`). Zwei Stufen, weil der Knopf
+ * nur im Bearbeitungsmodus gemountet ist: Die Karte holt
+ * `assistantLaunchRequests` ab, schaltet den Modus ein und reicht an
+ * `assistantStartRequests` weiter, das der Knopf nach dem Mount abholt.
+ */
+export const assistantLaunchRequests = createPendingRequest<true>();
+export const assistantStartRequests = createPendingRequest<true>();
+
+/**
  * Die Punkte, die die Karte für ein Element ins Bild holen soll: bei Linien
  * und Flächen alle Stützpunkte, sonst die Position.
  */
