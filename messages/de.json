@@ -5366,7 +5366,7 @@
       "crew": "Mannschaft je Fahrzeug",
       "vehicles": "Fahrzeuge mit Zeiten"
     },
-    "hideCrewFunktionen": "Funktionen der eingeteilten Personen ausblenden",
+    "hideCrewQualifications": "Qualifikationen der eingeteilten Personen ausblenden",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
     "displaySection": "Darstellung",

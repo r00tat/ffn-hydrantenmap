@@ -112,11 +112,11 @@ function VehicleHeading({
 
 interface SectionProps {
   crewDisplay?: CrewDisplayRules;
-  /** `MonitorDetailsConfig.hideCrewFunktionen`. */
-  hideCrewFunktionen?: boolean;
+  /** `MonitorDetailsConfig.hideCrewQualifications`. */
+  hideCrewQualifications?: boolean;
 }
 
-function CrewSection({ crewDisplay, hideCrewFunktionen }: SectionProps) {
+function CrewSection({ crewDisplay, hideCrewQualifications }: SectionProps) {
   const t = useTranslations('monitor');
   const { crewAssignments } = useContext(FirecallContext);
   const firecall = useFirecall();
@@ -180,7 +180,7 @@ function CrewSection({ crewDisplay, hideCrewFunktionen }: SectionProps) {
               }}
             />
             {crew.length > 0 ? (
-              <MonitorCrewList crew={crew} showFunktion={!hideCrewFunktionen} />
+              <MonitorCrewList crew={crew} showQualifications={!hideCrewQualifications} />
             ) : (
               <Typography color="text.secondary">{t('noCrewOnVehicle')}</Typography>
             )}
@@ -261,7 +261,7 @@ const SECTION_COMPONENTS: Record<MonitorDetailSection, ComponentType<SectionProp
 function Column({
   sections,
   crewDisplay,
-  hideCrewFunktionen,
+  hideCrewQualifications,
 }: SectionProps & { sections: MonitorDetailSection[] }) {
   return (
     <Box
@@ -283,7 +283,7 @@ function Column({
           <Component
             key={section}
             crewDisplay={crewDisplay}
-            hideCrewFunktionen={hideCrewFunktionen}
+            hideCrewQualifications={hideCrewQualifications}
           />
         );
       })}
@@ -302,7 +302,7 @@ export default function MonitorDetails({
   config,
   crewDisplay,
 }: SectionProps & { config: MonitorDetailsConfig }) {
-  const { sections, hideCrewFunktionen } = config;
+  const { sections, hideCrewQualifications } = config;
   const crewIndex = sections.indexOf('crew');
   const others = sections.filter((section) => section !== 'crew');
 
@@ -312,7 +312,7 @@ export default function MonitorDetails({
         <Column
           sections={sections}
           crewDisplay={crewDisplay}
-          hideCrewFunktionen={hideCrewFunktionen}
+          hideCrewQualifications={hideCrewQualifications}
         />
       </Box>
     );
@@ -335,7 +335,7 @@ export default function MonitorDetails({
         <Column
           sections={['crew']}
           crewDisplay={crewDisplay}
-          hideCrewFunktionen={hideCrewFunktionen}
+          hideCrewQualifications={hideCrewQualifications}
         />
       )}
       <Column sections={others} />
@@ -343,7 +343,7 @@ export default function MonitorDetails({
         <Column
           sections={['crew']}
           crewDisplay={crewDisplay}
-          hideCrewFunktionen={hideCrewFunktionen}
+          hideCrewQualifications={hideCrewQualifications}
         />
       )}
     </Box>

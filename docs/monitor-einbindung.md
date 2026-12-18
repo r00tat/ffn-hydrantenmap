@@ -384,11 +384,14 @@ welches Fahrzeug noch besetzt werden muss. Die Fahrzeuge stehen in der Reihenfol
 der Ausrückeordnung, die die Einteilung am Einsatz ablegt (`dispatchOrder`,
 siehe [einteilung-vorschlag.md](einteilung-vorschlag.md)); die übrigen und
 ohne Ausrückeordnung alle wie im Besatzungs-Board, eigene vor fremden. Je Person eine kompakte Zeile
-(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Am Link lässt
-sich die Funktion an den Personen auf einem Fahrzeug ausblenden
-(`details.hideCrewFunktionen`, „Funktionen der eingeteilten Personen
+(`MonitorCrewList`): Funktion außer FM, Name, Qualifikationen. Am Link lassen
+sich die Qualifikationen der Personen auf einem Fahrzeug ausblenden
+(`details.hideCrewQualifications`, „Qualifikationen der eingeteilten Personen
 ausblenden", im Dialog unter „Darstellung", liegt aber bei den Details, weil
-es nur die Besatzung betrifft); die Spalte entfällt dann, die Übersicht am Fahrzeug bleibt. Neben dem
+es nur die Besatzung betrifft): Ist jemand eingeteilt, zählt am Monitor die
+Funktion, die Karte wird einzeilig und es passen mehr Personen auf den Schirm.
+Personen ohne Fahrzeug behalten ihre Qualifikationen, die helfen noch beim
+Einteilen; die Zählung der Qualifikationen oben bleibt. Neben dem
 Fahrzeugnamen stehen Personenzahl (mit Sitzplätzen, sofern bekannt) und
 besetzte bzw. offene Funktionen wie in der Einteilung (`VehicleCrewSummary`).
 Sitzplätze und ersetzte Funktionen (EL statt GK) stehen in den

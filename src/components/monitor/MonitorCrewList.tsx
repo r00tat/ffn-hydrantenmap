@@ -24,15 +24,16 @@ const CONFIRMED_COLOR = '#088a08';
  * Mehrspaltig und kompakt, weil bei einem größeren Einsatz 25 Personen auf
  * den Schirm müssen.
  *
- * Mit `showFunktion={false}` entfällt die Spalte ganz (Schalter am
- * Monitor-Link); die Namen rücken dann nach links.
+ * Mit `showQualifications={false}` entfallen die Qualifikationen unter dem
+ * Namen (Schalter am Monitor-Link); die Funktion bleibt, die Karte wird
+ * einzeilig.
  */
 export default function MonitorCrewList({
   crew,
-  showFunktion = true,
+  showQualifications = true,
 }: {
   crew: CrewAssignment[];
-  showFunktion?: boolean;
+  showQualifications?: boolean;
 }) {
   return (
     <Box
@@ -60,24 +61,24 @@ export default function MonitorCrewList({
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            {showFunktion && (
-              <Box sx={{ width: FUNKTION_WIDTH, flex: '0 0 auto' }}>
-                {(person.funktion || DEFAULT_CREW_FUNKTION) === DEFAULT_CREW_FUNKTION ? (
-                  <span data-testid="funktion-placeholder" />
-                ) : (
-                  <CrewFunktionChip funktion={person.funktion} sx={{ width: '100%' }} />
-                )}
-              </Box>
-            )}
+            <Box sx={{ width: FUNKTION_WIDTH, flex: '0 0 auto' }}>
+              {(person.funktion || DEFAULT_CREW_FUNKTION) === DEFAULT_CREW_FUNKTION ? (
+                <span data-testid="funktion-placeholder" />
+              ) : (
+                <CrewFunktionChip funktion={person.funktion} sx={{ width: '100%' }} />
+              )}
+            </Box>
             {/* Umbrechen statt abschneiden: ein Name muss lesbar bleiben. */}
             <Typography sx={{ fontSize: '1.15em', fontWeight: 500, lineHeight: 1.3, minWidth: 0 }}>
               {person.name}
             </Typography>
           </Box>
-          <CrewQualificationChips
-            qualifications={person.qualifications}
-            sx={{ mt: 0.5, pl: showFunktion ? `calc(${FUNKTION_WIDTH} + 8px)` : 0 }}
-          />
+          {showQualifications && (
+            <CrewQualificationChips
+              qualifications={person.qualifications}
+              sx={{ mt: 0.5, pl: `calc(${FUNKTION_WIDTH} + 8px)` }}
+            />
+          )}
         </Box>
       ))}
     </Box>

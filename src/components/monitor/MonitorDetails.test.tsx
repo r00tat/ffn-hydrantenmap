@@ -122,25 +122,44 @@ describe('MonitorDetails — Mannschaft', () => {
   });
 
   describe('Funktionen der Eingeteilten ausblenden', () => {
+    const ats = {
+      id: 'q-ats',
+      shortForm: 'ATS',
+      name: 'Atemschutz',
+      order: 1,
+      backgroundColor: '#000',
+      color: '#fff',
+    };
     const member = (id: string, vehicleId: string | null, funktion: string) =>
-      ({ id, recipientId: id, name: id, vehicleId, vehicleName: '', funktion }) as CrewAssignment;
+      ({
+        id,
+        recipientId: id,
+        name: id,
+        vehicleId,
+        vehicleName: '',
+        funktion,
+        qualifications: [ats],
+      }) as CrewAssignment;
     const cardOf = (name: string) => screen.getByText(name).closest('[data-testid="crew-card"]')!;
 
-    it('zeigt die Funktion an der Person ohne den Schalter', () => {
+    it('zeigt Funktion und Qualifikationen an der Person ohne den Schalter', () => {
       state.crew = [member('p1', 'v1', 'Gruppenkommandant')];
       render(<MonitorDetails config={{ sections: ['crew'] } as never} />);
-      expect(within(cardOf('p1') as HTMLElement).getByText('GK')).toBeInTheDocument();
+      const card = within(cardOf('p1') as HTMLElement);
+      expect(card.getByText('GK')).toBeInTheDocument();
+      expect(card.getByText('ATS')).toBeInTheDocument();
     });
 
-    it('blendet die Funktion an der Person aus, die Übersicht am Fahrzeug bleibt', () => {
-      state.crew = [member('p1', 'v1', 'Gruppenkommandant')];
+    it('blendet die Qualifikationen eingeteilter Personen aus, die Funktion bleibt', () => {
+      state.crew = [member('p1', 'v1', 'Gruppenkommandant'), member('p2', null, 'Feuerwehrmann')];
       render(
-        <MonitorDetails config={{ sections: ['crew'], hideCrewFunktionen: true } as never} />,
+        <MonitorDetails config={{ sections: ['crew'], hideCrewQualifications: true } as never} />,
       );
       const card = within(cardOf('p1') as HTMLElement);
-      expect(card.queryByText('GK')).not.toBeInTheDocument();
-      expect(card.queryByTestId('funktion-placeholder')).not.toBeInTheDocument();
-      expect(within(screen.getByTestId('vehicle-summary-v1')).getByText('GK')).toBeInTheDocument();
+      expect(card.getByText('GK')).toBeInTheDocument();
+      expect(card.queryByText('ATS')).not.toBeInTheDocument();
+      // Ohne Fahrzeug noch nicht eingeteilt: Qualifikationen helfen beim Einteilen.
+      expect(within(cardOf('p2') as HTMLElement).getByText('ATS')).toBeInTheDocument();
     });
   });
 });

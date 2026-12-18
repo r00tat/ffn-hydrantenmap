@@ -28,10 +28,10 @@ describe('normalizeMonitorConfig', () => {
 
   it('blendet die Funktionen der Eingeteilten nur auf ausdrücklichen Wunsch aus', () => {
     const read = (details: unknown) =>
-      normalizeMonitorConfig({ details }, BASE_LAYERS, WMS_LAYERS).details.hideCrewFunktionen;
+      normalizeMonitorConfig({ details }, BASE_LAYERS, WMS_LAYERS).details.hideCrewQualifications;
     expect(read(undefined)).toBe(false);
-    expect(read({ hideCrewFunktionen: 'ja' })).toBe(false);
-    expect(read({ hideCrewFunktionen: true })).toBe(true);
+    expect(read({ hideCrewQualifications: 'ja' })).toBe(false);
+    expect(read({ hideCrewQualifications: true })).toBe(true);
   });
 
   it('liefert die Vorgabe für leere oder kaputte Eingaben', () => {
@@ -54,7 +54,7 @@ describe('normalizeMonitorConfig', () => {
           zoom: 15,
           fitItems: false,
         },
-        details: { sections: ['crew', 'firecall'], hideCrewFunktionen: true },
+        details: { sections: ['crew', 'firecall'], hideCrewQualifications: true },
         display: { theme: 'light', fontScale: 1.5, maxAgeHours: 6, showHeader: false, language: 'en' },
       },
       BASE_LAYERS,
@@ -69,7 +69,7 @@ describe('normalizeMonitorConfig', () => {
         zoom: 15,
         fitItems: false,
       },
-      details: { sections: ['crew', 'firecall'], hideCrewFunktionen: true },
+      details: { sections: ['crew', 'firecall'], hideCrewQualifications: true },
       display: { theme: 'light', fontScale: 1.5, maxAgeHours: 6, showHeader: false, language: 'en' },
     });
   });

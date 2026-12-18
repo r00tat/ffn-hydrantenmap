@@ -393,16 +393,16 @@ export default function MonitorLinkDialog({
             <FormControlLabel
               control={
                 <Switch
-                  checked={config.details.hideCrewFunktionen}
+                  checked={config.details.hideCrewQualifications}
                   onChange={(e) =>
                     update((c) => ({
                       ...c,
-                      details: { ...c.details, hideCrewFunktionen: e.target.checked },
+                      details: { ...c.details, hideCrewQualifications: e.target.checked },
                     }))
                   }
                 />
               }
-              label={t('hideCrewFunktionen')}
+              label={t('hideCrewQualifications')}
             />
           )}
           <TextField
