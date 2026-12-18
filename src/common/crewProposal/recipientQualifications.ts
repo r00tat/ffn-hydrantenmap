@@ -11,7 +11,7 @@ import { normalizePersonName } from '../fahrtenbuch';
  * Empfänger-IDs je Alarm neu vergeben werden.
  */
 
-interface AlarmWithRecipients {
+export interface AlarmWithRecipients {
   alarmDate: string;
   recipients?: readonly {
     name: string;

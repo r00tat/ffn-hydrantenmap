@@ -65,6 +65,10 @@ describe('syncMonitorCrewForToken', () => {
       [{ alarmId: 'a1', recipients: [] }],
       'Monitor Feuerwehrhaus',
       [],
+      [
+        { alarmId: 'a1', recipients: [] },
+        { alarmId: 'a9', recipients: [] },
+      ],
     );
   });
 
@@ -100,6 +104,12 @@ describe('syncMonitorCrewForToken', () => {
     hiddenMock.mockResolvedValue(['RLFA Tablet']);
     alarmsMock.mockResolvedValue([]);
     await syncMonitorCrewForToken(TOKEN, NOW);
-    expect(syncMock).toHaveBeenCalledWith('fc1', [], 'Monitor Feuerwehrhaus', ['RLFA Tablet']);
+    expect(syncMock).toHaveBeenCalledWith(
+      'fc1',
+      [],
+      'Monitor Feuerwehrhaus',
+      ['RLFA Tablet'],
+      [],
+    );
   });
 });

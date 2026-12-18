@@ -136,6 +136,11 @@ Alarm alle 10 Sekunden**, danach alle 30 (`alarmRefreshMs`, gemessen ab
   freigegebenen Einsatzes ab (`syncMonitorCrewForToken`, `syncCrewFromAlarms`),
   und die Mannschaft kommt über den Listener des Monitors herein. Damit bleibt
   sie aktuell, auch wenn keine Einteilung offen ist.
+  Einträgen ohne gespeicherte Qualifikationen (älterer Einsatz, Alarm nicht
+  mehr in der Liste, Personen von Hand) schreibt der Abgleich sie dabei über
+  den Namen aus dem aktuellen BlaulichtSMS-Stand der Gruppe dazu — dieselbe
+  Quelle, aus der die Einteilung sie nur anzeigt (`recipientQualifications.ts`).
+  Der Monitor fragt BlaulichtSMS nicht selbst und sähe sonst keine.
 - **Besatzung in den Einsatzdetails:** lädt einmal beim Öffnen.
 
 Viele offene Monitore und Tablets dürfen die Abfragen bei BlaulichtSMS nicht

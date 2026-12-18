@@ -49,6 +49,60 @@ beforeEach(() => {
 });
 
 describe('syncCrewFromAlarms', () => {
+  describe('fehlende Qualifikationen', () => {
+    const krf = {
+      functionId: 'f-krf',
+      name: 'Kraftfahrer',
+      order: 3,
+      shortForm: 'KRF',
+      backgroundHexColorCode: '#ff0',
+      foregroundHexColorCode: '#000',
+    };
+    const source = [
+      {
+        alarmDate: '2026-12-01T10:00:00Z',
+        recipients: [{ name: 'Muster Max', functions: [krf] }],
+      },
+    ];
+
+    it('ergänzt sie über den Namen aus dem BlaulichtSMS-Stand, auch ohne Alarm des Einsatzes', async () => {
+      state.docs = [
+        { id: 'd1', data: { recipientId: 'r1', name: 'Muster Max', source: 'alarm' } },
+        {
+          id: 'd2',
+          data: { recipientId: 'r2', name: 'Unbekannt Uwe', source: 'alarm', qualifications: [] },
+        },
+      ];
+      expect(await syncCrewFromAlarms('fc1', [], 'monitor', [], source)).toBe(1);
+      expect(state.writes).toEqual([
+        [
+          'update',
+          'd1',
+          expect.objectContaining({
+            qualifications: [expect.objectContaining({ shortForm: 'KRF' })],
+            updatedBy: 'monitor',
+          }),
+        ],
+      ]);
+    });
+
+    it('lässt gespeicherte Qualifikationen stehen', async () => {
+      state.docs = [
+        {
+          id: 'd1',
+          data: {
+            recipientId: 'r1',
+            name: 'Muster Max',
+            source: 'manual',
+            qualifications: [{ id: 'x', shortForm: 'BOT' }],
+          },
+        },
+      ];
+      expect(await syncCrewFromAlarms('fc1', [], 'monitor', [], source)).toBe(0);
+      expect(state.writes).toEqual([]);
+    });
+  });
+
   it('legt neue Zusagen an und schreibt nichts, wenn alles stimmt', async () => {
     const alarms = [{ recipients: [yes('r1', 'Mustermann Max')] }];
     expect(await syncCrewFromAlarms('fc1', alarms, 'monitor')).toBe(1);
