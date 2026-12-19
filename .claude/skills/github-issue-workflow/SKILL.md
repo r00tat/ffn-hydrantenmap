@@ -18,12 +18,13 @@ anderes verlangt:
    Conventional-Commit-Typ und Issue-Nummer, Worktree-Verzeichnis mit `-` statt `/`:
 
    ```bash
-   git worktree add -b fix/123-kurzbeschreibung .worktrees/fix-123-kurzbeschreibung main
-   cp .env.local .worktrees/fix-123-kurzbeschreibung/
-   cd .worktrees/fix-123-kurzbeschreibung && npm install --ignore-scripts
+   npm run worktree -- fix/123-kurzbeschreibung
+   cd .worktrees/fix-123-kurzbeschreibung
    ```
 
-   `node_modules/` ist nicht Teil des Worktrees und fehlt sonst.
+   Das Skript legt den Branch von `origin/main` an, kopiert `.env.local`, die
+   HTTPS-Zertifikate und die übrigen lokalen Dateien und führt
+   `npm install --ignore-scripts` aus (siehe CLAUDE.md, „Git Worktrees").
 3. **Implementieren und committen** im Worktree (Conventional Commits, siehe CLAUDE.md).
 4. **Vor dem Push** die Checks einzeln laufen lassen (`npm run typecheck`, `npx eslint`,
    `npx vitest run`, `npx next build`).
