@@ -46,14 +46,15 @@ let vertexAIInstance: VertexAI | null = null;
 async function getVertexAI(): Promise<VertexAI> {
   if (!vertexAIInstance) {
     const projectId = await getGcpProjectId();
-    // `gemini-4-hydrogen` gibt es nur in `global`, `us` und `eu`. Die
-    // EU-Multiregion hält die Verarbeitung der Alarmdepeschen in der EU; ihr
-    // Host folgt nicht dem Schema `<region>-aiplatform.googleapis.com`, das
-    // das SDK sonst selbst baut, und muss deshalb angegeben werden.
+    // `gemini-helium` gibt es nur in `global` und `us`, nicht in `eu` — die
+    // Verarbeitung der Alarmdepeschen ist damit nicht mehr an die EU
+    // gebunden (siehe `GEMINI_MODEL`). Der globale Host folgt nicht dem
+    // Schema `<region>-aiplatform.googleapis.com`, das das SDK sonst selbst
+    // baut, und muss deshalb angegeben werden.
     vertexAIInstance = new VertexAI({
       project: projectId,
-      location: 'eu',
-      apiEndpoint: 'aiplatform.eu.rep.googleapis.com',
+      location: 'global',
+      apiEndpoint: 'aiplatform.googleapis.com',
       googleAuthOptions: getGoogleAuthOptions(),
     });
   }

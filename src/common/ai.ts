@@ -2,20 +2,25 @@
  * Shared AI/Gemini configuration constants.
  * Update the model name here to change it for both client and server.
  *
- * `gemini-4-hydrogen` (GA seit 2026-11-12) ist das schnelle Modell der
- * Gemini-4-Familie und der empfohlene Nachfolger von `gemini-3.8-flash`.
- * Was sich gegenüber 3.8 Flash ändert und hier beachtet ist:
+ * `gemini-helium` ist der von Google empfohlene Nachfolger von
+ * `gemini-4-hydrogen`: in der Standard-Denkstufe so gut wie Hydrogen, aber
+ * mit über 40 % weniger Ausgabetokens. Was dabei zu beachten ist:
  *
- * - Nur in `global`, `us` und `eu` verfügbar, nicht in Einzelregionen wie
- *   `europe-west1` — der Server ruft deshalb den EU-Multiregion-Endpunkt auf.
- * - `temperature`, `topP` und `topK` werden ignoriert; sie stehen deshalb
- *   nirgends mehr in einer `generationConfig`.
- * - Die Standard-Denkstufe ist `HIGH` (bei 3.8 Flash `MEDIUM`). Wo die
+ * - Nur in `global` und `us` verfügbar, **nicht in `eu`** (Hydrogen gab es
+ *   noch in der EU-Multiregion). Browser und Server rufen deshalb `global`
+ *   auf; die Auswertung der Alarmdepeschen bleibt damit nicht mehr
+ *   garantiert in der EU. Bewusst so entschieden — wer die EU-Verarbeitung
+ *   wieder braucht, muss am Server zu einem Modell mit `eu`-Endpunkt
+ *   zurück (`gemini-4-hydrogen` oder `gemini-4-neon`).
+ * - `temperature`, `topP` und `topK` werden ignoriert, `thinkingBudget` und
+ *   explizites Context Caching lehnt das Modell ab; nichts davon steht hier
+ *   in einer Anfrage.
+ * - Die Standard-Denkstufe ist `HIGH`, `MEDIUM` ist neu kalibriert. Wo die
  *   Antwortzeit zählt, ist sie ausdrücklich gesetzt (Sprach-Assistent: `LOW`).
- * - Die Live-API kann Hydrogen nicht — `GEMINI_LIVE_MODEL` bleibt deshalb
+ * - Die Live-API kann Helium nicht — `GEMINI_LIVE_MODEL` bleibt deshalb
  *   ein eigenes Modell (`gemini-live-1`).
  */
-export const GEMINI_MODEL = 'gemini-4-hydrogen';
+export const GEMINI_MODEL = 'gemini-helium';
 
 /**
  * Modell der Live-Sitzung des Sprach-Assistenten.
@@ -61,7 +66,8 @@ export const GEMINI_LIVE_MODEL = 'gemini-live-1';
  * - Die Aufgabe ist ein Satz und ein Werkzeugaufruf; hier zählt die Antwortzeit.
  *
  * Gesetzt statt weggelassen, obwohl beides heute dasselbe bedeutet: Bei
- * `gemini-4-hydrogen` hat Google die Vorgabe auf `HIGH` gelegt. Ändert sich
+ * `gemini-4-hydrogen` und `gemini-helium` hat Google die Vorgabe auf `HIGH`
+ * gelegt. Ändert sich
  * die Vorgabe hier ebenso, würde die Sitzung sonst unbemerkt langsamer und
  * der Server lehnte die blockierenden Werkzeuge ab.
  */
