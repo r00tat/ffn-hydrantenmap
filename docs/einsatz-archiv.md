@@ -118,16 +118,21 @@ Ordner lassen sich im Archiv-Dialog und beim Standardordner auch über
 und darunter nur Ordner, keine Dateien.
 
 Ist nicht das ganze Shared Drive, sondern nur ein Ordner darin mit dem
-Dienstkonto geteilt, taucht er in dieser Liste nicht auf: `drives.list` kennt
-nur Drives mit Mitgliedschaft, und `sharedWithMe` liefert Ordner aus Shared
-Drives nicht (ausprobiert, Freigabe als Content-Manager nur am Ordner). Für
-diesen Fall nimmt der Picker oben einen Link oder eine ID und öffnet den
-Ordner direkt (`openArchiveDriveFolder`); von dort geht es wie gewohnt in die
-Unterordner. `files.get` auf die ID funktioniert auch ohne Mitgliedschaft im
-Drive. Nur der Name des Drives bleibt dann verborgen — `inspectDriveFolder`
-liefert ihn deshalb optional, sonst scheiterten Speichern und Archivieren an
-einem solchen Ordner. Ein Ordner aus „Meine Ablage" (`driveId` fehlt) wird mit
-eigener Meldung abgelehnt.
+Dienstkonto geteilt, findet `drives.list` ihn nicht (nur Drives mit
+Mitgliedschaft), und `sharedWithMe` liefert Ordner aus Shared Drives auch
+nicht — ausprobiert mit einer Freigabe als Content-Manager nur am Ordner. Die
+oberste Ebene fragt deshalb zusätzlich `'<Dienstkonto>' in writers` ab
+(Korpus `user`) und zeigt diese Ordner unter den Drives. Bewusst `writers` und
+nicht `readers`: Letzteres liefert alles, was das Konto über eine
+Lesefreigabe sieht — im Objektplan-Drive über hundert Ordner, in die das
+Archiv ohnehin nicht schreiben kann.
+
+Als Ausweg nimmt der Picker oben einen Link oder eine ID und öffnet den Ordner
+direkt (`openArchiveDriveFolder`). `files.get` auf die ID funktioniert auch
+ohne Mitgliedschaft im Drive. Nur der Name des Drives bleibt dann verborgen —
+`inspectDriveFolder` liefert ihn deshalb optional, sonst scheiterten Speichern
+und Archivieren an einem solchen Ordner. Ein Ordner aus „Meine Ablage"
+(`driveId` fehlt) wird mit eigener Meldung abgelehnt.
 
 Picker und Archiv-Einstellungen zeigen die **Adresse des Dienstkontos** zum
 Kopieren (`DriveShareHint`, `driveServiceAccountEmail` in

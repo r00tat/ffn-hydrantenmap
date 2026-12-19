@@ -5822,7 +5822,7 @@
       "select": "„{name}“ wählen",
       "selectNone": "Ordner wählen",
       "link": "Link oder ID eines Ordners",
-      "linkHint": "Ein nur einzeln geteilter Ordner steht nicht unter den Shared Drives – füge dafür seinen Link ein.",
+      "linkHint": "Fehlt ein Ordner in der Liste? Füge seinen Link ein.",
       "open": "Öffnen",
       "openError": {
         "notFound": "Ordner nicht gefunden. Ist er mit dem Dienstkonto geteilt?",

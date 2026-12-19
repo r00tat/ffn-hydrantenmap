@@ -5822,7 +5822,7 @@
       "select": "Choose “{name}”",
       "selectNone": "Choose folder",
       "link": "Link or ID of a folder",
-      "linkHint": "A folder shared on its own is not listed under the shared drives – paste its link instead.",
+      "linkHint": "Folder missing from the list? Paste its link.",
       "open": "Open",
       "openError": {
         "notFound": "Folder not found. Is it shared with the service account?",

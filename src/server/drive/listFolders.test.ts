@@ -29,11 +29,35 @@ function fakeDrive() {
 describe('listDriveFolders', () => {
   it('liefert ohne Ordner die Shared Drives, über alle Seiten und sortiert', async () => {
     const drive = fakeDrive();
-    const result = await listDriveFolders(undefined, drive as never);
+    const result = await listDriveFolders(undefined, drive as never, null);
     expect(result).toEqual([
       { id: 'd2', name: 'Archiv', kind: 'drive' },
       { id: 'd1', name: 'Einsätze', kind: 'drive' },
     ]);
+    expect(drive.files.list).not.toHaveBeenCalled();
+  });
+
+  it('zeigt unter den Drives die Ordner, auf die das Dienstkonto selbst schreiben darf', async () => {
+    const drive = fakeDrive();
+    const result = await listDriveFolders(
+      undefined,
+      drive as never,
+      'einsatzkarte@demo-project.iam.gserviceaccount.com',
+    );
+    expect(result).toEqual([
+      { id: 'd2', name: 'Archiv', kind: 'drive' },
+      { id: 'd1', name: 'Einsätze', kind: 'drive' },
+      { id: 'f1', name: 'Erster', kind: 'folder' },
+      { id: 'f2', name: 'Zweiter', kind: 'folder' },
+    ]);
+    const params = drive.files.list.mock.calls[0][0] as { q: string; corpora: string };
+    expect(params.q).toContain("'einsatzkarte@demo-project.iam.gserviceaccount.com' in writers");
+    expect(params.corpora).toBe('user');
+  });
+
+  it('setzt keine fremden Zeichen aus der Adresse in die Abfrage', async () => {
+    const drive = fakeDrive();
+    await listDriveFolders(undefined, drive as never, "x' or name != '");
     expect(drive.files.list).not.toHaveBeenCalled();
   });
 
