@@ -191,7 +191,7 @@ export default function FirecallItemFields({
                         alt={name}
                         width={24}
                         height={24}
-                        style={{ marginRight: 12 }}
+                        style={{ marginRight: 12, objectFit: 'contain' }}
                       />
                       {name.replace(/_/g, ' ')}
                     </MenuItem>
