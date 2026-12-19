@@ -147,6 +147,7 @@ export default function SidebarFirecallSummary() {
                     alt={entry.label}
                     width={16}
                     height={16}
+                    style={{ objectFit: 'contain' }}
                   />
                 )}
                 {!entry.isSquareIcon && (

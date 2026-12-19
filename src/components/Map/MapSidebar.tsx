@@ -178,6 +178,7 @@ function FirecallItemDisplay({ item }: { item: FirecallItem }) {
                   alt={item.type || 'marker'}
                   width={24}
                   height={24}
+                  style={{ objectFit: 'contain' }}
                 />
               )}
               {isApiIcon && (

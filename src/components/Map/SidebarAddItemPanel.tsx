@@ -185,6 +185,7 @@ export default function SidebarAddItemPanel() {
                           alt={name}
                           width={iconData.width || 24}
                           height={iconData.height || 24}
+                          style={{ objectFit: 'contain' }}
                         />
                       </IconButton>
                     </Tooltip>

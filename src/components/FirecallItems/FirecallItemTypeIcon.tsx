@@ -48,7 +48,15 @@ export default function FirecallItemTypeIcon({
   }
 
   if (iw === ih) {
-    return <Image src={iconUrl} alt="" width={size} height={size} />;
+    return (
+      <Image
+        src={iconUrl}
+        alt=""
+        width={size}
+        height={size}
+        style={{ objectFit: 'contain' }}
+      />
+    );
   }
 
   return (

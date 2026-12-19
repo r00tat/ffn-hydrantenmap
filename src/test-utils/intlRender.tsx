@@ -18,7 +18,7 @@ import { APP_TIME_ZONE } from '../i18n/config';
  * „Found multiple elements" scheitern zu lassen.
  *
  * Zeit spart es auch, aber wenig: Zusammen mit `pool: 'threads'`
- * (vitest.config.ts) rund 4% Wanduhr über die ganze Suite; der Anteil dieses
+ * (vitest.config.mts) rund 4% Wanduhr über die ganze Suite; der Anteil dieses
  * Themes daran liegt unter dem Rauschen einer Entwicklermaschine. Die Kosten
  * der Dialog-Tests stecken im MUI-Render unter jsdom — in FahrtenbuchDialog
  * sind es 29 Tests à etwa 150ms, gleichmäßig verteilt, ohne dominierenden
