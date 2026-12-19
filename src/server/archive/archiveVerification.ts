@@ -5,10 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 import { BACKUP_VERSION, type FirecallExport } from '../../common/firecallBackup';
-import {
-  ARCHIVE_COUNT_KEYS,
-  type ArchiveCounts,
-} from '../../common/firecallArchive';
+import { ARCHIVE_COUNT_KEYS, type ArchiveCounts } from '../../common/firecallArchive';
 import { countBackup } from './firecallBackup';
 
 export function md5Hex(data: Uint8Array | string): string {
@@ -54,7 +51,11 @@ export function verifyBackupFile(params: {
   if (params.driveMd5 !== uploaded.md5) {
     problems.push(`Sicherung: MD5 laut Drive ${params.driveMd5} statt ${uploaded.md5}`);
   }
-  if (params.driveSize !== undefined && params.driveSize !== null && Number(params.driveSize) !== uploaded.size) {
+  if (
+    params.driveSize !== undefined &&
+    params.driveSize !== null &&
+    Number(params.driveSize) !== uploaded.size
+  ) {
     problems.push(`Sicherung: Größe laut Drive ${params.driveSize} statt ${uploaded.size}`);
   }
   const downloadedMd5 = md5Hex(downloaded);

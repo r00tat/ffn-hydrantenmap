@@ -32,7 +32,9 @@ describe('storagePathFromUrl', () => {
 
 describe('attachmentFileName', () => {
   it('nimmt den Dateinamen ohne UUID-Präfix', () => {
-    expect(attachmentFileName('gs://b/firecall/a/files/0b1c2d3e-4f50-4a61-8b72-9c8d7e6f5a4b-Plan.pdf')).toBe('Plan.pdf');
+    expect(
+      attachmentFileName('gs://b/firecall/a/files/0b1c2d3e-4f50-4a61-8b72-9c8d7e6f5a4b-Plan.pdf'),
+    ).toBe('Plan.pdf');
     expect(
       attachmentFileName(
         'https://x/v0/b/b/o/firecall%2Fa%2Ffiles%2F0b1c2d3e-4f50-4a61-8b72-9c8d7e6f5a4b-Plan.pdf?alt=media',

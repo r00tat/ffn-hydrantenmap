@@ -6,7 +6,9 @@ import sharp from 'sharp';
 import { fitZoom, MAP_HEIGHT, MAP_WIDTH, renderStaticMap } from './staticMap';
 
 const tile = () =>
-  sharp({ create: { width: 256, height: 256, channels: 3, background: '#88aa88' } }).png().toBuffer();
+  sharp({ create: { width: 256, height: 256, channels: 3, background: '#88aa88' } })
+    .png()
+    .toBuffer();
 
 describe('renderStaticMap', () => {
   it('zeichnet die Karte aus Kacheln in fester Größe', async () => {
@@ -21,17 +23,31 @@ describe('renderStaticMap', () => {
     expect(jpeg).toBeDefined();
     const meta = await sharp(jpeg!).metadata();
     expect([meta.width, meta.height]).toEqual([MAP_WIDTH, MAP_HEIGHT]);
-    expect(fetchTile.mock.calls[0][0]).toMatch(/basemap\/bmapgrau\/normal\/google3857\/\d+\/\d+\/\d+\.png$/);
+    expect(fetchTile.mock.calls[0][0]).toMatch(
+      /basemap\/bmapgrau\/normal\/google3857\/\d+\/\d+\/\d+\.png$/,
+    );
+    // Alle Kacheln vom selben Host wie in der App; maps1–maps3 antworten nicht mehr
+    for (const [url] of fetchTile.mock.calls) {
+      expect(new URL(url).host).toBe('mapsneu.wien.gv.at');
+    }
   });
 
   it('liefert nichts ohne Punkte oder ohne eine einzige Kachel', async () => {
     expect(await renderStaticMap([], async () => tile())).toBeUndefined();
-    expect(await renderStaticMap([{ lat: 47.9, lng: 16.8 }], async () => undefined)).toBeUndefined();
+    expect(
+      await renderStaticMap([{ lat: 47.9, lng: 16.8 }], async () => undefined),
+    ).toBeUndefined();
   });
 
   it('wählt eine kleinere Zoomstufe für weit verstreute Punkte', () => {
-    const near = fitZoom([{ lat: 47.9, lng: 16.8 }, { lat: 47.901, lng: 16.801 }]);
-    const far = fitZoom([{ lat: 47.9, lng: 16.8 }, { lat: 48.2, lng: 16.4 }]);
+    const near = fitZoom([
+      { lat: 47.9, lng: 16.8 },
+      { lat: 47.901, lng: 16.801 },
+    ]);
+    const far = fitZoom([
+      { lat: 47.9, lng: 16.8 },
+      { lat: 48.2, lng: 16.4 },
+    ]);
     expect(far).toBeLessThan(near);
   });
 });

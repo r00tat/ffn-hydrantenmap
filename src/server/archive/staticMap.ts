@@ -17,8 +17,10 @@ import 'server-only';
 import sharp from 'sharp';
 
 const TILE_SIZE = 256;
-const TILE_URL = (z: number, x: number, y: number) =>
-  `https://maps${(x + y) % 4 || ''}.wien.gv.at/basemap/bmapgrau/normal/google3857/${z}/${y}/${x}.png`;
+// Wie die Karte der App (`tiles.ts`, Subdomain `neu`): Die früheren Hosts
+// maps1–maps3 antworten nicht mehr, mit ihnen fehlten drei von vier Kacheln.
+export const TILE_URL = (z: number, x: number, y: number) =>
+  `https://mapsneu.wien.gv.at/basemap/bmapgrau/normal/google3857/${z}/${y}/${x}.png`;
 
 export const MAP_WIDTH = 1600;
 export const MAP_HEIGHT = 1000;

@@ -23,8 +23,7 @@ export function storagePathFromUrl(url: string): string {
 
 export function adminBackupSource(firecallId: string): BackupSource {
   const callDoc = firestore.collection(FIRECALL_COLLECTION_ID).doc(firecallId);
-  const collectionAt = (path: string[]) =>
-    firestore.collection([callDoc.path, ...path].join('/'));
+  const collectionAt = (path: string[]) => firestore.collection([callDoc.path, ...path].join('/'));
 
   return {
     async readFirecall() {
@@ -38,9 +37,7 @@ export function adminBackupSource(firecallId: string): BackupSource {
       // ohne das Feld stillschweigend weg — in einer Sicherung vor dem
       // Löschen wäre das ein Datenverlust.
       if (orderBy) {
-        docs.sort(
-          (a, b) => Number(a.data[orderBy] ?? 0) - Number(b.data[orderBy] ?? 0),
-        );
+        docs.sort((a, b) => Number(a.data[orderBy] ?? 0) - Number(b.data[orderBy] ?? 0));
       }
       return docs;
     },

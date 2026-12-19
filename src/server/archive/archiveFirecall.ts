@@ -6,7 +6,7 @@
  *  1. Sicherung sammeln (alle Untersammlungen, Anhänge eingebettet).
  *  2. Unabhängig per Aggregation zählen und gegen die Sicherung halten.
  *  3. Bericht bauen, als PDF rendern, Text zurücklesen und jede Angabe suchen.
- *  4. Ins Drive laden: Bericht, Sicherung, Anhänge, Manifest — je Datei MD5
+ *  4. Ins Drive laden: Bericht, Sicherung, Anhänge, Kostenersatz-Belege — je Datei MD5
  *     und Größe laut Drive gegen die lokalen Werte.
  *  5. Sicherung aus dem Drive zurücklesen und vollständig prüfen.
  *  6. Erst dann den Archivvermerk schreiben.
@@ -25,7 +25,7 @@ import { firecallFolderNaming } from '../../common/driveFolderName';
 import {
   ARCHIVE_ATTACHMENTS_FOLDER,
   ARCHIVE_BACKUP_FILE,
-  ARCHIVE_MANIFEST_FILE,
+  ARCHIVE_KOSTENERSATZ_FOLDER,
   ARCHIVE_PDF_FILE,
   type ArchiveFileInfo,
   type FirecallArchiveInfo,
@@ -33,12 +33,7 @@ import {
 } from '../../common/firecallArchive';
 import type { Firecall, FirecallItem } from '../../components/firebase/firestore';
 import { buildArchiveReport, type ArchiveReport } from './archiveReportModel';
-import {
-  compareCounts,
-  md5Hex,
-  verifyBackupFile,
-  verifyUploadedFile,
-} from './archiveVerification';
+import { compareCounts, md5Hex, verifyBackupFile, verifyUploadedFile } from './archiveVerification';
 import {
   ArchiveError,
   collectFirecallBackup,
@@ -56,7 +51,9 @@ export interface ArchiveDriveOps {
     data: Uint8Array,
     mimeType: string,
   ): Promise<{ id: string; md5Checksum?: string | null; size?: string | null }>;
-  info(fileId: string): Promise<{ md5Checksum?: string | null; size?: string | null; trashed?: boolean | null }>;
+  info(
+    fileId: string,
+  ): Promise<{ md5Checksum?: string | null; size?: string | null; trashed?: boolean | null }>;
   download(fileId: string): Promise<Uint8Array>;
   shortcut(folderId: string, name: string, targetId: string): Promise<void>;
   folderUrl(folderId: string): string;
@@ -73,8 +70,17 @@ export interface ArchiveDeps {
    */
   yearFolder?: boolean;
   renderMap(points: MapPoint[]): Promise<Buffer | undefined>;
-  renderPdf(report: ArchiveReport, options: { mapImage?: Buffer; footer: string }): Promise<Uint8Array>;
+  renderPdf(
+    report: ArchiveReport,
+    options: { mapImage?: Buffer; footer: string },
+  ): Promise<Uint8Array>;
   verifyPdf(pdf: Uint8Array, report: ArchiveReport): Promise<string[]>;
+  /**
+   * Beleg einer Kostenersatz-Berechnung als eigenes PDF. Scheitert er (etwa
+   * weil Absender oder Bankverbindung der Gruppe fehlen), bleibt es bei einer
+   * Warnung: Die Berechnung steht vollständig in Sicherung und Bericht.
+   */
+  renderKostenersatz?(calculationId: string): Promise<{ name: string; data: Uint8Array }>;
   saveResult(info: FirecallArchiveInfo, record: FirecallArchiveRecord): Promise<void>;
   user: string;
   groupName?: string;
@@ -88,11 +94,15 @@ const COLORS: Record<string, string> = {
   hydrant: '#00838f',
 };
 
-function mapPoints(firecall: Firecall, items: FirecallItem[]): MapPoint[] {
+export function mapPoints(firecall: Firecall, items: FirecallItem[]): MapPoint[] {
   const points: MapPoint[] = items
     .filter((i) => i.deleted !== true && typeof i.lat === 'number' && typeof i.lng === 'number')
     .filter((i) => !['diary', 'gb', 'layer'].includes(i.type))
-    .map((i) => ({ lat: i.lat as number, lng: i.lng as number, color: COLORS[i.type] ?? '#ef6c00' }));
+    .map((i) => ({
+      lat: i.lat as number,
+      lng: i.lng as number,
+      color: COLORS[i.type] ?? '#ef6c00',
+    }));
   if (points.length === 0 && typeof firecall.lat === 'number' && typeof firecall.lng === 'number') {
     points.push({ lat: firecall.lat, lng: firecall.lng });
   }
@@ -126,10 +136,15 @@ export async function archiveFirecall(
   }
 
   // 2. Unabhängig zählen
-  const drawingIds = backup.items.filter((i) => i.type === 'drawing' && i.id).map((i) => i.id as string);
+  const drawingIds = backup.items
+    .filter((i) => i.type === 'drawing' && i.id)
+    .map((i) => i.id as string);
   const historyIds = (backup.history ?? []).map((h) => h.id).filter((id): id is string => !!id);
   const firestoreCounts = await countFirecallInFirestore(deps.source, drawingIds, historyIds);
-  failIf(compareCounts('Sicherung gegen Firestore', firestoreCounts, counts), 'Sicherung unvollständig');
+  failIf(
+    compareCounts('Sicherung gegen Firestore', firestoreCounts, counts),
+    'Sicherung unvollständig',
+  );
 
   // 3. Bericht
   const report = buildArchiveReport(backup, {
@@ -145,7 +160,9 @@ export async function archiveFirecall(
     console.warn(`archive map for ${firecallId} failed`, err);
   }
   if (!mapImage && mapPoints(backup, backup.items).length > 0) {
-    warnings.push('Die Übersichtskarte konnte nicht erstellt werden; der Bericht enthält die Koordinaten.');
+    warnings.push(
+      'Die Übersichtskarte konnte nicht erstellt werden; der Bericht enthält die Koordinaten.',
+    );
   }
   const pdf = await deps.renderPdf(report, {
     mapImage,
@@ -183,6 +200,30 @@ export async function archiveFirecall(
       );
     }
   }
+  const calculations = (backup.kostenersatz ?? []).filter((c) => !!c.id);
+  if (deps.renderKostenersatz && calculations.length > 0) {
+    const usedNames = new Set<string>();
+    let kostenersatzFolder: string | undefined;
+    for (const calc of calculations) {
+      let rendered: { name: string; data: Uint8Array };
+      try {
+        rendered = await deps.renderKostenersatz(calc.id as string);
+      } catch (err) {
+        console.warn(`archive kostenersatz pdf ${calc.id} of ${firecallId} failed`, err);
+        warnings.push(
+          `Der Kostenersatz-Beleg ${calc.id} konnte nicht als PDF erstellt werden: ${(err as Error).message}`,
+        );
+        continue;
+      }
+      kostenersatzFolder ??= await deps.drive.ensureFolder(folderId, ARCHIVE_KOSTENERSATZ_FOLDER);
+      let name = rendered.name;
+      for (let n = 2; usedNames.has(name); n += 1) {
+        name = rendered.name.replace(/\.pdf$/, `_${n}.pdf`);
+      }
+      usedNames.add(name);
+      await upload(kostenersatzFolder, name, rendered.data, 'application/pdf');
+    }
+  }
   if (backup.driveFolderId) {
     try {
       await deps.drive.shortcut(folderId, 'Fotos', backup.driveFolderId);
@@ -198,7 +239,8 @@ export async function archiveFirecall(
     firecallId,
     uploaded: backupUpload.local,
     driveMd5: backupUpload.uploaded.md5Checksum,
-    driveSize: backupUpload.uploaded.size === undefined ? undefined : Number(backupUpload.uploaded.size),
+    driveSize:
+      backupUpload.uploaded.size === undefined ? undefined : Number(backupUpload.uploaded.size),
     downloaded,
     firestoreCounts,
     expectedAttachments: counts.attachments,
@@ -215,27 +257,6 @@ export async function archiveFirecall(
     files,
     ...(warnings.length ? { warnings } : {}),
   };
-  const manifest = {
-    firecallId,
-    name: backup.name,
-    date: backup.date,
-    group: backup.group,
-    ...info,
-    excluded: {
-      livelocation: 'Live-Standorte gelten nur während des laufenden Einsatzes.',
-      gruppendaten:
-        'Fahrtenbuch, Füllprotokoll und Mängel liegen bei der Gruppe und bleiben beim Löschen erhalten.',
-      fotos: 'Einsatz-Fotos bleiben im Foto-Ordner im Drive (Verknüpfung „Fotos").',
-    },
-  };
-  // Das Manifest ist eine Lesehilfe; es zählt nicht zu den geprüften Dateien,
-  // die vor dem Löschen erneut verglichen werden.
-  await deps.drive.upload(
-    folderId,
-    ARCHIVE_MANIFEST_FILE,
-    new TextEncoder().encode(JSON.stringify(manifest, null, 2)),
-    'application/json',
-  );
 
   // 6. Vermerk
   await deps.saveResult(info, {
@@ -273,7 +294,9 @@ export async function verifyArchiveBeforeDelete(
     return ['Einsatz ist nicht archiviert'];
   }
   if (firecall.readOnly !== true) {
-    return ['Einsatz ist nicht auf „nur lesen" gesetzt — er könnte seit der Archivierung geändert worden sein'];
+    return [
+      'Einsatz ist nicht auf „nur lesen" gesetzt — er könnte seit der Archivierung geändert worden sein',
+    ];
   }
 
   const problems: string[] = [];

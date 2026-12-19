@@ -20,10 +20,7 @@
  * für ihre Ablage, unabhängig davon, in welcher Sprache der Auslösende die
  * App benutzt — wie der Sybos-Übertrag (docs/sybos-uebertrag.md).
  */
-import type {
-  ExportDrawingItem,
-  FirecallExport,
-} from '../../common/firecallBackup';
+import type { ExportDrawingItem, FirecallExport } from '../../common/firecallBackup';
 import type {
   Diary,
   FcMarker,
@@ -55,6 +52,12 @@ export interface ArchiveReportContext {
   /** Link in den Drive-Ordner mit den Fotos des Einsatzes. */
   photoFolderUrl?: string;
   timeZone?: string;
+  /**
+   * Archiv (Vorgabe) oder PDF-Export der Druckseite. Beide nutzen denselben
+   * Bericht; nur die Angaben zum Entstehen und zu den Anhängen unterscheiden
+   * sich, weil beim Export kein Archivordner daneben liegt.
+   */
+  purpose?: 'archive' | 'export';
 }
 
 const TIME_ZONE = 'Europe/Vienna';
@@ -150,13 +153,12 @@ const TECHNICAL_FIELDS = new Set([
 ]);
 
 /** Alle übrigen Felder eines Datensatzes als „Feld: Wert; …". */
-export function remainingFields(
-  record: object,
-  shown: readonly string[],
-): string {
+export function remainingFields(record: object, shown: readonly string[]): string {
   const skip = new Set([...shown, ...TECHNICAL_FIELDS]);
   return Object.entries(record as Record<string, unknown>)
-    .filter(([key, value]) => !skip.has(key) && value !== undefined && value !== null && value !== '')
+    .filter(
+      ([key, value]) => !skip.has(key) && value !== undefined && value !== null && value !== '',
+    )
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => `${key}: ${formatValue(value)}`)
     .filter((entry) => !entry.endsWith(': '))
@@ -221,6 +223,7 @@ export function buildArchiveReport(
 ): ArchiveReport {
   const tables: ReportTable[] = [];
   const required: ArchiveReport['required'] = [];
+  const isExport = ctx.purpose === 'export';
 
   /** Tabelle anlegen; `key` liefert je Datensatz den Prüftext. */
   function addTable<T>(
@@ -255,11 +258,35 @@ export function buildArchiveReport(
 
   // Einsatz selbst: bekannte Felder mit Namen, alle übrigen generisch.
   const shownFirecall = [
-    'name', 'date', 'art', 'group', 'fw', 'description', 'eintreffen', 'abruecken',
-    'alarmierung', 'sybosEinsatzablauf', 'sybosTaetigkeit', 'attachments', 'items',
-    'chat', 'layers', 'mapLayers', 'history', 'locations', 'kostenersatz', 'auditlog',
-    'crew', 'atemschutzTrupps', 'atemschutzAusgaben', 'geraetEinsatz',
-    'firecallAttachments', 'backupVersion', 'omitted', 'archive', 'deleted',
+    'name',
+    'date',
+    'art',
+    'group',
+    'fw',
+    'description',
+    'eintreffen',
+    'abruecken',
+    'alarmierung',
+    'sybosEinsatzablauf',
+    'sybosTaetigkeit',
+    'attachments',
+    'items',
+    'chat',
+    'layers',
+    'mapLayers',
+    'history',
+    'locations',
+    'kostenersatz',
+    'auditlog',
+    'crew',
+    'atemschutzTrupps',
+    'atemschutzAusgaben',
+    'geraetEinsatz',
+    'firecallAttachments',
+    'backupVersion',
+    'omitted',
+    'archive',
+    'deleted',
   ];
   const facts: ArchiveReport['facts'] = [
     { label: 'Einsatz', value: backup.name },
@@ -274,7 +301,19 @@ export function buildArchiveReport(
     { label: 'Weitere Angaben', value: remainingFields(backup, shownFirecall) },
     { label: 'Fotos im Drive', value: ctx.photoFolderUrl ?? '' },
     { label: 'Einsatz-ID', value: backup.id ?? '' },
-    { label: 'Archiviert', value: `${formatDate(ctx.generatedAt)} von ${ctx.generatedBy}` },
+    ...(isExport
+      ? [{ label: 'Erstellt', value: `${formatDate(ctx.generatedAt)} von ${ctx.generatedBy}` }]
+      : [
+          {
+            label: 'Archiviert',
+            value: `${formatDate(ctx.generatedAt)} von ${ctx.generatedBy}`,
+          },
+          {
+            label: 'Nicht im Archiv',
+            value:
+              'Live-Standorte (nur während des Einsatzes). Fahrtenbuch, Füllprotokoll und Mängel liegen bei der Gruppe. Einsatz-Fotos bleiben im Foto-Ordner im Drive.',
+          },
+        ]),
   ]
     .filter((f) => f.value)
     .map((f) => ({ label: f.label, value: pdfSafeText(f.value) }));
@@ -288,7 +327,20 @@ export function buildArchiveReport(
     .map((t) => ({ title: t.title, text: pdfSafeText(t.text) }));
   for (const t of texts) required.push({ section: t.title, text: t.text.slice(0, 120) });
 
-  const unitFields = ['type', 'name', 'fw', 'besatzung', 'ats', 'alarmierung', 'eintreffen', 'abruecken', 'lat', 'lng', 'layer', 'beschreibung'];
+  const unitFields = [
+    'type',
+    'name',
+    'fw',
+    'besatzung',
+    'ats',
+    'alarmierung',
+    'eintreffen',
+    'abruecken',
+    'lat',
+    'lng',
+    'layer',
+    'beschreibung',
+  ];
   addTable(
     'Einsatzmittel',
     byType(['vehicle', 'tacticalUnit']),
@@ -299,7 +351,10 @@ export function buildArchiveReport(
       { label: 'Besatzung', value: (i) => (i as { besatzung?: unknown }).besatzung },
       { label: 'ATS', value: (i) => (i as { ats?: unknown }).ats },
       { label: 'Alarmiert', value: (i) => formatDate((i as { alarmierung?: string }).alarmierung) },
-      { label: 'Eingetroffen', value: (i) => formatDate((i as { eintreffen?: string }).eintreffen) },
+      {
+        label: 'Eingetroffen',
+        value: (i) => formatDate((i as { eintreffen?: string }).eintreffen),
+      },
       { label: 'Abgerückt', value: (i) => formatDate((i as { abruecken?: string }).abruecken) },
       { label: 'Weitere Angaben', weight: 2.5, value: (i) => remainingFields(i, unitFields) },
     ],
@@ -313,7 +368,12 @@ export function buildArchiveReport(
       { label: 'Name', weight: 1.5, value: (c) => c.name },
       { label: 'Fahrzeug', value: (c) => c.vehicleName },
       { label: 'Funktion', value: (c) => c.funktion },
-      { label: 'Weitere Angaben', weight: 2.5, value: (c) => remainingFields(c, ['name', 'vehicleName', 'funktion', 'vehicleId', 'recipientId']) },
+      {
+        label: 'Weitere Angaben',
+        weight: 2.5,
+        value: (c) =>
+          remainingFields(c, ['name', 'vehicleName', 'funktion', 'vehicleId', 'recipientId']),
+      },
     ],
     (c) => keyText(c.name),
   );
@@ -322,17 +382,18 @@ export function buildArchiveReport(
   const diaryTypes = ['diary', 'gb', 'vehicle', 'tacticalUnit', 'spectrum'];
   const mapItems = active
     .filter((i) => !diaryTypes.includes(i.type))
-    .sort((a, b) =>
-      (layerName.get(a.layer) ?? '').localeCompare(layerName.get(b.layer) ?? '') ||
-      a.type.localeCompare(b.type) ||
-      (a.name ?? '').localeCompare(b.name ?? ''),
+    .sort(
+      (a, b) =>
+        (layerName.get(a.layer) ?? '').localeCompare(layerName.get(b.layer) ?? '') ||
+        a.type.localeCompare(b.type) ||
+        (a.name ?? '').localeCompare(b.name ?? ''),
     );
   const itemFields = ['type', 'name', 'beschreibung', 'lat', 'lng', 'layer', 'attachments'];
   addTable(
     'Elemente der Lage',
     mapItems,
     [
-      { label: 'Ebene', value: (i) => (i.layer ? layerName.get(i.layer) ?? i.layer : 'Einsatz') },
+      { label: 'Ebene', value: (i) => (i.layer ? (layerName.get(i.layer) ?? i.layer) : 'Einsatz') },
       { label: 'Art', value: (i) => itemTypeLabel(i.type) },
       { label: 'Name', weight: 1.5, value: (i) => i.name },
       { label: 'Beschreibung', weight: 2, value: (i) => i.beschreibung },
@@ -342,14 +403,14 @@ export function buildArchiveReport(
         weight: 2.5,
         value: (i) => {
           const extra = remainingFields(i, itemFields);
-          const drawing = i.type === 'drawing'
-            ? `Striche: ${(i as ExportDrawingItem).strokes?.length ?? 0}`
-            : '';
-          const files = i.type === 'marker'
-            ? ((i as FcMarker).attachments ?? [])
-                .map((a) => (typeof a === 'string' ? a.split('/').pop() : a.name))
-                .join(', ')
-            : '';
+          const drawing =
+            i.type === 'drawing' ? `Striche: ${(i as ExportDrawingItem).strokes?.length ?? 0}` : '';
+          const files =
+            i.type === 'marker'
+              ? ((i as FcMarker).attachments ?? [])
+                  .map((a) => (typeof a === 'string' ? a.split('/').pop() : a.name))
+                  .join(', ')
+              : '';
           return [extra, drawing, files ? `Anhänge: ${files}` : ''].filter(Boolean).join('; ');
         },
       },
@@ -366,9 +427,30 @@ export function buildArchiveReport(
       { label: 'Art', weight: 0.4, value: (d) => d.art },
       { label: 'Von', weight: 0.8, value: (d) => d.von },
       { label: 'An', weight: 0.8, value: (d) => d.an },
-      { label: 'Eintrag', weight: 2.5, value: (d) => [d.name, d.beschreibung].filter(Boolean).join('\n') },
+      {
+        label: 'Eintrag',
+        weight: 2.5,
+        value: (d) => [d.name, d.beschreibung].filter(Boolean).join('\n'),
+      },
       { label: 'Erledigt', weight: 0.8, value: (d) => formatDate(d.erledigt) },
-      { label: 'Weitere Angaben', weight: 1.2, value: (d) => remainingFields(d, ['type', 'nummer', 'datum', 'art', 'von', 'an', 'name', 'beschreibung', 'erledigt', 'textRepresenation', 'layer']) },
+      {
+        label: 'Weitere Angaben',
+        weight: 1.2,
+        value: (d) =>
+          remainingFields(d, [
+            'type',
+            'nummer',
+            'datum',
+            'art',
+            'von',
+            'an',
+            'name',
+            'beschreibung',
+            'erledigt',
+            'textRepresenation',
+            'layer',
+          ]),
+      },
     ],
     (d) => keyText(d.name, d.beschreibung),
   );
@@ -382,8 +464,27 @@ export function buildArchiveReport(
       { label: 'Richtung', weight: 0.6, value: (g) => (g.ausgehend ? 'aus' : 'ein') },
       { label: 'Von', weight: 0.8, value: (g) => g.von },
       { label: 'An', weight: 0.8, value: (g) => g.an },
-      { label: 'Betreff / Inhalt', weight: 2.5, value: (g) => [g.name, g.beschreibung].filter(Boolean).join('\n') },
-      { label: 'Weitere Angaben', weight: 1.2, value: (g) => remainingFields(g, ['type', 'nummer', 'datum', 'ausgehend', 'von', 'an', 'name', 'beschreibung', 'layer']) },
+      {
+        label: 'Betreff / Inhalt',
+        weight: 2.5,
+        value: (g) => [g.name, g.beschreibung].filter(Boolean).join('\n'),
+      },
+      {
+        label: 'Weitere Angaben',
+        weight: 1.2,
+        value: (g) =>
+          remainingFields(g, [
+            'type',
+            'nummer',
+            'datum',
+            'ausgehend',
+            'von',
+            'an',
+            'name',
+            'beschreibung',
+            'layer',
+          ]),
+      },
     ],
     (g) => keyText(g.name, g.beschreibung),
   );
@@ -393,10 +494,23 @@ export function buildArchiveReport(
     backup.locations ?? [],
     [
       { label: 'Name', weight: 1.2, value: (l) => l.name },
-      { label: 'Adresse', weight: 1.2, value: (l) => [l.street, l.number, l.city].filter(Boolean).join(' ') },
+      {
+        label: 'Adresse',
+        weight: 1.2,
+        value: (l) => [l.street, l.number, l.city].filter(Boolean).join(' '),
+      },
       { label: 'Status', value: (l) => l.status },
-      { label: 'Beschreibung', weight: 1.5, value: (l) => [l.description, l.info].filter(Boolean).join('\n') },
-      { label: 'Weitere Angaben', weight: 2.5, value: (l) => remainingFields(l, ['name', 'street', 'number', 'city', 'status', 'description', 'info']) },
+      {
+        label: 'Beschreibung',
+        weight: 1.5,
+        value: (l) => [l.description, l.info].filter(Boolean).join('\n'),
+      },
+      {
+        label: 'Weitere Angaben',
+        weight: 2.5,
+        value: (l) =>
+          remainingFields(l, ['name', 'street', 'number', 'city', 'status', 'description', 'info']),
+      },
     ],
     (l) => keyText(l.name, [l.street, l.number, l.city].filter(Boolean).join(' '), l.description),
   );
@@ -410,7 +524,19 @@ export function buildArchiveReport(
       { label: 'Mitglieder', weight: 1.5, value: (t) => t.mitglieder },
       { label: 'Status', value: (t) => t.status },
       { label: 'Bereit seit', value: (t) => formatDate(t.bereitSeit) },
-      { label: 'Weitere Angaben', weight: 3, value: (t) => remainingFields(t, ['truppName', 'laufendeNummer', 'feuerwehr', 'mitglieder', 'status', 'bereitSeit']) },
+      {
+        label: 'Weitere Angaben',
+        weight: 3,
+        value: (t) =>
+          remainingFields(t, [
+            'truppName',
+            'laufendeNummer',
+            'feuerwehr',
+            'mitglieder',
+            'status',
+            'bereitSeit',
+          ]),
+      },
     ],
     (t) => keyText((t.mitglieder ?? []).join(', '), t.truppName),
   );
@@ -424,7 +550,19 @@ export function buildArchiveReport(
       { label: 'Ausgegeben an', value: (a) => a.ausgegebenAn },
       { label: 'Ausgabe', value: (a) => formatDate(a.ausgabeZeit) },
       { label: 'Rücknahme', value: (a) => formatDate(a.ruecknahmeZeit) },
-      { label: 'Weitere Angaben', weight: 2.5, value: (a) => remainingFields(a, ['geraetName', 'status', 'ausgegebenAn', 'ausgabeZeit', 'ruecknahmeZeit', 'geraetId']) },
+      {
+        label: 'Weitere Angaben',
+        weight: 2.5,
+        value: (a) =>
+          remainingFields(a, [
+            'geraetName',
+            'status',
+            'ausgegebenAn',
+            'ausgabeZeit',
+            'ruecknahmeZeit',
+            'geraetId',
+          ]),
+      },
     ],
     (a) => keyText(a.geraetName),
   );
@@ -439,7 +577,24 @@ export function buildArchiveReport(
       { label: 'Stunden', weight: 0.5, value: (g) => g.stunden },
       { label: 'Zeitpunkt', value: (g) => formatDate(g.zeitpunkt) },
       { label: 'Set', value: (g) => g.setName },
-      { label: 'Weitere Angaben', weight: 2, value: (g) => remainingFields(g, ['geraetName', 'art', 'menge', 'stunden', 'zeitpunkt', 'setName', 'groupId', 'geraetId', 'setId', 'setZuordnungId', 'bestandId']) },
+      {
+        label: 'Weitere Angaben',
+        weight: 2,
+        value: (g) =>
+          remainingFields(g, [
+            'geraetName',
+            'art',
+            'menge',
+            'stunden',
+            'zeitpunkt',
+            'setName',
+            'groupId',
+            'geraetId',
+            'setId',
+            'setZuordnungId',
+            'bestandId',
+          ]),
+      },
     ],
     (g) => keyText(g.geraetName),
   );
@@ -452,12 +607,38 @@ export function buildArchiveReport(
       { label: 'Probe', weight: 1.2, value: (s) => s.sampleName ?? s.name },
       { label: 'Gerät', value: (s) => s.deviceName },
       { label: 'Nuklid', value: (s) => s.matchedNuclide },
-      { label: 'Konfidenz', weight: 0.6, value: (s) => (typeof s.matchedConfidence === 'number' ? `${(s.matchedConfidence * 100).toFixed(1)} %` : '') },
+      {
+        label: 'Konfidenz',
+        weight: 0.6,
+        value: (s) =>
+          typeof s.matchedConfidence === 'number'
+            ? `${(s.matchedConfidence * 100).toFixed(1)} %`
+            : '',
+      },
       { label: 'Beginn', value: (s) => formatDate(s.startTime) },
       { label: 'Ende', value: (s) => formatDate(s.endTime) },
       // Die Messkanäle sind Zahlenreihen mit tausenden Werten — für einen
       // Bericht unlesbar; sie stehen vollständig in der Sicherung.
-      { label: 'Weitere Angaben', weight: 2, value: (s) => remainingFields(s, ['type', 'name', 'sampleName', 'deviceName', 'matchedNuclide', 'matchedConfidence', 'startTime', 'endTime', 'counts', 'energies', 'spectrum', 'channels', 'layer']) },
+      {
+        label: 'Weitere Angaben',
+        weight: 2,
+        value: (s) =>
+          remainingFields(s, [
+            'type',
+            'name',
+            'sampleName',
+            'deviceName',
+            'matchedNuclide',
+            'matchedConfidence',
+            'startTime',
+            'endTime',
+            'counts',
+            'energies',
+            'spectrum',
+            'channels',
+            'layer',
+          ]),
+      },
     ],
     (s) => keyText(s.sampleName, s.name),
     'Kanaldaten der Spektren sind nur in der Sicherung enthalten.',
@@ -477,10 +658,11 @@ export function buildArchiveReport(
   addTable(
     'Kostenersatz',
     backup.kostenersatz ?? [],
-    [
-      { label: 'Berechnung', weight: 5, value: (k) => remainingFields(k, []) },
-    ],
+    [{ label: 'Berechnung', weight: 5, value: (k) => remainingFields(k, []) }],
     (k) => keyText(k.recipient?.name, remainingFields(k, [])),
+    isExport
+      ? 'Den Beleg je Berechnung gibt es in der Einsatzkarte unter Kostenersatz.'
+      : 'Der Beleg je Berechnung liegt als PDF im Ordner „Kostenersatz" neben diesem Bericht.',
   );
 
   addTable(
@@ -489,8 +671,16 @@ export function buildArchiveReport(
     [
       { label: 'Name', weight: 1.2, value: (l) => l.name },
       { label: 'Beschreibung', weight: 1.5, value: (l) => l.beschreibung },
-      { label: 'Datenfelder', weight: 1.5, value: (l) => (l.dataSchema ?? []).map((f) => `${f.label}${f.unit ? ` (${f.unit})` : ''}`) },
-      { label: 'Weitere Angaben', weight: 2, value: (l) => remainingFields(l, ['name', 'beschreibung', 'dataSchema', 'type']) },
+      {
+        label: 'Datenfelder',
+        weight: 1.5,
+        value: (l) => (l.dataSchema ?? []).map((f) => `${f.label}${f.unit ? ` (${f.unit})` : ''}`),
+      },
+      {
+        label: 'Weitere Angaben',
+        weight: 2,
+        value: (l) => remainingFields(l, ['name', 'beschreibung', 'dataSchema', 'type']),
+      },
     ],
     (l) => keyText(l.name),
   );
@@ -506,7 +696,11 @@ export function buildArchiveReport(
   );
 
   const attachmentRows = [
-    ...(backup.firecallAttachments ?? []).map((a) => ({ name: a.name, source: 'Einsatz', type: a.mimeType ?? '' })),
+    ...(backup.firecallAttachments ?? []).map((a) => ({
+      name: a.name,
+      source: 'Einsatz',
+      type: a.mimeType ?? '',
+    })),
     ...backup.items.flatMap((i) =>
       i.type === 'marker'
         ? ((i as FcMarker).attachments ?? []).map((a) =>
@@ -526,7 +720,9 @@ export function buildArchiveReport(
       { label: 'Typ', value: (a) => a.type },
     ],
     (a) => keyText(a.name),
-    'Die Dateien liegen im Ordner „Anhänge" neben diesem Bericht.',
+    isExport
+      ? 'Die Dateien hängen in der Einsatzkarte am Einsatz bzw. am Element.'
+      : 'Die Dateien liegen im Ordner „Anhänge" neben diesem Bericht.',
   );
 
   addTable(
@@ -558,17 +754,27 @@ export function buildArchiveReport(
   // Das Audit-Log ist oft um ein Vielfaches größer als der Einsatz selbst. Im
   // Bericht steht je Benutzer und Aktion die Anzahl; jede einzelne Änderung
   // samt Stand davor und danach steht in der Sicherung.
-  const auditSummary = new Map<string, { user: string; action: string; count: number; last: string }>();
+  const auditSummary = new Map<
+    string,
+    { user: string; action: string; count: number; last: string }
+  >();
   for (const entry of backup.auditlog ?? []) {
     const key = `${entry.user}|${entry.action}`;
-    const current = auditSummary.get(key) ?? { user: entry.user, action: entry.action, count: 0, last: '' };
+    const current = auditSummary.get(key) ?? {
+      user: entry.user,
+      action: entry.action,
+      count: 0,
+      last: '',
+    };
     current.count += 1;
     if ((entry.timestamp ?? '') > current.last) current.last = entry.timestamp;
     auditSummary.set(key, current);
   }
   addTable(
     'Audit-Log',
-    [...auditSummary.values()].sort((a, b) => a.user.localeCompare(b.user) || a.action.localeCompare(b.action)),
+    [...auditSummary.values()].sort(
+      (a, b) => a.user.localeCompare(b.user) || a.action.localeCompare(b.action),
+    ),
     [
       { label: 'Benutzer', weight: 2, value: (a) => a.user },
       { label: 'Aktion', value: (a) => a.action },

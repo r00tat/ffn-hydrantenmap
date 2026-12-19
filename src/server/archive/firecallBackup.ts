@@ -27,10 +27,7 @@ import {
   type FirecallExport,
 } from '../../common/firecallBackup';
 import { displayFileName } from '../../common/attachmentName';
-import {
-  ARCHIVE_MAX_ATTACHMENT_BYTES,
-  type ArchiveCounts,
-} from '../../common/firecallArchive';
+import { ARCHIVE_MAX_ATTACHMENT_BYTES, type ArchiveCounts } from '../../common/firecallArchive';
 import { mapWithConcurrency } from '../../common/promise';
 import type {
   FcAttachment,
@@ -210,8 +207,7 @@ function uniqueName(used: Set<string>, name: string): string {
   let n = 2;
   while (used.has(candidate.toLowerCase())) {
     const dot = name.lastIndexOf('.');
-    candidate =
-      dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`;
+    candidate = dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`;
     n += 1;
   }
   used.add(candidate.toLowerCase());
@@ -226,10 +222,21 @@ export function attachmentFileName(url: string): string {
   return displayFileName(last.split('/').pop() ?? last);
 }
 
+export interface CollectOptions {
+  /**
+   * Anhänge herunterladen und einbetten (Vorgabe). Der PDF-Export der
+   * Druckseite braucht nur ihre Namen; ohne Download bleibt jeder Anhang als
+   * Eintrag mit Namen, aber ohne Daten stehen.
+   */
+  attachmentData?: boolean;
+}
+
 export async function collectFirecallBackup(
   firecallId: string,
   source: BackupSource,
+  options: CollectOptions = {},
 ): Promise<CollectedBackup> {
+  const withData = options.attachmentData !== false;
   const firecallData = await source.readFirecall();
   if (!firecallData) {
     throw new ArchiveError('firecallNotFound', `firecall ${firecallId} not found`);
@@ -250,7 +257,7 @@ export async function collectFirecallBackup(
     );
   }
 
-  const read = <T,>(name: string) =>
+  const read = <T>(name: string) =>
     source.readCollection([name]).then((docs) => docs.map((d) => withId<T>(d)));
 
   const S = BACKUP_SUBCOLLECTIONS;
@@ -308,6 +315,10 @@ export async function collectFirecallBackup(
   let totalBytes = 0;
 
   const download = async (url: string, sourceLabel: string) => {
+    if (!withData) {
+      const name = uniqueName(usedNames, attachmentFileName(url));
+      return { name, file: { data: Buffer.alloc(0) } as StoredFile };
+    }
     let file: StoredFile | undefined;
     try {
       file = await source.downloadFile(url);
@@ -351,7 +362,7 @@ export async function collectFirecallBackup(
       }
       const result = await download(attachment, marker.name || marker.id || 'Marker');
       if (!result) {
-        // Weg ist weg — der Verweis bleibt stehen und steht im Manifest.
+        // Weg ist weg — der Verweis bleibt stehen, die Archivierung vermerkt ihn.
         embedded.push(attachment);
         continue;
       }
@@ -423,15 +434,13 @@ function embeddedAttachments(backup: FirecallExport): number {
     if (item.type !== 'marker') return sum;
     return (
       sum +
-      ((item as FcMarker).attachments ?? []).filter(
-        (a) => typeof a !== 'string' && !!a.data,
-      ).length
+      ((item as FcMarker).attachments ?? []).filter((a) => typeof a !== 'string' && !!a.data).length
     );
   }, 0);
   return atMarkers + (backup.firecallAttachments ?? []).filter((a) => !!a.data).length;
 }
 
-/** Was eine Sicherung enthält — für das Manifest und für die Prüfung. */
+/** Was eine Sicherung enthält — für den Archivvermerk und für die Prüfung. */
 export function countBackup(backup: FirecallExport): ArchiveCounts {
   const history = backup.history ?? [];
   return {
@@ -497,12 +506,8 @@ export async function countFirecallInFirestore(
     count([S.kostenersatz]),
     count([S.auditlog]),
     count([S.history]),
-    mapWithConcurrency(drawingIds, CONCURRENCY, (id) =>
-      count([S.items, id, 'stroke']),
-    ).then(sum),
-    mapWithConcurrency(historyIds, CONCURRENCY, (id) => count([S.history, id, S.items])).then(
-      sum,
-    ),
+    mapWithConcurrency(drawingIds, CONCURRENCY, (id) => count([S.items, id, 'stroke'])).then(sum),
+    mapWithConcurrency(historyIds, CONCURRENCY, (id) => count([S.history, id, S.items])).then(sum),
   ]);
   return {
     items,

@@ -37,6 +37,11 @@ import { driveClient } from '../../server/drive/driveClient';
 import { inspectDriveFolder } from '../../server/drive/inspectFolder';
 import { listDriveFolders } from '../../server/drive/listFolders';
 import { firestore } from '../../server/firebase/admin';
+import {
+  kostenersatzPdfFileName,
+  loadKostenersatzCalculation,
+  renderKostenersatzPdf,
+} from '../../server/kostenersatz/renderKostenersatzPdf';
 import { getDefaultStorageBucket } from '../../server/firebase/storageBucket';
 import { FIRECALL_COLLECTION_ID, type Firecall } from '../firebase/firestore';
 
@@ -170,6 +175,15 @@ export async function archiveFirecallToDrive(
       renderMap: (points) => renderStaticMap(points),
       renderPdf: (report, options) => renderArchivePdf(report, options),
       verifyPdf: (pdf, report) => verifyArchivePdf(pdf, report),
+      // Der Beleg je Berechnung, wie ihn der Kostenersatz-Download liefert. Das
+      // Archiv enthält die Berechnungen ohnehin vollständig (Sicherung, Bericht);
+      // `gruppe.manage` genügt daher wie für die übrige Sicherung.
+      renderKostenersatz: async (calculationId) => {
+        const calculation = await loadKostenersatzCalculation(firecallId, calculationId);
+        if (!calculation) throw new Error(`calculation ${calculationId} not found`);
+        const data = await renderKostenersatzPdf(firecall as Firecall, calculation);
+        return { name: kostenersatzPdfFileName(firecall as Firecall, calculation), data };
+      },
       user: session.user.email ?? '',
       groupName: await groupName(group),
       saveResult: async (result, record) => {

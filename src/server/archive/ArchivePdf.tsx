@@ -98,7 +98,13 @@ export interface ArchivePdfProps {
   footer: string;
 }
 
-export default function ArchivePdf({ report, tables, withHeader, mapImage, footer }: ArchivePdfProps) {
+export default function ArchivePdf({
+  report,
+  tables,
+  withHeader,
+  mapImage,
+  footer,
+}: ArchivePdfProps) {
   return (
     <Document title={report.title} author="Einsatzkarte" language="de">
       <Page size="A4" orientation="landscape" style={styles.page}>

@@ -33,7 +33,7 @@ export interface FirecallArchiveConfig {
 /** Dateinamen im Archivordner eines Einsatzes. */
 export const ARCHIVE_PDF_FILE = 'Einsatzbericht.pdf';
 export const ARCHIVE_BACKUP_FILE = 'Sicherung.json';
-export const ARCHIVE_MANIFEST_FILE = 'Manifest.json';
+export const ARCHIVE_KOSTENERSATZ_FOLDER = 'Kostenersatz';
 export const ARCHIVE_ATTACHMENTS_FOLDER = 'Anhänge';
 
 /**
@@ -49,7 +49,7 @@ export type ArchiveStatus = 'archived' | 'deleted';
 
 /**
  * Anzahl der Dokumente je Teil der Sicherung. Dieselben Schlüssel stehen im
- * Manifest, im Archivvermerk und in der Prüfung gegen Firestore.
+ * Archivvermerk und in der Prüfung gegen Firestore.
  */
 export interface ArchiveCounts {
   items: number;

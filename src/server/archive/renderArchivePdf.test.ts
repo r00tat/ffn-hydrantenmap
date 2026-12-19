@@ -16,8 +16,22 @@ function sampleBackup(diaryCount = 3): FirecallExport {
     sybosEinsatzablauf: 'Erkundung, Innenangriff mit zwei Trupps, Nachlöscharbeiten.',
     backupVersion: 2,
     items: [
-      { id: 'v1', type: 'vehicle', name: 'TLFA 4000', fw: 'Musterdorf', lat: 47.9, lng: 16.8 } as never,
-      { id: 'm1', type: 'marker', name: 'Gasabsperrung Keller', beschreibung: 'Haupthahn zu', lat: 47.91, lng: 16.81 },
+      {
+        id: 'v1',
+        type: 'vehicle',
+        name: 'TLFA 4000',
+        fw: 'Musterdorf',
+        lat: 47.9,
+        lng: 16.8,
+      } as never,
+      {
+        id: 'm1',
+        type: 'marker',
+        name: 'Gasabsperrung Keller',
+        beschreibung: 'Haupthahn zu',
+        lat: 47.91,
+        lng: 16.81,
+      },
       { id: 'x1', type: 'unbekannterTyp', name: 'Neuer Elementtyp', lat: 47.92, lng: 16.82 },
       ...Array.from({ length: diaryCount }, (_, i) => ({
         id: `d${i}`,
@@ -30,18 +44,57 @@ function sampleBackup(diaryCount = 3): FirecallExport {
       { id: 'del', type: 'marker', name: 'Irrtümlich gesetzt', deleted: true },
     ],
     chat: [
-      { id: 'c1', uid: 'u', name: 'Maxi Muster', message: 'Wasserversorgung über Hydrant H12 steht 👍', timestamp: '2026-03-01T10:10:00Z' },
+      {
+        id: 'c1',
+        uid: 'u',
+        name: 'Maxi Muster',
+        message: 'Wasserversorgung über Hydrant H12 steht 👍',
+        timestamp: '2026-03-01T10:10:00Z',
+      },
     ],
     layers: [{ id: 'l1', type: 'layer', name: 'Messpunkte' }],
-    history: [{ id: 'h1', description: 'Lage um 10:30', createdAt: '2026-03-01T10:30:00Z', snapshotItems: [] }],
+    history: [
+      {
+        id: 'h1',
+        description: 'Lage um 10:30',
+        createdAt: '2026-03-01T10:30:00Z',
+        snapshotItems: [],
+      },
+    ],
     locations: [
-      { id: 'loc1', name: 'Hauptgebäude', street: 'Musterstraße', number: '1', city: 'Musterdorf', status: 'in arbeit', description: '', info: '' } as never,
+      {
+        id: 'loc1',
+        name: 'Hauptgebäude',
+        street: 'Musterstraße',
+        number: '1',
+        city: 'Musterdorf',
+        status: 'in arbeit',
+        description: '',
+        info: '',
+      } as never,
     ],
     kostenersatz: [],
     auditlog: [],
-    crew: [{ id: 'cr1', recipientId: 'r', name: 'Erika Beispiel', vehicleId: 'v1', vehicleName: 'TLFA 4000', funktion: 'Maschinist' }],
+    crew: [
+      {
+        id: 'cr1',
+        recipientId: 'r',
+        name: 'Erika Beispiel',
+        vehicleId: 'v1',
+        vehicleName: 'TLFA 4000',
+        funktion: 'Maschinist',
+      },
+    ],
     geraetEinsatz: [
-      { id: 'ge1', groupId: 'g1', geraetId: 'x', geraetName: 'Ölbindemittel Sack', art: 'verbrauch', menge: 3, zeitpunkt: '2026-03-01T11:00:00Z' } as never,
+      {
+        id: 'ge1',
+        groupId: 'g1',
+        geraetId: 'x',
+        geraetName: 'Ölbindemittel Sack',
+        art: 'verbrauch',
+        menge: 3,
+        zeitpunkt: '2026-03-01T11:00:00Z',
+      } as never,
     ],
   };
 }

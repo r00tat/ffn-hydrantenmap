@@ -785,12 +785,12 @@
       "fromTo": "Von / An",
       "entry": "Eintrag"
     },
-    "mapImageAlt": "Einsatzkarte",
     "doneAt": "✓ erledigt {time}",
     "sectionAblauf": "Einsatzablauf",
     "sectionMannschaft": "Mannschaft und Fahrten",
     "sectionAtemschutz": "Atemschutz",
-    "sectionGeraete": "Geräte & Material"
+    "sectionGeraete": "Geräte & Material",
+    "pdfError": "Der Einsatzbericht konnte nicht erstellt werden. Bitte versuche es noch einmal."
   },
   "sybos": {
     "title": "Übertrag nach Sybos",
@@ -5784,7 +5784,7 @@
     "noAccess": "Für das Archiv brauchst du das Recht „Gruppe verwalten“.",
     "config": {
       "title": "Standard-Archivordner im Drive",
-      "hint": "Standardordner beim Archivieren: Darin entsteht je Einsatz ein Ordner Jahr/Datum_Name mit Einsatzbericht (PDF), Sicherung (JSON), Manifest und Anhängen. Beim Archivieren lässt sich auch ein anderer Ordner wählen. Der Ordner muss in einem Shared Drive liegen und mit dem Dienstkonto der Einsatzkarte geteilt sein. Leer lassen und speichern entfernt den Ordner.",
+      "hint": "Standardordner beim Archivieren: Darin entsteht je Einsatz ein Ordner Jahr/Datum_Name mit Einsatzbericht (PDF), Sicherung (JSON, direkt importierbar) und Anhängen. Beim Archivieren lässt sich auch ein anderer Ordner wählen. Der Ordner muss in einem Shared Drive liegen und mit dem Dienstkonto der Einsatzkarte geteilt sein. Leer lassen und speichern entfernt den Ordner.",
       "folder": "Ordner-ID oder Link",
       "save": "Prüfen und speichern",
       "saved": "Gespeichert: Ordner „{folder}“ im Shared Drive „{drive}“.",

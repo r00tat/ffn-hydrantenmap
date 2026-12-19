@@ -785,12 +785,12 @@
       "fromTo": "From / To",
       "entry": "Entry"
     },
-    "mapImageAlt": "Operations map",
     "doneAt": "✓ done {time}",
     "sectionAblauf": "Course of operation",
     "sectionMannschaft": "Crew and trips",
     "sectionAtemschutz": "Breathing apparatus",
-    "sectionGeraete": "Equipment & supplies"
+    "sectionGeraete": "Equipment & supplies",
+    "pdfError": "The operation report could not be created. Please try again."
   },
   "sybos": {
     "title": "Transfer to Sybos",
@@ -5784,7 +5784,7 @@
     "noAccess": "You need the “manage group” permission for the archive.",
     "config": {
       "title": "Default archive folder in Drive",
-      "hint": "Default folder for archiving: for every operation a folder year/date_name is created in it, containing the report (PDF), backup (JSON), manifest and attachments. Another folder can be chosen when archiving. The folder must be in a shared drive and be shared with the app's service account. Leave empty and save to remove the folder.",
+      "hint": "Default folder for archiving: for every operation a folder year/date_name is created in it, containing the report (PDF), backup (JSON, importable as is) and attachments. Another folder can be chosen when archiving. The folder must be in a shared drive and be shared with the app's service account. Leave empty and save to remove the folder.",
       "folder": "Folder ID or link",
       "save": "Check and save",
       "saved": "Saved: folder “{folder}” in shared drive “{drive}”.",

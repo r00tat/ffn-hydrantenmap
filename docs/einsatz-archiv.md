@@ -6,7 +6,7 @@ in drei Schritten aus der App nehmen:
 
 1. **Nur lesen** — der Einsatz ist eingefroren.
 2. **Ins Drive archivieren** — Bericht als PDF, vollständige Sicherung,
-   Anhänge und Manifest in einen eigenen Ordner, jede Datei geprüft.
+   Anhänge in einen eigenen Ordner, jede Datei geprüft.
 3. **Löschen** (optional) — nur nach erneuter Prüfung der Archivdateien.
 
 Alles in der Einsatzliste, je Einsatz über das Archiv-Symbol oder für mehrere
@@ -81,8 +81,14 @@ schreibt dann **keinen** Vermerk:
    Modell als Pflicht markiert. Fehlt etwas, scheitert die Archivierung.
 4. **Hochladen** in `<Standardordner>/<Jahr>/<Datum_Name>` oder, bei selbst
    gewähltem Ordner, direkt in `<gewählter Ordner>/<Datum_Name>`: `Einsatzbericht.pdf`,
-   `Sicherung.json`, Ordner `Anhänge` mit den Originaldateien, `Manifest.json`
-   und eine Verknüpfung „Fotos" auf den Drive-Fotoordner des Einsatzes.
+   `Sicherung.json`, Ordner `Anhänge` mit den Originaldateien, Ordner
+   `Kostenersatz` mit einem Beleg je Berechnung und eine
+   Verknüpfung „Fotos" auf den Drive-Fotoordner des Einsatzes. Bewusst nur
+   **eine** JSON-Datei, die Sicherung im Format des Downloads: Sie lässt sich
+   so direkt über „Einsatz importieren" einlesen. Ein eigenes Manifest gab es
+   anfangs; Zählung, Prüfsummen und Hinweise stehen aber im Archivvermerk der
+   App, was nicht im Archiv liegt, steht im PDF. Die Kartenkacheln kommen wie
+   in der App von `mapsneu.wien.gv.at`.
    Für jede Datei vergleicht der Server MD5 und Größe laut Drive mit den
    lokalen Werten.
 5. **Zurücklesen**: `Sicherung.json` wird aus dem Drive geladen, geparst und
@@ -156,7 +162,7 @@ Erreichbarkeit durch das Dienstkonto, nicht auf die Gruppe.
 
 ### Warum das PDF am Server entsteht
 
-Die Druckseite des Einsatzes (`html2pdf`) taugt nicht als Archiv:
+Der frühere PDF-Export der Druckseite (`html2pdf` im Browser) taugte nicht als Archiv:
 
 - Sie rendert die ganze Seite in ein Canvas. Große Einsätze sprengen die
   Canvas-Grenze des Browsers, und das PDF hat dann leere oder abgeschnittene
@@ -171,7 +177,35 @@ Einsatzmittel, Besatzung, alle Elemente der Lage mit ihren übrigen Feldern
 Geschäftsbuch, Einsatzorte, Atemschutz, Geräte und Material, Messungen, Chat,
 Kostenersatz, Ebenen, Kartenebenen, Anhänge, gelöschte Elemente, Verlauf und
 eine Zusammenfassung des Audit-Logs. Das PDF ist deutsch, unabhängig von der
-Sprache des Benutzers — es ist ein Dokument der Feuerwehr.
+Sprache des Benutzers — es ist ein Dokument der Feuerwehr. Querformat, weil
+die breiten Tabellen (Einsatztagebuch mit acht Spalten, „Weitere Angaben")
+darauf lesbar bleiben.
+
+### PDF-Export der Druckseite
+
+Es gibt nur **einen** PDF-Export. Der Knopf „PDF" auf der Druckseite lädt
+denselben Bericht vom Server (`GET /api/einsatz/<id>/bericht`,
+`renderFirecallReportPdf`); der frühere Export im Browser (`html2pdf.js`) ist
+entfernt. „Drucken" bleibt der Druck der Seite über den Browser.
+
+Unterschiede zum Archiv: Jeder, der den Einsatz sehen darf, auch ein Gast,
+bekommt den Bericht. Den Kostenersatz nimmt er nur mit `kostenersatz.use` in
+der Gruppe des Einsatzes auf, wie die Firestore-Regeln. Anhänge lädt der
+Export nicht herunter (`attachmentData: false`), der Bericht nennt nur ihre
+Namen. Die Prüfung gegen Firestore und das Zurücklesen des Textes gehören
+zum Archivieren vor dem Löschen und entfallen hier. Statt „Archiviert" steht
+„Erstellt" im Kopf.
+
+### Kostenersatz-Belege
+
+Je Kostenersatz-Berechnung legt das Archiv zusätzlich den Beleg als PDF in den
+Unterordner `Kostenersatz` — denselben, den der Kostenersatz-Download liefert
+(`renderKostenersatzPdf` in `src/server/kostenersatz/`, auch von
+`/api/kostenersatz/pdf` genutzt). Jeder Beleg wird wie die übrigen Dateien
+per MD5 geprüft und steht in `archive.files`. Fehlen der Gruppe Absender oder
+Bankverbindung (siehe [gruppen-stammdaten.md](gruppen-stammdaten.md)), entsteht
+kein Beleg; das Archiv vermerkt eine Warnung und bricht nicht ab, denn die
+Berechnung steht vollständig in Sicherung und Bericht.
 
 ### Grenzen der Laufzeit
 
