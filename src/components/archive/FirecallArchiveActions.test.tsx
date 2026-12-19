@@ -10,6 +10,7 @@ const actions = vi.hoisted(() => ({
   deleteArchivedFirecallAction: vi.fn(),
   getArchiveConfig: vi.fn(),
   listArchiveDriveFolders: vi.fn(),
+  getArchiveServiceAccount: vi.fn(),
 }));
 vi.mock('./archiveActions', () => actions);
 
@@ -36,6 +37,7 @@ beforeEach(() => {
   actions.archiveFirecallToDrive.mockResolvedValue({ ok: true, value: { warnings: [] } });
   actions.deleteArchivedFirecallAction.mockResolvedValue({ ok: true, value: undefined });
   actions.getArchiveConfig.mockResolvedValue({ ok: true, value: { archiveFolderId: 'std' } });
+  actions.getArchiveServiceAccount.mockResolvedValue({ ok: true, value: null });
 });
 
 /** Ordnerdialog bestätigen, sobald der Standardordner geladen ist. */

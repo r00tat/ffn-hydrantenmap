@@ -32,6 +32,7 @@ import {
 import { ArchiveError } from '../../server/archive/firecallBackup';
 import { renderArchivePdf, verifyArchivePdf } from '../../server/archive/renderArchivePdf';
 import { renderStaticMap } from '../../server/archive/staticMap';
+import { driveServiceAccountEmail } from '../../server/auth/driveAuth';
 import { driveClient } from '../../server/drive/driveClient';
 import { inspectDriveFolder } from '../../server/drive/inspectFolder';
 import { listDriveFolders } from '../../server/drive/listFolders';
@@ -292,6 +293,52 @@ export async function listArchiveDriveFolders(
   try {
     await actionPermissionRequired(groupId, 'gruppe.manage');
     return { ok: true, value: await listDriveFolders(parentId) };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+/**
+ * Adresse des Dienstkontos, mit der ein Ordner geteilt sein muss, damit er im
+ * Drive-Picker erscheint und das Archiv hineinschreiben kann.
+ */
+export async function getArchiveServiceAccount(
+  groupId: string,
+): Promise<ArchiveActionResult<string | null>> {
+  try {
+    await actionPermissionRequired(groupId, 'gruppe.manage');
+    return { ok: true, value: await driveServiceAccountEmail() };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+/**
+ * Ordner aus einem eingefügten Link oder einer ID für den Drive-Picker öffnen.
+ * Für Ordner, die nur einzeln mit dem Dienstkonto geteilt sind und deshalb
+ * unter den Shared Drives nicht auftauchen. Der Ordner muss in einem Shared
+ * Drive liegen: In „Meine Ablage" hat das Dienstkonto keinen Speicherplatz.
+ */
+export async function openArchiveDriveFolder(
+  groupId: string,
+  input: string,
+): Promise<ArchiveActionResult<{ id: string; name: string }>> {
+  try {
+    await actionPermissionRequired(groupId, 'gruppe.manage');
+    const id = parseDriveFolderId(input);
+    if (!id) return { ok: false, code: 'notFound', message: 'empty folder id' };
+    const check = await inspectDriveFolder(id);
+    if (!check.success) {
+      return {
+        ok: false,
+        code: check.error === 'notAFolder' ? 'notAFolder' : 'notFound',
+        message: check.error ?? 'folder not reachable',
+      };
+    }
+    if (!check.inSharedDrive) {
+      return { ok: false, code: 'notInSharedDrive', message: 'folder is not in a shared drive' };
+    }
+    return { ok: true, value: { id, name: check.folderName ?? id } };
   } catch (err) {
     return failure(err);
   }

@@ -24,13 +24,21 @@ export async function inspectDriveFolder(folderId: string): Promise<DriveFolderC
     }
     let driveName: string | undefined;
     if (folder.data.driveId) {
-      const shared = await drive.drives.get({ driveId: folder.data.driveId });
-      driveName = shared.data.name ?? undefined;
+      // Ist der Ordner nur einzeln mit dem Dienstkonto geteilt, ist es kein
+      // Mitglied des Drives und `drives.get` scheitert. Der Ordner bleibt
+      // trotzdem beschreibbar; nur der Name des Drives fehlt dann.
+      try {
+        const shared = await drive.drives.get({ driveId: folder.data.driveId });
+        driveName = shared.data.name ?? undefined;
+      } catch {
+        driveName = undefined;
+      }
     }
     return {
       success: true,
       folderName: folder.data.name ?? undefined,
       driveName,
+      inSharedDrive: !!folder.data.driveId,
     };
   } catch (err) {
     console.error('drive folder check failed', err);

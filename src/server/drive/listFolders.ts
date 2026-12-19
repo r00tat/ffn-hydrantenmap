@@ -16,7 +16,13 @@ const byName = (a: DriveFolderEntry, b: DriveFolderEntry) => a.name.localeCompar
 /**
  * Ordner für den Drive-Picker, so wie das Dienstkonto sie sieht: ohne
  * `parentId` die Shared Drives, in denen es Mitglied ist, sonst die
- * Unterordner. Dateien zeigt der Picker nicht — gewählt wird nur ein Ordner.
+ * Unterordner.
+ *
+ * Ordner, die nur einzeln mit dem Dienstkonto geteilt sind, tauchen hier nicht
+ * auf: `drives.list` kennt nur Drives mit Mitgliedschaft, und `sharedWithMe`
+ * liefert praktisch nur „Meine Ablage" — dort hat das Dienstkonto keinen
+ * Speicherplatz. Für solche Ordner öffnet der Picker einen eingefügten Link
+ * (`openArchiveDriveFolder`). Dateien zeigt der Picker nicht — gewählt wird nur ein Ordner.
  *
  * Bewusst über das Dienstkonto und nicht über den Google Picker im Browser:
  * Schreiben tut beim Archivieren das Dienstkonto. Was hier auftaucht, kann

@@ -41,3 +41,22 @@ export async function driveAccessToken(): Promise<string> {
   if (!token) throw new Error('no access token for drive');
   return token;
 }
+
+/**
+ * E-Mail-Adresse des Dienstkontos, mit dem Drive aufgerufen wird. Mit genau
+ * dieser Adresse muss ein Ordner oder Shared Drive geteilt sein, damit die App
+ * ihn sieht und beschreiben kann. Aus dem Schlüssel in `GOOGLE_SERVICE_ACCOUNT`
+ * oder, auf Cloud Run, aus den Laufzeit-Anmeldedaten; `null`, wenn sich keine
+ * Adresse ermitteln lässt (etwa lokal mit Benutzer-ADC).
+ */
+export async function driveServiceAccountEmail(): Promise<string | null> {
+  const auth = createDriveAuth();
+  if (auth instanceof JWT) return auth.email ?? null;
+  try {
+    const credentials = await auth.getCredentials();
+    return credentials.client_email ?? null;
+  } catch (err) {
+    console.warn('drive service account email unavailable', err);
+    return null;
+  }
+}

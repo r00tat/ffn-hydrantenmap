@@ -27,7 +27,10 @@ export interface DriveConfig {
 export interface DriveFolderCheck {
   success: boolean;
   folderName?: string;
+  /** Fehlt, wenn das Dienstkonto nur den Ordner, nicht das Drive sieht. */
   driveName?: string;
+  /** Ordner liegt in einem Shared Drive (nicht in „Meine Ablage"). */
+  inSharedDrive?: boolean;
   error?: string;
 }
 

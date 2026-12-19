@@ -5784,7 +5784,7 @@
     "noAccess": "You need the “manage group” permission for the archive.",
     "config": {
       "title": "Default archive folder in Drive",
-      "hint": "Default folder for archiving: for every operation a folder year/date_name is created in it, containing the report (PDF), backup (JSON), manifest and attachments. Another folder can be chosen when archiving. The folder must be in a shared drive in which the app's service account is a member. Leave empty and save to remove the folder.",
+      "hint": "Default folder for archiving: for every operation a folder year/date_name is created in it, containing the report (PDF), backup (JSON), manifest and attachments. Another folder can be chosen when archiving. The folder must be in a shared drive and be shared with the app's service account. Leave empty and save to remove the folder.",
       "folder": "Folder ID or link",
       "save": "Check and save",
       "saved": "Saved: folder “{folder}” in shared drive “{drive}”.",
@@ -5807,7 +5807,7 @@
     },
     "target": {
       "title": "Archive {count, plural, one {operation} other {# operations}} to Drive",
-      "hint": "Prefilled is the group's archive folder; each operation gets a folder below the year in it. You can enter another folder instead (ID or Drive link); the operation folder is then created directly in it. The folder must be in a shared drive in which the app's service account is a member.",
+      "hint": "Prefilled is the group's archive folder; each operation gets a folder below the year in it. You can enter another folder instead (ID or Drive link); the operation folder is then created directly in it. The folder must be in a shared drive and be shared with the app's service account.",
       "folder": "Target folder (ID or link)",
       "isDefault": "Group default folder",
       "custom": "Custom folder instead of the default",
@@ -5820,9 +5820,22 @@
       "empty": "This folder has no subfolders.",
       "cancel": "Cancel",
       "select": "Choose “{name}”",
-      "selectNone": "Choose folder"
+      "selectNone": "Choose folder",
+      "link": "Link or ID of a folder",
+      "linkHint": "A folder shared on its own is not listed under the shared drives – paste its link instead.",
+      "open": "Open",
+      "openError": {
+        "notFound": "Folder not found. Is it shared with the service account?",
+        "notAFolder": "The link points to a file, not a folder.",
+        "notInSharedDrive": "The folder is in “My Drive”. The service account has no storage there – use a folder in a shared drive."
+      }
     },
-    "browse": "Choose in Drive"
+    "browse": "Choose in Drive",
+    "shareHint": {
+      "text": "For a folder to show up here and for the archive to write into it, share the shared drive or the folder in it with this service account of the Einsatzkarte, at least as contributor. Folders in “My Drive” do not work: the service account has no storage there.",
+      "copy": "Copy address",
+      "copied": "Copied"
+    }
   },
   "groupTabs": {
     "overview": "Members",

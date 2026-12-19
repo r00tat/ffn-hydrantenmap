@@ -5784,7 +5784,7 @@
     "noAccess": "Für das Archiv brauchst du das Recht „Gruppe verwalten“.",
     "config": {
       "title": "Standard-Archivordner im Drive",
-      "hint": "Standardordner beim Archivieren: Darin entsteht je Einsatz ein Ordner Jahr/Datum_Name mit Einsatzbericht (PDF), Sicherung (JSON), Manifest und Anhängen. Beim Archivieren lässt sich auch ein anderer Ordner wählen. Der Ordner muss in einem Shared Drive liegen, in dem das Dienstkonto der Einsatzkarte Mitglied ist. Leer lassen und speichern entfernt den Ordner.",
+      "hint": "Standardordner beim Archivieren: Darin entsteht je Einsatz ein Ordner Jahr/Datum_Name mit Einsatzbericht (PDF), Sicherung (JSON), Manifest und Anhängen. Beim Archivieren lässt sich auch ein anderer Ordner wählen. Der Ordner muss in einem Shared Drive liegen und mit dem Dienstkonto der Einsatzkarte geteilt sein. Leer lassen und speichern entfernt den Ordner.",
       "folder": "Ordner-ID oder Link",
       "save": "Prüfen und speichern",
       "saved": "Gespeichert: Ordner „{folder}“ im Shared Drive „{drive}“.",
@@ -5807,7 +5807,7 @@
     },
     "target": {
       "title": "{count, plural, one {Einsatz} other {# Einsätze}} ins Drive archivieren",
-      "hint": "Vorbelegt ist der Archivordner der Gruppe; darin entsteht je Einsatz ein Ordner unter dem Jahr. Du kannst stattdessen einen anderen Ordner angeben (ID oder Drive-Link), dann liegt der Einsatz-Ordner direkt darin. Der Ordner muss in einem Shared Drive liegen, in dem das Dienstkonto der Einsatzkarte Mitglied ist.",
+      "hint": "Vorbelegt ist der Archivordner der Gruppe; darin entsteht je Einsatz ein Ordner unter dem Jahr. Du kannst stattdessen einen anderen Ordner angeben (ID oder Drive-Link), dann liegt der Einsatz-Ordner direkt darin. Der Ordner muss in einem Shared Drive liegen und mit dem Dienstkonto der Einsatzkarte geteilt sein.",
       "folder": "Zielordner (ID oder Link)",
       "isDefault": "Standardordner der Gruppe",
       "custom": "Eigener Ordner statt des Standardordners",
@@ -5820,9 +5820,22 @@
       "empty": "Dieser Ordner hat keine Unterordner.",
       "cancel": "Abbrechen",
       "select": "„{name}“ wählen",
-      "selectNone": "Ordner wählen"
+      "selectNone": "Ordner wählen",
+      "link": "Link oder ID eines Ordners",
+      "linkHint": "Ein nur einzeln geteilter Ordner steht nicht unter den Shared Drives – füge dafür seinen Link ein.",
+      "open": "Öffnen",
+      "openError": {
+        "notFound": "Ordner nicht gefunden. Ist er mit dem Dienstkonto geteilt?",
+        "notAFolder": "Der Link zeigt auf eine Datei, nicht auf einen Ordner.",
+        "notInSharedDrive": "Der Ordner liegt in „Meine Ablage“. Dort hat das Dienstkonto keinen Speicherplatz – nimm einen Ordner in einem Shared Drive."
+      }
     },
-    "browse": "Im Drive auswählen"
+    "browse": "Im Drive auswählen",
+    "shareHint": {
+      "text": "Damit ein Ordner hier erscheint und das Archiv hineinschreiben kann, teile das Shared Drive oder den Ordner darin mit diesem Dienstkonto der Einsatzkarte, mindestens als Mitbearbeiter. Ordner in „Meine Ablage“ gehen nicht: Das Dienstkonto hat dort keinen Speicherplatz.",
+      "copy": "Adresse kopieren",
+      "copied": "Kopiert"
+    }
   },
   "groupTabs": {
     "overview": "Mitglieder",

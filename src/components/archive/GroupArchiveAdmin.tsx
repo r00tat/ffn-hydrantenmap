@@ -27,6 +27,7 @@ import { useCan } from '../../hooks/usePermissions';
 import MonitorGroupSwitcher from '../monitor/MonitorGroupSwitcher';
 import { getArchiveConfig, listArchiveRecords, saveArchiveConfig } from './archiveActions';
 import DriveFolderPicker from './DriveFolderPicker';
+import DriveShareHint from './DriveShareHint';
 
 function formatDate(value?: string): string {
   if (!value) return '';
@@ -137,6 +138,7 @@ export default function GroupArchiveAdmin({ groupId }: { groupId: string }) {
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             {t('config.hint')}
           </Typography>
+          <DriveShareHint groupId={groupId} />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: 'start' }}>
             <TextField
               label={t('config.folder')}
