@@ -8,7 +8,10 @@ gepflegt auf der Seite „Ausrückeordnung" (`/ausrueckeordnung`, eigener
 Menüpunkt, Recht `personal.manage`) in den Reitern „Ausrückeordnung",
 „Einteilungsregeln" und „Rang je Qualifikation". Diese waren früher Reiter von
 „Personal"; dort steht jetzt nur der Personalstand. Gesucht werden sie aber,
-wenn es um das Ausrücken geht, nicht beim Pflegen der Personen.
+wenn es um das Ausrücken geht, nicht beim Pflegen der Personen. Ebenfalls
+dort, im Reiter „Funktionen", liegen Kürzel und Farben der Funktionen der
+Besatzung (früher auf der Gruppenseite, siehe
+[monitor-einbindung.md](monitor-einbindung.md), „Funktionen der Besatzung").
 
 Code: `src/common/crewProposal/` (rein, ohne Firebase), Server Actions in
 `src/app/groups/einteilungRulesActions.ts`, Oberfläche in

@@ -30,6 +30,9 @@ vi.mock('./einteilung/PersonRanksTab', () => ({
 vi.mock('./einteilung/HiddenRecipientsTab', () => ({
   default: ({ groupId }: { groupId: string }) => <div>HiddenRecipientsTab {groupId}</div>,
 }));
+vi.mock('./einteilung/CrewFunktionenTab', () => ({
+  default: ({ groupId }: { groupId: string }) => <div>CrewFunktionenTab {groupId}</div>,
+}));
 vi.mock('./einteilung/EinteilungRulesAdmin', () => ({
   default: ({ groupId }: { groupId: string }) => <div>EinteilungRulesAdmin {groupId}</div>,
 }));
@@ -93,5 +96,12 @@ describe('DispatchOrderPage', () => {
     renderWithIntl(<DispatchOrderPage />);
     fireEvent.click(screen.getByRole('tab', { name: 'Rang je Qualifikation' }));
     expect(screen.getByText('PersonRanksTab g1')).toBeInTheDocument();
+  });
+
+  it('zeigt die Funktionen der Besatzung in einem eigenen Reiter', () => {
+    asGroupAdmin();
+    renderWithIntl(<DispatchOrderPage />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Funktionen' }));
+    expect(screen.getByText('CrewFunktionenTab g1')).toBeInTheDocument();
   });
 });

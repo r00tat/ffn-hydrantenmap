@@ -58,7 +58,6 @@ import SmsIcon from '@mui/icons-material/Sms';
 import StorageIcon from '@mui/icons-material/Storage';
 import TimerIcon from '@mui/icons-material/Timer';
 import TvIcon from '@mui/icons-material/Tv';
-import PaletteIcon from '@mui/icons-material/Palette';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import WarningIcon from '@mui/icons-material/Warning';
 import WaterDropIcon from '@mui/icons-material/WaterDrop';
@@ -532,14 +531,6 @@ export function useDrawerItems(): {
                 text: t('monitorLinks'),
                 icon: <TvIcon />,
                 href: `/groups/${monitorGroupId}/monitor`,
-              },
-              // Kürzel und Farben der Funktionen in der Besatzung, dieselbe
-              // Gruppe und dasselbe Recht wie die Monitore.
-              {
-                id: 'crewFunktionen',
-                text: t('crewFunktionen'),
-                icon: <PaletteIcon />,
-                href: `/groups/${monitorGroupId}/funktionen`,
               },
             ]
           : []),

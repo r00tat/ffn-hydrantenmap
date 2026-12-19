@@ -23,11 +23,11 @@ beforeEach(() => {
 });
 
 describe('saveCrewFunktionen', () => {
-  it('verlangt gruppe.manage in der Gruppe', async () => {
+  it('verlangt personal.manage in der Gruppe', async () => {
     permissionRequiredMock.mockRejectedValue(new Error('forbidden'));
     const result = await saveCrewFunktionen({ groupId: 'g1', funktionen: [] });
     expect(result.success).toBe(false);
-    expect(permissionRequiredMock).toHaveBeenCalledWith('g1', 'gruppe.manage');
+    expect(permissionRequiredMock).toHaveBeenCalledWith('g1', 'personal.manage');
     expect(setMock).not.toHaveBeenCalled();
   });
 
