@@ -3,7 +3,11 @@ import 'server-only';
 
 import { FieldValue } from 'firebase-admin/firestore';
 import { actionFirecallPermissionRequired, actionPermissionRequired } from '../../app/auth';
-import { parseDriveFolderId, type DriveFolderCheck } from '../../common/drive';
+import {
+  parseDriveFolderId,
+  type DriveFolderCheck,
+  type DriveFolderEntry,
+} from '../../common/drive';
 import {
   FIRECALL_ARCHIVE_COLLECTION_ID,
   FIRECALL_ARCHIVE_CONFIG_COLLECTION_ID,
@@ -30,6 +34,7 @@ import { renderArchivePdf, verifyArchivePdf } from '../../server/archive/renderA
 import { renderStaticMap } from '../../server/archive/staticMap';
 import { driveClient } from '../../server/drive/driveClient';
 import { inspectDriveFolder } from '../../server/drive/inspectFolder';
+import { listDriveFolders } from '../../server/drive/listFolders';
 import { firestore } from '../../server/firebase/admin';
 import { getDefaultStorageBucket } from '../../server/firebase/storageBucket';
 import { FIRECALL_COLLECTION_ID, type Firecall } from '../firebase/firestore';
@@ -271,6 +276,22 @@ export async function listArchiveRecords(
       .map((d) => d.data() as FirecallArchiveRecord)
       .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
     return { ok: true, value: records };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+/**
+ * Ordner für den Drive-Picker: ohne `parentId` die Shared Drives des
+ * Dienstkontos, sonst die Unterordner. Nur Ordnernamen, keine Dateien.
+ */
+export async function listArchiveDriveFolders(
+  groupId: string,
+  parentId?: string,
+): Promise<ArchiveActionResult<DriveFolderEntry[]>> {
+  try {
+    await actionPermissionRequired(groupId, 'gruppe.manage');
+    return { ok: true, value: await listDriveFolders(parentId) };
   } catch (err) {
     return failure(err);
   }

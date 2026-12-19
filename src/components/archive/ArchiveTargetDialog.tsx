@@ -7,11 +7,13 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
+import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { parseDriveFolderId } from '../../common/drive';
 import { getArchiveConfig } from './archiveActions';
+import DriveFolderPicker from './DriveFolderPicker';
 
 /**
  * Zielordner vor dem Archivieren wählen. Vorbelegt ist der Standardordner der
@@ -38,6 +40,8 @@ export default function ArchiveTargetDialog({
   const t = useTranslations('archiv');
   const [defaultFolder, setDefaultFolder] = useState<string | null>(null);
   const [folder, setFolder] = useState('');
+  const [picking, setPicking] = useState(false);
+  const [pickedName, setPickedName] = useState<{ id: string; name: string } | null>(null);
   // Der Dialog wird je Öffnen neu eingehängt (siehe Aufrufer); bis der
   // Standardordner da ist, steht `defaultFolder` auf null.
   const loading = !!groupId && defaultFolder === null;
@@ -69,21 +73,47 @@ export default function ArchiveTargetDialog({
         {loading ? (
           <CircularProgress size={24} />
         ) : (
-          <TextField
-            autoFocus
-            fullWidth
-            size="small"
-            label={t('target.folder')}
-            value={folder}
-            onChange={(e) => setFolder(e.target.value)}
-            helperText={
-              isDefault
-                ? t('target.isDefault')
-                : defaultFolder
-                  ? t('target.custom')
-                  : t('target.noDefault')
-            }
-            slotProps={{ htmlInput: { className: 't-archive-target-folder' } }}
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: 'start' }}>
+            <TextField
+              autoFocus
+              fullWidth
+              size="small"
+              label={t('target.folder')}
+              value={folder}
+              onChange={(e) => setFolder(e.target.value)}
+              helperText={
+                isDefault
+                  ? t('target.isDefault')
+                  : pickedName?.id === chosen
+                    ? pickedName.name
+                    : defaultFolder
+                      ? t('target.custom')
+                      : t('target.noDefault')
+              }
+              slotProps={{ htmlInput: { className: 't-archive-target-folder' } }}
+            />
+            {groupId && (
+              <Button
+                variant="outlined"
+                onClick={() => setPicking(true)}
+                className="t-archive-target-browse"
+                sx={{ flexShrink: 0 }}
+              >
+                {t('browse')}
+              </Button>
+            )}
+          </Stack>
+        )}
+        {picking && groupId && (
+          <DriveFolderPicker
+            open
+            groupId={groupId}
+            onCancel={() => setPicking(false)}
+            onSelect={(picked) => {
+              setPicking(false);
+              setPickedName(picked);
+              setFolder(picked.id);
+            }}
           />
         )}
       </DialogContent>

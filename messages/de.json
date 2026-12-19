@@ -5812,7 +5812,17 @@
       "isDefault": "Standardordner der Gruppe",
       "custom": "Eigener Ordner statt des Standardordners",
       "noDefault": "Für die Gruppe ist kein Standardordner eingetragen."
-    }
+    },
+    "picker": {
+      "title": "Ordner im Drive auswählen",
+      "root": "Shared Drives",
+      "noDrives": "Das Dienstkonto der Einsatzkarte ist in keinem Shared Drive Mitglied.",
+      "empty": "Dieser Ordner hat keine Unterordner.",
+      "cancel": "Abbrechen",
+      "select": "„{name}“ wählen",
+      "selectNone": "Ordner wählen"
+    },
+    "browse": "Im Drive auswählen"
   },
   "groupTabs": {
     "overview": "Mitglieder",

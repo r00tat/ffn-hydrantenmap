@@ -26,6 +26,7 @@ import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCan } from '../../hooks/usePermissions';
 import MonitorGroupSwitcher from '../monitor/MonitorGroupSwitcher';
 import { getArchiveConfig, listArchiveRecords, saveArchiveConfig } from './archiveActions';
+import DriveFolderPicker from './DriveFolderPicker';
 
 function formatDate(value?: string): string {
   if (!value) return '';
@@ -47,6 +48,7 @@ export default function GroupArchiveAdmin({ groupId }: { groupId: string }) {
 
   const [folder, setFolder] = useState('');
   const [saving, setSaving] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [status, setStatus] = useState<{ severity: 'success' | 'error'; text: string } | null>(
     null,
   );
@@ -145,6 +147,14 @@ export default function GroupArchiveAdmin({ groupId }: { groupId: string }) {
               slotProps={{ htmlInput: { className: 't-archive-folder' } }}
             />
             <Button
+              variant="outlined"
+              onClick={() => setPicking(true)}
+              className="t-archive-folder-browse"
+              sx={{ flexShrink: 0 }}
+            >
+              {t('browse')}
+            </Button>
+            <Button
               variant="contained"
               onClick={() => void save()}
               disabled={saving}
@@ -154,6 +164,18 @@ export default function GroupArchiveAdmin({ groupId }: { groupId: string }) {
               {t('config.save')}
             </Button>
           </Stack>
+          {picking && (
+            <DriveFolderPicker
+              open
+              groupId={groupId}
+              onCancel={() => setPicking(false)}
+              onSelect={(picked) => {
+                setPicking(false);
+                setFolder(picked.id);
+                setStatus(null);
+              }}
+            />
+          )}
           {status && (
             <Alert severity={status.severity} sx={{ mt: 2 }}>
               {status.text}

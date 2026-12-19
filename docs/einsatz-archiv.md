@@ -109,6 +109,27 @@ gegen genau diesen Ordner.
 Erneutes Archivieren lädt die Dateien als neue Version derselben Datei hoch,
 statt Dubletten anzulegen.
 
+### Drive-Picker
+
+Ordner lassen sich im Archiv-Dialog und beim Standardordner auch über
+„Im Drive auswählen" suchen statt als ID einfügen
+(`DriveFolderPicker`, Server Action `listArchiveDriveFolders`,
+`src/server/drive/listFolders.ts`). Der Picker zeigt zuerst die Shared Drives
+und darunter nur Ordner, keine Dateien.
+
+Er läuft bewusst über das **Dienstkonto** und nicht über den Google Picker im
+Browser, den es für die frühere Sheet-Anbindung gab: Hochladen tut das
+Dienstkonto. Der Google Picker zeigt das Drive des angemeldeten Nutzers samt
+„Meine Ablage" — ein Ordner daraus fiele erst beim Archivieren als nicht
+erreichbar auf. Außerdem bräuchte er ein OAuth-Token des Nutzers mit
+Drive-Scope und die Picker API am Browser-Key (siehe docs/api-keys.md).
+
+Folge: Wer `gruppe.manage` in irgendeiner Gruppe hat, sieht die **Ordnernamen**
+aller Shared Drives, in denen das Dienstkonto Mitglied ist, auch die anderer
+Gruppen, und kann jeden davon als Ziel wählen. Dateien sieht er nicht. Das
+galt schon vor dem Picker: Eine eingefügte ID prüft der Server nur auf
+Erreichbarkeit durch das Dienstkonto, nicht auf die Gruppe.
+
 ### Warum das PDF am Server entsteht
 
 Die Druckseite des Einsatzes (`html2pdf`) taugt nicht als Archiv:

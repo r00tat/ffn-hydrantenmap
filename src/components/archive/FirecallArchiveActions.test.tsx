@@ -9,6 +9,7 @@ const actions = vi.hoisted(() => ({
   archiveFirecallToDrive: vi.fn(),
   deleteArchivedFirecallAction: vi.fn(),
   getArchiveConfig: vi.fn(),
+  listArchiveDriveFolders: vi.fn(),
 }));
 vi.mock('./archiveActions', () => actions);
 
@@ -102,6 +103,28 @@ describe('Zielordner', () => {
     await confirmTarget('https://drive.google.com/drive/folders/eigen123');
     await waitFor(() =>
       expect(actions.archiveFirecallToDrive).toHaveBeenCalledWith('f2', 'eigen123'),
+    );
+  });
+
+  it('übernimmt einen Ordner aus dem Drive-Picker', async () => {
+    actions.listArchiveDriveFolders.mockImplementation(async (_g: string, parent?: string) => ({
+      ok: true,
+      value: parent
+        ? [{ id: 'picked1', name: 'Archiv 2026', kind: 'folder' }]
+        : [{ id: 'd1', name: 'Feuerwehr', kind: 'drive' }],
+    }));
+    renderWithIntl(<FirecallArchiveRowActions einsatz={archived} />);
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByText('Erneut ins Drive archivieren'));
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('std'));
+    fireEvent.click(screen.getByText('Im Drive auswählen'));
+    fireEvent.click(await screen.findByText('Feuerwehr'));
+    fireEvent.click(await screen.findByText('Archiv 2026'));
+    fireEvent.click(await screen.findByRole('button', { name: '„Archiv 2026“ wählen' }));
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('picked1'));
+    fireEvent.click(document.querySelector('.t-archive-target-confirm')!);
+    await waitFor(() =>
+      expect(actions.archiveFirecallToDrive).toHaveBeenCalledWith('f2', 'picked1'),
     );
   });
 });

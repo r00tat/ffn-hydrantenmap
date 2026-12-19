@@ -5812,7 +5812,17 @@
       "isDefault": "Group default folder",
       "custom": "Custom folder instead of the default",
       "noDefault": "No default folder is set for the group."
-    }
+    },
+    "picker": {
+      "title": "Choose a folder in Drive",
+      "root": "Shared drives",
+      "noDrives": "The service account of the Einsatzkarte is not a member of any shared drive.",
+      "empty": "This folder has no subfolders.",
+      "cancel": "Cancel",
+      "select": "Choose “{name}”",
+      "selectNone": "Choose folder"
+    },
+    "browse": "Choose in Drive"
   },
   "groupTabs": {
     "overview": "Members",

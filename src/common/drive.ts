@@ -31,6 +31,13 @@ export interface DriveFolderCheck {
   error?: string;
 }
 
+/** Ein Eintrag im Drive-Picker: Shared Drive (oberste Ebene) oder Ordner. */
+export interface DriveFolderEntry {
+  id: string;
+  name: string;
+  kind: 'drive' | 'folder';
+}
+
 /** Eine Datei im Einsatz-Ordner, wie sie der Client sieht. */
 export interface DriveFile {
   id: string;
