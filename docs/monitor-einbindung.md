@@ -152,7 +152,11 @@ Kachel kommt; die Uhr zeigt wie bei BlaulichtSMS Zeit und Datum. Hat die
 Kachel im Dashboard schon Titel und Uhr, lässt sie sich am Link ausblenden;
 der Hinweis der Vorschau steht dann ebenfalls nicht da.
 
-Fettdruck ist sparsam: Namen und Fahrzeuge halbfett, alles andere normal.
+Fettdruck ist sparsam: Namen halbfett, alles andere normal. Ausnahme sind die
+Fahrzeuge über der Mannschaft: Sie sehen aus wie in der Fahrzeugeinteilung —
+fett in der Primärfarbe mit kräftiger Linie darunter, „ohne Fahrzeug“ grau mit
+neutraler Linie —, damit sich die Gruppen an der Wand auf einen Blick trennen
+und beide Ansichten gleich aussehen.
 Die Kennzeichen der Qualifikationen sind eckig und ohne Fettdruck wie bei
 BlaulichtSMS; die Farbe trägt die Information.
 
