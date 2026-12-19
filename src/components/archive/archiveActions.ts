@@ -3,7 +3,7 @@ import 'server-only';
 
 import { FieldValue } from 'firebase-admin/firestore';
 import { actionFirecallPermissionRequired, actionPermissionRequired } from '../../app/auth';
-import type { DriveFolderCheck } from '../../common/drive';
+import { parseDriveFolderId, type DriveFolderCheck } from '../../common/drive';
 import {
   FIRECALL_ARCHIVE_COLLECTION_ID,
   FIRECALL_ARCHIVE_CONFIG_COLLECTION_ID,
@@ -45,8 +45,7 @@ import { FIRECALL_COLLECTION_ID, type Firecall } from '../firebase/firestore';
  * Gruppen-Admin lesen können, *was* nicht stimmt.
  */
 export type ArchiveActionResult<T = undefined> =
-  | { ok: true; value: T }
-  | { ok: false; code: string; message: string };
+  { ok: true; value: T } | { ok: false; code: string; message: string };
 
 function failure(err: unknown): { ok: false; code: string; message: string } {
   console.error('firecall archive action failed', err);
@@ -115,9 +114,17 @@ function driveOps(): ArchiveDriveOps {
   };
 }
 
-/** Einsatz als PDF, Sicherung und Anhänge ins Drive exportieren und prüfen. */
+/**
+ * Einsatz als PDF, Sicherung und Anhänge ins Drive exportieren und prüfen.
+ *
+ * Ohne `targetFolder` landet der Einsatz im Standardordner der Gruppe unter
+ * einem Jahresordner. Mit `targetFolder` (ID oder Drive-Link) legt der Server
+ * den Einsatz-Ordner direkt dort an — nach derselben Prüfung des Ordners wie
+ * beim Speichern des Standardordners.
+ */
 export async function archiveFirecallToDrive(
   firecallId: string,
+  targetFolder?: string,
 ): Promise<ArchiveActionResult<FirecallArchiveInfo>> {
   try {
     const { session, firecall } = await actionFirecallPermissionRequired(
@@ -125,18 +132,35 @@ export async function archiveFirecallToDrive(
       'gruppe.manage',
     );
     if (firecall.readOnly !== true) {
-      throw new ArchiveError('notReadOnly', 'Der Einsatz muss zuerst auf „nur lesen" gesetzt werden.');
+      throw new ArchiveError(
+        'notReadOnly',
+        'Der Einsatz muss zuerst auf „nur lesen" gesetzt werden.',
+      );
     }
     const group = firecall.group as string;
-    const archiveFolderId = await archiveFolderFor(group);
+    const chosen = targetFolder ? parseDriveFolderId(targetFolder) : '';
+    const archiveFolderId = chosen || (await archiveFolderFor(group));
     if (!archiveFolderId) {
-      throw new ArchiveError('driveNotConfigured', `Für die Gruppe ${group} ist kein Archivordner eingetragen.`);
+      throw new ArchiveError(
+        'driveNotConfigured',
+        `Für die Gruppe ${group} ist kein Archivordner eingetragen, und es wurde keiner gewählt.`,
+      );
+    }
+    if (chosen) {
+      const check = await inspectDriveFolder(chosen);
+      if (!check.success) {
+        throw new ArchiveError(
+          'driveNotConfigured',
+          `Der gewählte Ordner ist nicht erreichbar: ${check.error ?? chosen}`,
+        );
+      }
     }
 
     const info = await archiveFirecall(firecallId, {
       source: adminBackupSource(firecallId),
       drive: driveOps(),
       archiveFolderId,
+      yearFolder: !chosen,
       renderMap: (points) => renderStaticMap(points),
       renderPdf: (report, options) => renderArchivePdf(report, options),
       verifyPdf: (pdf, report) => verifyArchivePdf(pdf, report),
@@ -196,7 +220,10 @@ export async function getArchiveConfig(
 ): Promise<ArchiveActionResult<FirecallArchiveConfig | null>> {
   try {
     await actionPermissionRequired(groupId, 'gruppe.manage');
-    const doc = await firestore.collection(FIRECALL_ARCHIVE_CONFIG_COLLECTION_ID).doc(groupId).get();
+    const doc = await firestore
+      .collection(FIRECALL_ARCHIVE_CONFIG_COLLECTION_ID)
+      .doc(groupId)
+      .get();
     return { ok: true, value: doc.exists ? (doc.data() as FirecallArchiveConfig) : null };
   } catch (err) {
     return failure(err);

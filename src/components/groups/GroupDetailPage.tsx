@@ -2,9 +2,6 @@
 
 import EditIcon from '@mui/icons-material/Edit';
 import HomeIcon from '@mui/icons-material/Home';
-import MonitorIcon from '@mui/icons-material/Monitor';
-import PlaceIcon from '@mui/icons-material/Place';
-import ArchiveIcon from '@mui/icons-material/Archive';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import Alert from '@mui/material/Alert';
@@ -74,9 +71,6 @@ type Feedback = { severity: 'success' | 'error'; text: string };
 export default function GroupDetailPage({ groupId }: { groupId: string }) {
   const t = useTranslations('groupRoles');
   const tGroups = useTranslations('groups');
-  const tMonitor = useTranslations('monitorAdmin');
-  const tLocation = useTranslations('groupLocation');
-  const tArchiv = useTranslations('archiv');
   const router = useRouter();
   const allowed = useCan(groupId, 'rollen.assign');
   const canManageGroup = useCan(groupId, 'gruppe.manage');
@@ -334,36 +328,6 @@ export default function GroupDetailPage({ groupId }: { groupId: string }) {
         <Typography variant="h4" sx={{ flexGrow: 1 }}>
           {groupName}
         </Typography>
-        {canManageGroup && isTenantGroupId(groupId) && (
-          <Button
-            variant="outlined"
-            startIcon={<MonitorIcon />}
-            component={Link}
-            href={`/groups/${encodeURIComponent(groupId)}/monitor`}
-          >
-            {tMonitor('manageLink')}
-          </Button>
-        )}
-        {canManageGroup && isTenantGroupId(groupId) && (
-          <Button
-            variant="outlined"
-            startIcon={<PlaceIcon />}
-            component={Link}
-            href={`/groups/${encodeURIComponent(groupId)}/standort`}
-          >
-            {tLocation('manageLink')}
-          </Button>
-        )}
-        {canManageGroup && isTenantGroupId(groupId) && (
-          <Button
-            variant="outlined"
-            startIcon={<ArchiveIcon />}
-            component={Link}
-            href={`/groups/${encodeURIComponent(groupId)}/archiv`}
-          >
-            {tArchiv('manageLink')}
-          </Button>
-        )}
         {isAdmin && group && (
           <Button
             variant="outlined"

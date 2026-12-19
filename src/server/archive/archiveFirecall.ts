@@ -66,6 +66,12 @@ export interface ArchiveDeps {
   source: BackupSource;
   drive: ArchiveDriveOps;
   archiveFolderId: string;
+  /**
+   * Jahresordner zwischen Archivordner und Einsatz-Ordner anlegen. Gilt für
+   * den Standardordner der Gruppe; wer beim Archivieren selbst einen Ordner
+   * wählt, will den Einsatz genau dort haben. Vorgabe: ja.
+   */
+  yearFolder?: boolean;
   renderMap(points: MapPoint[]): Promise<Buffer | undefined>;
   renderPdf(report: ArchiveReport, options: { mapImage?: Buffer; footer: string }): Promise<Uint8Array>;
   verifyPdf(pdf: Uint8Array, report: ArchiveReport): Promise<string[]>;
@@ -149,8 +155,11 @@ export async function archiveFirecall(
 
   // 4. Hochladen
   const { year, folderName } = firecallFolderNaming(backup, now);
-  const yearFolder = await deps.drive.ensureFolder(deps.archiveFolderId, year);
-  const folderId = await deps.drive.ensureFolder(yearFolder, folderName);
+  const parentFolder =
+    deps.yearFolder === false
+      ? deps.archiveFolderId
+      : await deps.drive.ensureFolder(deps.archiveFolderId, year);
+  const folderId = await deps.drive.ensureFolder(parentFolder, folderName);
   const files: ArchiveFileInfo[] = [];
   const upload = async (parent: string, name: string, data: Uint8Array, mime: string) => {
     const local = { md5: md5Hex(data), size: data.length };

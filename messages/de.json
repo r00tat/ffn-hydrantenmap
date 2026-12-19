@@ -5783,8 +5783,8 @@
     "pageTitle": "Einsatz-Archiv",
     "noAccess": "Für das Archiv brauchst du das Recht „Gruppe verwalten“.",
     "config": {
-      "title": "Archivordner im Drive",
-      "hint": "Je archiviertem Einsatz entsteht darin ein Ordner <Jahr>/<Datum_Name> mit Einsatzbericht (PDF), Sicherung (JSON), Manifest und Anhängen. Der Ordner muss in einem Shared Drive liegen, in dem das Dienstkonto der Einsatzkarte Mitglied ist. Leer lassen und speichern entfernt den Ordner.",
+      "title": "Standard-Archivordner im Drive",
+      "hint": "Standardordner beim Archivieren: Darin entsteht je Einsatz ein Ordner Jahr/Datum_Name mit Einsatzbericht (PDF), Sicherung (JSON), Manifest und Anhängen. Beim Archivieren lässt sich auch ein anderer Ordner wählen. Der Ordner muss in einem Shared Drive liegen, in dem das Dienstkonto der Einsatzkarte Mitglied ist. Leer lassen und speichern entfernt den Ordner.",
       "folder": "Ordner-ID oder Link",
       "save": "Prüfen und speichern",
       "saved": "Gespeichert: Ordner „{folder}“ im Shared Drive „{drive}“.",
@@ -5804,6 +5804,21 @@
         "deleted": "archiviert, gelöscht"
       },
       "warnings": "{count, plural, one {# Hinweis} other {# Hinweise}}"
+    },
+    "target": {
+      "title": "{count, plural, one {Einsatz} other {# Einsätze}} ins Drive archivieren",
+      "hint": "Vorbelegt ist der Archivordner der Gruppe; darin entsteht je Einsatz ein Ordner unter dem Jahr. Du kannst stattdessen einen anderen Ordner angeben (ID oder Drive-Link), dann liegt der Einsatz-Ordner direkt darin. Der Ordner muss in einem Shared Drive liegen, in dem das Dienstkonto der Einsatzkarte Mitglied ist.",
+      "folder": "Zielordner (ID oder Link)",
+      "isDefault": "Standardordner der Gruppe",
+      "custom": "Eigener Ordner statt des Standardordners",
+      "noDefault": "Für die Gruppe ist kein Standardordner eingetragen."
     }
+  },
+  "groupTabs": {
+    "overview": "Mitglieder",
+    "monitor": "Monitor",
+    "standort": "Standort",
+    "archiv": "Archiv",
+    "label": "Bereiche der Gruppe"
   }
 }

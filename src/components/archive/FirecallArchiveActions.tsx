@@ -26,6 +26,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '../../hooks/usePermissions';
 import type { Firecall } from '../firebase/firestore';
+import ArchiveTargetDialog from './ArchiveTargetDialog';
 import {
   archiveFirecallToDrive,
   deleteArchivedFirecallAction,
@@ -45,6 +46,7 @@ type Step = 'readOnly' | 'writable' | 'archive' | 'delete';
 async function runStep(
   step: Step,
   firecallId: string,
+  targetFolder?: string,
 ): Promise<ArchiveActionResult<unknown>> {
   switch (step) {
     case 'readOnly':
@@ -52,7 +54,7 @@ async function runStep(
     case 'writable':
       return setFirecallReadOnly(firecallId, false);
     case 'archive':
-      return archiveFirecallToDrive(firecallId);
+      return archiveFirecallToDrive(firecallId, targetFolder);
     case 'delete':
       return deleteArchivedFirecallAction(firecallId);
   }
@@ -72,6 +74,7 @@ export function FirecallArchiveRowActions({ einsatz }: { einsatz: Firecall }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [confirm, setConfirm] = useState<Step | null>(null);
   const [busy, setBusy] = useState<Step | null>(null);
+  const [choosingTarget, setChoosingTarget] = useState(false);
   const [message, setMessage] = useState<{
     severity: 'success' | 'warning' | 'error';
     text: string;
@@ -83,12 +86,13 @@ export function FirecallArchiveRowActions({ einsatz }: { einsatz: Firecall }) {
   const readOnly = einsatz.readOnly === true;
   const archived = isArchived(einsatz);
 
-  const run = async (step: Step) => {
+  const run = async (step: Step, targetFolder?: string) => {
     setAnchor(null);
     setConfirm(null);
+    setChoosingTarget(false);
     setBusy(step);
     try {
-      const result = await runStep(step, firecallId);
+      const result = await runStep(step, firecallId, targetFolder);
       if (result.ok) {
         const warnings = warningsOf(result);
         setMessage({
@@ -112,11 +116,14 @@ export function FirecallArchiveRowActions({ einsatz }: { einsatz: Firecall }) {
 
   // Schritte mit Folgen fragen nach: Freigeben macht die Archivierung
   // ungültig, Löschen ist endgültig. Archivieren selbst ändert nichts am
-  // Einsatz und läuft ohne Rückfrage.
+  // Einsatz; vorher wird nur der Zielordner gewählt.
   const request = (step: Step) => {
     if (step === 'delete' || (step === 'writable' && archived)) {
       setAnchor(null);
       setConfirm(step);
+    } else if (step === 'archive') {
+      setAnchor(null);
+      setChoosingTarget(true);
     } else {
       void run(step);
     }
@@ -174,6 +181,16 @@ export function FirecallArchiveRowActions({ einsatz }: { einsatz: Firecall }) {
           </MenuItem>
         )}
       </Menu>
+
+      {choosingTarget && (
+        <ArchiveTargetDialog
+          open
+          groupId={einsatz.group}
+          count={1}
+          onCancel={() => setChoosingTarget(false)}
+          onConfirm={(target) => void run('archive', target)}
+        />
+      )}
 
       <Dialog open={confirm !== null} onClose={() => setConfirm(null)}>
         <DialogTitle>
@@ -255,6 +272,7 @@ export function FirecallArchiveBulkActions({
   const t = useTranslations('archiv');
   const [mode, setMode] = useState<BulkMode | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [choosingTarget, setChoosingTarget] = useState(false);
   const [entries, setEntries] = useState<BulkEntry[]>([]);
   const [running, setRunning] = useState(false);
 
@@ -264,8 +282,9 @@ export function FirecallArchiveBulkActions({
   const update = (id: string, patch: Partial<BulkEntry>) =>
     setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, ...patch } : e)));
 
-  const start = async (next: BulkMode) => {
+  const start = async (next: BulkMode, targetFolder?: string) => {
     setConfirmDelete(false);
+    setChoosingTarget(false);
     setMode(next);
     setRunning(true);
     const list = [...withId];
@@ -293,7 +312,7 @@ export function FirecallArchiveBulkActions({
             continue;
           }
         }
-        const result = await runStep(next, f.id);
+        const result = await runStep(next, f.id, targetFolder);
         if (result.ok) {
           update(f.id, { state: 'ok', details: warningsOf(result) });
         } else {
@@ -334,7 +353,7 @@ export function FirecallArchiveBulkActions({
       <Button size="small" className="t-bulk-readonly" onClick={() => void start('readOnly')}>
         {t('bulk.readOnly')}
       </Button>
-      <Button size="small" className="t-bulk-archive" onClick={() => void start('archive')}>
+      <Button size="small" className="t-bulk-archive" onClick={() => setChoosingTarget(true)}>
         {t('bulk.archive')}
       </Button>
       <Button
@@ -345,6 +364,18 @@ export function FirecallArchiveBulkActions({
       >
         {t('bulk.delete')}
       </Button>
+
+      {/* Ohne eigene Wahl nimmt jeder Einsatz den Standardordner seiner
+          Gruppe; vorbelegt ist der der ersten Gruppe. */}
+      {choosingTarget && (
+        <ArchiveTargetDialog
+          open
+          groupId={withId[0].group}
+          count={withId.length}
+          onCancel={() => setChoosingTarget(false)}
+          onConfirm={(target) => void start('archive', target)}
+        />
+      )}
 
       <Dialog open={confirmDelete} onClose={() => setConfirmDelete(false)}>
         <DialogTitle>{t('bulk.deleteTitle', { count: withId.length })}</DialogTitle>

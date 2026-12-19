@@ -5783,8 +5783,8 @@
     "pageTitle": "Operations archive",
     "noAccess": "You need the “manage group” permission for the archive.",
     "config": {
-      "title": "Archive folder in Drive",
-      "hint": "For every archived operation a folder <year>/<date_name> is created in it, containing the report (PDF), backup (JSON), manifest and attachments. The folder must be in a shared drive in which the app's service account is a member. Leave empty and save to remove the folder.",
+      "title": "Default archive folder in Drive",
+      "hint": "Default folder for archiving: for every operation a folder year/date_name is created in it, containing the report (PDF), backup (JSON), manifest and attachments. Another folder can be chosen when archiving. The folder must be in a shared drive in which the app's service account is a member. Leave empty and save to remove the folder.",
       "folder": "Folder ID or link",
       "save": "Check and save",
       "saved": "Saved: folder “{folder}” in shared drive “{drive}”.",
@@ -5804,6 +5804,21 @@
         "deleted": "archived, deleted"
       },
       "warnings": "{count, plural, one {# note} other {# notes}}"
+    },
+    "target": {
+      "title": "Archive {count, plural, one {operation} other {# operations}} to Drive",
+      "hint": "Prefilled is the group's archive folder; each operation gets a folder below the year in it. You can enter another folder instead (ID or Drive link); the operation folder is then created directly in it. The folder must be in a shared drive in which the app's service account is a member.",
+      "folder": "Target folder (ID or link)",
+      "isDefault": "Group default folder",
+      "custom": "Custom folder instead of the default",
+      "noDefault": "No default folder is set for the group."
     }
+  },
+  "groupTabs": {
+    "overview": "Members",
+    "monitor": "Monitor",
+    "standort": "Location",
+    "archiv": "Archive",
+    "label": "Group sections"
   }
 }

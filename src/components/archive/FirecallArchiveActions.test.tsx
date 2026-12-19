@@ -8,6 +8,7 @@ const actions = vi.hoisted(() => ({
   setFirecallReadOnly: vi.fn(),
   archiveFirecallToDrive: vi.fn(),
   deleteArchivedFirecallAction: vi.fn(),
+  getArchiveConfig: vi.fn(),
 }));
 vi.mock('./archiveActions', () => actions);
 
@@ -33,7 +34,16 @@ beforeEach(() => {
   actions.setFirecallReadOnly.mockResolvedValue({ ok: true, value: undefined });
   actions.archiveFirecallToDrive.mockResolvedValue({ ok: true, value: { warnings: [] } });
   actions.deleteArchivedFirecallAction.mockResolvedValue({ ok: true, value: undefined });
+  actions.getArchiveConfig.mockResolvedValue({ ok: true, value: { archiveFolderId: 'std' } });
 });
+
+/** Ordnerdialog bestätigen, sobald der Standardordner geladen ist. */
+async function confirmTarget(folder?: string) {
+  const input = await screen.findByRole('textbox');
+  await waitFor(() => expect(input).toHaveValue('std'));
+  if (folder !== undefined) fireEvent.change(input, { target: { value: folder } });
+  fireEvent.click(document.querySelector('.t-archive-target-confirm')!);
+}
 
 describe('FirecallArchiveRowActions', () => {
   it('zeigt nichts ohne Gruppenverwaltungsrecht', () => {
@@ -56,9 +66,7 @@ describe('FirecallArchiveRowActions', () => {
     fireEvent.click(screen.getByText('Einsatz löschen (Archiv geprüft)'));
     expect(actions.deleteArchivedFirecallAction).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Endgültig löschen'));
-    await waitFor(() =>
-      expect(actions.deleteArchivedFirecallAction).toHaveBeenCalledWith('f2'),
-    );
+    await waitFor(() => expect(actions.deleteArchivedFirecallAction).toHaveBeenCalledWith('f2'));
   });
 
   it('zeigt die Meldung einer gescheiterten Prüfung', async () => {
@@ -70,7 +78,31 @@ describe('FirecallArchiveRowActions', () => {
     renderWithIntl(<FirecallArchiveRowActions einsatz={archived} />);
     fireEvent.click(screen.getByRole('button'));
     fireEvent.click(screen.getByText('Erneut ins Drive archivieren'));
+    await confirmTarget();
     expect(await screen.findByText('Anzahl item: Firestore 3, Sicherung 2')).toBeInTheDocument();
+  });
+});
+
+describe('Zielordner', () => {
+  it('nimmt ohne Änderung den Standardordner der Gruppe', async () => {
+    renderWithIntl(<FirecallArchiveRowActions einsatz={archived} />);
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByText('Erneut ins Drive archivieren'));
+    await confirmTarget();
+    await waitFor(() =>
+      expect(actions.archiveFirecallToDrive).toHaveBeenCalledWith('f2', undefined),
+    );
+    expect(actions.getArchiveConfig).toHaveBeenCalledWith('g1');
+  });
+
+  it('reicht einen selbst gewählten Ordner aus einem Drive-Link weiter', async () => {
+    renderWithIntl(<FirecallArchiveRowActions einsatz={archived} />);
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByText('Erneut ins Drive archivieren'));
+    await confirmTarget('https://drive.google.com/drive/folders/eigen123');
+    await waitFor(() =>
+      expect(actions.archiveFirecallToDrive).toHaveBeenCalledWith('f2', 'eigen123'),
+    );
   });
 });
 
@@ -78,6 +110,7 @@ describe('FirecallArchiveBulkActions', () => {
   it('archiviert nacheinander und setzt fehlendes „nur lesen" vorher', async () => {
     renderWithIntl(<FirecallArchiveBulkActions firecalls={[open, archived]} onDone={vi.fn()} />);
     fireEvent.click(screen.getByText('Archivieren'));
+    await confirmTarget();
     await waitFor(() => expect(actions.archiveFirecallToDrive).toHaveBeenCalledTimes(2));
     expect(actions.setFirecallReadOnly).toHaveBeenCalledTimes(1);
     expect(actions.setFirecallReadOnly).toHaveBeenCalledWith('f1', true);
@@ -87,9 +120,7 @@ describe('FirecallArchiveBulkActions', () => {
     renderWithIntl(<FirecallArchiveBulkActions firecalls={[open, archived]} onDone={vi.fn()} />);
     fireEvent.click(screen.getByText('Archivierte löschen'));
     fireEvent.click(screen.getByText('Endgültig löschen'));
-    await waitFor(() =>
-      expect(actions.deleteArchivedFirecallAction).toHaveBeenCalledWith('f2'),
-    );
+    await waitFor(() => expect(actions.deleteArchivedFirecallAction).toHaveBeenCalledWith('f2'));
     expect(actions.deleteArchivedFirecallAction).toHaveBeenCalledTimes(1);
     expect(
       await screen.findByText('Nicht archiviert oder nicht auf „nur lesen“ — übersprungen.'),
@@ -102,6 +133,7 @@ describe('FirecallArchiveBulkActions', () => {
       .mockResolvedValueOnce({ ok: true, value: { warnings: [] } });
     renderWithIntl(<FirecallArchiveBulkActions firecalls={[open, archived]} onDone={vi.fn()} />);
     fireEvent.click(screen.getByText('Archivieren'));
+    await confirmTarget();
     expect(await screen.findByText('Drive nicht erreichbar')).toBeInTheDocument();
     await waitFor(() => expect(actions.archiveFirecallToDrive).toHaveBeenCalledTimes(2));
   });

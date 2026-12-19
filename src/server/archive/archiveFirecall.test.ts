@@ -129,6 +129,18 @@ describe('archiveFirecall', () => {
     expect(d.saveResult).toHaveBeenCalledOnce();
   });
 
+  it('legt den Einsatz-Ordner direkt in einen selbst gewählten Ordner, ohne Jahresebene', async () => {
+    const { drive } = fakeDrive();
+    const d = deps(fakeSource(firecallDoc, sampleTree(), { files: photo }), drive, {
+      archiveFolderId: 'gewaehlt',
+      yearFolder: false,
+    });
+
+    const info = await archiveFirecall('fc1', d);
+
+    expect(info.folderId).toBe('gewaehlt/2026-03-01_Brand Musterstraße');
+  });
+
   it('verweigert einen Einsatz, der nicht auf „nur lesen" steht', async () => {
     const { drive } = fakeDrive();
     const d = deps(fakeSource({ ...firecallDoc, readOnly: false }, sampleTree(), { files: photo }), drive);

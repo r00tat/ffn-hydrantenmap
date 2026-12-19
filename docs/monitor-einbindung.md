@@ -15,7 +15,7 @@ jedes andere Gerät).
 
 Unter `/groups/<groupId>/monitor`: im Menü „Gruppenverwaltung → Monitore"
 (führt in die Heimatgruppe, sonst in die erste Gruppe mit `gruppe.manage`)
-und über den Knopf „Monitore" auf der Gruppenseite. Oben rechts schaltet ein
+und über den Reiter „Monitor" auf der Gruppenseite. Oben rechts schaltet ein
 Umschalter wie auf den anderen Gruppenseiten zwischen den Gruppen mit
 `gruppe.manage` um; er navigiert, weil die Gruppe im Pfad steht.
 Recht: `gruppe.manage` — wer die Gruppe einrichtet, richtet auch die

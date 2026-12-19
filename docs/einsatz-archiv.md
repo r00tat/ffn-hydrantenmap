@@ -10,8 +10,14 @@ in drei Schritten aus der App nehmen:
 3. **Löschen** (optional) — nur nach erneuter Prüfung der Archivdateien.
 
 Alles in der Einsatzliste, je Einsatz über das Archiv-Symbol oder für mehrere
-ausgewählte Einsätze in der Sammelleiste. Der Archivordner und die Liste der
-archivierten Einsätze stehen unter `/groups/<id>/archiv`.
+ausgewählte Einsätze in der Sammelleiste. Der Standardordner und die Liste der
+archivierten Einsätze stehen im Reiter „Archiv" der Gruppe
+(`/groups/<id>/archiv`).
+
+Die Gruppenverwaltung ist in Reiter geteilt (`GroupTabs` im Layout unter
+`src/app/groups/[groupId]/`): Mitglieder, Monitor, Standort, Archiv. Jeder
+Reiter bleibt eine eigene Adresse; ohne `gruppe.manage` gibt es nur die
+Mitglieder und keine Reiter.
 
 Code: [`src/server/archive/`](../src/server/archive/) (Ablauf ohne I/O in
 `archiveFirecall.ts`), Server Actions in
@@ -73,7 +79,8 @@ schreibt dann **keinen** Vermerk:
    `pdf-lib` zusammengefügt, Kartenausschnitt aus basemap.at). Der Text des
    PDFs wird mit pdfjs zurückgelesen und **jede Angabe gesucht**, die das
    Modell als Pflicht markiert. Fehlt etwas, scheitert die Archivierung.
-4. **Hochladen** in `<Archivordner>/<Jahr>/<Datum_Name>`: `Einsatzbericht.pdf`,
+4. **Hochladen** in `<Standardordner>/<Jahr>/<Datum_Name>` oder, bei selbst
+   gewähltem Ordner, direkt in `<gewählter Ordner>/<Datum_Name>`: `Einsatzbericht.pdf`,
    `Sicherung.json`, Ordner `Anhänge` mit den Originaldateien, `Manifest.json`
    und eine Verknüpfung „Fotos" auf den Drive-Fotoordner des Einsatzes.
    Für jede Datei vergleicht der Server MD5 und Größe laut Drive mit den
@@ -81,6 +88,23 @@ schreibt dann **keinen** Vermerk:
 5. **Zurücklesen**: `Sicherung.json` wird aus dem Drive geladen, geparst und
    erneut gegen die Zählung aus Schritt 2 und die Anhänge gehalten.
 6. **Vermerk** `archive` am Einsatz und in `firecallArchive/{firecallId}`.
+
+### Zielordner
+
+Vor dem Archivieren fragt ein Dialog nach dem Zielordner, vorbelegt mit dem
+Standardordner der Gruppe (`firecallArchiveConfig`). Bleibt er stehen, legt
+der Server wie gewohnt den Jahresordner an. Ein anderer Ordner — ID oder
+eingefügter Drive-Link — nimmt den Einsatz-Ordner direkt auf, ohne
+Jahresebene: Wer selbst einen Ordner wählt, will den Einsatz genau dort
+finden. Der Server prüft den gewählten Ordner wie beim Speichern des
+Standardordners (`inspectDriveFolder`), bevor er etwas hochlädt. Ohne
+Standardordner muss ein Ordner gewählt werden.
+
+In der Sammelaktion gilt die Wahl für alle ausgewählten Einsätze. Bleibt der
+Standardordner stehen, nimmt jeder Einsatz den seiner eigenen Gruppe.
+
+Der gewählte Ordner steht im Vermerk (`archive.folderId`); das Löschen prüft
+gegen genau diesen Ordner.
 
 Erneutes Archivieren lädt die Dateien als neue Version derselben Datei hoch,
 statt Dubletten anzulegen.
@@ -140,8 +164,9 @@ Drive; das ergibt wie jeder Import eine bearbeitbare Kopie.
 
 ## Einrichtung
 
-- Archivordner unter `/groups/<id>/archiv` als ID oder Drive-Link eintragen.
-  Gespeichert in `firecallArchiveConfig/{groupId}`.
+- Standardordner im Reiter „Archiv" der Gruppe als ID oder Drive-Link
+  eintragen. Gespeichert in `firecallArchiveConfig/{groupId}`. Er ist nur die
+  Vorbelegung; beim Archivieren lässt sich ein anderer Ordner wählen.
 - Der Ordner muss in einem **Shared Drive** liegen, in dem das Dienstkonto
   der Einsatzkarte Mitglied mit Schreibrecht ist (wie beim Fotoordner, siehe
   [einsatz-drive-fotos.md](einsatz-drive-fotos.md)). Dateien eines

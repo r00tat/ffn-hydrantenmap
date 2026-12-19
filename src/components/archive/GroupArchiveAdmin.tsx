@@ -20,20 +20,12 @@ import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { parseDriveFolderId } from '../../common/drive';
 import type { FirecallArchiveRecord } from '../../common/firecallArchive';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCan } from '../../hooks/usePermissions';
+import MonitorGroupSwitcher from '../monitor/MonitorGroupSwitcher';
 import { getArchiveConfig, listArchiveRecords, saveArchiveConfig } from './archiveActions';
-
-/** Ordner-ID aus einem eingefügten Drive-Link oder die ID selbst. */
-export function parseFolderId(input: string): string {
-  const trimmed = input.trim();
-  const match = trimmed.match(/\/folders\/([A-Za-z0-9_-]+)/);
-  if (match) return match[1];
-  const idParam = trimmed.match(/[?&]id=([A-Za-z0-9_-]+)/);
-  if (idParam) return idParam[1];
-  return trimmed;
-}
 
 function formatDate(value?: string): string {
   if (!value) return '';
@@ -79,7 +71,7 @@ export default function GroupArchiveAdmin({ groupId }: { groupId: string }) {
     setSaving(true);
     setStatus(null);
     try {
-      const id = parseFolderId(folder);
+      const id = parseDriveFolderId(folder);
       const result = await saveArchiveConfig(groupId, id);
       if (!result.ok) {
         setStatus({ severity: 'error', text: result.message });
@@ -104,14 +96,21 @@ export default function GroupArchiveAdmin({ groupId }: { groupId: string }) {
   };
 
   const header = (
-    <Typography variant="h4" sx={{ mb: 2 }}>
-      {t('pageTitle')}
-    </Typography>
+    <Stack
+      direction="row"
+      spacing={2}
+      sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap', rowGap: 1 }}
+    >
+      <Typography variant="h4" sx={{ flex: 1 }}>
+        {t('pageTitle')}
+      </Typography>
+      <MonitorGroupSwitcher groupId={groupId} section="archiv" />
+    </Stack>
   );
 
   if (!canManage) {
     return (
-      <Container maxWidth="lg" sx={{ py: 3 }}>
+      <Container maxWidth="xl" sx={{ py: 3 }}>
         {header}
         <Typography color="text.secondary">{t('noAccess')}</Typography>
       </Container>
@@ -119,7 +118,7 @@ export default function GroupArchiveAdmin({ groupId }: { groupId: string }) {
   }
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
+    <Container maxWidth="xl" sx={{ py: 3 }}>
       <Breadcrumbs sx={{ mb: 2 }} aria-label={tGroups('breadcrumbs')}>
         <Typography color="text.secondary">{tGroups('title')}</Typography>
         <MuiLink component={Link} href={`/groups/${encodeURIComponent(groupId)}`} underline="hover">

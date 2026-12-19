@@ -52,3 +52,16 @@ export interface FirecallDriveState {
   folderUrl?: string;
   files: DriveFile[];
 }
+
+/**
+ * Ordner-ID aus einem eingefügten Drive-Link (`…/folders/<id>`,
+ * `…?id=<id>`) oder die ID selbst.
+ */
+export function parseDriveFolderId(input: string): string {
+  const trimmed = input.trim();
+  const folder = trimmed.match(/\/folders\/([A-Za-z0-9_-]+)/);
+  if (folder) return folder[1];
+  const idParam = trimmed.match(/[?&]id=([A-Za-z0-9_-]+)/);
+  if (idParam) return idParam[1];
+  return trimmed;
+}
