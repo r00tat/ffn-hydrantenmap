@@ -66,6 +66,20 @@ describe('MonitorDetails — Mannschaft', () => {
     expect(headings()).toEqual(['TB 23/12', 'RLFA 3000/100', 'KDTFA']);
   });
 
+  it('setzt je Fahrzeug eine Überschrift wie in der Einteilung, „ohne Fahrzeug“ abgesetzt', () => {
+    state.crew = [
+      { id: 'p1', recipientId: 'p1', name: 'p1', vehicleId: null, vehicleName: '' } as CrewAssignment,
+    ];
+    render(<MonitorDetails config={{ sections: ['crew'] } as never} />);
+    const groups = screen.getAllByTestId('monitor-vehicle-group');
+    expect(
+      groups.map((g) => within(g).getByRole('heading', { level: 3 }).getAttribute('data-unassigned')),
+    ).toEqual(['false', 'false', 'false', 'true']);
+    expect(
+      groups.map((g) => within(g).getByTestId('group-name').textContent),
+    ).toEqual(['KDTFA', 'RLFA 3000/100', 'TB 23/12', expect.any(String)]);
+  });
+
   describe('Personenzahl und Funktionen neben dem Fahrzeug', () => {
     const member = (id: string, vehicleId: string | null, funktion: string) =>
       ({ id, recipientId: id, name: id, vehicleId, vehicleName: '', funktion }) as CrewAssignment;

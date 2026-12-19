@@ -83,28 +83,42 @@ function FirecallSection() {
   );
 }
 
-/** Name, daneben Personenzahl und Funktionen wie in der Einteilung. */
+/**
+ * Name, daneben Personenzahl und Funktionen — gestaltet wie die
+ * Fahrzeug-Überschriften der Einteilung: fett in der Primärfarbe mit kräftiger
+ * Linie darunter, damit sich die Fahrzeuge auf einen Blick trennen lassen.
+ * „Ohne Fahrzeug“ bleibt grau mit neutraler Linie.
+ */
 function VehicleHeading({
   name,
   summary,
+  unassigned = false,
 }: {
   name: string;
   summary: ComponentProps<typeof VehicleCrewSummary>;
+  unassigned?: boolean;
 }) {
   return (
     <Typography
-      component="div"
+      component="h3"
+      data-unassigned={unassigned}
+      color={unassigned ? 'text.secondary' : 'primary'}
       sx={{
-        fontSize: '1.2em',
-        fontWeight: 500,
-        mb: 0.5,
+        fontSize: '1.5em',
+        fontWeight: 700,
+        lineHeight: 1.3,
+        mb: 1,
+        pb: 0.5,
+        borderBottom: 3,
+        borderColor: unassigned ? 'divider' : 'primary.main',
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
-        columnGap: 1.5,
+        columnGap: 1,
       }}
     >
-      <span>{name}</span>
+      <span data-testid="group-name">{name}</span>
+      <span aria-hidden>·</span>
       <VehicleCrewSummary large {...summary} />
     </Typography>
   );
@@ -164,9 +178,9 @@ function CrewSection({ crewDisplay, hideCrewQualifications }: SectionProps) {
         label={t('qualificationSummary')}
         sx={{ mb: 2 }}
       />
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {grouped.vehicles.map(({ vehicle, crew }) => (
-          <Box key={vehicle.id}>
+          <Box key={vehicle.id} data-testid="monitor-vehicle-group">
             <VehicleHeading
               name={vehicle.name}
               summary={{
@@ -187,8 +201,9 @@ function CrewSection({ crewDisplay, hideCrewQualifications }: SectionProps) {
           </Box>
         ))}
         {grouped.unassigned.length > 0 && (
-          <Box>
+          <Box data-testid="monitor-vehicle-group">
             <VehicleHeading
+              unassigned
               name={t('withoutVehicle')}
               summary={{ testId: 'vehicle-summary-none', crew: grouped.unassigned }}
             />
