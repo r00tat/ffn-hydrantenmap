@@ -25,6 +25,7 @@ vi.mock('../../hooks/useFirecall', () => ({
 
 vi.mock('../../hooks/useFirecallWriteAccess', () => ({
   useIsReadOnlyFirecallGuest: () => false,
+  useIsFirecallReadOnly: () => false,
 }));
 
 vi.mock('../../hooks/useMapEditor', () => ({

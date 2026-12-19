@@ -35,6 +35,10 @@ export default function useBackupWarningText() {
           return t('warningAuditlogSkipped', {
             count: Number(warning.detail ?? 0),
           });
+        case 'geraetEinsatzSkipped':
+          return t('warningGeraetEinsatzSkipped', {
+            count: Number(warning.detail ?? 0),
+          });
       }
     },
     [t]

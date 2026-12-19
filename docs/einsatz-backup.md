@@ -24,6 +24,7 @@ Das Einsatz-Dokument selbst plus alle Untersammlungen unter `call/{id}`:
 | `crew` | `crew` | Besatzung je Fahrzeug |
 | `atemschutzTrupp` | `atemschutzTrupps` | je Zeile eine Bereitstellung; `truppKey` bindet sie zusammen und bleibt erhalten |
 | `atemschutzAusgabe` | `atemschutzAusgaben` | Ausgabe der Ausrüstung; `geraetId` zeigt auf `groups/{groupId}/atemschutzGeraet` |
+| `geraetEinsatz` | `geraetEinsatz` | Geräte und Material im Einsatz, seit `backupVersion` 2; wird gesichert, aber **nicht** zurückgespielt (siehe „Was der Import ändert“) |
 
 Anhänge — die des Einsatzes und die an Markern — werden aus dem Storage geladen
 und als Base64 in die Datei geschrieben. Der Import lädt sie wieder hoch.
@@ -61,7 +62,11 @@ Vergleich und ohne sie wäre die Kopie kein Einsatz mehr.
   Zahlen einfach.
 
 `backupVersion` steht für das Format der Datei. Dateien ohne das Feld stammen
-aus der Zeit davor und gelten als Version 1. Ist die Version höher als die der
+aus der Zeit davor und gelten als Version 1. Version 2 kam mit `geraetEinsatz`
+hinzu; die Typen der Datei liegen in
+[`src/common/firecallBackup.ts`](../src/common/firecallBackup.ts), damit die
+Archivierung am Server ([einsatz-archiv.md](einsatz-archiv.md)) dasselbe Format
+schreibt. Ist die Version höher als die der
 laufenden App, warnt der Import — die Datei kann Daten enthalten, die er nicht
 kennt.
 
@@ -111,6 +116,13 @@ oder überschrieben:
   Quell-Einsatzes; stünden sie in der Kopie, verlöre diese ihre Anhänge, sobald
   das Original gelöscht wird. Eine alte Sicherungsdatei ohne eingebettete
   Anhänge behält ihre URLs — dort gibt es nichts hochzuladen.
+
+- **`readOnly`, `readOnlyAt`, `readOnlyBy` und `archive`** fallen weg: Die
+  Kopie ist ein neuer, bearbeitbarer Einsatz und nicht archiviert. Das gilt
+  auch, wenn die Datei aus einem Archivordner im Drive stammt.
+- **`geraetEinsatz`** wird nicht geschrieben, der Import meldet nur die Anzahl.
+  Jeder Eintrag dort hat beim Original schon Bestand abgebucht
+  (`syncGeraetVerbrauch`); eine Kopie würde ihn ein zweites Mal abbuchen.
 
 `blaulichtSmsAlarmIds` bleiben bewusst stehen: Die Kopie soll weiter auf
 dieselben Alarme zeigen.
@@ -170,7 +182,7 @@ Zwei Dinge liefen vorher unbegrenzt parallel und laufen jetzt über
 `mapWithConcurrency` mit `BACKUP_CONCURRENCY` Aufgaben gleichzeitig: die
 History-Einträge — ein Einsatz mit 200 Auto-Snapshots stieß sonst über 400
 Firestore-Abfragen auf einmal an — und die Anhänge, die sonst alle gleichzeitig
-im Speicher landeten. Die acht Abfragen der Untersammlungen laufen umgekehrt
+im Speicher landeten. Die zwölf Abfragen der Untersammlungen laufen umgekehrt
 jetzt *gemeinsam* statt nacheinander; sie hängen nicht voneinander ab.
 
 Byte-genauer Fortschritt innerhalb einer großen Datei ist nicht möglich:

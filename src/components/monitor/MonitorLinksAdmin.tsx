@@ -151,7 +151,7 @@ export default function MonitorLinksAdmin({ groupId }: { groupId: string }) {
 
   if (!canManage) {
     return (
-      <Container maxWidth="lg" sx={{ py: 3 }}>
+      <Container maxWidth="xl" sx={{ py: 3 }}>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1 }}>
           <Typography variant="h4" sx={{ flex: 1 }}>
             {t('title')}
@@ -164,7 +164,7 @@ export default function MonitorLinksAdmin({ groupId }: { groupId: string }) {
   }
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
+    <Container maxWidth="xl" sx={{ py: 3 }}>
       {breadcrumbs}
       <Stack
         direction="row"
