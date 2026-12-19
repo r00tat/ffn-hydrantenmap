@@ -53,7 +53,7 @@ export default defineConfig({
       // worktrees are separate checkouts — their tests run from their own tree.
       '**/.worktrees/**',
       // Regeltests brauchen den Firestore-Emulator: `npm run test:rules`
-      // (vitest.rules.config.ts). Der Vergleich dev/prod läuft hier mit.
+      // (vitest.rules.config.mts). Der Vergleich dev/prod läuft hier mit.
       'firebase/**/*.rules.test.ts',
     ],
     coverage: {

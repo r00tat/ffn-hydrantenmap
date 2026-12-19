@@ -21,7 +21,8 @@ hars
 firebase
 cors.json
 storage.rules
-vitest.config.ts
+vitest.config.mts
+vitest.rules.config.mts
 README.md
 LICENSE
 GEMINI.md

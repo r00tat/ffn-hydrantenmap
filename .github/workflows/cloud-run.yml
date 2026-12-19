@@ -335,7 +335,7 @@ jobs:
     name: "Coverage"
     needs: test
     # Auch wenn die Tests rot sind: Genau dann sind die Zahlen interessant, und
-    # `reportOnFailure` in vitest.config.ts sorgt dafür, dass es sie gibt. Fehlt
+    # `reportOnFailure` in vitest.config.mts sorgt dafür, dass es sie gibt. Fehlt
     # das Artifact — der Lauf ist vor den Tests gescheitert —, überspringen die
     # folgenden Steps sich selbst, statt den Job ein zweites Mal rot zu färben.
     if: ${{ !cancelled() && needs.test.result != 'skipped' }}
