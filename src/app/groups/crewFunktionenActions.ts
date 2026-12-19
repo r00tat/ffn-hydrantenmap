@@ -12,8 +12,9 @@ export interface CrewFunktionenActionResult {
 
 /**
  * Funktionen der Besatzung einer Gruppe speichern (docs/monitor-einbindung.md,
- * „Funktionen der Besatzung"). `gruppe.manage` wie bei den Monitoren: Es ist
- * Einrichtung der Gruppe, keine Einsatzarbeit. Die Liste kommt aus dem
+ * „Funktionen der Besatzung"). `personal.manage` wie die übrigen Reiter der
+ * Seite „Ausrückeordnung", auf der sie gepflegt werden — die Funktionen
+ * gehören zur Einteilung. Die Liste kommt aus dem
  * Browser und wird hier bereinigt — Grundfunktionen bleiben immer erhalten.
  */
 export async function saveCrewFunktionen(request: {
@@ -22,7 +23,7 @@ export async function saveCrewFunktionen(request: {
 }): Promise<CrewFunktionenActionResult> {
   try {
     const { groupId, funktionen } = request;
-    const session = await actionPermissionRequired(groupId, 'gruppe.manage');
+    const session = await actionPermissionRequired(groupId, 'personal.manage');
     await crewFunktionenRef(groupId).set({
       funktionen: toStoredCrewFunktionen(Array.isArray(funktionen) ? funktionen : []),
       updatedAt: new Date().toISOString(),

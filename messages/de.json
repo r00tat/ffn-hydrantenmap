@@ -1282,8 +1282,7 @@
     "addFavorite": "{name} zu den Favoriten hinzufügen",
     "removeFavorite": "{name} aus den Favoriten entfernen",
     "einteilung": "Einteilung",
-    "monitorLinks": "Monitore",
-    "crewFunktionen": "Funktionen"
+    "monitorLinks": "Monitore"
   },
   "fahrtenbuch": {
     "title": "Fahrtenbuch",
@@ -5459,10 +5458,8 @@
     "overfilledShort": "Überbelegt: {count}/{seats}"
   },
   "crewFunktionenAdmin": {
-    "title": "Funktionen der Besatzung",
-    "manageLink": "Funktionen",
     "intro": "Kürzel, Farben und Reihenfolge der Funktionen (FM, MA, GK, ATS …) in der Besatzung der Gruppe „{group}“. Sie gelten im Besatzungs-Board, in der Einteilung, im Fahrzeug-Popup und am Monitor.",
-    "noAccess": "Für die Funktionen braucht es das Recht, die Gruppe zu verwalten.",
+    "noAccess": "Für die Funktionen braucht es das Recht, das Personal zu verwalten.",
     "builtinHint": "Die sechs Grundfunktionen lassen sich nicht löschen, nur ausblenden: Maschinist und Atemschutzträger werden im Fahrtenbuch und bei der Atemschutz-Zählung ausgewertet. Ausgeblendete Funktionen stehen nicht mehr zur Auswahl, bleiben bei Personen, die sie schon haben, aber sichtbar.",
     "cols": {
       "preview": "Vorschau",
@@ -5657,6 +5654,7 @@
     "tabOrder": "Ausrückeordnung",
     "tabRules": "Einteilungsregeln",
     "tabRanks": "Rang je Qualifikation",
+    "tabFunktionen": "Funktionen",
     "tabHidden": "Ausgeblendet"
   },
   "hiddenRecipients": {

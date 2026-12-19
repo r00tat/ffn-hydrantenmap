@@ -27,13 +27,10 @@ import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import RestoreIcon from '@mui/icons-material/Restore';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Breadcrumbs from '@mui/material/Breadcrumbs';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
-import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
-import MuiLink from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
@@ -46,20 +43,18 @@ import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
-import { saveCrewFunktionen } from '../../app/groups/crewFunktionenActions';
+import { saveCrewFunktionen } from '../../../app/groups/crewFunktionenActions';
 import {
   BUILTIN_CREW_FUNKTIONEN,
   crewFunktionChipSx,
   CrewFunktionDef,
   newCustomFunktionId,
-} from '../../common/crewFunktionen';
-import useFirebaseLogin from '../../hooks/useFirebaseLogin';
-import useGroupCrewFunktionen from '../../hooks/useGroupCrewFunktionen';
-import { useCan } from '../../hooks/usePermissions';
-import MonitorGroupSwitcher from '../monitor/MonitorGroupSwitcher';
-import { useSnackbar } from '../providers/SnackbarProvider';
+} from '../../../common/crewFunktionen';
+import useFirebaseLogin from '../../../hooks/useFirebaseLogin';
+import useGroupCrewFunktionen from '../../../hooks/useGroupCrewFunktionen';
+import { useCan } from '../../../hooks/usePermissions';
+import { useSnackbar } from '../../providers/SnackbarProvider';
 
 type ColorKey = 'backgroundColor' | 'color' | 'borderColor';
 
@@ -179,12 +174,12 @@ function SortableRow({
  * Funktionen der Besatzung einer Gruppe: Kürzel, Name, Farben, Reihenfolge,
  * Ausblenden und eigene Funktionen (docs/monitor-einbindung.md, „Funktionen
  * der Besatzung"). Gilt für Besatzungs-Board, Einteilung, Fahrzeug-Popup
- * und Monitor. Recht: `gruppe.manage`.
+ * und Monitor. Reiter der Seite „Ausrückeordnung", Recht `personal.manage`
+ * wie die übrigen Reiter dort.
  */
-export default function CrewFunktionenAdmin({ groupId }: { groupId: string }) {
+export default function CrewFunktionenTab({ groupId }: { groupId: string }) {
   const t = useTranslations('crewFunktionenAdmin');
-  const tGroups = useTranslations('groups');
-  const canManage = useCan(groupId, 'gruppe.manage');
+  const canManage = useCan(groupId, 'personal.manage');
   const { myGroups } = useFirebaseLogin();
   const showSnackbar = useSnackbar();
   const loaded = useGroupCrewFunktionen(groupId);
@@ -245,38 +240,12 @@ export default function CrewFunktionenAdmin({ groupId }: { groupId: string }) {
     }
   };
 
-  const header = (
-    <Stack
-      direction="row"
-      spacing={2}
-      sx={{ alignItems: 'center', mb: 1, flexWrap: 'wrap', rowGap: 1 }}
-    >
-      <Typography variant="h4" sx={{ flex: 1 }}>
-        {t('title')}
-      </Typography>
-      <MonitorGroupSwitcher groupId={groupId} section="funktionen" />
-    </Stack>
-  );
-
   if (!canManage) {
-    return (
-      <Container maxWidth="lg" sx={{ py: 3 }}>
-        {header}
-        <Typography color="text.secondary">{t('noAccess')}</Typography>
-      </Container>
-    );
+    return <Typography color="text.secondary">{t('noAccess')}</Typography>;
   }
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
-      <Breadcrumbs sx={{ mb: 2 }} aria-label={tGroups('breadcrumbs')}>
-        <Typography color="text.secondary">{tGroups('title')}</Typography>
-        <MuiLink component={Link} href={`/groups/${encodeURIComponent(groupId)}`} underline="hover">
-          {groupName}
-        </MuiLink>
-        <Typography>{t('title')}</Typography>
-      </Breadcrumbs>
-      {header}
+    <>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         {t('intro', { group: groupName })}
       </Typography>
@@ -413,6 +382,6 @@ export default function CrewFunktionenAdmin({ groupId }: { groupId: string }) {
           {t('save')}
         </Button>
       </Stack>
-    </Container>
+    </>
   );
 }

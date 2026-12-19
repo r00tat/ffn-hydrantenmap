@@ -5,7 +5,7 @@ import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
 import GroupSwitcher from '../groups/GroupSwitcher';
 
 /**
- * Gruppenauswahl der Monitor-Verwaltung und der Funktionen der Besatzung. Die
+ * Gruppenauswahl der Monitor-Verwaltung und des Einsatzgebiets. Die
  * Gruppe steht hier im Pfad (`/groups/<id>/<section>`), deshalb navigiert die
  * Auswahl, statt nur einen
  * Zustand zu setzen; gemerkt wird sie wie auf den anderen Gruppenseiten
@@ -16,7 +16,7 @@ export default function MonitorGroupSwitcher({
   section = 'monitor',
 }: {
   groupId: string;
-  section?: 'monitor' | 'funktionen' | 'standort';
+  section?: 'monitor' | 'standort';
 }) {
   const router = useRouter();
   const { groups, setGroupId } = useFahrtenbuchGroup('gruppe.manage');

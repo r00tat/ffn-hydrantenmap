@@ -1282,8 +1282,7 @@
     "addFavorite": "Add {name} to favorites",
     "removeFavorite": "Remove {name} from favorites",
     "einteilung": "Assignment",
-    "monitorLinks": "Monitors",
-    "crewFunktionen": "Crew roles"
+    "monitorLinks": "Monitors"
   },
   "fahrtenbuch": {
     "title": "Trip log",
@@ -5459,10 +5458,8 @@
     "overfilledShort": "Over capacity: {count}/{seats}"
   },
   "crewFunktionenAdmin": {
-    "title": "Crew roles",
-    "manageLink": "Crew roles",
     "intro": "Abbreviations, colours and order of the crew roles (FM, MA, GK, ATS …) of the group “{group}”. They apply to the crew board, the crew assignment, the vehicle popup and the monitor.",
-    "noAccess": "Managing crew roles requires the permission to manage the group.",
+    "noAccess": "Managing crew roles requires the permission to manage personnel.",
     "builtinHint": "The six built-in roles cannot be deleted, only hidden: driver (Maschinist) and breathing apparatus wearer are evaluated in the logbook and the breathing apparatus count. Hidden roles can no longer be selected but stay visible for people who already have them.",
     "cols": {
       "preview": "Preview",
@@ -5657,6 +5654,7 @@
     "tabOrder": "Dispatch order",
     "tabRules": "Assignment rules",
     "tabRanks": "Rank per qualification",
+    "tabFunktionen": "Crew roles",
     "tabHidden": "Hidden"
   },
   "hiddenRecipients": {

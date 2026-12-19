@@ -409,10 +409,13 @@ Neuladen; die Einstellungen des Links holt die Abfrage alle 30 Sekunden.
 [crewFunktionen.ts](../src/common/crewFunktionen.ts): Kürzel, Name, Farben
 (Hintergrund, Schrift, Rahmen), Reihenfolge und Ausblenden der Funktionen —
 je Gruppe in `groups/{groupId}/groupConfig/crewFunktionen`, eingestellt
-unter `/groups/<groupId>/funktionen` (Menü „Gruppenverwaltung →
-Funktionen", Knopf auf der Gruppenseite). Recht `gruppe.manage` wie bei den
-Monitoren; gespeichert wird über die Server Action `saveCrewFunktionen`, die
-die Liste bereinigt. Lesen dürfen Mitglieder (Regel für `groupConfig`).
+im Reiter „Funktionen" der Seite `/ausrueckeordnung`. Dort und nicht auf der
+Gruppenseite, weil die Funktionen zur Einteilung gehören: Die
+Einteilungsregeln verweisen auf sie (Positionen, „ersetzt"). Deshalb gilt
+auch dasselbe Recht `personal.manage` wie für die übrigen Reiter (früher
+`gruppe.manage`, eigene Seite unter `/groups/<groupId>/funktionen`);
+gespeichert wird über die Server Action `saveCrewFunktionen`, die die Liste
+bereinigt. Lesen dürfen Mitglieder (Regel für `groupConfig`).
 Die Reihenfolge ändert sich per Drag & Drop am Griff links (dnd-kit wie in
 den Ranglisten der Einteilungsregeln; am Touchscreen kurz halten, damit
 die Seite weiter scrollt) oder mit den Pfeilen.

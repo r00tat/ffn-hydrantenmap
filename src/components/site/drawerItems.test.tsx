@@ -89,12 +89,6 @@ describe('drawerItems', () => {
       homeGroup: 'ffb',
     };
     expect(monitorEntry()?.href).toBe('/groups/ffb/monitor');
-    // Die Funktionen der Besatzung führen in dieselbe Gruppe.
-    expect(
-      renderItems()
-        .groups.find((g) => g.id === 'groupManagement')
-        ?.children.find((c) => c.id === 'crewFunktionen')?.href,
-    ).toBe('/groups/ffb/funktionen');
   });
 
   it('nimmt ohne passende Heimatgruppe die erste verwaltete Gruppe', () => {

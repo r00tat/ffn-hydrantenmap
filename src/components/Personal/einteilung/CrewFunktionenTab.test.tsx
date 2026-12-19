@@ -2,8 +2,8 @@
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolveCrewFunktionen, type CrewFunktionDef } from '../../common/crewFunktionen';
-import { renderWithIntl as render } from '../../test-utils/intlRender';
+import { resolveCrewFunktionen, type CrewFunktionDef } from '../../../common/crewFunktionen';
+import { renderWithIntl as render } from '../../../test-utils/intlRender';
 
 const { saveMock, canMock, state } = vi.hoisted(() => ({
   // Wie der Listener: Nach dem Speichern liest die Seite den neuen Stand.
@@ -20,14 +20,14 @@ const { saveMock, canMock, state } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../../app/groups/crewFunktionenActions', () => ({
+vi.mock('../../../app/groups/crewFunktionenActions', () => ({
   saveCrewFunktionen: (req: { groupId: string; funktionen: CrewFunktionDef[] }) => saveMock(req),
 }));
-vi.mock('../../hooks/usePermissions', () => ({ useCan: () => canMock() }));
-vi.mock('../../hooks/useFirebaseLogin', () => ({
+vi.mock('../../../hooks/usePermissions', () => ({ useCan: () => canMock() }));
+vi.mock('../../../hooks/useFirebaseLogin', () => ({
   default: () => ({ myGroups: [{ id: 'g1', name: 'FF Musterdorf' }] }),
 }));
-vi.mock('../../hooks/useGroupCrewFunktionen', () => ({
+vi.mock('../../../hooks/useGroupCrewFunktionen', () => ({
   // Wie der echte Hook: eine neue Liste nur bei einem neuen Snapshot.
   default: () => {
     if (!state.cache || state.cache.stored !== state.stored) {
@@ -36,10 +36,9 @@ vi.mock('../../hooks/useGroupCrewFunktionen', () => ({
     return state.cache.list;
   },
 }));
-vi.mock('../monitor/MonitorGroupSwitcher', () => ({ default: () => null }));
-vi.mock('../providers/SnackbarProvider', () => ({ useSnackbar: () => vi.fn() }));
+vi.mock('../../providers/SnackbarProvider', () => ({ useSnackbar: () => vi.fn() }));
 
-const { default: CrewFunktionenAdmin, moveById } = await import('./CrewFunktionenAdmin');
+const { default: CrewFunktionenTab, moveById } = await import('./CrewFunktionenTab');
 
 const rows = () => screen.getAllByTestId('crew-funktion-row');
 const row = (shortForm: string) =>
@@ -56,9 +55,9 @@ beforeEach(() => {
   state.cache = undefined;
 });
 
-describe('CrewFunktionenAdmin', () => {
+describe('CrewFunktionenTab', () => {
   it('zeigt die Grundfunktionen mit den Vorgabefarben', () => {
-    render(<CrewFunktionenAdmin groupId="g1" />);
+    render(<CrewFunktionenTab groupId="g1" />);
     expect(rows()).toHaveLength(6);
     expect((within(row('EL')).getByLabelText('Hintergrund') as HTMLInputElement).value).toBe(
       '#e200ff',
@@ -69,7 +68,7 @@ describe('CrewFunktionenAdmin', () => {
   });
 
   it('ändert Kürzel und Farbe und speichert für die Gruppe', async () => {
-    render(<CrewFunktionenAdmin groupId="g1" />);
+    render(<CrewFunktionenTab groupId="g1" />);
     fireEvent.change(within(row('MA')).getByLabelText('Hintergrund'), {
       target: { value: '#123456' },
     });
@@ -84,7 +83,7 @@ describe('CrewFunktionenAdmin', () => {
   });
 
   it('legt eine eigene Funktion an und löscht sie wieder; Grundfunktionen nicht', async () => {
-    render(<CrewFunktionenAdmin groupId="g1" />);
+    render(<CrewFunktionenTab groupId="g1" />);
     expect(within(row('FM')).queryByRole('button', { name: 'Löschen' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Funktion hinzufügen' }));
@@ -101,7 +100,7 @@ describe('CrewFunktionenAdmin', () => {
   });
 
   it('verschiebt eine Funktion nach oben', async () => {
-    render(<CrewFunktionenAdmin groupId="g1" />);
+    render(<CrewFunktionenTab groupId="g1" />);
     fireEvent.click(within(row('EL')).getByRole('button', { name: 'Nach oben' }));
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(saveMock).toHaveBeenCalled());
@@ -109,7 +108,7 @@ describe('CrewFunktionenAdmin', () => {
   });
 
   it('bietet je Zeile einen Griff zum Ziehen an', () => {
-    render(<CrewFunktionenAdmin groupId="g1" />);
+    render(<CrewFunktionenTab groupId="g1" />);
     for (const r of screen.getAllByTestId('crew-funktion-row')) {
       expect(within(r).getByLabelText('Zum Verschieben ziehen')).toBeInTheDocument();
     }
@@ -117,7 +116,7 @@ describe('CrewFunktionenAdmin', () => {
 
   it('springt nach dem Speichern nicht auf den alten Stand zurück', async () => {
     state.listenerLate = true;
-    const { rerender } = render(<CrewFunktionenAdmin groupId="g1" />);
+    const { rerender } = render(<CrewFunktionenTab groupId="g1" />);
     const order = () =>
       rows().map((r) => (within(r).getByLabelText('Kürzel') as HTMLInputElement).value);
     fireEvent.click(within(row('EL')).getByRole('button', { name: 'Nach oben' }));
@@ -128,12 +127,12 @@ describe('CrewFunktionenAdmin', () => {
     expect(order()).toEqual(moved);
     // Jetzt kommt der Snapshot an.
     state.stored = saved();
-    rerender(<CrewFunktionenAdmin groupId="g1" />);
+    rerender(<CrewFunktionenTab groupId="g1" />);
     expect(order()).toEqual(moved);
   });
 
   it('blendet eine Funktion aus', async () => {
-    render(<CrewFunktionenAdmin groupId="g1" />);
+    render(<CrewFunktionenTab groupId="g1" />);
     fireEvent.click(within(row('ZK')).getByRole('checkbox', { name: 'Ausgeblendet' }));
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await waitFor(() => expect(saveMock).toHaveBeenCalled());
@@ -142,7 +141,7 @@ describe('CrewFunktionenAdmin', () => {
 
   it('setzt auf die Vorgaben zurück', async () => {
     state.stored = [{ id: 'Maschinist', name: 'Maschinist', shortForm: 'X' }];
-    render(<CrewFunktionenAdmin groupId="g1" />);
+    render(<CrewFunktionenTab groupId="g1" />);
     expect(row('X')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Vorgaben wiederherstellen' }));
     expect(row('MA')).toBeDefined();
@@ -150,7 +149,7 @@ describe('CrewFunktionenAdmin', () => {
 
   it('zeigt ohne Recht nur einen Hinweis', () => {
     canMock.mockReturnValue(false);
-    render(<CrewFunktionenAdmin groupId="g1" />);
+    render(<CrewFunktionenTab groupId="g1" />);
     expect(screen.queryAllByTestId('crew-funktion-row')).toHaveLength(0);
   });
 });

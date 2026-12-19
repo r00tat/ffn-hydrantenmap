@@ -12,6 +12,7 @@ import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCanAny } from '../../hooks/usePermissions';
 import GroupSwitcher from '../groups/GroupSwitcher';
+import CrewFunktionenTab from './einteilung/CrewFunktionenTab';
 import EinteilungRulesAdmin from './einteilung/EinteilungRulesAdmin';
 import HiddenRecipientsTab from './einteilung/HiddenRecipientsTab';
 import PersonRanksTab from './einteilung/PersonRanksTab';
@@ -19,8 +20,8 @@ import VehicleOrderTab from './einteilung/VehicleOrderTab';
 
 /**
  * Seite „Ausrückeordnung": alles, was die Fahrzeugeinteilung lenkt — welche
- * Fahrzeuge je Alarmstufe ausrücken, die Einteilungsregeln und der Rang je
- * Qualifikation. Früher Reiter von „Personal", das jetzt nur den
+ * Fahrzeuge je Alarmstufe ausrücken, die Einteilungsregeln, der Rang je
+ * Qualifikation und die Funktionen der Besatzung. Früher Reiter von „Personal", das jetzt nur den
  * Personalstand führt. Recht `personal.manage` wie dort.
  * Siehe docs/einteilung-vorschlag.md.
  */
@@ -29,7 +30,7 @@ export default function DispatchOrderPage() {
   const { groups: allGroups, groupId, setGroupId } = useFahrtenbuchGroup();
   const { isAdmin, groupRoles } = useFirebaseLogin();
   const canManageAny = useCanAny('personal.manage');
-  const [tab, setTab] = useState<'order' | 'rules' | 'ranks' | 'hidden'>('order');
+  const [tab, setTab] = useState<'order' | 'rules' | 'ranks' | 'funktionen' | 'hidden'>('order');
   const groups = useMemo(
     () => allGroups.filter((g) => can({ isAdmin, groupRoles }, g.id, 'personal.manage')),
     [allGroups, isAdmin, groupRoles],
@@ -63,6 +64,7 @@ export default function DispatchOrderPage() {
             <Tab value="order" label={t('tabOrder')} />
             <Tab value="rules" label={t('tabRules')} />
             <Tab value="ranks" label={t('tabRanks')} />
+            <Tab value="funktionen" label={t('tabFunktionen')} />
             <Tab value="hidden" label={t('tabHidden')} />
           </Tabs>
           {/* `key` verwirft den Zustand beim Gruppenwechsel. */}
@@ -72,6 +74,8 @@ export default function DispatchOrderPage() {
             <EinteilungRulesAdmin key={selected.id} groupId={selected.id} />
           ) : tab === 'ranks' ? (
             <PersonRanksTab key={selected.id} groupId={selected.id} />
+          ) : tab === 'funktionen' ? (
+            <CrewFunktionenTab key={selected.id} groupId={selected.id} />
           ) : (
             <HiddenRecipientsTab key={selected.id} groupId={selected.id} />
           )}
