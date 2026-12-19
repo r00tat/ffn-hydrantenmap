@@ -1,0 +1,250 @@
+'use server';
+import 'server-only';
+
+import { FieldValue } from 'firebase-admin/firestore';
+import { actionFirecallPermissionRequired, actionPermissionRequired } from '../../app/auth';
+import type { DriveFolderCheck } from '../../common/drive';
+import {
+  FIRECALL_ARCHIVE_COLLECTION_ID,
+  FIRECALL_ARCHIVE_CONFIG_COLLECTION_ID,
+  type FirecallArchiveConfig,
+  type FirecallArchiveInfo,
+  type FirecallArchiveRecord,
+} from '../../common/firecallArchive';
+import { adminBackupSource } from '../../server/archive/adminBackupSource';
+import {
+  archiveFirecall,
+  deleteArchivedFirecall,
+  type ArchiveDriveOps,
+} from '../../server/archive/archiveFirecall';
+import {
+  downloadDriveFile,
+  driveFolderUrl,
+  ensureShortcut,
+  ensureSubfolder,
+  getDriveFileInfo,
+  uploadToFolder,
+} from '../../server/archive/driveArchive';
+import { ArchiveError } from '../../server/archive/firecallBackup';
+import { renderArchivePdf, verifyArchivePdf } from '../../server/archive/renderArchivePdf';
+import { renderStaticMap } from '../../server/archive/staticMap';
+import { driveClient } from '../../server/drive/driveClient';
+import { inspectDriveFolder } from '../../server/drive/inspectFolder';
+import { firestore } from '../../server/firebase/admin';
+import { getDefaultStorageBucket } from '../../server/firebase/storageBucket';
+import { FIRECALL_COLLECTION_ID, type Firecall } from '../firebase/firestore';
+
+/**
+ * Archiv-Aktionen eines Einsatzes. Alle verlangen `gruppe.manage` in der
+ * Gruppe des Einsatzes (globaler Admin eingeschlossen) — dieselbe Hürde wie
+ * das Löschen eines Einsatzes. Hintergrund: docs/einsatz-archiv.md.
+ *
+ * Fehler kommen als Ergebnis zurück und nicht als Ausnahme: Next.js ersetzt
+ * die Meldung einer geworfenen Ausnahme in der Produktion durch einen
+ * allgemeinen Text, und gerade bei einer gescheiterten Prüfung muss der
+ * Gruppen-Admin lesen können, *was* nicht stimmt.
+ */
+export type ArchiveActionResult<T = undefined> =
+  | { ok: true; value: T }
+  | { ok: false; code: string; message: string };
+
+function failure(err: unknown): { ok: false; code: string; message: string } {
+  console.error('firecall archive action failed', err);
+  if (err instanceof ArchiveError) {
+    return { ok: false, code: err.code, message: err.message };
+  }
+  return { ok: false, code: 'error', message: err instanceof Error ? err.message : String(err) };
+}
+
+const callDoc = (firecallId: string) =>
+  firestore.collection(FIRECALL_COLLECTION_ID).doc(firecallId);
+
+/**
+ * Einsatz auf „nur lesen" setzen oder wieder freigeben.
+ *
+ * Wer einen archivierten Einsatz wieder freigibt, macht die Archivierung
+ * ungültig: Der Einsatz kann sich danach ändern, und ein Löschen nach der
+ * alten Archivierung verlöre diese Änderungen. Der Vermerk am Einsatz fällt
+ * deshalb weg; der Drive-Ordner und der Archivvermerk der Gruppe bleiben.
+ */
+export async function setFirecallReadOnly(
+  firecallId: string,
+  readOnly: boolean,
+): Promise<ArchiveActionResult> {
+  try {
+    const { session } = await actionFirecallPermissionRequired(firecallId, 'gruppe.manage');
+    const now = new Date().toISOString();
+    const user = session.user.email ?? '';
+    await callDoc(firecallId).update(
+      readOnly
+        ? { readOnly: true, readOnlyAt: now, readOnlyBy: user, updatedAt: now, updatedBy: user }
+        : {
+            readOnly: false,
+            readOnlyAt: FieldValue.delete(),
+            readOnlyBy: FieldValue.delete(),
+            archive: FieldValue.delete(),
+            updatedAt: now,
+            updatedBy: user,
+          },
+    );
+    return { ok: true, value: undefined };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+async function archiveFolderFor(groupId: string): Promise<string | undefined> {
+  const doc = await firestore.collection(FIRECALL_ARCHIVE_CONFIG_COLLECTION_ID).doc(groupId).get();
+  return doc.exists ? (doc.data() as FirecallArchiveConfig).archiveFolderId : undefined;
+}
+
+async function groupName(groupId: string): Promise<string | undefined> {
+  const doc = await firestore.collection('groups').doc(groupId).get();
+  return (doc.data()?.name as string | undefined) ?? undefined;
+}
+
+function driveOps(): ArchiveDriveOps {
+  const drive = driveClient();
+  return {
+    ensureFolder: (parent, name) => ensureSubfolder(drive, parent, name),
+    upload: (folder, name, data, mime) => uploadToFolder(drive, folder, name, data, mime),
+    info: (fileId) => getDriveFileInfo(drive, fileId),
+    download: (fileId) => downloadDriveFile(drive, fileId),
+    shortcut: (folder, name, target) => ensureShortcut(drive, folder, name, target),
+    folderUrl: driveFolderUrl,
+  };
+}
+
+/** Einsatz als PDF, Sicherung und Anhänge ins Drive exportieren und prüfen. */
+export async function archiveFirecallToDrive(
+  firecallId: string,
+): Promise<ArchiveActionResult<FirecallArchiveInfo>> {
+  try {
+    const { session, firecall } = await actionFirecallPermissionRequired(
+      firecallId,
+      'gruppe.manage',
+    );
+    if (firecall.readOnly !== true) {
+      throw new ArchiveError('notReadOnly', 'Der Einsatz muss zuerst auf „nur lesen" gesetzt werden.');
+    }
+    const group = firecall.group as string;
+    const archiveFolderId = await archiveFolderFor(group);
+    if (!archiveFolderId) {
+      throw new ArchiveError('driveNotConfigured', `Für die Gruppe ${group} ist kein Archivordner eingetragen.`);
+    }
+
+    const info = await archiveFirecall(firecallId, {
+      source: adminBackupSource(firecallId),
+      drive: driveOps(),
+      archiveFolderId,
+      renderMap: (points) => renderStaticMap(points),
+      renderPdf: (report, options) => renderArchivePdf(report, options),
+      verifyPdf: (pdf, report) => verifyArchivePdf(pdf, report),
+      user: session.user.email ?? '',
+      groupName: await groupName(group),
+      saveResult: async (result, record) => {
+        const batch = firestore.batch();
+        batch.update(callDoc(firecallId), { archive: result });
+        batch.set(firestore.collection(FIRECALL_ARCHIVE_COLLECTION_ID).doc(firecallId), record);
+        await batch.commit();
+      },
+    });
+    return { ok: true, value: info };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+/**
+ * Einsatz löschen — nur nach erfolgreicher Archivierung und nachdem die
+ * Archivierung im Drive gerade eben noch einmal geprüft wurde.
+ */
+export async function deleteArchivedFirecallAction(
+  firecallId: string,
+): Promise<ArchiveActionResult> {
+  try {
+    const { session, firecall } = await actionFirecallPermissionRequired(
+      firecallId,
+      'gruppe.manage',
+    );
+    await deleteArchivedFirecall(firecallId, firecall as Firecall, {
+      source: adminBackupSource(firecallId),
+      drive: driveOps(),
+      deleteStorage: async () => {
+        const bucket = await getDefaultStorageBucket();
+        await bucket.deleteFiles({ prefix: `firecall/${firecallId}/` });
+      },
+      deleteFirestore: () => firestore.recursiveDelete(callDoc(firecallId)),
+      markDeleted: async (deletedAt) => {
+        await firestore
+          .collection(FIRECALL_ARCHIVE_COLLECTION_ID)
+          .doc(firecallId)
+          .set(
+            { status: 'deleted', deletedAt, deletedBy: session.user.email ?? '' },
+            { merge: true },
+          );
+      },
+    });
+    return { ok: true, value: undefined };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+export async function getArchiveConfig(
+  groupId: string,
+): Promise<ArchiveActionResult<FirecallArchiveConfig | null>> {
+  try {
+    await actionPermissionRequired(groupId, 'gruppe.manage');
+    const doc = await firestore.collection(FIRECALL_ARCHIVE_CONFIG_COLLECTION_ID).doc(groupId).get();
+    return { ok: true, value: doc.exists ? (doc.data() as FirecallArchiveConfig) : null };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+/** Archivordner prüfen und speichern; leer entfernt ihn. */
+export async function saveArchiveConfig(
+  groupId: string,
+  archiveFolderId: string,
+): Promise<ArchiveActionResult<DriveFolderCheck | null>> {
+  try {
+    const session = await actionPermissionRequired(groupId, 'gruppe.manage');
+    const ref = firestore.collection(FIRECALL_ARCHIVE_CONFIG_COLLECTION_ID).doc(groupId);
+    const trimmed = archiveFolderId.trim();
+    if (!trimmed) {
+      await ref.delete();
+      return { ok: true, value: null };
+    }
+    const check = await inspectDriveFolder(trimmed);
+    if (!check.success) return { ok: true, value: check };
+    await ref.set({
+      groupId,
+      archiveFolderId: trimmed,
+      updatedAt: new Date().toISOString(),
+      updatedBy: session.user.email ?? '',
+    } satisfies FirecallArchiveConfig);
+    return { ok: true, value: check };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+/** Archivvermerke der Gruppe, neueste zuerst — auch die gelöschter Einsätze. */
+export async function listArchiveRecords(
+  groupId: string,
+): Promise<ArchiveActionResult<FirecallArchiveRecord[]>> {
+  try {
+    await actionPermissionRequired(groupId, 'gruppe.manage');
+    const snapshot = await firestore
+      .collection(FIRECALL_ARCHIVE_COLLECTION_ID)
+      .where('group', '==', groupId)
+      .get();
+    const records = snapshot.docs
+      .map((d) => d.data() as FirecallArchiveRecord)
+      .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+    return { ok: true, value: records };
+  } catch (err) {
+    return failure(err);
+  }
+}

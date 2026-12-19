@@ -103,6 +103,9 @@ beforeEach(async () => {
       'call/callA/item/i1': { type: 'marker' },
       'call/callA/kostenersatz/k1': { totalSum: 100, createdBy: 'x' },
       'call/callA/kostenersatz/k1/detail/d1': { a: 1 },
+      'call/callRO': { group: 'ffnd', name: 'Archiviert', readOnly: true },
+      'call/callRO/item/i1': { type: 'marker' },
+      'call/callRO/kostenersatz/k1': { totalSum: 100 },
       'call/callB': { group: 'other', name: 'Technisch' },
       'call/callB/kostenersatz/k1': { totalSum: 100 },
       'call/callAll': { group: 'allUsers', name: 'Für alle' },
@@ -182,6 +185,52 @@ describe('Einsatz (claim-basiert, unverändert)', () => {
 
   it('abgelaufener Gast liest nicht', async () => {
     await assertFails(read(guest(true, Date.now() - 1000), 'call/callA/item/i1'));
+  });
+});
+
+describe('Einsatz auf „nur lesen" (docs/einsatz-archiv.md)', () => {
+  it('Mitglied und Gast lesen weiter', async () => {
+    await assertSucceeds(read(db(USERS.mitglied), 'call/callRO'));
+    await assertSucceeds(read(db(USERS.mitglied), 'call/callRO/item/i1'));
+  });
+
+  it('niemand ändert Einsatz, Elemente oder Untersammlungen', async () => {
+    await assertFails(updateDoc(doc(db(USERS.mitglied), 'call/callRO'), { name: 'Neu' }));
+    await assertFails(write(db(USERS.mitglied), 'call/callRO/item/i2'));
+    await assertFails(updateDoc(doc(db(USERS.mitglied), 'call/callRO/item/i1'), { name: 'x' }));
+    await assertFails(write(db(USERS.gruppenadmin), 'call/callRO/item/i2'));
+    await assertFails(deleteDoc(doc(db(USERS.mitglied), 'call/callRO')));
+  });
+
+  it('kein Eintrag im Audit-Log und kein Live-Standort', async () => {
+    await assertFails(
+      setDoc(doc(collection(db(USERS.mitglied), 'call/callRO/auditlog')), {
+        user: 'mitglied@example.com',
+        action: 'update',
+      }),
+    );
+    await assertFails(
+      setDoc(doc(db(USERS.mitglied), 'call/callRO/livelocation/mitglied_dev1'), {
+        uid: 'mitglied',
+      }),
+    );
+  });
+
+  it('auch der Kostenersatz bleibt unverändert, ist aber lesbar', async () => {
+    await assertSucceeds(read(db(USERS.kostenersatz), 'call/callRO/kostenersatz/k1'));
+    await assertFails(write(db(USERS.kostenersatz), 'call/callRO/kostenersatz/k2'));
+  });
+
+  // Setzen und Aufheben laufen über die Server Action mit gruppe.manage.
+  it('ein Client setzt „nur lesen" und den Archivvermerk nicht selbst', async () => {
+    await assertFails(updateDoc(doc(db(USERS.gruppenadmin), 'call/callA'), { readOnly: true }));
+    await assertFails(
+      updateDoc(doc(db(USERS.mitglied), 'call/callA'), { archive: { status: 'archived' } }),
+    );
+    await assertFails(
+      setDoc(doc(db(USERS.mitglied), 'call/callNeu'), { group: 'ffnd', name: 'x', readOnly: true }),
+    );
+    await assertSucceeds(updateDoc(doc(db(USERS.mitglied), 'call/callA'), { name: 'Brand groß' }));
   });
 });
 

@@ -30,6 +30,7 @@
 import 'server-only';
 
 import { renderToBuffer } from '@react-pdf/renderer';
+import { withRenderSlot } from '../../server/pdf/renderSlot';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import FahrtenbuchPdf, {
   FOOTER_COLOR,
@@ -65,22 +66,6 @@ export const ROWS_PER_DOCUMENT = 100;
 export interface RenderFahrtenbuchPdfOptions {
   /** Nur für Tests — sonst gilt `ROWS_PER_DOCUMENT`. */
   rowsPerDocument?: number;
-}
-
-/**
- * Serialisiert die Renderläufe einer Instanz. Cloud Run lässt bis zu 80
- * Anfragen gleichzeitig auf denselben Container, und zwei Exporte zur selben
- * Zeit addieren ihren Spitzenbedarf — die Aufteilung in Teildokumente nützt
- * dann nichts mehr. Warten ist hier das kleinere Übel: Ein OOM reißt alle
- * laufenden Anfragen der Instanz mit, nicht nur den Export.
- */
-let renderQueue: Promise<unknown> = Promise.resolve();
-
-function withRenderSlot<T>(run: () => Promise<T>): Promise<T> {
-  // `then(run, run)` startet auch dann, wenn der Vorgänger gescheitert ist.
-  const started = renderQueue.then(run, run);
-  renderQueue = started.catch(() => undefined);
-  return started;
 }
 
 export async function renderFahrtenbuchPdf(

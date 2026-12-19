@@ -201,8 +201,8 @@ describe('useExport', () => {
       await exportFirecall('test-id');
 
       // items, chat, layers, mapLayers, history, locations, kostenersatz,
-      // auditlog, crew, atemschutzTrupp, atemschutzAusgabe
-      expect(getDocsMock).toHaveBeenCalledTimes(11);
+      // auditlog, crew, atemschutzTrupp, atemschutzAusgabe, geraetEinsatz
+      expect(getDocsMock).toHaveBeenCalledTimes(12);
     });
 
     it('sichert ohne Kostenersatz-Recht den Rest und lässt den Kostenersatz weg', async () => {
@@ -284,6 +284,37 @@ describe('useExport', () => {
           funktion: 'Maschinist',
         },
       ]);
+    });
+
+    it('sichert Geräte und Material des Einsatzes mit', async () => {
+      // call/{id}/geraetEinsatz fehlte bis backupVersion 2 in der Sicherung —
+      // nach dem Löschen eines archivierten Einsatzes wären die Einträge weg.
+      (getDocs as Mock).mockImplementation((col: { path?: string }) =>
+        Promise.resolve({
+          docs: col?.path?.endsWith('geraetEinsatz')
+            ? [
+                {
+                  id: 'ge1',
+                  data: () => ({
+                    groupId: 'g1',
+                    geraetId: 'x1',
+                    geraetName: 'Ölbindemittel',
+                    art: 'verbrauch',
+                    menge: 3,
+                    zeitpunkt: '2026-01-01T10:00:00Z',
+                  }),
+                },
+              ]
+            : [],
+        })
+      );
+
+      const result = await exportFirecall('test-id');
+
+      expect(result.geraetEinsatz).toEqual([
+        expect.objectContaining({ id: 'ge1', geraetName: 'Ölbindemittel', menge: 3 }),
+      ]);
+      expect(result.backupVersion).toBe(2);
     });
 
     it('should export the strokes of a drawing inside a history snapshot', async () => {
@@ -403,8 +434,8 @@ describe('useExport', () => {
 
       await exportFirecall('test-id');
 
-      // elf Untersammlungen, die nicht voneinander abhängen
-      expect(peak).toBe(11);
+      // zwölf Untersammlungen, die nicht voneinander abhängen
+      expect(peak).toBe(12);
     });
 
     it('should warn instead of silently dropping an attachment it cannot download', async () => {
@@ -1167,6 +1198,64 @@ describe('useExport', () => {
       expect(warnings).toContainEqual({ code: 'auditlogSkipped', detail: '2' });
       const last = progress[progress.length - 1];
       expect(last.done).toBe(last.total);
+    });
+
+    it('übernimmt „nur lesen" und den Archivvermerk nicht in die Kopie', async () => {
+      await importFirecall({
+        name: 'Aus dem Archiv',
+        readOnly: true,
+        readOnlyAt: '2026-12-01T00:00:00Z',
+        readOnlyBy: 'admin@example.com',
+        archive: { status: 'archived' } as never,
+        items: [],
+        chat: [],
+        layers: [],
+        history: [],
+        locations: [],
+        kostenersatz: [],
+        auditlog: [],
+      });
+
+      const created = (addDoc as Mock).mock.calls[0][1];
+      expect(created).toMatchObject({ name: 'Aus dem Archiv' });
+      for (const key of ['readOnly', 'readOnlyAt', 'readOnlyBy', 'archive']) {
+        expect(created).not.toHaveProperty(key);
+      }
+    });
+
+    it('spielt Geräte und Material nicht zurück und meldet das', async () => {
+      // Der Verbrauch ist im Lager schon abgebucht; in der Kopie würde ihn der
+      // nächste Abgleich ein zweites Mal buchen.
+      const warnings: BackupWarning[] = [];
+      await importFirecall(
+        {
+          name: 'Mit Geräten',
+          items: [],
+          chat: [],
+          layers: [],
+          history: [],
+          locations: [],
+          kostenersatz: [],
+          auditlog: [],
+          geraetEinsatz: [
+            {
+              id: 'ge1',
+              groupId: 'g1',
+              geraetId: 'x1',
+              geraetName: 'Ölbindemittel',
+              art: 'verbrauch',
+              zeitpunkt: '2026-01-01T10:00:00Z',
+            } as never,
+          ],
+        },
+        { onWarning: (w) => warnings.push(w) }
+      );
+
+      const writtenIds = mockCommitInBatches.mock.calls.flatMap((call) =>
+        call[1].map((op) => (op.ref as { id: string }).id)
+      );
+      expect(writtenIds).not.toContain('ge1');
+      expect(warnings).toContainEqual({ code: 'geraetEinsatzSkipped', detail: '1' });
     });
 
     it('spielt den Kostenersatz standardmäßig mit zurück', async () => {

@@ -23,6 +23,14 @@ export interface DriveConfig {
   updatedBy: string;
 }
 
+/** Ergebnis der Probe eines Ordners im Shared Drive. */
+export interface DriveFolderCheck {
+  success: boolean;
+  folderName?: string;
+  driveName?: string;
+  error?: string;
+}
+
 /** Eine Datei im Einsatz-Ordner, wie sie der Client sieht. */
 export interface DriveFile {
   id: string;

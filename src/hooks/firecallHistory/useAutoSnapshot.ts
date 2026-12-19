@@ -98,12 +98,15 @@ export default function useAutoSnapshot() {
     }
   }, [historyModeActive, intervalMinutes]);
 
+  // Ein Einsatz auf „nur lesen" ändert sich nicht und nimmt auch keinen
+  // Verlaufsstand mehr an.
+  const readOnly = firecall.readOnly === true;
   useEffect(() => {
-    if (intervalMinutes <= 0 || historyModeActive) return;
+    if (intervalMinutes <= 0 || historyModeActive || readOnly) return;
 
     const intervalMs = intervalMinutes * 60 * 1000;
     const timer = setInterval(checkAndSave, intervalMs);
 
     return () => clearInterval(timer);
-  }, [intervalMinutes, historyModeActive, checkAndSave]);
+  }, [intervalMinutes, historyModeActive, readOnly, checkAndSave]);
 }

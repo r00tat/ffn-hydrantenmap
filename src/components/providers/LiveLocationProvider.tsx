@@ -92,7 +92,9 @@ export function LiveLocationProvider({ children }: { children: React.ReactNode }
   const deviceLabel = liveLocationDeviceLabel();
 
   const identity = useMemo(() => {
-    if (!isSharing || !uid || !firecallId || firecallId === 'unknown') {
+    // Ein Einsatz auf „nur lesen" nimmt keine Standorte mehr an — die Regel
+    // lehnt den Schreibvorgang ab (docs/einsatz-archiv.md).
+    if (!isSharing || !uid || !firecallId || firecallId === 'unknown' || firecall.readOnly) {
       return null;
     }
     return {
@@ -103,7 +105,7 @@ export function LiveLocationProvider({ children }: { children: React.ReactNode }
       name: displayName || email || '',
       email: email ?? '',
     };
-  }, [isSharing, uid, firecallId, displayName, email, deviceId, deviceLabel]);
+  }, [isSharing, uid, firecallId, firecall.readOnly, displayName, email, deviceId, deviceLabel]);
 
   const { maybeSend, deleteOwn } = useLiveLocationShare(identity, settings);
 

@@ -3173,7 +3173,19 @@
     "clearSearch": "Suche löschen",
     "noSearchResults": "Keine Einsätze zu „{query}“ gefunden.",
     "withoutDate": "Ohne Datum",
-    "yearCount": "{count, plural, one {# Einsatz} other {# Einsätze}}"
+    "yearCount": "{count, plural, one {# Einsatz} other {# Einsätze}}",
+    "readOnly": "Nur lesen",
+    "archived": "Archiviert",
+    "colName": "Einsatz",
+    "colDate": "Datum",
+    "colGroup": "Gruppe",
+    "colDescription": "Beschreibung",
+    "colActions": "Aktionen",
+    "selectAll": "Alle auswählbaren Einsätze des Jahres auswählen",
+    "selectRow": "Einsatz {name} auswählen",
+    "selectedCount": "{count} ausgewählt",
+    "clearSelection": "Auswahl aufheben",
+    "moreActions": "Weitere Aktionen"
   },
   "backup": {
     "exportTooltip": "Einsatz als Sicherung herunterladen",
@@ -3200,10 +3212,11 @@
     "warningAttachmentUploadFailed": "Anhang „{file}“ konnte nicht hochgeladen werden.",
     "warningNewerBackupVersion": "Die Datei stammt aus einer neueren Version der App — möglicherweise fehlen Daten.",
     "warningAuditlogSkipped": "{count, plural, one {# Audit-Log-Eintrag eines anderen Benutzers wurde} other {# Audit-Log-Einträge anderer Benutzer wurden}} nicht übernommen — das darf nur ein Admin.",
+    "warningGeraetEinsatzSkipped": "{count, plural, one {# Eintrag} other {# Einträge}} unter Geräte und Material wurden nicht übernommen — der Verbrauch ist im Lager schon abgebucht und würde sonst ein zweites Mal gebucht.",
     "warningKostenersatzSkipped": "{count, plural, one {# Kostenersatz-Berechnung wurde} other {# Kostenersatz-Berechnungen wurden}} nicht übernommen — dafür fehlt die Rolle „Kostenersatz“ in der Zielgruppe.",
     "exportTitle": "Einsatz sichern",
     "exportIntro": "Was soll in die Sicherung? Ohne die großen Teile ist die Datei schneller erstellt und später schneller importiert.",
-    "exportAlwaysIncluded": "Elemente samt Einsatztagebuch, Ebenen, Einsatzorte, Chat, Besatzung, Atemschutz und Kostenersatz sind immer enthalten.",
+    "exportAlwaysIncluded": "Elemente samt Einsatztagebuch, Ebenen, Einsatzorte, Chat, Besatzung, Atemschutz, Geräte und Material sowie Kostenersatz sind immer enthalten.",
     "exportAction": "Herunterladen",
     "sectionHistory": "Verlauf",
     "sectionHistoryHelp": "Gespeicherte Stände der Lage. Jeder Eintrag ist eine Kopie aller Elemente — bei langen Einsätzen meist der größte Teil der Datei.",
@@ -5713,6 +5726,84 @@
       "noRules": "Für die Gruppe sind keine Einteilungsregeln hinterlegt.",
       "noVehicles": "Kein Fahrzeug in der Einteilung aktiv.",
       "rejected": "Der Server hat die Änderung abgelehnt."
+    }
+  },
+  "archiv": {
+    "readOnlyChip": "Nur lesen",
+    "readOnlyHint": "Dieser Einsatz steht auf „nur lesen“ und kann nicht mehr bearbeitet werden. Ein Gruppen-Admin kann ihn in der Einsatzliste wieder freigeben.",
+    "menuTooltip": "Archiv: nur lesen, ins Drive archivieren, löschen",
+    "setReadOnly": "Auf „nur lesen“ setzen",
+    "setWritable": "Wieder bearbeitbar machen",
+    "archive": "Ins Drive archivieren",
+    "archiveAgain": "Erneut ins Drive archivieren",
+    "openFolder": "Archivordner öffnen",
+    "delete": "Einsatz löschen (Archiv geprüft)",
+    "deleteButton": "Endgültig löschen",
+    "deleteTitle": "Einsatz {name} löschen",
+    "deleteConfirm": "Vor dem Löschen werden die Dateien im Drive erneut gegen die Daten in der Einsatzkarte geprüft. Nur wenn die Sicherung vollständig ist, werden der Einsatz und seine Anhänge aus Firestore und Cloud Storage gelöscht. Das lässt sich in der App nicht rückgängig machen; die Sicherung im Drive kann über „Einsatz importieren“ zurückgespielt werden.",
+    "writableTitle": "Archivierten Einsatz freigeben?",
+    "writableConfirm": "Der Einsatz ist bereits archiviert. Wird er wieder bearbeitbar, gilt die Archivierung nicht mehr; vor einem Löschen muss er neu archiviert werden. Der Ordner im Drive bleibt erhalten.",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "failed": "Die Aktion ist fehlgeschlagen.",
+    "done": {
+      "readOnly": "Einsatz steht auf „nur lesen“.",
+      "writable": "Einsatz ist wieder bearbeitbar.",
+      "archive": "Einsatz ist im Drive archiviert und geprüft.",
+      "delete": "Einsatz wurde nach erfolgreicher Prüfung gelöscht."
+    },
+    "running": {
+      "readOnly": "Setze auf „nur lesen“ …",
+      "writable": "Gebe frei …",
+      "archive": "Archiviere ins Drive …",
+      "delete": "Prüfe Archiv und lösche …"
+    },
+    "bulk": {
+      "readOnly": "Nur lesen",
+      "archive": "Archivieren",
+      "delete": "Archivierte löschen",
+      "deleteTitle": "{count, plural, one {# Einsatz} other {# Einsätze}} löschen?",
+      "deleteConfirm": "Gelöscht werden nur Einsätze, die auf „nur lesen“ stehen und archiviert sind. Jeder Einsatz wird vorher erneut gegen seine Sicherung im Drive geprüft; bei einer Abweichung bleibt er erhalten.",
+      "notArchived": "Nicht archiviert oder nicht auf „nur lesen“ — übersprungen.",
+      "alreadyReadOnly": "Steht bereits auf „nur lesen“.",
+      "title": {
+        "readOnly": "Auf „nur lesen“ setzen",
+        "archive": "Ins Drive archivieren",
+        "delete": "Archivierte Einsätze löschen"
+      },
+      "state": {
+        "pending": "Wartet",
+        "running": "Läuft …",
+        "ok": "Erledigt",
+        "skipped": "Übersprungen",
+        "error": "Fehler"
+      }
+    },
+    "manageLink": "Archiv",
+    "pageTitle": "Einsatz-Archiv",
+    "noAccess": "Für das Archiv brauchst du das Recht „Gruppe verwalten“.",
+    "config": {
+      "title": "Archivordner im Drive",
+      "hint": "Je archiviertem Einsatz entsteht darin ein Ordner <Jahr>/<Datum_Name> mit Einsatzbericht (PDF), Sicherung (JSON), Manifest und Anhängen. Der Ordner muss in einem Shared Drive liegen, in dem das Dienstkonto der Einsatzkarte Mitglied ist. Leer lassen und speichern entfernt den Ordner.",
+      "folder": "Ordner-ID oder Link",
+      "save": "Prüfen und speichern",
+      "saved": "Gespeichert: Ordner „{folder}“ im Shared Drive „{drive}“.",
+      "removed": "Archivordner entfernt.",
+      "invalid": "Der Ordner ist nicht erreichbar."
+    },
+    "records": {
+      "title": "Archivierte Einsätze",
+      "empty": "Noch keine Einsätze archiviert.",
+      "name": "Einsatz",
+      "date": "Datum",
+      "archivedAt": "Archiviert",
+      "status": "Stand",
+      "folder": "Drive",
+      "statusValue": {
+        "archived": "archiviert",
+        "deleted": "archiviert, gelöscht"
+      },
+      "warnings": "{count, plural, one {# Hinweis} other {# Hinweise}}"
     }
   }
 }

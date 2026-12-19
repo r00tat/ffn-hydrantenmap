@@ -1,4 +1,5 @@
 import HistoryIcon from '@mui/icons-material/History';
+import LockIcon from '@mui/icons-material/Lock';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import LocalFireDepartmentTwoToneIcon from '@mui/icons-material/LocalFireDepartmentTwoTone';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -17,7 +18,10 @@ import FirecallLink from './FirecallLink';
 import React, { useCallback, useState } from 'react';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import useFirecall from '../../hooks/useFirecall';
-import { useIsReadOnlyFirecallGuest } from '../../hooks/useFirecallWriteAccess';
+import {
+  useIsFirecallReadOnly,
+  useIsReadOnlyFirecallGuest,
+} from '../../hooks/useFirecallWriteAccess';
 import useMapEditor from '../../hooks/useMapEditor';
 import { FirecallHistory } from '../firebase/firestore';
 import EinsatzDialog from '../FirecallItems/EinsatzDialog';
@@ -38,6 +42,8 @@ function HeaderBar({
   const firecall = useFirecall();
   const { history, selectHistory, selectedHistory, historyModeActive } = useMapEditor();
   const isReadOnlyGuest = useIsReadOnlyFirecallGuest();
+  const isFirecallReadOnly = useIsFirecallReadOnly();
+  const tArchiv = useTranslations('archiv');
   const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
   const historyDialogClose = useCallback(
     (history?: FirecallHistory) => {
@@ -164,6 +170,25 @@ function HeaderBar({
                   icon={<VisibilityIcon />}
                   label={tShare('accessRead')}
                   size="small"
+                  sx={{
+                    backgroundColor: '#fff',
+                    ml: 1,
+                    mr: 1,
+                    flexShrink: 0,
+                  }}
+                />
+              </Tooltip>
+            )}
+
+            {/* Einsatz auf „nur lesen" — erklärt, warum nichts bearbeitbar
+                ist (docs/einsatz-archiv.md). */}
+            {isFirecallReadOnly && !isReadOnlyGuest && (
+              <Tooltip title={tArchiv('readOnlyHint')}>
+                <Chip
+                  icon={<LockIcon />}
+                  label={tArchiv('readOnlyChip')}
+                  size="small"
+                  className="t-firecall-readonly-chip"
                   sx={{
                     backgroundColor: '#fff',
                     ml: 1,
