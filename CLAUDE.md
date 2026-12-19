@@ -114,11 +114,21 @@ npm run terrainImport                 # Terrainkacheln aus dem BEV-ALS-DGM bauen
 
 Use `.worktrees/` directory for git worktrees (project-local, hidden).
 
-When setting up a worktree, copy `.env.local` into it (it's gitignored and won't be present automatically):
+Set up a worktree with the script, not with a bare `git worktree add`:
 
 ```bash
-cp .env.local .worktrees/<branch-name>/
+npm run worktree -- <branch>              # e.g. fix/123-kurzbeschreibung
+npm run worktree -- <branch> --base main  # other base (default: origin/main)
+npm run worktree -- <branch> --no-install # skip npm install
 ```
+
+[scripts/setupWorktree.mjs](scripts/setupWorktree.mjs) creates `.worktrees/<branch with - instead of />`
+(an existing local or remote branch is checked out as is), copies the gitignored local files
+from the main checkout — `.env.local`, `.env`, `.envrc` (plus `direnv allow`), `.firebaserc`,
+`certificates/` for `npm run dev:https`, the service account files under `config/` and
+`capacitor/android/local.properties` — and runs `npm install --ignore-scripts`. Run on an
+existing worktree folder, it only copies the files that are still missing. New local files
+that every worktree needs go into `LOCAL_FILES` in the script.
 
 ## Git Workflow
 
