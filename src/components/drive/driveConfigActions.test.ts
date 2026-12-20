@@ -81,6 +81,7 @@ describe('checkDriveFolder', () => {
       success: true,
       folderName: 'Einsatzfotos',
       driveName: 'FF Neusiedl',
+      inSharedDrive: true,
     });
   });
 

@@ -49,13 +49,27 @@ import {
 } from '../common/kostenersatz';
 import { displayFileName, storageFileName } from '../common/attachmentName';
 import { mapWithConcurrency } from '../common/promise';
+import { GERAET_EINSATZ_COLLECTION, type GeraetEinsatz } from '../common/geraet';
 
-/**
- * Format des Sicherungs-JSON. Wird beim Export mitgeschrieben, damit ein
- * künftiger Import eine ältere Datei erkennen und migrieren kann. Dateien ohne
- * das Feld stammen aus der Zeit davor und gelten als Version 1.
- */
-export const BACKUP_VERSION = 1;
+export {
+  BACKUP_SECTIONS,
+  BACKUP_VERSION,
+  type BackupSection,
+  type ExportDrawingItem,
+  type ExportFirecallAttachment,
+  type ExportHistoryEntry,
+  type FirecallExport,
+} from '../common/firecallBackup';
+import {
+  BACKUP_SECTIONS,
+  BACKUP_VERSION,
+  type BackupSection,
+  type ExportDrawingItem,
+  type ExportFirecallAttachment,
+  type ExportHistoryEntry,
+  type FirecallExport,
+} from '../common/firecallBackup';
+
 
 /**
  * Was beim Sichern oder Zurückspielen nicht geklappt hat.
@@ -77,7 +91,13 @@ export interface BackupWarning {
      * Audit-Log-Einträge anderer Benutzer nicht zurückgespielt — `detail` ist
      * die Anzahl.
      */
-    | 'auditlogSkipped';
+    | 'auditlogSkipped'
+    /**
+     * Geräte und Material des Einsatzes nicht zurückgespielt — `detail` ist
+     * die Anzahl. Der Verbrauch ist im Lager schon abgebucht; in der Kopie
+     * würde ihn der nächste Abgleich ein zweites Mal buchen.
+     */
+    | 'geraetEinsatzSkipped';
   /** Dateiname bzw. Fundstelle, soweit bekannt. */
   file?: string;
   detail?: string;
@@ -188,92 +208,6 @@ async function settleReporting<T>(
     });
     return [];
   });
-}
-
-/**
- * Teile der Sicherung, die beim Export weggelassen werden dürfen.
- *
- * Genau die drei, die einen großen Einsatz groß und langsam machen: Jeder
- * Verlaufseintrag ist eine Kopie aller Elemente samt Strichen, das Audit-Log
- * wächst mit jeder einzelnen Änderung, und Anhänge landen als Base64 in der
- * Datei. Was die Lage selbst ausmacht — Elemente, Ebenen, Einsatzorte,
- * Tagebuch, Atemschutz — bleibt immer drin.
- */
-export type BackupSection = 'history' | 'auditlog' | 'attachments';
-
-export const BACKUP_SECTIONS: readonly BackupSection[] = [
-  'history',
-  'auditlog',
-  'attachments',
-];
-
-/** Exported drawing item with embedded strokes */
-export interface ExportDrawingItem extends FirecallItem {
-  type: 'drawing';
-  strokes?: DrawingStroke[];
-}
-
-/** History entry with snapshot data */
-export interface ExportHistoryEntry extends FirecallHistory {
-  /**
-   * Zeichnungen im Snapshot tragen ihre Striche mit — die liegen in der
-   * Untersammlung `stroke` und nicht im Item-Dokument.
-   */
-  snapshotItems?: (FirecallItem | ExportDrawingItem)[];
-  snapshotLayers?: FirecallLayer[];
-}
-
-/** Firecall attachment downloaded as base64 */
-export interface ExportFirecallAttachment {
-  name: string;
-  mimeType?: string;
-  data: string;
-  originalUrl: string;
-}
-
-/**
- * Der komplette Einsatz als eine Datei.
- *
- * `call/{id}/livelocation` bleibt bewusst draußen: die Standorte sind nur
- * während des laufenden Einsatzes gültig und in einer Kopie irreführend. Die
- * Einsatz-Fotos im Google Drive ebenso — gesichert wird nur `driveFolderId`,
- * siehe `docs/einsatz-backup.md`.
- */
-export interface FirecallExport extends Firecall {
-  /** Format der Datei, siehe `BACKUP_VERSION`. */
-  backupVersion?: number;
-  /**
-   * Beim Export bewusst weggelassene Teile. Fehlt das Feld, ist die Sicherung
-   * vollständig. Steht in der Datei, damit der Import ein leeres `history`
-   * nicht für einen Einsatz ohne Verlauf hält.
-   */
-  omitted?: BackupSection[];
-  items: FirecallItem[];
-  chat: ChatMessage[];
-  layers: FirecallLayer[];
-  /**
-   * Eigene Kartenebenen (WMS/WMTS). Optional, weil Exporte aus der Zeit vor
-   * dem Feature den Schlüssel nicht tragen.
-   */
-  mapLayers?: FirecallMapLayer[];
-  history: ExportHistoryEntry[];
-  locations: FirecallLocation[];
-  kostenersatz: KostenersatzCalculation[];
-  auditlog: AuditLogEntry[];
-  /** Besatzung je Fahrzeug — `call/{id}/crew`. */
-  crew?: CrewAssignment[];
-  /**
-   * Bereitstellungen der Atemschutztrupps — `call/{id}/atemschutzTrupp`.
-   *
-   * Das Füllprotokoll fehlt hier bewusst: Es liegt seit dem Umzug unter der
-   * Gruppe und ist kein Einsatzinhalt mehr. Würde es mitgesichert und beim
-   * Import zurückgeschrieben, stünde jede Füllung zweimal da — einmal mit dem
-   * alten Einsatzbezug, einmal mit dem neuen des importierten Einsatzes.
-   */
-  atemschutzTrupps?: AtemschutzTrupp[];
-  /** Ausgabe und Rücknahme der Ausrüstung — `call/{id}/atemschutzAusgabe`. */
-  atemschutzAusgaben?: AtemschutzAusgabe[];
-  firecallAttachments?: ExportFirecallAttachment[];
 }
 
 const storage = getStorage(app);
@@ -462,8 +396,8 @@ export async function exportFirecall(
   // Audit-Log eines großen Einsatzes ist genau das der langsame Teil.
   const skip = <T,>() => Promise.resolve([] as T[]);
 
-  // Die zwölf Untersammlungen hängen nicht voneinander ab — nacheinander
-  // abgefragt wären das zwölf Round-Trips hintereinander.
+  // Die Untersammlungen hängen nicht voneinander ab — nacheinander
+  // abgefragt wären das ebenso viele Round-Trips hintereinander.
   const [
     firecallSnapshot,
     items,
@@ -477,6 +411,7 @@ export async function exportFirecall(
     crew,
     atemschutzTrupps,
     atemschutzAusgaben,
+    geraetEinsatz,
   ] = await Promise.all([
     getDoc(firecallDoc),
     readCollection<FirecallItem>(FIRECALL_ITEMS_COLLECTION_ID),
@@ -494,6 +429,7 @@ export async function exportFirecall(
     readCollection<CrewAssignment>(FIRECALL_CREW_COLLECTION_ID),
     readCollection<AtemschutzTrupp>(ATEMSCHUTZ_TRUPP_COLLECTION_ID),
     readCollection<AtemschutzAusgabe>(ATEMSCHUTZ_AUSGABE_COLLECTION_ID),
+    readCollection<GeraetEinsatz>(GERAET_EINSATZ_COLLECTION),
   ]);
 
   const firecall = firecallSnapshot.data() as Firecall;
@@ -583,6 +519,7 @@ export async function exportFirecall(
     crew,
     atemschutzTrupps,
     atemschutzAusgaben,
+    geraetEinsatz,
     firecallAttachments,
   };
 }
@@ -799,6 +736,7 @@ export async function importFirecall(
     crew,
     atemschutzTrupps,
     atemschutzAusgaben,
+    geraetEinsatz,
     firecallAttachments,
     id,
     backupVersion,
@@ -812,11 +750,24 @@ export async function importFirecall(
     // Die alten URLs zeigen auf die Dateien des Quell-Einsatzes. Was die Kopie
     // wirklich hat, steht erst nach dem Wiederhochladen fest.
     attachments,
+    // Eine Sicherung aus dem Archiv stammt von einem Einsatz auf „nur lesen".
+    // Die Kopie ist ein neuer, bearbeitbarer Einsatz — und die Regeln lehnen
+    // das Anlegen mit diesen Feldern ohnehin ab (docs/einsatz-archiv.md).
+    readOnly,
+    readOnlyAt,
+    readOnlyBy,
+    archive,
     ...rest
   } = firecall;
 
   if ((backupVersion ?? 1) > BACKUP_VERSION) {
     onWarning?.({ code: 'newerBackupVersion', detail: `${backupVersion}` });
+  }
+  if (geraetEinsatz?.length) {
+    onWarning?.({
+      code: 'geraetEinsatzSkipped',
+      detail: `${geraetEinsatz.length}`,
+    });
   }
 
   const firecallData = {

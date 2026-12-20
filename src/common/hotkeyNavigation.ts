@@ -33,11 +33,8 @@ export const NAVIGATION_HOTKEY_TARGETS = {
     section: 'einsatzorte',
   },
   'navigation.ebenen': { labelKey: 'layers', href: '/ebenen', section: 'ebenen' },
-  'navigation.einsaetze': {
-    labelKey: 'firecalls',
-    href: '/einsaetze',
-    section: 'einsaetze',
-  },
+  // Ohne `section` wie im Menü: die Liste der Einsätze, nicht eine Seite des Einsatzes.
+  'navigation.einsaetze': { labelKey: 'firecalls', href: '/einsaetze' },
 } as const satisfies Partial<Record<HotkeyActionId, NavigationTarget>>;
 
 export type NavigationHotkeyId = keyof typeof NAVIGATION_HOTKEY_TARGETS;

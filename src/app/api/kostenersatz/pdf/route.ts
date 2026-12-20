@@ -1,22 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { renderToBuffer } from '@react-pdf/renderer';
 import { isDynamicServerError } from 'next/dist/client/components/hooks-server-context';
 import userRequired from '../../../../server/auth/userRequired';
-import { firestore } from '../../../../server/firebase/admin';
-import KostenersatzPdf from '../../../../components/Kostenersatz/KostenersatzPdf';
+import { StammdatenUnvollstaendigError } from '../../../../server/groups/requireStammdaten';
 import {
-  KostenersatzCalculation,
-  KostenersatzRate,
-  KOSTENERSATZ_RATES_COLLECTION,
-  KOSTENERSATZ_SUBCOLLECTION,
-} from '../../../../common/kostenersatz';
-import { FIRECALL_COLLECTION_ID } from '../../../../components/firebase/firestore';
-import { getDefaultRatesWithVersion } from '../../../../common/defaultKostenersatzRates';
-import {
-  requireStammdatenForFirecall,
-  StammdatenUnvollstaendigError,
-} from '../../../../server/groups/requireStammdaten';
-import { loadStammdatenLogo } from '../../../../server/groups/stammdatenStore';
+  kostenersatzPdfFileName,
+  loadKostenersatzCalculation,
+  renderKostenersatzPdf,
+} from '../../../../server/kostenersatz/renderKostenersatzPdf';
 import { requireKostenersatzForFirecall } from './kostenersatzPdfAccess';
 
 export async function GET(request: NextRequest) {
@@ -44,65 +34,17 @@ export async function GET(request: NextRequest) {
       firecallId
     );
 
-    // Ohne Absender und Bankverbindung entstünde ein Blatt, das aussieht wie
-    // ein Beleg und keiner ist — der Fehler fiele erst beim
-    // Zahlungspflichtigen auf.
-    const { stammdaten, feuerwehrName } = await requireStammdatenForFirecall(firecall);
-    const logo = await loadStammdatenLogo(stammdaten);
-
-    // Load calculation
-    const calculationDoc = await firestore
-      .collection(FIRECALL_COLLECTION_ID)
-      .doc(firecallId)
-      .collection(KOSTENERSATZ_SUBCOLLECTION)
-      .doc(calculationId)
-      .get();
-
-    if (!calculationDoc.exists) {
+    const calculation = await loadKostenersatzCalculation(firecallId, calculationId);
+    if (!calculation) {
       return NextResponse.json(
         { error: 'Calculation not found' },
         { status: 404 }
       );
     }
 
-    const calculation = {
-      id: calculationDoc.id,
-      ...calculationDoc.data(),
-    } as KostenersatzCalculation;
-
-    // Load rates for the calculation's version
-    let rates: KostenersatzRate[] = [];
-    const ratesSnapshot = await firestore
-      .collection(KOSTENERSATZ_RATES_COLLECTION)
-      .where('version', '==', calculation.rateVersion)
-      .get();
-
-    if (ratesSnapshot.empty) {
-      // Use default rates if none found
-      rates = getDefaultRatesWithVersion();
-    } else {
-      rates = ratesSnapshot.docs.map((doc) => ({
-        id: doc.data().id,
-        ...doc.data(),
-      })) as KostenersatzRate[];
-      // Sort by sortOrder client-side
-      rates.sort((a, b) => a.sortOrder - b.sortOrder);
-    }
-
-    // Generate PDF
-    const pdfBuffer = await renderToBuffer(
-      KostenersatzPdf({
-        calculation,
-        rates,
-        firecall,
-        stammdaten,
-        feuerwehrName,
-        logo,
-      })
-    );
-
-    // Return PDF as response
-    const filename = `Kostenersatz_${firecall.name.replace(/[^a-zA-Z0-9]/g, '_')}_${calculation.recipient.name.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+    // Ohne Absender und Bankverbindung wirft das StammdatenUnvollstaendigError.
+    const pdfBuffer = await renderKostenersatzPdf(firecall, calculation);
+    const filename = kostenersatzPdfFileName(firecall, calculation);
 
     // Convert Buffer to Uint8Array for NextResponse
     const uint8Array = new Uint8Array(pdfBuffer);

@@ -40,7 +40,7 @@ export default function GroupLocationAdmin({ groupId }: { groupId: string }) {
 
   if (!canManage) {
     return (
-      <Container maxWidth="lg" sx={{ py: 3 }}>
+      <Container maxWidth="xl" sx={{ py: 3 }}>
         {header}
         <Typography color="text.secondary">{t('noAccess')}</Typography>
       </Container>
@@ -48,7 +48,7 @@ export default function GroupLocationAdmin({ groupId }: { groupId: string }) {
   }
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
+    <Container maxWidth="xl" sx={{ py: 3 }}>
       <Breadcrumbs sx={{ mb: 2 }} aria-label={tGroups('breadcrumbs')}>
         <Typography color="text.secondary">{tGroups('title')}</Typography>
         <MuiLink component={Link} href={`/groups/${encodeURIComponent(groupId)}`} underline="hover">

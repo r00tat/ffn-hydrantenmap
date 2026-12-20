@@ -785,12 +785,12 @@
       "fromTo": "From / To",
       "entry": "Entry"
     },
-    "mapImageAlt": "Operations map",
     "doneAt": "✓ done {time}",
     "sectionAblauf": "Course of operation",
     "sectionMannschaft": "Crew and trips",
     "sectionAtemschutz": "Breathing apparatus",
-    "sectionGeraete": "Equipment & supplies"
+    "sectionGeraete": "Equipment & supplies",
+    "pdfError": "The operation report could not be created. Please try again."
   },
   "sybos": {
     "title": "Transfer to Sybos",
@@ -3173,7 +3173,19 @@
     "clearSearch": "Clear search",
     "noSearchResults": "No operations found for “{query}”.",
     "withoutDate": "No date",
-    "yearCount": "{count, plural, one {# operation} other {# operations}}"
+    "yearCount": "{count, plural, one {# operation} other {# operations}}",
+    "readOnly": "Read only",
+    "archived": "Archived",
+    "colName": "Operation",
+    "colDate": "Date",
+    "colGroup": "Group",
+    "colDescription": "Description",
+    "colActions": "Actions",
+    "selectAll": "Select all selectable operations of the year",
+    "selectRow": "Select operation {name}",
+    "selectedCount": "{count} selected",
+    "clearSelection": "Clear selection",
+    "moreActions": "More actions"
   },
   "backup": {
     "exportTooltip": "Download the Einsatz as a backup",
@@ -3200,10 +3212,11 @@
     "warningAttachmentUploadFailed": "Attachment “{file}” could not be uploaded.",
     "warningNewerBackupVersion": "The file comes from a newer version of the app — data may be missing.",
     "warningAuditlogSkipped": "{count, plural, one {# audit log entry by another user was} other {# audit log entries by other users were}} not imported — only an admin may do that.",
+    "warningGeraetEinsatzSkipped": "{count, plural, one {# equipment and material entry was} other {# equipment and material entries were}} not restored — the consumption has already been booked from stock and would otherwise be booked twice.",
     "warningKostenersatzSkipped": "{count, plural, one {# cost recovery calculation was} other {# cost recovery calculations were}} not imported — this requires the \"Cost recovery\" role in the target group.",
     "exportTitle": "Back up Einsatz",
     "exportIntro": "What should the backup contain? Without the large parts the file is created faster and imported faster later.",
-    "exportAlwaysIncluded": "Items including the diary, layers, locations, chat, crew, breathing apparatus and Kostenersatz are always included.",
+    "exportAlwaysIncluded": "Items including the diary, layers, locations, chat, crew, breathing apparatus, equipment and material as well as Kostenersatz are always included.",
     "exportAction": "Download",
     "sectionHistory": "History",
     "sectionHistoryHelp": "Saved states of the situation. Each entry is a copy of all items — usually the largest part of the file for long operations.",
@@ -5714,5 +5727,124 @@
       "noVehicles": "No vehicle is active in the assignment.",
       "rejected": "The server rejected the change."
     }
+  },
+  "archiv": {
+    "readOnlyChip": "Read-only",
+    "readOnlyHint": "This operation is read-only and can no longer be edited. A group admin can unlock it in the operations list.",
+    "menuTooltip": "Archive: read-only, archive to Drive, delete",
+    "setReadOnly": "Set to read-only",
+    "setWritable": "Make editable again",
+    "archive": "Archive to Drive",
+    "archiveAgain": "Archive to Drive again",
+    "openFolder": "Open archive folder",
+    "delete": "Delete operation (archive verified)",
+    "deleteButton": "Delete permanently",
+    "deleteTitle": "Delete operation {name}",
+    "deleteConfirm": "Before deleting, the files in Drive are checked again against the data in the app. Only if the backup is complete are the operation and its attachments deleted from Firestore and Cloud Storage. This cannot be undone in the app; the Drive backup can be restored via “Import operation”.",
+    "writableTitle": "Unlock archived operation?",
+    "writableConfirm": "The operation is already archived. Once it is editable again, the archive no longer counts; it must be archived again before it can be deleted. The Drive folder is kept.",
+    "cancel": "Cancel",
+    "close": "Close",
+    "failed": "The action failed.",
+    "done": {
+      "readOnly": "Operation is read-only.",
+      "writable": "Operation is editable again.",
+      "archive": "Operation archived to Drive and verified.",
+      "delete": "Operation deleted after successful verification."
+    },
+    "running": {
+      "readOnly": "Setting read-only …",
+      "writable": "Unlocking …",
+      "archive": "Archiving to Drive …",
+      "delete": "Verifying archive and deleting …"
+    },
+    "bulk": {
+      "readOnly": "Read-only",
+      "archive": "Archive",
+      "delete": "Delete archived",
+      "deleteTitle": "Delete {count, plural, one {# operation} other {# operations}}?",
+      "deleteConfirm": "Only operations that are read-only and archived are deleted. Each one is checked against its Drive backup first; on any mismatch it is kept.",
+      "notArchived": "Not archived or not read-only — skipped.",
+      "alreadyReadOnly": "Already read-only.",
+      "title": {
+        "readOnly": "Set to read-only",
+        "archive": "Archive to Drive",
+        "delete": "Delete archived operations"
+      },
+      "state": {
+        "pending": "Waiting",
+        "running": "Running …",
+        "ok": "Done",
+        "skipped": "Skipped",
+        "error": "Error"
+      }
+    },
+    "manageLink": "Archive",
+    "pageTitle": "Operations archive",
+    "noAccess": "You need the “manage group” permission for the archive.",
+    "config": {
+      "title": "Default archive folder in Drive",
+      "hint": "Default folder for archiving: for every operation a folder year/date_name is created in it, containing the report (PDF), backup.json (importable as is) and attachments. Another folder can be chosen when archiving. The folder must be in a shared drive and be shared with the app's service account. Leave empty and save to remove the folder.",
+      "folder": "Folder ID or link",
+      "save": "Check and save",
+      "saved": "Saved: folder “{folder}” in shared drive “{drive}”.",
+      "removed": "Archive folder removed.",
+      "invalid": "The folder is not accessible."
+    },
+    "records": {
+      "title": "Archived operations",
+      "empty": "No operations archived yet.",
+      "name": "Operation",
+      "date": "Date",
+      "archivedAt": "Archived",
+      "status": "Status",
+      "folder": "Drive",
+      "statusValue": {
+        "archived": "archived",
+        "deleted": "archived, deleted"
+      },
+      "warnings": "{count, plural, one {# note} other {# notes}}"
+    },
+    "target": {
+      "title": "Archive {count, plural, one {operation} other {# operations}} to Drive",
+      "hint": "Prefilled is the group's archive folder; each operation gets a folder below the year in it. You can enter another folder instead (ID or Drive link); the operation folder is then created directly in it. The folder must be in a shared drive and be shared with the app's service account.",
+      "folder": "Target folder (ID or link)",
+      "noDefault": "No default folder is set for the group."
+    },
+    "picker": {
+      "title": "Choose a folder in Drive",
+      "root": "Shared drives",
+      "noDrives": "The service account of the Einsatzkarte is not a member of any shared drive.",
+      "empty": "This folder has no subfolders.",
+      "cancel": "Cancel",
+      "select": "Choose “{name}”",
+      "selectNone": "Choose folder",
+      "link": "Link or ID of a folder",
+      "linkHint": "Folder missing from the list? Paste its link.",
+      "open": "Open",
+      "openError": {
+        "notFound": "Folder not found. Is it shared with the service account?",
+        "notAFolder": "The link points to a file, not a folder.",
+        "notInSharedDrive": "The folder is in “My Drive”. The service account has no storage there – use a folder in a shared drive."
+      }
+    },
+    "browse": "Choose in Drive",
+    "shareHint": {
+      "text": "For a folder to show up here and for the archive to write into it, share the shared drive or the folder in it with this service account of the Einsatzkarte, at least as contributor. Folders in “My Drive” do not work: the service account has no storage there.",
+      "copy": "Copy address",
+      "copied": "Copied"
+    },
+    "folderName": {
+      "loading": "Looking up folder …",
+      "found": "Folder “{name}”",
+      "default": "Group default folder: “{name}”"
+    }
+  },
+  "groupTabs": {
+    "overview": "Members",
+    "monitor": "Monitor",
+    "standort": "Location",
+    "archiv": "Archive",
+    "label": "Group sections"
   }
 }

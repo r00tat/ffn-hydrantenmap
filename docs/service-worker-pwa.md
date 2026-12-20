@@ -194,9 +194,11 @@ Knöpfe nehmen [useFirecallNavigate](../src/hooks/useFirecallNavigate.ts):
 Sind Ausgangs- und Zielseite Einsatzseiten
 ([firecallNavigation.ts](../src/common/firecallNavigation.ts)), gleich welcher
 Einsatz, verhindert das `onClick` die Navigation von `next/link` und ruft
-`history.pushState`. Die Einsatzliste ist dafür im Einsatz ebenfalls ein
-Abschnitt (`/einsatz/<id>/einsaetze`); unter `/einsaetze` bleibt sie für den
-Start ohne Einsatz. Next.js hat `pushState` gepatcht: `usePathname` folgt,
+`history.pushState`. Die Einsatzliste verlinken Menü und Kürzel bewusst
+unter `/einsaetze`, nicht als Abschnitt `/einsatz/<id>/einsaetze` (die Route
+gibt es weiter, für alte Links): Die Liste ist keine Seite eines Einsatzes.
+Die Wahl eines Einsatzes daraus geht deshalb über den Router — offline lädt
+sie aus der App-Shell. Next.js hat `pushState` gepatcht: `usePathname` folgt,
 der interne Verlaufszustand wird in den Eintrag kopiert, und der
 Zurück-Button stellt ihn ohne Neuladen wieder her.
 

@@ -1,5 +1,5 @@
 import Typography from '@mui/material/Typography';
-import L, { Icon, IconOptions } from 'leaflet';
+import type { Icon, IconOptions } from 'leaflet';
 import { ReactNode } from 'react';
 import { Tooltip } from 'react-leaflet';
 import { formatTimestamp } from '../../../common/time-format';
@@ -15,19 +15,8 @@ import {
   MarkerRenderOptions,
 } from './marker/FirecallItemDefault';
 import { SimpleMap } from '../../../common/types';
-
-const UNIT_TYPE_ICON_MAP: Record<TacticalUnitType, string> = {
-  einheit: '/icons/taktische_zeichen/Formation_von_Kraeften/Einheit.png',
-  trupp: '/icons/taktische_zeichen/Formation_von_Kraeften/Trupp.png',
-  gruppe: '/icons/taktische_zeichen/Formation_von_Kraeften/Gruppe.png',
-  zug: '/icons/taktische_zeichen/Formation_von_Kraeften/Zug.png',
-  bereitschaft:
-    '/icons/taktische_zeichen/Formation_von_Kraeften/Bereitschaft.png',
-  abschnitt: '/icons/taktische_zeichen/Formation_von_Kraeften/Abschnitt.png',
-  bezirk: '/icons/taktische_zeichen/Formation_von_Kraeften/Bezirk.png',
-  lfv: '/icons/taktische_zeichen/Formation_von_Kraeften/LFV.png',
-  oebfv: '/icons/taktische_zeichen/Formation_von_Kraeften/OEBFV.png',
-};
+import { tacticalUnitIconSpec } from '../../../common/mapIcons';
+import { leafletIcon } from '../icons';
 
 export class FirecallTacticalUnit extends FirecallItemBase {
   unitType?: TacticalUnitType = 'zug';
@@ -170,13 +159,7 @@ export class FirecallTacticalUnit extends FirecallItemBase {
   }
 
   public icon(): Icon<IconOptions> {
-    const iconUrl = this.unitType
-      ? UNIT_TYPE_ICON_MAP[this.unitType]
-      : UNIT_TYPE_ICON_MAP.einheit;
-    return L.icon({
-      iconUrl,
-      iconSize: [24, 24],
-    });
+    return leafletIcon(tacticalUnitIconSpec(this.unitType));
   }
 
   public popupFn(): ReactNode {

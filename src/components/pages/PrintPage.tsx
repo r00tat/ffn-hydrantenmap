@@ -1,3 +1,4 @@
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -22,11 +23,8 @@ import {
 } from 'react';
 import { displayFileName } from '../../common/attachmentName';
 import {
-  createMapSnapshotImage,
   PRINT_CONTENT_WIDTH_PX,
   PRINT_MAP_HEIGHT_PX,
-  PRINT_MAP_SNAPSHOT_CLASS,
-  PRINT_PDF_MARGIN_MM,
 } from './printMapSnapshot';
 import { formatTimestamp } from '../../common/time-format';
 import { countCrewByVehicle } from '../../common/vehicle-utils';
@@ -140,88 +138,34 @@ export default function PrintPage() {
 
   const [pdfLoading, setPdfLoading] = useState(false);
 
+  const [pdfError, setPdfError] = useState(false);
+
+  // Derselbe Bericht wie im Drive-Archiv, am Server erzeugt: ein PDF-Export
+  // statt zweier verschiedener (docs/einsatz-archiv.md, „PDF-Export").
   const handleDownloadPdf = useCallback(async () => {
     setPdfLoading(true);
+    setPdfError(false);
     try {
-      const html2pdf = (await import('html2pdf.js')).default;
-      const html2canvas = (await import('html2canvas')).default;
-      const filename = `${t('pdfFilenamePrefix')}_${firecall.name || t('pdfFilenameFallback')}.pdf`
-        .replace(/[^a-zA-Z0-9äöüÄÖÜß._-]/g, '_');
-
-      // Die Leaflet-Karte vor der PDF-Erzeugung als Standbild aufnehmen:
-      // html2canvas kann die CSS-3D-Transforms der Kacheln nicht rendern.
-      //
-      // Ersetzt wird der ganze Kartenbereich, nicht nur das Leaflet-Element.
-      // Dessen Flex-Zeile hat `overflow: hidden`, eine Prozentbreite und eine
-      // Seitenleiste als Geschwister — html2pdf löst das im 190mm breiten
-      // Klon-Container neu auf und beschnitt die Aufnahme dabei. Als eigener
-      // Block daneben hängt sie an keiner dieser Vorgaben mehr.
-      const mapContainer = document.querySelector(
-        '.leaflet-container'
-      ) as HTMLElement | null;
-      const mapArea =
-        (mapContainer?.closest('.map-area') as HTMLElement | null) ??
-        mapContainer;
-      let mapImage: HTMLImageElement | null = null;
-      const mapAreaDisplay = mapArea?.style.display ?? '';
-
-      try {
-        if (mapContainer && mapArea) {
-          const canvas = await html2canvas(mapContainer, {
-            useCORS: true,
-            allowTaint: true,
-            scale: 2,
-          });
-          mapImage = createMapSnapshotImage(
-            document,
-            canvas.toDataURL('image/jpeg', 0.95),
-            { width: canvas.width, height: canvas.height },
-            t('mapImageAlt')
-          );
-          mapArea.style.display = 'none';
-          mapArea.parentElement?.insertBefore(mapImage, mapArea);
-        }
-
-        // `pagebreak` gehört zu einem fest eingebauten Plugin von html2pdf.js,
-        // taucht aber in dessen mitgelieferten Typen nicht auf. Als Variable
-        // statt als Objektliteral übergeben greift die Prüfung auf
-        // überzählige Eigenschaften nicht — die Option kommt an, ohne dass wir
-        // die Typen des Pakets umbiegen müssen.
-        const pdfOptions = {
-          margin: [
-            PRINT_PDF_MARGIN_MM,
-            PRINT_PDF_MARGIN_MM,
-            PRINT_PDF_MARGIN_MM,
-            PRINT_PDF_MARGIN_MM,
-          ] as [number, number, number, number],
-          filename,
-          image: { type: 'jpeg' as const, quality: 0.95 },
-          html2canvas: { scale: 2, useCORS: true, allowTaint: true },
-          jsPDF: {
-            unit: 'mm',
-            format: 'a4',
-            orientation: 'portrait' as const,
-          },
-          pagebreak: {
-            mode: ['css', 'legacy'],
-            avoid: [`.${PRINT_MAP_SNAPSHOT_CLASS}`],
-          },
-        };
-
-        const element = document.body;
-        await html2pdf().set(pdfOptions).from(element).save();
-      } finally {
-        // Auch wenn die PDF-Erzeugung scheitert: die Karte muss zurück,
-        // sonst bleibt die Seite ohne sichtbare Karte stehen.
-        mapImage?.remove();
-        if (mapArea) {
-          mapArea.style.display = mapAreaDisplay;
-        }
-      }
+      const res = await fetch(
+        `/api/einsatz/${encodeURIComponent(firecall.id ?? '')}/bericht`
+      );
+      if (!res.ok) throw new Error(`report ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${t('pdfFilenamePrefix')}_${firecall.name || t('pdfFilenameFallback')}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('firecall report download failed', err);
+      setPdfError(true);
     } finally {
       setPdfLoading(false);
     }
-  }, [firecall.name, t]);
+  }, [firecall.id, firecall.name, t]);
 
   const [hiddenSpectra, setHiddenSpectra] = useState<Set<string>>(new Set());
 
@@ -306,6 +250,11 @@ export default function PrintPage() {
           {t('print')}
         </Button>
       </Box>
+      {pdfError && (
+        <Alert severity="error" sx={{ mx: 2 }} className="no-print">
+          {t('pdfError')}
+        </Alert>
+      )}
 
       {/* 1. Einsatz-Kopfzeile */}
       <Box sx={{ p: 2 }}>

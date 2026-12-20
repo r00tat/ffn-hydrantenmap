@@ -8,6 +8,7 @@ import type { EinsatzmittelKategorie } from '../../common/vehicle-utils';
 import type { Hydrant } from '../../common/gis-objects';
 import type { SampleRateSpec } from '../../hooks/radiacode/types';
 import type { FirecallArt } from '../../common/firecallArt';
+import type { FirecallArchiveInfo } from '../../common/firecallArchive';
 
 export { FIRECALL_ARTEN, type FirecallArt } from '../../common/firecallArt';
 
@@ -673,6 +674,16 @@ export interface Firecall {
    * sonst unübersichtlich (siehe docs/einsatzort-ebenen.md).
    */
   locationLayers?: boolean;
+  /**
+   * Einsatz ist auf „nur lesen" gesetzt — die Firestore-Regeln lehnen jede
+   * Änderung am Einsatz und seinen Untersammlungen ab. Setzen und aufheben
+   * nur per Server Action mit `gruppe.manage` (docs/einsatz-archiv.md).
+   */
+  readOnly?: boolean;
+  readOnlyAt?: string;
+  readOnlyBy?: string;
+  /** Stand der Archivierung ins Drive, nur vom Server geschrieben. */
+  archive?: FirecallArchiveInfo;
   autoSnapshotInterval?: number; // Minutes, 0 = disabled, default 5
   blaulichtSmsAlarmId?: string; // Legacy: primärer Alarm (bleibt für Abwärtskompatibilität)
   blaulichtSmsAlarmIds?: string[]; // Quelle der Wahrheit für zugeordnete Alarme

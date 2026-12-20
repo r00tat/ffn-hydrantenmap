@@ -1,4 +1,6 @@
 import L from 'leaflet';
+import { hydrantIconSpec } from '../../../common/mapIcons';
+import { leafletIcon } from '../../FirecallItems/icons';
 import { ReactNode } from 'react';
 import { Marker, Popup } from 'react-leaflet';
 import { HydrantenRecord } from '../../../common/gis-objects';
@@ -11,33 +13,17 @@ export interface HydrantenMarkerProps {
   children?: ReactNode;
 }
 
-export const hydrantIcon = L.icon({
-  iconUrl: '/icons/hydrant.png',
-  iconSize: [26, 31],
-  iconAnchor: [13, 28],
-  popupAnchor: [1, -22],
-});
-export const unterflurHydrantIcon = L.icon({
-  iconUrl: '/icons/unterflur-hydrant-icon.png',
-  iconSize: [26, 31],
-  iconAnchor: [13, 28],
-  popupAnchor: [1, -22],
-});
-export const fuellHydrantIcon = L.icon({
-  iconUrl: '/icons/hydrant-icon-fuellen.png',
-  iconSize: [26, 31],
-  iconAnchor: [13, 28],
-  popupAnchor: [1, -22],
-});
+const hydrantIcons = new Map<string, L.Icon>();
 
+/** Ein Leaflet-Symbol je Bild, aus `hydrantIconSpec` (auch im Bericht genutzt). */
 export const hydrantIconFn = (gisObj: HydrantenRecord) => {
-  if (gisObj.typ !== 'Überflurhydrant') {
-    return unterflurHydrantIcon;
-  } else if (gisObj.fuellhydrant?.toLowerCase() === 'ja') {
-    return fuellHydrantIcon;
+  const spec = hydrantIconSpec(gisObj);
+  let icon = hydrantIcons.get(spec.url);
+  if (!icon) {
+    icon = leafletIcon(spec);
+    hydrantIcons.set(spec.url, icon);
   }
-
-  return hydrantIcon;
+  return icon;
 };
 
 export default function HydrantMarker({

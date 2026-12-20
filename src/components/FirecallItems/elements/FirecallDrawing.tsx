@@ -1,9 +1,10 @@
-import L, { Icon, IconOptions } from 'leaflet';
+import type { Icon, IconOptions } from 'leaflet';
 import React, { ReactNode } from 'react';
 import { FirecallItem } from '../../firebase/firestore';
 import { FirecallItemBase } from './FirecallItemBase';
 import { MarkerRenderOptions } from './marker/FirecallItemDefault';
 import DrawingComponent from './drawing/DrawingComponent';
+import { leafletIcons } from '../icons';
 
 export class FirecallDrawing extends FirecallItemBase {
   public constructor(firecallItem?: FirecallItem) {
@@ -26,12 +27,7 @@ export class FirecallDrawing extends FirecallItemBase {
   }
 
   public icon(): Icon<IconOptions> {
-    return L.icon({
-      iconUrl: '/icons/zeichnung.svg',
-      iconSize: [24, 24],
-      iconAnchor: [12, 12],
-      popupAnchor: [0, 0],
-    });
+    return leafletIcons().drawing;
   }
 
   public static factory(): FirecallItemBase {
