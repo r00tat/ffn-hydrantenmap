@@ -10,19 +10,29 @@ export const SUMMARY_IF_PRESENT = ['Einsatzleiter'];
  * Ersetzt laut Regel eine Funktion eine andere (EL statt GK, `replaces`) und
  * ist sie am Fahrzeug, fehlt die ersetzte nicht, sondern entfällt.
  *
+ * Mit `provided` (die Funktionen, die das Fahrzeug laut Regel vorsieht,
+ * `vehicleFunktionen`) erscheint eine fehlende Funktion nur, wenn sie
+ * vorgesehen ist: Ein SRF ohne ATS-Platz soll kein blasses „ATS" zeigen. Eine
+ * besetzte steht immer da. Ohne `provided` (Fahrzeug ohne Regel) wie bisher
+ * GK, MA und ATS.
+ *
  * Eine Quelle für die Anzeige in der App (`VehicleCrewSummary`) und das
  * Zusagen-Widget (`buildZusagenWidgetState`).
  */
 export function vehicleSummaryEntries(
   crew: readonly { funktion: string }[],
   replacedBy: ReplacedBy,
+  provided?: readonly string[],
 ): { id: string; count: number }[] {
   const count = (id: string) => crew.filter((c) => c.funktion === id).length;
   const extra = [...new Set([...SUMMARY_IF_PRESENT, ...Object.values(replacedBy).flat()])].filter(
     (id) => !SUMMARY_FUNKTIONEN.includes(id) && count(id) > 0,
   );
   const base = SUMMARY_FUNKTIONEN.filter(
-    (id) => count(id) > 0 || !(replacedBy[id] ?? []).some((sub) => count(sub) > 0),
+    (id) =>
+      count(id) > 0 ||
+      (!(replacedBy[id] ?? []).some((sub) => count(sub) > 0) &&
+        (provided === undefined || provided.includes(id))),
   );
   return [...extra, ...base].map((id) => ({ id, count: count(id) }));
 }
