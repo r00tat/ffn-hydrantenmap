@@ -294,7 +294,9 @@ Nachladen, bleibt der letzte Stand stehen, statt die Liste zu leeren.
   Besatzung sofort, sonst nach Rückfrage; die Besatzung bleibt dann ohne Fahrzeug im Einsatz. Unter dem Namen
   eines aktiven Fahrzeugs stehen klein die Zahl der Personen und GK, MA und
   ATS: besetzt in den Farben der Funktion, mehrfach besetzt mit Anzahl
-  („2× ATS"), fehlend blass gestrichelt. Ein Badge am Rand ragte über die
+  („2× ATS"), fehlend blass gestrichelt — fehlend nur, wenn das Fahrzeug die
+  Funktion laut Einteilungsregel vorsieht (docs/einteilung-vorschlag.md,
+  `vehicleFunktionen`). Ein Badge am Rand ragte über die
   Seite hinaus.
 - **Links die Mannschaft**, nach Fahrzeug gruppiert (siehe „Ansicht nach
   Fahrzeug"), innerhalb der Gruppe Führung zuerst. Die Karten sehen aus wie die

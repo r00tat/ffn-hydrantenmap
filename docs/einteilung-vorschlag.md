@@ -556,6 +556,24 @@ Funktion eine andere (`replaces`, etwa EL statt GK) und ist sie am Fahrzeug,
 entfällt die ersetzte, statt als fehlend zu gelten (`vehicleSummaryEntries`)
 — wie im Vorschlag, der die Position dann gar nicht erst ausweist.
 
+Blass steht eine Funktion nur, wenn das Fahrzeug sie laut Regel vorsieht
+(`vehicleFunktionen`): seine Positionen, die Funktionen, die eine davon
+ersetzen (EL statt GK, auch über mehrere Stufen), und die Funktionen einmal je
+Einsatz, deren Vorzug das Fahrzeug nennt oder die keinen Vorzug haben. Ein SRF
+oder WLF mit nur einem Maschinisten zeigt so weder GK noch ATS, das KDTFA ohne
+Position nur den EL. Die Funktionsknöpfe an der Personenkarte bieten am
+Fahrzeug dieselbe Auswahl an, dazu immer die gewählte Funktion, damit sie
+sich mit einem zweiten Tipp zurücksetzen lässt. Eine besetzte Funktion steht
+in der Übersicht immer, auch wenn sie nicht vorgesehen ist: Was von Hand
+eingeteilt wurde, darf nicht verschwinden. Ein Fahrzeug ohne Regel bleibt
+offen für alles und zeigt wie bisher GK, MA und ATS. Den Monitor erreicht die
+Liste über `CrewDisplayRules.funktionen`, weil er die Regeln selbst nicht
+lesen darf.
+
+Daraus folgt: Wer an einem Fahrzeug eine Funktion braucht, trägt sie als
+Position in die Regel ein. Ein KDTFA ohne MA-Position bietet keinen
+MA-Knopf an.
+
 Ein aktives Fahrzeug ohne Besatzung verschwindet beim Antippen sofort — es
 geht nichts verloren. Hat es Besatzung, fragt die Einteilung nach; die
 Mannschaft fällt dann auf „ohne Fahrzeug" zurück.

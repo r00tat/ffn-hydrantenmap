@@ -11,7 +11,8 @@ import type { CrewAssignment } from '../firebase/firestore';
 
 /**
  * Unter dem Fahrzeugnamen: Zahl der eingeteilten Personen und klein, ob GK,
- * MA und ATS besetzt sind — besetzt in ihren Farben, fehlend blass. Ein EL
+ * MA und ATS besetzt sind — besetzt in ihren Farben, fehlend blass, aber nur
+ * die, die das Fahrzeug laut Regel vorsieht (`provided`). Ein EL
  * steht dabei, wenn er am Fahrzeug ist, und ersetzt laut Regel den GK.
  *
  * Groß (`large`, relativ zur Schrift der Überschrift) steht sie in der
@@ -23,6 +24,7 @@ export default function VehicleCrewSummary({
   crew,
   seats,
   replacedBy,
+  provided,
   hidden,
   large = false,
 }: {
@@ -30,6 +32,11 @@ export default function VehicleCrewSummary({
   crew: CrewAssignment[];
   seats?: number;
   replacedBy?: ReplacedBy;
+  /**
+   * Funktionen, die das Fahrzeug laut Regel vorsieht (`vehicleFunktionen`);
+   * nur sie erscheinen offen. Ohne Regel fehlt die Liste.
+   */
+  provided?: readonly string[];
   hidden?: boolean;
   large?: boolean;
 }) {
@@ -58,7 +65,7 @@ export default function VehicleCrewSummary({
         <span data-testid="vehicle-crew-count">{crew.length}</span>
         {seats !== undefined && <span data-testid="vehicle-seats">/{seats}</span>}
       </Box>
-      {(replacedBy ? vehicleSummaryEntries(crew, replacedBy) : []).map(({ id, count }) => {
+      {(replacedBy ? vehicleSummaryEntries(crew, replacedBy, provided) : []).map(({ id, count }) => {
         const def = funktionen.get(id);
         const present = count > 0;
         return (

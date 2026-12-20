@@ -190,6 +190,8 @@ function CrewSection({ crewDisplay, hideCrewQualifications }: SectionProps) {
                 ...(nimmtBesatzung(vehicle) && {
                   seats: vehicleSeats(vehicle, crewDisplay),
                   replacedBy: crewDisplay?.replacedBy ?? {},
+                  // Nur die Funktionen, die das Fahrzeug laut Regel vorsieht.
+                  provided: crewDisplay?.funktionen?.[vehicle.name],
                 }),
               }}
             />

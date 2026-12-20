@@ -123,6 +123,21 @@ describe('MonitorDetails — Mannschaft', () => {
       ]);
     });
 
+    it('zeigt nur die Funktionen offen, die das Fahrzeug laut Regel vorsieht', () => {
+      state.crew = [member('p1', 'v1', 'Einsatzleiter')];
+      render(
+        <MonitorDetails
+          config={{ sections: ['crew'] } as never}
+          crewDisplay={{
+            replacedBy: { Gruppenkommandant: ['Einsatzleiter'] },
+            vehicles: [],
+            funktionen: { KDTFA: ['Einsatzleiter'] },
+          }}
+        />,
+      );
+      expect(markers('vehicle-summary-v1')).toEqual([['EL', 'true']]);
+    });
+
     it('zeigt ohne Fahrzeug und bei Anhängern keine offenen Funktionen', () => {
       state.vehicles = [{ ...vehicle('v1', 'Anhänger'), kategorie: 'anhaenger' }];
       state.crew = [member('p1', null, 'Feuerwehrmann')];

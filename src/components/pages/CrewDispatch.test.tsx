@@ -266,8 +266,22 @@ describe('CrewDispatch', () => {
 
     it('zeigt in der Überschrift Personen-Icon und Funktionen wie in der Fahrzeugspalte', () => {
       rulesState.rules = {
-        stages: [],
-        vehicles: [{ vehicleName: 'TLFA 4000', positions: [], seats: 7 }],
+        stages: [
+          { funktion: 'Gruppenkommandant', qualifications: [] },
+          { funktion: 'Maschinist', qualifications: [] },
+          { funktion: 'Atemschutzträger', qualifications: [] },
+        ],
+        vehicles: [
+          {
+            vehicleName: 'TLFA 4000',
+            positions: [
+              { funktion: 'Gruppenkommandant' },
+              { funktion: 'Maschinist' },
+              { funktion: 'Atemschutzträger', count: 3 },
+            ],
+            seats: 7,
+          },
+        ],
       };
       render(<CrewDispatch />);
       const heading = within(screen.getAllByTestId('dispatch-group')[1]).getByRole('heading');
@@ -604,6 +618,71 @@ describe('CrewDispatch', () => {
       'data-present',
       'false',
     );
+  });
+
+  describe('nur die Funktionen, die das Fahrzeug laut Regel vorsieht', () => {
+    beforeEach(() => {
+      // TLFA nur mit Maschinist wie SRF und WLF; der EL kommt einmal je
+      // Einsatz bevorzugt aufs KDTFA, das sonst keine Position hat.
+      rulesState.rules = {
+        stages: [
+          {
+            funktion: 'Einsatzleiter',
+            oncePerFirecall: true,
+            vehiclePreference: ['KDTFA'],
+            replaces: ['Gruppenkommandant'],
+            qualifications: [{ shortForm: 'EL', rank: 1 }],
+          },
+        ],
+        vehicles: [
+          { vehicleName: 'KDTFA', positions: [], seats: 3 },
+          { vehicleName: 'TLFA 4000', positions: [{ funktion: 'Maschinist' }], seats: 3 },
+        ],
+      };
+    });
+
+    const markers = (root: HTMLElement) =>
+      [...root.querySelectorAll('[data-present]')].map((m) => m.textContent);
+
+    it('zeigt am Fahrzeug weder GK noch ATS, wenn sie nicht vorgesehen sind', () => {
+      render(<CrewDispatch />);
+      expect(markers(screen.getByTestId('vehicle-summary-v2'))).toEqual(['MA']);
+      expect(markers(screen.getByTestId('vehicle-summary-v1'))).toEqual([]);
+    });
+
+    it('zeigt eine nicht vorgesehene Funktion, wenn sie trotzdem besetzt ist', () => {
+      state.crew = [{ ...person('p2', 'Bert', 'v2'), funktion: 'Atemschutzträger' }];
+      render(<CrewDispatch />);
+      expect(markers(screen.getByTestId('vehicle-summary-v2'))).toEqual(['MA', 'ATS']);
+    });
+
+    it('bietet an der Person nur die Funktionen des Fahrzeugs an', () => {
+      render(<CrewDispatch />);
+      const group = screen.getByRole('group', { name: 'Funktion' });
+      expect(Array.from(group.querySelectorAll('button')).map((b) => b.textContent)).toEqual([
+        'MA',
+      ]);
+    });
+
+    it('lässt die gewählte Funktion stehen, damit sie sich zurücksetzen lässt', () => {
+      state.crew = [{ ...person('p2', 'Bert', 'v2'), funktion: 'Atemschutzträger' }];
+      render(<CrewDispatch />);
+      const group = screen.getByRole('group', { name: 'Funktion' });
+      expect(Array.from(group.querySelectorAll('button')).map((b) => b.textContent)).toEqual([
+        'MA',
+        'ATS',
+      ]);
+    });
+
+    it('bietet am Vorzugsfahrzeug die Einmal-Funktion an', () => {
+      state.crew = [person('p1', 'Anna', 'v1')];
+      state.alarms = [{ alarmId: 'a1', recipients: [yes('p1', 'Anna')] }];
+      render(<CrewDispatch />);
+      const group = screen.getByRole('group', { name: 'Funktion' });
+      expect(Array.from(group.querySelectorAll('button')).map((b) => b.textContent)).toEqual([
+        'EL',
+      ]);
+    });
   });
 
   it('zählt mehrfach besetzte Funktionen am Fahrzeug, etwa 2× ATS', () => {

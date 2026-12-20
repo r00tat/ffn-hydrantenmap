@@ -43,7 +43,11 @@ import {
   selectDispatchOrder,
   sortByDispatchOrder,
 } from '../../common/crewProposal/dispatchOrder';
-import { replacedByFunktion, type ReplacedBy } from '../../common/crewProposal/crewDisplay';
+import {
+  replacedByFunktion,
+  vehicleFunktionen,
+  type ReplacedBy,
+} from '../../common/crewProposal/crewDisplay';
 import {
   requirementFunktionen,
   withDispatchOrder,
@@ -172,12 +176,15 @@ function PersonRow({
   vehicles,
   readOnly,
   dimmed,
+  providedOf,
   onAssign,
   onFunktion,
   onUnassign,
 }: {
   person: CrewAssignment;
   vehicles: Fzg[];
+  /** Funktionen, die ein Fahrzeug laut Regel vorsieht; ohne Regel alle. */
+  providedOf: (vehicle: Fzg) => readonly string[] | undefined;
   readOnly: boolean;
   /** Vom Filter abgeblendet: bleibt an ihrem Platz und bedienbar. */
   dimmed: boolean;
@@ -188,9 +195,18 @@ function PersonRow({
   const t = useTranslations('crewDispatch');
   const assigned = vehicles.find((v) => v.id === person.vehicleId);
   // Die Funktionen als Schaltflächen in der Reihenfolge der Gruppe; FM ist
-  // die Vorgabe und braucht keine.
+  // die Vorgabe und braucht keine. Sieht das Fahrzeug laut Regel nur manche
+  // vor (SRF nur MA), nur diese — und die gewählte, damit sie sich mit einem
+  // zweiten Tipp zurücksetzen lässt.
   const funktionen = useCrewFunktionen();
-  const selectable = funktionen.options(person.funktion).filter((f) => f.id !== DEFAULT_FUNKTION);
+  const provided = assigned ? providedOf(assigned) : undefined;
+  const selectable = funktionen
+    .options(person.funktion)
+    .filter(
+      (f) =>
+        f.id !== DEFAULT_FUNKTION &&
+        (!provided || provided.includes(f.id) || f.id === person.funktion),
+    );
 
   return (
     <Paper
@@ -561,6 +577,7 @@ function VehicleColumn({
   missing,
   onActivateMissing,
   seatsOf,
+  providedOf,
 }: {
   entries: DispatchVehicle<Fzg>[];
   crewOf: (vehicleId?: string) => CrewAssignment[];
@@ -573,6 +590,8 @@ function VehicleColumn({
   onActivateMissing: () => void;
   /** Sitzplätze des Fahrzeugs, sofern bekannt (`vehicleSeats`). */
   seatsOf: (vehicle: Fzg) => number | undefined;
+  /** Funktionen, die das Fahrzeug laut Regel vorsieht (`vehicleFunktionen`). */
+  providedOf: (vehicle: Fzg) => readonly string[] | undefined;
 }) {
   const t = useTranslations('crewDispatch');
   return (
@@ -652,6 +671,7 @@ function VehicleColumn({
                   crew={crew}
                   seats={seats}
                   replacedBy={replacedBy}
+                  provided={providedOf(entry.vehicle)}
                 />
               )}
             </Button>
@@ -698,6 +718,13 @@ export default function CrewDispatch() {
   const hiddenNames = rules?.hiddenRecipients;
   // Ersetzte Funktionen laut Regel (EL statt GK) für die Anzeige am Fahrzeug.
   const replacedBy = useMemo(() => replacedByFunktion(rules), [rules]);
+  // Welche Funktionen jedes Fahrzeug laut Regel vorsieht: Übersicht und
+  // Funktionsknöpfe zeigen nur diese (kein ATS am SRF).
+  const funktionenByVehicle = useMemo(() => vehicleFunktionen(rules), [rules]);
+  const providedOf = useCallback(
+    (vehicle: Fzg) => funktionenByVehicle[vehicle.name],
+    [funktionenByVehicle],
+  );
   const funktionen = useCrewFunktionen();
   // Kennzeichen eines offenen Platzes; Anforderungen (Technik) mit Namen.
   const slotLabel = (funktion: string) =>
@@ -1096,6 +1123,7 @@ export default function CrewDispatch() {
       person={person}
       vehicles={crewVehicles}
       readOnly={readOnly}
+      providedOf={providedOf}
       dimmed={
         filter.size > 0 && !(person.qualifications ?? []).some((q) => filter.has(q.shortForm))
       }
@@ -1297,6 +1325,7 @@ export default function CrewDispatch() {
                     crew={group.crew}
                     seats={group.vehicle && seatsOf(group.vehicle)}
                     replacedBy={group.vehicle && replacedBy}
+                    provided={group.vehicle && providedOf(group.vehicle)}
                   />
                 </Typography>
                 {(() => {
@@ -1328,6 +1357,7 @@ export default function CrewDispatch() {
           missing={missingVehicles}
           onActivateMissing={() => missingVehicles.forEach(activate)}
           seatsOf={seatsOf}
+          providedOf={providedOf}
         />
       </Box>
 
