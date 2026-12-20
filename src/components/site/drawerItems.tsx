@@ -184,10 +184,10 @@ export function useDrawerItems(): {
       id: 'firecalls',
       text: t('firecalls'),
       icon: <LocalFireDepartmentIcon />,
+      // Bewusst ohne `einsatzSection`: Die Liste ist keine Seite eines
+      // Einsatzes, die Adresse bleibt `/einsaetze` statt `/einsatz/<id>/einsaetze`.
+      // Dafür lädt die Wahl eines Einsatzes die Seite normal.
       href: '/einsaetze',
-      // Im Einsatz als Abschnitt: Die Wahl eines anderen Einsatzes wechselt
-      // dann ohne Neuladen (siehe common/firecallNavigation.ts).
-      einsatzSection: 'einsaetze',
     },
   ];
 
