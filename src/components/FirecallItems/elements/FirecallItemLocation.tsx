@@ -1,8 +1,7 @@
 'use client';
 import Typography from '@mui/material/Typography';
-import L, { IconOptions, Icon as LeafletIcon } from 'leaflet';
+import type { IconOptions, Icon as LeafletIcon } from 'leaflet';
 import React, { ReactNode } from 'react';
-import { markerIconDataUrl } from '../../../common/markerSvg';
 import {
   FirecallItem,
   LOCATION_STATUS_COLORS,
@@ -13,6 +12,8 @@ import { FirecallItemBase } from './FirecallItemBase';
 import { MarkerRenderOptions } from './marker/FirecallItemDefault';
 import { Tooltip } from 'react-leaflet';
 import { FirecallItemMarkerDefault } from './marker/FirecallItemDefault';
+import { pinIconSpec } from '../../../common/mapIcons';
+import { leafletIcon } from '../icons';
 
 export class FirecallItemLocation extends FirecallItemBase {
   street: string;
@@ -113,12 +114,7 @@ export class FirecallItemLocation extends FirecallItemBase {
   }
 
   public icon(_heatmapColor?: string): LeafletIcon<IconOptions> {
-    return L.icon({
-      iconUrl: markerIconDataUrl('' + this.color),
-      iconSize: [30, 30],
-      iconAnchor: [15, 30],
-      popupAnchor: [0, -25],
-    });
+    return leafletIcon(pinIconSpec('' + this.color));
   }
 
   public static factory(): FirecallItemBase {

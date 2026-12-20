@@ -177,7 +177,7 @@ export async function archiveFirecallToDrive(
       drive: driveOps(),
       archiveFolderId,
       yearFolder: !chosen,
-      renderMap: (points) => renderStaticMap(points),
+      renderMap: (features) => renderStaticMap(features),
       renderPdf: (report, options) => renderArchivePdf(report, options),
       verifyPdf: (pdf, report) => verifyArchivePdf(pdf, report),
       // Der Beleg je Berechnung, wie ihn der Kostenersatz-Download liefert. Das

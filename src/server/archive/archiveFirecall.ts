@@ -40,7 +40,8 @@ import {
   countFirecallInFirestore,
   type BackupSource,
 } from './firecallBackup';
-import type { MapPoint } from './staticMap';
+import { mapFeatures } from './mapFeatures';
+import type { MapFeature } from './staticMap';
 
 export interface ArchiveDriveOps {
   /** `<Archivordner>/<Jahr>/<Datum_Name>` anlegen bzw. finden. */
@@ -80,7 +81,7 @@ export interface ArchiveDeps {
    * wählt, will den Einsatz genau dort haben. Vorgabe: ja.
    */
   yearFolder?: boolean;
-  renderMap(points: MapPoint[]): Promise<Buffer | undefined>;
+  renderMap(features: MapFeature[]): Promise<Buffer | undefined>;
   renderPdf(
     report: ArchiveReport,
     options: { mapImage?: Buffer; footer: string },
@@ -96,28 +97,6 @@ export interface ArchiveDeps {
   user: string;
   groupName?: string;
   now?: () => Date;
-}
-
-const COLORS: Record<string, string> = {
-  vehicle: '#1565c0',
-  tacticalUnit: '#1565c0',
-  marker: '#d32f2f',
-  hydrant: '#00838f',
-};
-
-export function mapPoints(firecall: Firecall, items: FirecallItem[]): MapPoint[] {
-  const points: MapPoint[] = items
-    .filter((i) => i.deleted !== true && typeof i.lat === 'number' && typeof i.lng === 'number')
-    .filter((i) => !['diary', 'gb', 'layer'].includes(i.type))
-    .map((i) => ({
-      lat: i.lat as number,
-      lng: i.lng as number,
-      color: COLORS[i.type] ?? '#ef6c00',
-    }));
-  if (points.length === 0 && typeof firecall.lat === 'number' && typeof firecall.lng === 'number') {
-    points.push({ lat: firecall.lat, lng: firecall.lng });
-  }
-  return points;
 }
 
 function failIf(problems: string[], what: string) {
@@ -205,11 +184,11 @@ export async function archiveFirecall(
   });
   let mapImage: Buffer | undefined;
   try {
-    mapImage = await deps.renderMap(mapPoints(backup, backup.items));
+    mapImage = await deps.renderMap(mapFeatures(backup));
   } catch (err) {
     console.warn(`archive map for ${firecallId} failed`, err);
   }
-  if (!mapImage && mapPoints(backup, backup.items).length > 0) {
+  if (!mapImage && mapFeatures(backup).length > 0) {
     warnings.push(
       'Die Übersichtskarte konnte nicht erstellt werden; der Bericht enthält die Koordinaten.',
     );

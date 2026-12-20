@@ -41,7 +41,7 @@ export async function GET(
     const groupDoc = group ? await firestore.collection('groups').doc(group).get() : undefined;
     const { pdf, name } = await renderFirecallReportPdf(firecallId, {
       source: adminBackupSource(firecallId),
-      renderMap: (points) => renderStaticMap(points),
+      renderMap: (features) => renderStaticMap(features),
       renderPdf: (report, options) => renderArchivePdf(report, options),
       user: session.user.email ?? '',
       groupName: (groupDoc?.data()?.name as string | undefined) ?? undefined,

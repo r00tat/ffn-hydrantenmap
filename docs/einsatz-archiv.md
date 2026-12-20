@@ -104,8 +104,23 @@ schreibt dann **keinen** Vermerk:
    App, was nicht im Archiv liegt, steht im PDF. Die Kartenkacheln kommen wie
    in der App von `mapsneu.wien.gv.at`, und zwar aus der Standardkarte der App
    („Basemap", `bmaphidpi`) statt der grauen: Der Bericht soll aussehen wie
-   die Karte, die im Einsatz offen war. Diese Kacheln haben 512 px; der Server
-   verkleinert sie auf das 256er-Raster der Projektion.
+   die Karte, die im Einsatz offen war. Diese Kacheln haben 512 px; die Karte
+   entsteht mit doppelter Auflösung (800 × 500 Kartenpixel, 1600 × 1000 im
+   Bild), damit Symbole und Schrift im PDF scharf bleiben.
+   **Die Karte zeichnet die Elemente wie die App** (`mapFeatures.ts`,
+   `staticMap.ts`): anfangs stand für jedes Element nur ein farbiger Punkt,
+   was im Bericht nicht wiederzuerkennen war. Jetzt gibt es dieselben Symbole
+   (Fahrzeugschild, taktische Zeichen, Marker mit Zeichen oder eigenem Bild,
+   Rohre, Einsatzorte in der Statusfarbe), Linien und Leitungen samt
+   Straßenverlauf, Flächen mit Füllung, Kreise in Metern und Zeichnungen.
+   Damit Server und Browser nicht auseinanderlaufen, liegen Symbolgrößen,
+   Ankerpunkte und die Wahl des Symbols in `src/common/mapIcons.ts` und die
+   Geometrie der Linien in `src/common/connectionGeometry.ts` — beide ohne
+   Leaflet und ohne `'use client'`; die Leaflet-Klassen bauen ihre Icons
+   daraus (`leafletIcon`). Der Server rastert die Symbole mit sharp (SVG mit
+   hoher Dichte) und legt sie als SVG-Ebene über die Kacheln. Gelöschte
+   Elemente und solche ohne Punkte (`positions: "[]"`) fehlen — wie in der
+   App.
    Für jede Datei vergleicht der Server MD5 und Größe laut Drive mit den
    lokalen Werten.
    Der Ordner des Einsatzes heißt `Datum_Name`, gefunden wird er aber über

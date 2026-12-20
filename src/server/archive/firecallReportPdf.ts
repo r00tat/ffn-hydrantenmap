@@ -1,13 +1,13 @@
 import 'server-only';
 
 import { buildArchiveReport, type ArchiveReport } from './archiveReportModel';
-import { mapPoints } from './archiveFirecall';
+import { mapFeatures } from './mapFeatures';
 import { collectFirecallBackup, type BackupSource } from './firecallBackup';
-import type { MapPoint } from './staticMap';
+import type { MapFeature } from './staticMap';
 
 export interface FirecallReportDeps {
   source: BackupSource;
-  renderMap(points: MapPoint[]): Promise<Buffer | undefined>;
+  renderMap(features: MapFeature[]): Promise<Buffer | undefined>;
   renderPdf(
     report: ArchiveReport,
     options: { mapImage?: Buffer; footer: string },
@@ -51,7 +51,7 @@ export async function renderFirecallReportPdf(
   });
   let mapImage: Buffer | undefined;
   try {
-    mapImage = await deps.renderMap(mapPoints(backup, backup.items));
+    mapImage = await deps.renderMap(mapFeatures(backup));
   } catch (err) {
     console.warn(`report map for ${firecallId} failed`, err);
   }
