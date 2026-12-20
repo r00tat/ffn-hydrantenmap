@@ -25,6 +25,7 @@ import {
   downloadDriveFile,
   driveFileUrl,
   driveFolderUrl,
+  ensureFirecallArchiveFolder,
   ensureShortcut,
   ensureSubfolder,
   getDriveFileInfo,
@@ -118,6 +119,8 @@ function driveOps(): ArchiveDriveOps {
   const drive = driveClient();
   return {
     ensureFolder: (parent, name) => ensureSubfolder(drive, parent, name),
+    ensureFirecallFolder: (parent, name, firecallId, previousId) =>
+      ensureFirecallArchiveFolder(drive, parent, name, firecallId, previousId),
     upload: (folder, name, data, mime) => uploadToFolder(drive, folder, name, data, mime),
     info: (fileId) => getDriveFileInfo(drive, fileId),
     download: (fileId) => downloadDriveFile(drive, fileId),

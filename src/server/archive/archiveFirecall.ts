@@ -45,6 +45,16 @@ import type { MapPoint } from './staticMap';
 export interface ArchiveDriveOps {
   /** `<Archivordner>/<Jahr>/<Datum_Name>` anlegen bzw. finden. */
   ensureFolder(parentId: string, name: string): Promise<string>;
+  /**
+   * Ordner des Einsatzes unter `parentId`: gefunden über die Einsatz-ID, nicht
+   * über den Namen, damit zwei gleichnamige Einsätze nicht im selben Ordner landen.
+   */
+  ensureFirecallFolder(
+    parentId: string,
+    name: string,
+    firecallId: string,
+    previousId?: string,
+  ): Promise<string>;
   upload(
     folderId: string,
     name: string,
@@ -152,7 +162,12 @@ export async function archiveFirecall(
     deps.yearFolder === false
       ? deps.archiveFolderId
       : await deps.drive.ensureFolder(deps.archiveFolderId, year);
-  const folderId = await deps.drive.ensureFolder(parentFolder, folderName);
+  const folderId = await deps.drive.ensureFirecallFolder(
+    parentFolder,
+    folderName,
+    firecallId,
+    backup.archive?.folderId,
+  );
   const files: ArchiveFileInfo[] = [];
   const upload = async (parent: string, name: string, data: Uint8Array, mime: string) => {
     const local = { md5: md5Hex(data), size: data.length };

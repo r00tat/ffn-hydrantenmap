@@ -74,7 +74,8 @@ schreibt dann **keinen** Vermerk:
 2. **Unabhängig zählen**: je Untersammlung eine `count()`-Aggregation gegen
    die Anzahl in der Sicherung. Sortiert wird im Speicher, nicht per
    `orderBy` — `orderBy` lässt Dokumente ohne das Feld stillschweigend weg.
-3. **Anhänge hochladen**: Der Einsatz-Ordner entsteht und die Anhänge kommen
+3. **Anhänge hochladen**: Der Einsatz-Ordner entsteht (Name und Kennung
+   siehe unten) und die Anhänge kommen
    als einzelne Dateien in den Ordner `Anhänge` — vor dem Bericht, damit das
    PDF in der Tabelle „Anhänge" jeden Dateinamen auf seine Datei im Drive
    verlinken kann (`attachmentUrl` im Berichtskontext). Zugeordnet wird über
@@ -107,6 +108,16 @@ schreibt dann **keinen** Vermerk:
    verkleinert sie auf das 256er-Raster der Projektion.
    Für jede Datei vergleicht der Server MD5 und Größe laut Drive mit den
    lokalen Werten.
+   Der Ordner des Einsatzes heißt `Datum_Name`, gefunden wird er aber über
+   die Einsatz-ID in `appProperties.firecallId` (`ensureFirecallArchiveFolder`,
+   `pickArchiveFolder`). Anfangs zählte nur der Name: Im ersten Testlauf
+   landeten zwei Einsätze „test" vom selben Tag im selben Ordner, und der
+   zweite überschrieb Bericht und Sicherung des ersten. Jetzt bekommt bei
+   gleichem Namen der zweite Einsatz „Datum_Name (2)"; ein Ordner ohne
+   Kennung gilt als belegt. Beim erneuten Archivieren wird der Ordner der
+   letzten Archivierung (`archive.folderId`) wieder genommen, wenn er unter
+   demselben Elternordner liegt und keinem anderen Einsatz gehört — so bleibt
+   es auch nach einer Umbenennung des Einsatzes bei einem Ordner.
 6. **Zurücklesen**: `backup.json` wird aus dem Drive geladen, geparst und
    erneut gegen die Zählung aus Schritt 2 und die Anhänge gehalten.
 7. **Vermerk** `archive` am Einsatz und in `firecallArchive/{firecallId}`.

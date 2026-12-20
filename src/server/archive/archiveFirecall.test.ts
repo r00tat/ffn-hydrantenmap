@@ -48,6 +48,7 @@ function fakeDrive(options: { corrupt?: boolean; wrongMd5?: boolean } = {}) {
   let next = 1;
   const drive: ArchiveDriveOps = {
     ensureFolder: async (parent, name) => `${parent}/${name}`,
+    ensureFirecallFolder: async (parent, name) => `${parent}/${name}`,
     upload: async (parent, name, data) => {
       const id = `f${next++}`;
       files.set(id, { name, parent, data });

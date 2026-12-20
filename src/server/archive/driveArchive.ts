@@ -2,6 +2,7 @@ import 'server-only';
 
 import { Readable } from 'node:stream';
 import type { drive_v3 } from '@googleapis/drive';
+import { pickArchiveFolder, type ArchiveFolderCandidate } from '../../common/archiveFolderPick';
 import { escapeDriveQueryValue } from '../../common/driveFolderName';
 import { ensureFolder } from '../drive/firecallFolder';
 
@@ -88,6 +89,95 @@ export async function downloadDriveFile(
     { responseType: 'arraybuffer' },
   );
   return new Uint8Array(res.data as ArrayBuffer);
+}
+
+const FOLDER_MIME = 'application/vnd.google-apps.folder';
+
+/** Unterordner eines Ordners samt Einsatz-Kennung, über alle Seiten der Liste. */
+async function listChildFolders(
+  drive: drive_v3.Drive,
+  parentId: string,
+): Promise<ArchiveFolderCandidate[]> {
+  const folders: ArchiveFolderCandidate[] = [];
+  let pageToken: string | undefined;
+  do {
+    const res = await drive.files.list({
+      q: [
+        `'${escapeDriveQueryValue(parentId)}' in parents`,
+        `mimeType = '${FOLDER_MIME}'`,
+        'trashed = false',
+      ].join(' and '),
+      fields: 'nextPageToken, files(id,name,appProperties)',
+      pageSize: 1000,
+      pageToken,
+      corpora: 'allDrives',
+      includeItemsFromAllDrives: true,
+      ...SHARED,
+    });
+    for (const f of res.data.files ?? []) {
+      if (!f.id || !f.name) continue;
+      folders.push({ id: f.id, name: f.name, firecallId: f.appProperties?.firecallId });
+    }
+    pageToken = res.data.nextPageToken ?? undefined;
+  } while (pageToken);
+  return folders;
+}
+
+/**
+ * Ordner eines Einsatzes im Archiv. Jeder trägt die Einsatz-ID in
+ * `appProperties.firecallId`; daran und nicht am Namen wird er wiedergefunden
+ * (siehe `pickArchiveFolder`).
+ *
+ * `previousId` ist der Ordner der letzten Archivierung. Liegt er noch unter
+ * demselben Elternordner und gehört keinem anderen Einsatz, wird er wieder
+ * genommen — auch nach einer Umbenennung des Einsatzes — und bekommt die
+ * Kennung, falls er sie noch nicht hat.
+ */
+export async function ensureFirecallArchiveFolder(
+  drive: drive_v3.Drive,
+  parentId: string,
+  name: string,
+  firecallId: string,
+  previousId?: string,
+): Promise<string> {
+  if (previousId) {
+    const previous = await drive.files
+      .get({ fileId: previousId, fields: 'id,trashed,mimeType,parents,appProperties', ...SHARED })
+      .then((res) => res.data)
+      .catch(() => undefined);
+    const owner = previous?.appProperties?.firecallId;
+    if (
+      previous?.id &&
+      !previous.trashed &&
+      previous.mimeType === FOLDER_MIME &&
+      previous.parents?.includes(parentId) &&
+      (!owner || owner === firecallId)
+    ) {
+      if (!owner) {
+        await drive.files.update({
+          fileId: previous.id,
+          requestBody: { appProperties: { firecallId } },
+          fields: 'id',
+          ...SHARED,
+        });
+      }
+      return previous.id;
+    }
+  }
+  const picked = pickArchiveFolder(await listChildFolders(drive, parentId), name, firecallId);
+  if ('id' in picked) return picked.id;
+  const res = await drive.files.create({
+    requestBody: {
+      name: picked.name,
+      parents: [parentId],
+      mimeType: FOLDER_MIME,
+      appProperties: { firecallId },
+    },
+    fields: 'id',
+    ...SHARED,
+  });
+  if (!res.data.id) throw new Error(`creating folder ${picked.name} returned no id`);
+  return res.data.id;
 }
 
 export async function ensureSubfolder(
