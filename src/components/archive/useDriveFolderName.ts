@@ -36,11 +36,10 @@ export default function useDriveFolderName(
     let cancelled = false;
     const timer = setTimeout(() => {
       openArchiveDriveFolder(groupId, id)
-        .then(
-          (result): DriveFolderNameState =>
-            result.ok
-              ? { status: 'found', id: result.value.id, name: result.value.name }
-              : { status: 'error', code: result.code },
+        .then((result): DriveFolderNameState =>
+          result.ok
+            ? { status: 'found', id: result.value.id, name: result.value.name }
+            : { status: 'error', code: result.code },
         )
         .catch((): DriveFolderNameState => ({ status: 'error', code: 'notFound' }))
         .then((state) => {

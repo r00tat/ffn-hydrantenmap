@@ -2,9 +2,25 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFString } from 'pdf-lib';
 import type { FirecallExport } from '../../common/firecallBackup';
 import { buildArchiveReport } from './archiveReportModel';
 import { renderArchivePdf, verifyArchivePdf } from './renderArchivePdf';
+
+/** Ziele aller Link-Annotationen im PDF. */
+async function linkUris(pdf: Uint8Array): Promise<string[]> {
+  const doc = await PDFDocument.load(pdf);
+  const uris: string[] = [];
+  for (const page of doc.getPages()) {
+    const annots = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+    for (let i = 0; i < (annots?.size() ?? 0); i += 1) {
+      const action = annots!.lookup(i, PDFDict).lookupMaybe(PDFName.of('A'), PDFDict);
+      const uri = action?.lookupMaybe(PDFName.of('URI'), PDFString, PDFHexString);
+      if (uri) uris.push(uri.decodeText());
+    }
+  }
+  return uris;
+}
 
 function sampleBackup(diaryCount = 3): FirecallExport {
   return {
@@ -131,5 +147,26 @@ describe('Archivbericht als PDF', () => {
     const pdf = await renderArchivePdf(report, { footer: 'Test', rowsPerDocument: 10 });
 
     expect(await verifyArchivePdf(pdf, report)).toEqual([]);
+  }, 60_000);
+
+  it('verlinkt Anhänge auf ihre Datei im Drive', async () => {
+    const backup = sampleBackup();
+    const attachment = {
+      name: 'lageplan.pdf',
+      mimeType: 'application/pdf',
+      data: '',
+      originalUrl: 'gs://b/lageplan.pdf',
+    };
+    backup.firecallAttachments = [attachment];
+    const report = buildArchiveReport(backup, {
+      ...ctx,
+      attachmentUrl: (a) =>
+        a === attachment ? 'https://drive.google.com/file/d/abc/view' : undefined,
+    });
+    const pdf = await renderArchivePdf(report, { footer: 'Test', rowsPerDocument: 10 });
+
+    expect(await verifyArchivePdf(pdf, report)).toEqual([]);
+    // Der Link steht als URI-Annotation im PDF
+    expect(await linkUris(pdf)).toContain('https://drive.google.com/file/d/abc/view');
   }, 60_000);
 });

@@ -74,14 +74,27 @@ schreibt dann **keinen** Vermerk:
 2. **Unabhängig zählen**: je Untersammlung eine `count()`-Aggregation gegen
    die Anzahl in der Sicherung. Sortiert wird im Speicher, nicht per
    `orderBy` — `orderBy` lässt Dokumente ohne das Feld stillschweigend weg.
-3. **Bericht**: Aus der Sicherung entsteht ein Berichtsmodell und daraus ein
+3. **Anhänge hochladen**: Der Einsatz-Ordner entsteht und die Anhänge kommen
+   als einzelne Dateien in den Ordner `Anhänge` — vor dem Bericht, damit das
+   PDF in der Tabelle „Anhänge" jeden Dateinamen auf seine Datei im Drive
+   verlinken kann (`attachmentUrl` im Berichtskontext). Zugeordnet wird über
+   das eingebettete Objekt der Sicherung (`attachmentFileNames`), nicht über
+   den Namen: Zwei Anhänge können gleich heißen und bekommen im Drive
+   `_2`-Namen. Beim erneuten Archivieren überschreibt der Upload die Datei
+   gleichen Namens, die ID und damit der Link bleiben. Scheitert danach der
+   Bericht, liegen die Anhänge schon im Drive; der nächste Versuch nimmt
+   dieselben Dateien. Der PDF-Export der Druckseite hat keine solchen Links,
+   die Anhänge liegen dort nur in der Einsatzkarte.
+   Die Anhänge stehen zusätzlich eingebettet in `backup.json` — ohne sie wäre
+   die Sicherung nicht vollständig importierbar.
+4. **Bericht**: Aus der Sicherung entsteht ein Berichtsmodell und daraus ein
    PDF (`@react-pdf/renderer`, in Blöcken zu 100 Zeilen gerendert und mit
    `pdf-lib` zusammengefügt, Kartenausschnitt aus basemap.at). Der Text des
    PDFs wird mit pdfjs zurückgelesen und **jede Angabe gesucht**, die das
    Modell als Pflicht markiert. Fehlt etwas, scheitert die Archivierung.
-4. **Hochladen** in `<Standardordner>/<Jahr>/<Datum_Name>` oder, bei selbst
+5. **Hochladen** in `<Standardordner>/<Jahr>/<Datum_Name>` oder, bei selbst
    gewähltem Ordner, direkt in `<gewählter Ordner>/<Datum_Name>`: `Einsatzbericht.pdf`,
-   `backup.json`, Ordner `Anhänge` mit den Originaldateien, Ordner
+   `backup.json`, neben dem Ordner `Anhänge` aus Schritt 3 der Ordner
    `Kostenersatz` mit einem Beleg je Berechnung und eine
    Verknüpfung „Fotos" auf den Drive-Fotoordner des Einsatzes. Bewusst nur
    **eine** JSON-Datei, die Sicherung im Format des Downloads: Sie lässt sich
@@ -94,9 +107,9 @@ schreibt dann **keinen** Vermerk:
    verkleinert sie auf das 256er-Raster der Projektion.
    Für jede Datei vergleicht der Server MD5 und Größe laut Drive mit den
    lokalen Werten.
-5. **Zurücklesen**: `backup.json` wird aus dem Drive geladen, geparst und
+6. **Zurücklesen**: `backup.json` wird aus dem Drive geladen, geparst und
    erneut gegen die Zählung aus Schritt 2 und die Anhänge gehalten.
-6. **Vermerk** `archive` am Einsatz und in `firecallArchive/{firecallId}`.
+7. **Vermerk** `archive` am Einsatz und in `firecallArchive/{firecallId}`.
 
 ### Zielordner
 

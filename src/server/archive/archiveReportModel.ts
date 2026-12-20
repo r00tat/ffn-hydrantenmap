@@ -34,6 +34,8 @@ export interface ReportTable {
   note?: string;
   columns: { label: string; weight: number }[];
   rows: string[][];
+  /** Je Zelle ein Link, parallel zu `rows`; fehlt, wenn die Tabelle keine Links hat. */
+  links?: (string | undefined)[][];
 }
 
 export interface ArchiveReport {
@@ -58,6 +60,12 @@ export interface ArchiveReportContext {
    * sich, weil beim Export kein Archivordner daneben liegt.
    */
   purpose?: 'archive' | 'export';
+  /**
+   * Link auf die Datei eines eingebetteten Anhangs im Drive (Schlüssel ist
+   * das Objekt in der Sicherung). Nur beim Archivieren: Die Anhänge sind dann
+   * schon hochgeladen, bevor der Bericht entsteht.
+   */
+  attachmentUrl?: (attachment: object) => string | undefined;
 }
 
 const TIME_ZONE = 'Europe/Vienna';
@@ -229,11 +237,17 @@ export function buildArchiveReport(
   function addTable<T>(
     title: string,
     records: T[],
-    columns: { label: string; weight?: number; value: (r: T) => unknown }[],
+    columns: {
+      label: string;
+      weight?: number;
+      value: (r: T) => unknown;
+      link?: (r: T) => string | undefined;
+    }[],
     key: (r: T) => string,
     note?: string,
   ) {
     if (records.length === 0) return;
+    const hasLinks = columns.some((c) => c.link);
     tables.push({
       title,
       note,
@@ -244,6 +258,7 @@ export function buildArchiveReport(
           return pdfSafeText(typeof v === 'string' ? v : formatValue(v));
         }),
       ),
+      ...(hasLinks ? { links: records.map((r) => columns.map((c) => c.link?.(r))) } : {}),
     });
     for (const r of records) {
       const text = key(r);
@@ -700,13 +715,24 @@ export function buildArchiveReport(
       name: a.name,
       source: 'Einsatz',
       type: a.mimeType ?? '',
+      url: ctx.attachmentUrl?.(a),
     })),
     ...backup.items.flatMap((i) =>
       i.type === 'marker'
         ? ((i as FcMarker).attachments ?? []).map((a) =>
             typeof a === 'string'
-              ? { name: a.split('/').pop() ?? a, source: i.name, type: 'fehlt im Storage' }
-              : { name: a.name, source: i.name, type: a.mimeType ?? '' },
+              ? {
+                  name: a.split('/').pop() ?? a,
+                  source: i.name,
+                  type: 'fehlt im Storage',
+                  url: undefined,
+                }
+              : {
+                  name: a.name,
+                  source: i.name,
+                  type: a.mimeType ?? '',
+                  url: ctx.attachmentUrl?.(a),
+                },
           )
         : [],
     ),
@@ -715,14 +741,14 @@ export function buildArchiveReport(
     'Anhänge',
     attachmentRows,
     [
-      { label: 'Datei', weight: 2, value: (a) => a.name },
+      { label: 'Datei', weight: 2, value: (a) => a.name, link: (a) => a.url },
       { label: 'Gehört zu', weight: 1.5, value: (a) => a.source },
       { label: 'Typ', value: (a) => a.type },
     ],
     (a) => keyText(a.name),
     isExport
       ? 'Die Dateien hängen in der Einsatzkarte am Einsatz bzw. am Element.'
-      : 'Die Dateien liegen im Ordner „Anhänge" neben diesem Bericht.',
+      : 'Die Dateien liegen im Ordner „Anhänge" neben diesem Bericht; ein Klick auf den Dateinamen öffnet sie im Drive.',
   );
 
   addTable(
@@ -806,6 +832,7 @@ export function chunkReportTables(tables: ReportTable[], rowsPerChunk: number): 
         title: start === 0 ? table.title : `${table.title} (Fortsetzung)`,
         note: start === 0 ? table.note : undefined,
         rows: table.rows.slice(start, start + rowsPerChunk),
+        ...(table.links ? { links: table.links.slice(start, start + rowsPerChunk) } : {}),
       };
       if (rows + part.rows.length > rowsPerChunk && current.length > 0) {
         chunks.push(current);

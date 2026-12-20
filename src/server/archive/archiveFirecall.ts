@@ -57,6 +57,7 @@ export interface ArchiveDriveOps {
   download(fileId: string): Promise<Uint8Array>;
   shortcut(folderId: string, name: string, targetId: string): Promise<void>;
   folderUrl(folderId: string): string;
+  fileUrl(fileId: string): string;
 }
 
 export interface ArchiveDeps {
@@ -124,10 +125,8 @@ export async function archiveFirecall(
   const warnings: string[] = [];
 
   // 1. Sammeln
-  const { backup, counts, attachmentFiles, missingAttachments } = await collectFirecallBackup(
-    firecallId,
-    deps.source,
-  );
+  const { backup, counts, attachmentFiles, attachmentFileNames, missingAttachments } =
+    await collectFirecallBackup(firecallId, deps.source);
   if (backup.readOnly !== true) {
     throw new ArchiveError('notReadOnly', `firecall ${firecallId} is not read-only`);
   }
@@ -146,12 +145,48 @@ export async function archiveFirecall(
     'Sicherung unvollständig',
   );
 
-  // 3. Bericht
+  // 3. Ordner anlegen und Anhänge hochladen — vor dem Bericht, damit er die
+  // Dateien im Drive verlinken kann.
+  const { year, folderName } = firecallFolderNaming(backup, now);
+  const parentFolder =
+    deps.yearFolder === false
+      ? deps.archiveFolderId
+      : await deps.drive.ensureFolder(deps.archiveFolderId, year);
+  const folderId = await deps.drive.ensureFolder(parentFolder, folderName);
+  const files: ArchiveFileInfo[] = [];
+  const upload = async (parent: string, name: string, data: Uint8Array, mime: string) => {
+    const local = { md5: md5Hex(data), size: data.length };
+    const uploaded = await deps.drive.upload(parent, name, data, mime);
+    failIf(verifyUploadedFile(name, local, uploaded), 'Upload fehlerhaft');
+    files.push({ name, driveFileId: uploaded.id, size: local.size, md5: local.md5 });
+    return { uploaded, local };
+  };
+
+  const attachmentIds = new Map<string, string>();
+  if (attachmentFiles.length > 0) {
+    const attachmentsFolder = await deps.drive.ensureFolder(folderId, ARCHIVE_ATTACHMENTS_FOLDER);
+    for (const file of attachmentFiles) {
+      const { uploaded } = await upload(
+        attachmentsFolder,
+        file.name,
+        file.data,
+        file.contentType ?? 'application/octet-stream',
+      );
+      attachmentIds.set(file.name, uploaded.id);
+    }
+  }
+
+  // 4. Bericht
   const report = buildArchiveReport(backup, {
     generatedAt,
     generatedBy: deps.user,
     groupName: deps.groupName,
     photoFolderUrl: backup.driveFolderId ? deps.drive.folderUrl(backup.driveFolderId) : undefined,
+    attachmentUrl: (attachment) => {
+      const fileName = attachmentFileNames.get(attachment);
+      const id = fileName ? attachmentIds.get(fileName) : undefined;
+      return id ? deps.drive.fileUrl(id) : undefined;
+    },
   });
   let mapImage: Buffer | undefined;
   try {
@@ -170,36 +205,10 @@ export async function archiveFirecall(
   });
   failIf(await deps.verifyPdf(pdf, report), 'Bericht unvollständig');
 
-  // 4. Hochladen
-  const { year, folderName } = firecallFolderNaming(backup, now);
-  const parentFolder =
-    deps.yearFolder === false
-      ? deps.archiveFolderId
-      : await deps.drive.ensureFolder(deps.archiveFolderId, year);
-  const folderId = await deps.drive.ensureFolder(parentFolder, folderName);
-  const files: ArchiveFileInfo[] = [];
-  const upload = async (parent: string, name: string, data: Uint8Array, mime: string) => {
-    const local = { md5: md5Hex(data), size: data.length };
-    const uploaded = await deps.drive.upload(parent, name, data, mime);
-    failIf(verifyUploadedFile(name, local, uploaded), 'Upload fehlerhaft');
-    files.push({ name, driveFileId: uploaded.id, size: local.size, md5: local.md5 });
-    return { uploaded, local };
-  };
-
+  // 5. Bericht und Sicherung hochladen
   await upload(folderId, ARCHIVE_PDF_FILE, pdf, 'application/pdf');
   const backupBytes = new TextEncoder().encode(JSON.stringify(backup));
   const backupUpload = await upload(folderId, ARCHIVE_BACKUP_FILE, backupBytes, 'application/json');
-  if (attachmentFiles.length > 0) {
-    const attachmentsFolder = await deps.drive.ensureFolder(folderId, ARCHIVE_ATTACHMENTS_FOLDER);
-    for (const file of attachmentFiles) {
-      await upload(
-        attachmentsFolder,
-        file.name,
-        file.data,
-        file.contentType ?? 'application/octet-stream',
-      );
-    }
-  }
   const calculations = (backup.kostenersatz ?? []).filter((c) => !!c.id);
   if (deps.renderKostenersatz && calculations.length > 0) {
     const usedNames = new Set<string>();
@@ -233,7 +242,7 @@ export async function archiveFirecall(
     }
   }
 
-  // 5. Zurücklesen und prüfen
+  // 6. Zurücklesen und prüfen
   const downloaded = await deps.drive.download(backupUpload.uploaded.id);
   const { problems } = verifyBackupFile({
     firecallId,

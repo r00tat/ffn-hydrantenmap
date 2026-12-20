@@ -23,6 +23,7 @@ import {
 } from '../../server/archive/archiveFirecall';
 import {
   downloadDriveFile,
+  driveFileUrl,
   driveFolderUrl,
   ensureShortcut,
   ensureSubfolder,
@@ -122,6 +123,7 @@ function driveOps(): ArchiveDriveOps {
     download: (fileId) => downloadDriveFile(drive, fileId),
     shortcut: (folder, name, target) => ensureShortcut(drive, folder, name, target),
     folderUrl: driveFolderUrl,
+    fileUrl: driveFileUrl,
   };
 }
 

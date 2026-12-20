@@ -99,6 +99,12 @@ export interface CollectedBackup {
   backup: FirecallExport;
   counts: ArchiveCounts;
   attachmentFiles: BackupAttachmentFile[];
+  /**
+   * Dateiname im Ordner „Anhänge" je eingebettetem Anhang der Sicherung
+   * (Schlüssel ist das Objekt in `backup`). Darüber verlinkt der Bericht die
+   * Datei im Drive; Namen allein sind nicht eindeutig.
+   */
+  attachmentFileNames: Map<object, string>;
   /** Verweise auf Dateien, die es im Storage nicht mehr gibt. */
   missingAttachments: string[];
 }
@@ -312,6 +318,7 @@ export async function collectFirecallBackup(
   const attachmentFiles: BackupAttachmentFile[] = [];
   const missingAttachments: string[] = [];
   const usedNames = new Set<string>();
+  const attachmentFileNames = new Map<object, string>();
   let totalBytes = 0;
 
   const download = async (url: string, sourceLabel: string) => {
@@ -340,13 +347,14 @@ export async function collectFirecallBackup(
       );
     }
     const name = attachmentFileName(url);
+    const fileName = uniqueName(usedNames, name);
     attachmentFiles.push({
-      name: uniqueName(usedNames, name),
+      name: fileName,
       data: file.data,
       contentType: file.contentType,
       source: sourceLabel,
     });
-    return { name, file };
+    return { name, fileName, file };
   };
 
   const items = await mapWithConcurrency(current.items, CONCURRENCY, async (item) => {
@@ -366,11 +374,13 @@ export async function collectFirecallBackup(
         embedded.push(attachment);
         continue;
       }
-      embedded.push({
+      const entry: FcAttachment = {
         name: result.name,
         mimeType: result.file.contentType,
         data: result.file.data.toString('base64'),
-      } satisfies FcAttachment);
+      };
+      if (result.fileName) attachmentFileNames.set(entry, result.fileName);
+      embedded.push(entry);
     }
     return { ...marker, attachments: embedded };
   });
@@ -379,12 +389,14 @@ export async function collectFirecallBackup(
   for (const url of firecall.attachments ?? []) {
     const result = await download(url, 'Einsatz');
     if (!result) continue;
-    firecallAttachments.push({
+    const entry: ExportFirecallAttachment = {
       name: result.name,
       mimeType: result.file.contentType,
       data: result.file.data.toString('base64'),
       originalUrl: url,
-    });
+    };
+    if (result.fileName) attachmentFileNames.set(entry, result.fileName);
+    firecallAttachments.push(entry);
   }
 
   const backup: FirecallExport = {
@@ -417,7 +429,7 @@ export async function collectFirecallBackup(
     );
   }
 
-  return { backup, counts, attachmentFiles, missingAttachments };
+  return { backup, counts, attachmentFiles, attachmentFileNames, missingAttachments };
 }
 
 function strokesOf(items: (FirecallItem | ExportDrawingItem)[] = []): number {

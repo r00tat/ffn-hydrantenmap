@@ -12,6 +12,7 @@ import {
   type ArchiveDeps,
   type ArchiveDriveOps,
 } from './archiveFirecall';
+import type { ArchiveReport } from './archiveReportModel';
 import { md5Hex } from './archiveVerification';
 import type { BackupSource, StoredDoc } from './firecallBackup';
 
@@ -69,6 +70,7 @@ function fakeDrive(options: { corrupt?: boolean; wrongMd5?: boolean } = {}) {
     },
     shortcut: vi.fn(async () => {}),
     folderUrl: (id) => `https://drive/${id}`,
+    fileUrl: (id) => `https://drive/file/${id}`,
   };
   return { drive, files };
 }
@@ -166,6 +168,26 @@ describe('archiveFirecall', () => {
       attachments: [{ name: 'foto.jpg', data: Buffer.from('jpegdaten').toString('base64') }],
     });
     expect(d.saveResult).toHaveBeenCalledOnce();
+  });
+
+  it('lädt Anhänge vor dem Bericht hoch und verlinkt sie im PDF', async () => {
+    const { drive, files } = fakeDrive();
+    let report: ArchiveReport | undefined;
+    const d = deps(fakeSource(firecallDoc, sampleTree(), { files: photo }), drive, {
+      renderPdf: async (r) => {
+        report = r;
+        return new TextEncoder().encode('%PDF-test');
+      },
+    });
+
+    await archiveFirecall('fc1', d);
+
+    const [photoId] = [...files.entries()].find(([, f]) => f.name === 'foto.jpg')!;
+    const table = report!.tables.find((t) => t.title === 'Anhänge')!;
+    const row = table.rows.findIndex((r) => r[0] === 'foto.jpg');
+    expect(table.links?.[row]?.[0]).toBe(`https://drive/file/${photoId}`);
+    // Der Anhang liegt im Ordner „Anhänge" des Einsatzes
+    expect(files.get(photoId)!.parent).toBe('archiv/2026/2026-03-01_Brand Musterstraße/Anhänge');
   });
 
   it('legt je Kostenersatz-Berechnung einen Beleg als PDF in den Ordner „Kostenersatz"', async () => {

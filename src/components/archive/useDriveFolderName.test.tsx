@@ -15,8 +15,13 @@ describe('useDriveFolderName', () => {
   afterEach(() => vi.useRealTimers());
 
   it('löst die ID nach kurzer Wartezeit in den Ordnernamen auf', async () => {
-    actions.openArchiveDriveFolder.mockResolvedValue({ ok: true, value: { id: 'abc', name: 'Archiv' } });
-    const { result } = renderHook(() => useDriveFolderName('g1', 'https://drive.google.com/drive/folders/abc'));
+    actions.openArchiveDriveFolder.mockResolvedValue({
+      ok: true,
+      value: { id: 'abc', name: 'Archiv' },
+    });
+    const { result } = renderHook(() =>
+      useDriveFolderName('g1', 'https://drive.google.com/drive/folders/abc'),
+    );
     expect(result.current).toEqual({ status: 'loading' });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(500);

@@ -1,4 +1,4 @@
-import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { Document, Image, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { ArchiveReport, ReportTable } from './archiveReportModel';
 
 /**
@@ -47,6 +47,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#555',
   },
   headerCell: { fontFamily: 'Helvetica-Bold' },
+  link: { color: '#1565c0', textDecoration: 'underline' },
   footer: {
     position: 'absolute',
     left: FOOTER_MARGIN,
@@ -76,11 +77,20 @@ function Table({ table }: { table: ReportTable }) {
           </View>
           {table.rows.map((row, r) => (
             <View key={r} style={styles.row} wrap={false}>
-              {row.map((cell, i) => (
-                <Text key={i} style={[styles.cell, { width: widths[i] }]}>
-                  {cell}
-                </Text>
-              ))}
+              {row.map((cell, i) => {
+                const href = table.links?.[r]?.[i];
+                return (
+                  <Text key={i} style={[styles.cell, { width: widths[i] }]}>
+                    {href ? (
+                      <Link src={href} style={styles.link}>
+                        {cell}
+                      </Link>
+                    ) : (
+                      cell
+                    )}
+                  </Text>
+                );
+              })}
             </View>
           ))}
         </View>
