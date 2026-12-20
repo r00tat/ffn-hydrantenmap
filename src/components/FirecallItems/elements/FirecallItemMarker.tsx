@@ -1,9 +1,8 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import L, { IconOptions, Icon as LeafletIcon } from 'leaflet';
+import type { IconOptions, Icon as LeafletIcon } from 'leaflet';
 import React, { ReactNode } from 'react';
 import { Tooltip } from 'react-leaflet';
-import { markerIconDataUrl } from '../../../common/markerSvg';
 import {
   FcItemAttachment,
   FcMarker,
@@ -12,11 +11,12 @@ import {
 import AttachmentGallery from '../../inputs/AttachmentGallery';
 import DownloadAllButton from '../../inputs/DownloadAllButton';
 import { FirecallItemBase } from './FirecallItemBase';
-import { iconKeys } from './icons';
 import {
   FirecallItemMarkerDefault,
   MarkerRenderOptions,
 } from './marker/FirecallItemDefault';
+import { markerIconSpec } from '../../../common/mapIcons';
+import { leafletIcon } from '../icons';
 
 export class FirecallItemMarker extends FirecallItemBase {
   iconUrl: string;
@@ -146,28 +146,13 @@ export class FirecallItemMarker extends FirecallItemBase {
     return `${this.zeichen?.replace(/_/g, ' ')} ${this.name}`;
   }
   public icon(heatmapColor?: string): LeafletIcon<IconOptions> {
-    if (this.zeichen && iconKeys[this.zeichen]?.url) {
-      const customIcon = iconKeys[this.zeichen];
-      return L.icon({
-        iconUrl: customIcon.url,
-        iconSize: [customIcon.width || 24, customIcon.height || 24],
-      });
-    }
-
-    if (this.iconUrl) {
-      return L.icon({
+    return leafletIcon(
+      markerIconSpec({
+        zeichen: this.zeichen,
         iconUrl: this.iconUrl,
-        iconSize: [24, 24],
-      });
-    }
-
-    const color = heatmapColor || this.color;
-    return L.icon({
-      iconUrl: markerIconDataUrl('' + color),
-      iconSize: [30, 30],
-      iconAnchor: [15, 30],
-      popupAnchor: [0, -25],
-    });
+        color: heatmapColor || this.color,
+      }),
+    );
   }
 
   public static factory(): FirecallItemBase {

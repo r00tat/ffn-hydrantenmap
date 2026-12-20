@@ -133,13 +133,26 @@ service cloud.firestore {
             	(doc == request.auth.token.firecall && guestNotExpired()) ||
               resource.data.group in request.auth.token.groups
             );
-      allow write: if authorizedUser() 
+      // Ein Einsatz auf „nur lesen" (docs/einsatz-archiv.md) ist für
+      // Clients unveränderlich. Setzen und aufheben, Archivvermerk und
+      // Löschen laufen ausschließlich über Server Actions mit
+      // `gruppe.manage` — die Felder darf deshalb kein Client schreiben.
+      function callDocWritable() {
+        return authorizedUser() 
             && (
             	(doc == request.auth.token.firecall && guestNotExpired() && guestMayWrite()) ||
               resource.data.group in request.auth.token.groups
-            );
+            )
+            && resource.data.get('readOnly', false) != true;
+      }
+      allow update: if callDocWritable()
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['readOnly', 'readOnlyAt', 'readOnlyBy', 'archive']);
+      allow delete: if callDocWritable();
       allow create: if authorizedUser() 
-          && request.resource.data.group in request.auth.token.groups;
+          && request.resource.data.group in request.auth.token.groups
+          && request.resource.data.get('readOnly', false) != true
+          && !('archive' in request.resource.data);
 
       function callAuthorized() {
         return authorizedUser() && (
@@ -148,9 +161,15 @@ service cloud.firestore {
         )
       }
 
-      // Wie callAuthorized(), schließt aber Nur-Lese-Gäste aus.
+      // Der Einsatz ist nicht auf „nur lesen" gesetzt.
+      function callNotReadOnly() {
+        return get(/databases/$(database)/documents/call/$(doc)).data.get('readOnly', false) != true;
+      }
+
+      // Wie callAuthorized(), schließt aber Nur-Lese-Gäste und Einsätze auf
+      // „nur lesen" aus.
       function callWriteAuthorized() {
-        return authorizedUser() && (
+        return authorizedUser() && callNotReadOnly() && (
           (doc == request.auth.token.firecall && guestNotExpired() && guestMayWrite()) ||
           get(/databases/$(database)/documents/call/$(doc)).data.group in request.auth.token.groups
         )
@@ -193,9 +212,11 @@ service cloud.firestore {
         }
         allow read: if callAuthorized();
         allow create: if callAuthorized()
+          && callNotReadOnly()
           && ownLiveLocationDoc()
           && request.resource.data.uid == request.auth.uid;
         allow update: if callAuthorized()
+          && callNotReadOnly()
           && ownLiveLocationDoc()
           && request.resource.data.uid == request.auth.uid;
         allow delete: if callAuthorized()
@@ -206,9 +227,13 @@ service cloud.firestore {
       // brauchen dort `kostenersatz.use`. Gäste sind nie dabei: Sie sind
       // Freigaben auf den Einsatz, keine Gruppenmitglieder.
       match /kostenersatz/{calc} {
-        allow read, write: if hasPerm(
+        allow read: if hasPerm(
           get(/databases/$(database)/documents/call/$(doc)).data.group,
           'kostenersatz.use');
+        allow write: if hasPerm(
+          get(/databases/$(database)/documents/call/$(doc)).data.group,
+          'kostenersatz.use')
+          && callNotReadOnly();
       }
 
       // Übrige Unterpfade des Einsatzes. `kostenersatz` ist ausgenommen:

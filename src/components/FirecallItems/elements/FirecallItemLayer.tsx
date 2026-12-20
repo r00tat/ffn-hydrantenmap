@@ -1,4 +1,4 @@
-import L, { Icon, IconOptions } from 'leaflet';
+import type { Icon, IconOptions } from 'leaflet';
 import { SimpleMap } from '../../../common/types';
 import {
   DataSchemaField,
@@ -6,6 +6,7 @@ import {
   HeatmapConfig,
 } from '../../firebase/firestore';
 import { FirecallItemBase, SelectOptions } from './FirecallItemBase';
+import { leafletIcons } from '../icons';
 
 export class FirecallItemLayer extends FirecallItemBase {
   grouped?: string;
@@ -47,12 +48,7 @@ export class FirecallItemLayer extends FirecallItemBase {
   }
 
   public icon(): Icon<IconOptions> {
-    return L.icon({
-      iconUrl: '/icons/layer.svg',
-      iconSize: [24, 24],
-      iconAnchor: [12, 12],
-      popupAnchor: [0, 0],
-    });
+    return leafletIcons().layer;
   }
 
   public static factory(): FirecallItemBase {

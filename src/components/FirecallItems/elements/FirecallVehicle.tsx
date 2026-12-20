@@ -1,6 +1,5 @@
-import L, { Icon, IconOptions } from 'leaflet';
+import type { Icon, IconOptions } from 'leaflet';
 import { ReactNode } from 'react';
-import { vehicleIconDataUrl } from '../../../common/markerSvg';
 import { formatTimestamp } from '../../../common/time-format';
 import {
   einsatzmittelKategorie,
@@ -16,6 +15,8 @@ import { SimpleMap } from '../../../common/types';
 import { Fzg } from '../../firebase/firestore';
 import VehicleCrewPopup from '../VehicleCrewPopup';
 import { FirecallItemBase, SelectOptions } from './FirecallItemBase';
+import { vehicleIconSpec } from '../../../common/mapIcons';
+import { leafletIcon } from '../icons';
 
 export class FirecallVehicle extends FirecallItemBase {
   fw?: string;
@@ -202,16 +203,7 @@ export class FirecallVehicle extends FirecallItemBase {
     return `${this.name} ${this.fw || ''}`;
   }
   public icon(): Icon<IconOptions> {
-    return L.icon({
-      iconUrl: vehicleIconDataUrl({
-        name: this.name || '',
-        fw: this.fw || '',
-        color: vehicleMarkerColor(this),
-      }),
-      iconSize: [45, 20],
-      iconAnchor: [20, 0],
-      popupAnchor: [0, 0],
-    });
+    return leafletIcon(vehicleIconSpec(this));
   }
 
   public static factory(): FirecallItemBase {

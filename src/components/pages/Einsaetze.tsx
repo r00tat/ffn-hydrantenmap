@@ -2,303 +2,56 @@
 
 import AddIcon from '@mui/icons-material/Add';
 import ClearIcon from '@mui/icons-material/Clear';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import InfoIcon from '@mui/icons-material/Info';
-import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import SearchIcon from '@mui/icons-material/Search';
-import ShareIcon from '@mui/icons-material/Share';
-import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardActions from '@mui/material/CardActions';
-import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
-import Drawer from '@mui/material/Drawer';
 import Fab from '@mui/material/Fab';
 import FormControl from '@mui/material/FormControl';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
-import InputAdornment from '@mui/material/InputAdornment';
+import Paper from '@mui/material/Paper';
 import Select from '@mui/material/Select';
 import TextField from '@mui/material/TextField';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { doc, orderBy, where } from 'firebase/firestore';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
+import { orderBy, where } from 'firebase/firestore';
 import { useTranslations } from 'next-intl';
-import { setDocLocal } from '../../lib/firestoreClient';
-import FirecallLink from '../site/FirecallLink';
-import useFirecallNavigate from '../../hooks/useFirecallNavigate';
 import { useCallback, useMemo, useState } from 'react';
-import { formatTimestamp } from '../../common/time-format';
+import { can } from '../../common/permissions';
+import { useFirecallId } from '../../hooks/useFirecall';
 import { useFirebaseCollectionState } from '../../hooks/useFirebaseCollection';
-import OfflineListHint from '../site/OfflineListHint';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
-import { useCan } from '../../hooks/usePermissions';
-import { useFirecallId, useFirecallSelect } from '../../hooks/useFirecall';
-import EinsatzDialog from '../FirecallItems/EinsatzDialog';
-import ConfirmDialog from '../dialogs/ConfirmDialog';
-import FirecallShareDialog from '../firecallShare/FirecallShareDialog';
-import FirecallExport from '../firebase/FirecallExport';
-import LagekarteExport from '../firebase/LagekarteExport';
+import { FirecallArchiveBulkActions } from '../archive/FirecallArchiveActions';
 import FirecallImport from '../firebase/FirecallImport';
-import { firestore } from '../firebase/firebase';
 import { FIRECALL_COLLECTION_ID, Firecall } from '../firebase/firestore';
-import { KostenersatzList } from '../Kostenersatz';
-import { auditActionForUpdate } from '../../common/auditAction';
-import { cachedDocData } from '../../hooks/cachedDocData';
-import { useAuditLog } from '../../hooks/useAuditLog';
-import {
-  filterFirecalls,
-  FirecallYearGroup,
-  groupFirecallsByYear,
-} from './einsaetzeList';
+import EinsatzDialog from '../FirecallItems/EinsatzDialog';
+import OfflineListHint from '../site/OfflineListHint';
+import EinsaetzeList from './einsaetze/EinsaetzeList';
+import EinsaetzeTable from './einsaetze/EinsaetzeTable';
+import { filterFirecalls, FirecallYearGroup, groupFirecallsByYear } from './einsaetzeList';
 
 const yearKey = (group: FirecallYearGroup) => String(group.year ?? 'none');
 
-function useFirecallUpdate() {
-  const { email } = useFirebaseLogin();
-  const logChange = useAuditLog();
-  return useCallback(
-    async (einsatz: Firecall) => {
-      console.info(
-        `update of einsatz ${einsatz.id}: ${JSON.stringify(einsatz)}`
-      );
-      const ref = doc(firestore, FIRECALL_COLLECTION_ID, '' + einsatz.id);
-      const previous = await cachedDocData(ref);
-      const newValue = {
-        ...einsatz,
-        updatedAt: new Date().toISOString(),
-        updatedBy: email,
-      };
-      setDocLocal(ref, newValue, { merge: true });
-
-      logChange({
-        action: auditActionForUpdate(previous, einsatz),
-        elementType: 'firecall',
-        elementId: einsatz.id || '',
-        elementName: einsatz.name || '',
-        firecallId: einsatz.id,
-        ...(previous ? { previousValue: previous } : {}),
-        newValue,
-      });
-    },
-    [email, logChange]
-  );
-}
-
-function EinsatzCard({
-  einsatz,
-  firecallId,
-}: {
-  einsatz: Firecall;
-  firecallId?: string;
-}) {
-  const t = useTranslations();
-  const [displayUpdateDialog, setDisplayUpdateDialog] = useState(false);
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [kostenersatzOpen, setKostenersatzOpen] = useState(false);
-  const updateFirecall = useFirecallUpdate();
-  const canDelete = useCan(einsatz.group, 'gruppe.manage');
-  // Kostenersatz am Einsatz nur mit dem Recht in dessen Gruppe — die Regeln
-  // lassen die Berechnungen sonst nicht lesen.
-  const canKostenersatz = useCan(einsatz.group, 'kostenersatz.use');
-  const setFirecallId = useFirecallSelect();
-  const navigate = useFirecallNavigate();
-  const [shareDialogOpen, setShareDialogOpen] = useState(false);
-
-  const updateFn = useCallback(
-    (fzg?: Firecall) => {
-      setDisplayUpdateDialog(false);
-      if (fzg) {
-        updateFirecall(fzg);
-      }
-    },
-    [updateFirecall]
-  );
-  const deleteFn = useCallback(
-    (result: boolean) => {
-      setIsConfirmOpen(false);
-      if (result) {
-        updateFirecall({ ...einsatz, deleted: true });
-      }
-    },
-    [updateFirecall, einsatz]
-  );
-
-
-  return (
-    <Grid size={{ xs: 12, md: 6, lg: 4 }}>
-      <Card>
-        <CardContent>
-          <Typography variant="h5" component="div">
-            <FirecallLink href={`/einsatz/${einsatz.id}/details`} style={{ textDecoration: 'none', color: 'inherit' }}>
-              {einsatz.name} {einsatz.fw}{' '}
-              {firecallId === einsatz.id ? t('einsaetze.active') : ''}
-            </FirecallLink>
-            {einsatz.art && einsatz.art !== 'einsatz' && (
-              <Chip
-                size="small"
-                variant="outlined"
-                label={t(`firecallArt.${einsatz.art}`)}
-                sx={{ ml: 1, verticalAlign: 'middle' }}
-              />
-            )}
-          </Typography>
-          <Typography sx={{ mb: 1.5 }} color="text.secondary">
-            {formatTimestamp(einsatz.date)}
-          </Typography>
-          {/* Nur der positive Fall: Ein Einsatz, für den nie eine Fahrt
-              geschrieben wurde, trägt das Feld gar nicht — „0 Fahrten" wäre
-              dort eine Behauptung, die auch für einen Einsatz von vor der
-              Zählung gälte, dessen Fahrten längst im Fahrtenbuch stehen.
-              Fehlender Chip heißt „nichts bekannt", nicht „keine Fahrten".
-              Nachgezogen wird der Zähler beim Öffnen der Einsatzseite. */}
-          {!!einsatz.fahrtenbuchEntryCount && (
-            <Chip
-              component={FirecallLink}
-              href={`/einsatz/${einsatz.id}/fahrtenbuch`}
-              clickable
-              size="small"
-              color="success"
-              variant="outlined"
-              icon={<DirectionsCarIcon />}
-              sx={{ mb: 1.5 }}
-              label={t('einsaetze.fahrtenRecorded', {
-                count: einsatz.fahrtenbuchEntryCount,
-              })}
-            />
-          )}
-          <Typography variant="body2">{einsatz.description}</Typography>
-        </CardContent>
-        <CardActions>
-          <Tooltip title={t('einsaetze.activate')}>
-            <Button
-              size="small"
-              onClick={() => {
-                if (setFirecallId) {
-                  setFirecallId(einsatz.id);
-                }
-                navigate(`/einsatz/${einsatz.id}`);
-              }}
-            >
-              {t('einsaetze.activateButton')}
-            </Button>
-          </Tooltip>
-          <Tooltip title={t('einsaetze.detailsTooltip')}>
-            <IconButton
-              size="small"
-              component={FirecallLink}
-              href={`/einsatz/${einsatz.id}/details`}
-            >
-              <InfoIcon />
-            </IconButton>
-          </Tooltip>
-          {einsatz.id && <FirecallExport firecallId={einsatz.id} />}
-          {einsatz.id && <LagekarteExport firecallId={einsatz.id} />}
-
-          <Tooltip title={t('common.edit')}>
-            <IconButton
-              size="small"
-              onClick={() => setDisplayUpdateDialog(true)}
-            >
-              <EditIcon />
-            </IconButton>
-          </Tooltip>
-          {/* Löschen darf, wer in der Gruppe des Einsatzes `gruppe.manage`
-              hat — globaler Admin oder Gruppen-Admin. */}
-          {canDelete && (
-            <Tooltip title={t('common.delete')}>
-              <IconButton
-                size="small"
-                onClick={() => setIsConfirmOpen(true)}
-                color="error"
-              >
-                <DeleteIcon />
-              </IconButton>
-            </Tooltip>
-          )}
-          <Tooltip title={t('einsaetze.shareTooltip')}>
-            <IconButton
-              size="small"
-              onClick={() => setShareDialogOpen(true)}
-            >
-              <ShareIcon />
-            </IconButton>
-          </Tooltip>
-          {canKostenersatz && (
-            <Tooltip title={t('einsaetze.kostenersatzTooltip')}>
-              <IconButton
-                size="small"
-                onClick={() => setKostenersatzOpen(true)}
-                color="primary"
-              >
-                <ReceiptLongIcon />
-              </IconButton>
-            </Tooltip>
-          )}
-        </CardActions>
-      </Card>
-      {displayUpdateDialog && (
-        <EinsatzDialog onClose={updateFn} einsatz={einsatz} />
-      )}
-      {shareDialogOpen && einsatz.id && (
-        <FirecallShareDialog
-          firecallId={einsatz.id}
-          firecallName={einsatz.name}
-          onClose={() => setShareDialogOpen(false)}
-        />
-      )}
-      {isConfirmOpen && (
-        <ConfirmDialog
-          title={t('einsaetze.deleteTitle', {
-            name: einsatz.name,
-            date: einsatz.date || '',
-          })}
-          text={t('einsaetze.deleteConfirm', {
-            name: einsatz.name,
-            date: einsatz.date || '',
-          })}
-          onConfirm={deleteFn}
-        />
-      )}
-      <Drawer
-        anchor="right"
-        open={kostenersatzOpen}
-        onClose={() => setKostenersatzOpen(false)}
-        slotProps={{ paper: { sx: { width: { xs: '100%', sm: 500, md: 600 }, p: 2 } } }}
-      >
-        <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="h6">{einsatz.name}</Typography>
-          <Button onClick={() => setKostenersatzOpen(false)}>
-            {t('common.close')}
-          </Button>
-        </Box>
-        {einsatz.id && canKostenersatz && (
-          <KostenersatzList firecallId={einsatz.id} />
-        )}
-      </Drawer>
-    </Grid>
-  );
-}
-
 export default function Einsaetze() {
   const t = useTranslations();
-  const { isAuthorized, groups, myGroups } = useFirebaseLogin();
+  const { isAuthorized, isAdmin, groupRoles, groups, myGroups } = useFirebaseLogin();
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [einsatzDialog, setEinsatzDialog] = useState(false);
   const [groupFilter, setGroupFilter] = useState<string>('all');
 
   const filterFn = useCallback(
-    (g: Firecall) =>
-      g.deleted === false && (groupFilter === 'all' || g.group === groupFilter),
-    [groupFilter]
+    (g: Firecall) => g.deleted === false && (groupFilter === 'all' || g.group === groupFilter),
+    [groupFilter],
   );
 
   // const columns = useGridColumns();
@@ -326,18 +79,55 @@ export default function Einsaetze() {
   // Nur was der Benutzer selbst auf- oder zugeklappt hat. Ohne Eintrag gilt:
   // das neueste Jahr offen, ältere zu — während einer Suche alle offen,
   // damit die Treffer nicht in zugeklappten Jahren verschwinden.
-  const [expandedOverrides, setExpandedOverrides] = useState<
-    Record<string, boolean>
-  >({});
+  const [expandedOverrides, setExpandedOverrides] = useState<Record<string, boolean>>({});
   const searching = search.trim() !== '';
   const changeSearch = useCallback((value: string) => {
     setSearch(value);
     setExpandedOverrides({});
+    setSelected(new Set());
+  }, []);
+  const changeGroupFilter = useCallback((value: string) => {
+    setGroupFilter(value);
+    setSelected(new Set());
+  }, []);
+  // Auswählen (und damit archivieren) darf, wer den Einsatz verwalten darf.
+  const isSelectable = useCallback(
+    (einsatz: Firecall) =>
+      !!einsatz.group && can({ isAdmin, groupRoles }, einsatz.group, 'gruppe.manage'),
+    [isAdmin, groupRoles],
+  );
+  const groupName = useCallback(
+    (groupId?: string) => myGroups.find((g) => g.id === groupId)?.name ?? groupId ?? '',
+    [myGroups],
+  );
+  const showGroupColumn = groupFilter === 'all' && myGroups.length > 1;
+  const toggleSelected = useCallback((id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+  const toggleAll = useCallback((ids: string[], select: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => (select ? next.add(id) : next.delete(id)));
+      return next;
+    });
   }, []);
   const yearGroups = useMemo(
     () => groupFirecallsByYear(filterFirecalls(einsaetze, search)),
-    [einsaetze, search]
+    [einsaetze, search],
   );
+
+  const selectedFirecalls = useMemo(
+    () => einsaetze.filter((f) => !!f.id && selected.has(f.id)),
+    [einsaetze, selected],
+  );
+  const showSelection =
+    isDesktop &&
+    myGroups.some((g) => !!g.id && can({ isAdmin, groupRoles }, g.id, 'gruppe.manage'));
 
   if (!isAuthorized) {
     return <></>;
@@ -392,15 +182,13 @@ export default function Einsaetze() {
           </Grid>
           <Grid size={{ xs: 6 }}>
             <FormControl fullWidth variant="standard">
-              <InputLabel id="firecall-group-label-choose">
-                {t('einsaetze.groupFilter')}
-              </InputLabel>
+              <InputLabel id="firecall-group-label-choose">{t('einsaetze.groupFilter')}</InputLabel>
               <Select
                 labelId="firecall-group-label-choose"
                 id="firecall-item-type-choose"
                 value={groupFilter}
                 label={t('einsaetze.groupFilter')}
-                onChange={(e) => setGroupFilter(e.target.value)}
+                onChange={(e) => changeGroupFilter(e.target.value)}
               >
                 <MenuItem value={'all'}>{t('einsaetze.allGroups')}</MenuItem>
                 {myGroups.map((group) => (
@@ -412,12 +200,40 @@ export default function Einsaetze() {
             </FormControl>
           </Grid>
           <Grid size={{ xs: 12 }}>
-            <OfflineListHint
-              fromCache={fromCache}
-              empty={einsaetze.length === 0}
-            />
+            <OfflineListHint fromCache={fromCache} empty={einsaetze.length === 0} />
           </Grid>
         </Grid>
+        {selected.size > 0 && (
+          <Paper
+            elevation={3}
+            className="t-einsaetze-bulk-bar"
+            sx={{
+              position: 'sticky',
+              top: 8,
+              zIndex: 2,
+              mt: 2,
+              px: 2,
+              py: 1,
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: 2,
+            }}
+          >
+            <Typography>{t('einsaetze.selectedCount', { count: selected.size })}</Typography>
+            <Button
+              size="small"
+              className="t-einsaetze-clear-selection"
+              onClick={() => setSelected(new Set())}
+            >
+              {t('einsaetze.clearSelection')}
+            </Button>
+            <FirecallArchiveBulkActions
+              firecalls={selectedFirecalls}
+              onDone={() => setSelected(new Set())}
+            />
+          </Paper>
+        )}
         {searching && yearGroups.length === 0 && einsaetze.length > 0 && (
           <Typography color="text.secondary" sx={{ mt: 2 }}>
             {t('einsaetze.noSearchResults', { query: search.trim() })}
@@ -440,24 +256,31 @@ export default function Einsaetze() {
                 <Typography variant="h6" component="span" sx={{ mr: 2 }}>
                   {group.year ?? t('einsaetze.withoutDate')}
                 </Typography>
-                <Typography
-                  component="span"
-                  color="text.secondary"
-                  sx={{ alignSelf: 'center' }}
-                >
+                <Typography component="span" color="text.secondary" sx={{ alignSelf: 'center' }}>
                   {t('einsaetze.yearCount', { count: group.firecalls.length })}
                 </Typography>
               </AccordionSummary>
               <AccordionDetails>
-                <Grid container spacing={2}>
-                  {group.firecalls.map((einsatz) => (
-                    <EinsatzCard
-                      einsatz={einsatz}
-                      key={einsatz.id}
-                      firecallId={firecallId}
-                    />
-                  ))}
-                </Grid>
+                {isDesktop ? (
+                  <EinsaetzeTable
+                    firecalls={group.firecalls}
+                    activeFirecallId={firecallId}
+                    groupName={groupName}
+                    showGroupColumn={showGroupColumn}
+                    isSelectable={isSelectable}
+                    showSelection={showSelection}
+                    selected={selected}
+                    onToggle={toggleSelected}
+                    onToggleAll={toggleAll}
+                  />
+                ) : (
+                  <EinsaetzeList
+                    firecalls={group.firecalls}
+                    activeFirecallId={firecallId}
+                    groupName={groupName}
+                    showGroupColumn={showGroupColumn}
+                  />
+                )}
               </AccordionDetails>
             </Accordion>
           );
@@ -471,9 +294,7 @@ export default function Einsaetze() {
       >
         <AddIcon />
       </Fab>
-      {einsatzDialog && (
-        <EinsatzDialog onClose={() => setEinsatzDialog(false)} />
-      )}
+      {einsatzDialog && <EinsatzDialog onClose={() => setEinsatzDialog(false)} />}
     </>
   );
 }

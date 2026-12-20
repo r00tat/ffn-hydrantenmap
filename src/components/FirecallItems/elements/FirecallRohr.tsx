@@ -1,8 +1,10 @@
-import L, { Icon, IconOptions } from 'leaflet';
+import type { Icon, IconOptions } from 'leaflet';
 import { ReactNode } from 'react';
 import { FirecallItem, Rohr } from '../../firebase/firestore';
 import { FirecallItemBase, SelectOptions } from './FirecallItemBase';
 import { SimpleMap } from '../../../common/types';
+import { rohrIconSpec } from '../../../common/mapIcons';
+import { leafletIcon } from '../icons';
 
 export class FirecallRohr extends FirecallItemBase {
   art: 'C' | 'B' | 'D' | 'HD' | 'Wasserwerfer' | string = 'C';
@@ -94,16 +96,7 @@ export class FirecallRohr extends FirecallItemBase {
     }`;
   }
   public icon(): Icon<IconOptions> {
-    return L.icon({
-      iconUrl: `/icons/rohr${
-        ['b', 'c', 'ww', 'wasserwerfer'].indexOf(this.art.toLowerCase()) >= 0
-          ? '-' + this.art.toLowerCase()
-          : ''
-      }.svg`,
-      iconSize: [24, 24],
-      iconAnchor: [12, 12],
-      popupAnchor: [0, 0],
-    });
+    return leafletIcon(rohrIconSpec(this.art));
   }
 
   public static factory(): FirecallItemBase {
