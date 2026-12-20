@@ -1,8 +1,8 @@
 /**
  * Übersichtskarte für den Archivbericht, am Server gezeichnet.
  *
- * Kacheln von basemap.at (bmapgrau — Grau lässt die eingezeichneten Elemente
- * hervortreten), darüber die Elemente des Einsatzes als Punkte mit
+ * Kacheln von basemap.at in der Standardkarte der App („Basemap", bmaphidpi),
+ * darüber die Elemente des Einsatzes als Punkte mit
  * Nummer. Bewusst schlicht: Die Lage in voller Darstellung zeigt die Karte
  * der App; das Archiv braucht den Überblick, *wo* der Einsatz war und wie die
  * Elemente zueinander lagen. Die Koordinaten jedes Elements stehen ohnehin in
@@ -20,7 +20,7 @@ const TILE_SIZE = 256;
 // Wie die Karte der App (`tiles.ts`, Subdomain `neu`): Die früheren Hosts
 // maps1–maps3 antworten nicht mehr, mit ihnen fehlten drei von vier Kacheln.
 export const TILE_URL = (z: number, x: number, y: number) =>
-  `https://mapsneu.wien.gv.at/basemap/bmapgrau/normal/google3857/${z}/${y}/${x}.png`;
+  `https://mapsneu.wien.gv.at/basemap/bmaphidpi/normal/google3857/${z}/${y}/${x}.jpeg`;
 
 export const MAP_WIDTH = 1600;
 export const MAP_HEIGHT = 1000;
@@ -98,8 +98,12 @@ export async function renderStaticMap(
   const loaded = await Promise.all(
     tiles.map(async (t) => {
       try {
-        const data = await fetchTile(TILE_URL(z, t.x, t.y));
-        return data ? { ...t, data } : undefined;
+        const raw = await fetchTile(TILE_URL(z, t.x, t.y));
+        if (!raw) return undefined;
+        // bmaphidpi liefert 512 px je Kachel (doppelte Auflösung) — aufs
+        // 256er-Raster der Projektion verkleinern, das hält die Schrift scharf.
+        const data: Buffer = await sharp(raw).resize(TILE_SIZE, TILE_SIZE).png().toBuffer();
+        return { ...t, data };
       } catch {
         return undefined;
       }

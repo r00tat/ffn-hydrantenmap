@@ -641,7 +641,7 @@ export function buildArchiveReport(
       },
     ],
     (s) => keyText(s.sampleName, s.name),
-    'Kanaldaten der Spektren sind nur in der Sicherung enthalten.',
+    'Kanaldaten der Spektren sind nur in backup.json enthalten.',
   );
 
   addTable(
@@ -736,7 +736,7 @@ export function buildArchiveReport(
       { label: 'Von', value: (i) => i.updatedBy },
     ],
     (i) => keyText(i.name, i.beschreibung),
-    'Im Einsatz gelöscht, aber in der Sicherung wiederherstellbar.',
+    'Im Einsatz gelöscht, aber über backup.json wiederherstellbar.',
   );
 
   addTable(
@@ -748,7 +748,7 @@ export function buildArchiveReport(
       { label: 'Elemente', weight: 0.6, value: (h) => h.snapshotItems?.length ?? 0 },
     ],
     (h) => keyText(h.description),
-    'Die gespeicherten Stände der Lage sind vollständig in der Sicherung enthalten.',
+    'Die gespeicherten Stände der Lage sind vollständig in backup.json enthalten.',
   );
 
   // Das Audit-Log ist oft um ein Vielfaches größer als der Einsatz selbst. Im
@@ -782,7 +782,7 @@ export function buildArchiveReport(
       { label: 'Zuletzt', value: (a) => formatDate(a.last) },
     ],
     () => '',
-    `${backup.auditlog?.length ?? 0} Einträge, zusammengefasst je Benutzer und Aktion; jede Änderung einzeln in der Sicherung.`,
+    `${backup.auditlog?.length ?? 0} Einträge, zusammengefasst je Benutzer und Aktion; jede Änderung einzeln in backup.json.`,
   );
 
   return {

@@ -32,7 +32,7 @@ export interface FirecallArchiveConfig {
 
 /** Dateinamen im Archivordner eines Einsatzes. */
 export const ARCHIVE_PDF_FILE = 'Einsatzbericht.pdf';
-export const ARCHIVE_BACKUP_FILE = 'Sicherung.json';
+export const ARCHIVE_BACKUP_FILE = 'backup.json';
 export const ARCHIVE_KOSTENERSATZ_FOLDER = 'Kostenersatz';
 export const ARCHIVE_ATTACHMENTS_FOLDER = 'Anhänge';
 

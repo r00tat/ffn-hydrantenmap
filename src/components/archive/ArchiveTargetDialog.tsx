@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { parseDriveFolderId } from '../../common/drive';
 import { getArchiveConfig } from './archiveActions';
 import DriveFolderPicker from './DriveFolderPicker';
+import useDriveFolderName, { folderErrorText } from './useDriveFolderName';
 
 /**
  * Zielordner vor dem Archivieren wählen. Vorbelegt ist der Standardordner der
@@ -64,6 +65,23 @@ export default function ArchiveTargetDialog({
 
   const chosen = parseDriveFolderId(folder);
   const isDefault = !!defaultFolder && chosen === defaultFolder;
+  const resolved = useDriveFolderName(groupId, folder, pickedName);
+  const folderError = resolved.status === 'error';
+
+  const helperText = (() => {
+    switch (resolved.status) {
+      case 'empty':
+        return defaultFolder ? '' : t('target.noDefault');
+      case 'loading':
+        return t('folderName.loading');
+      case 'error':
+        return folderErrorText(t, resolved.code);
+      case 'found':
+        return isDefault
+          ? t('folderName.default', { name: resolved.name })
+          : t('folderName.found', { name: resolved.name });
+    }
+  })();
 
   return (
     <Dialog open={open} onClose={onCancel} fullWidth maxWidth="sm">
@@ -81,15 +99,8 @@ export default function ArchiveTargetDialog({
               label={t('target.folder')}
               value={folder}
               onChange={(e) => setFolder(e.target.value)}
-              helperText={
-                isDefault
-                  ? t('target.isDefault')
-                  : pickedName?.id === chosen
-                    ? pickedName.name
-                    : defaultFolder
-                      ? t('target.custom')
-                      : t('target.noDefault')
-              }
+              error={folderError}
+              helperText={helperText}
               slotProps={{ htmlInput: { className: 't-archive-target-folder' } }}
             />
             {groupId && (

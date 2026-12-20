@@ -11,6 +11,7 @@ const actions = vi.hoisted(() => ({
   getArchiveConfig: vi.fn(),
   listArchiveDriveFolders: vi.fn(),
   getArchiveServiceAccount: vi.fn(),
+  openArchiveDriveFolder: vi.fn(),
 }));
 vi.mock('./archiveActions', () => actions);
 
@@ -38,6 +39,10 @@ beforeEach(() => {
   actions.deleteArchivedFirecallAction.mockResolvedValue({ ok: true, value: undefined });
   actions.getArchiveConfig.mockResolvedValue({ ok: true, value: { archiveFolderId: 'std' } });
   actions.getArchiveServiceAccount.mockResolvedValue({ ok: true, value: null });
+  actions.openArchiveDriveFolder.mockImplementation(async (_group: string, id: string) => ({
+    ok: true,
+    value: { id, name: id === 'std' ? 'Einsatzarchiv' : `Ordner ${id}` },
+  }));
 });
 
 /** Ordnerdialog bestätigen, sobald der Standardordner geladen ist. */
@@ -87,6 +92,19 @@ describe('FirecallArchiveRowActions', () => {
 });
 
 describe('Zielordner', () => {
+  it('zeigt den Namen des Ordners statt nur der ID', async () => {
+    renderWithIntl(<FirecallArchiveRowActions einsatz={archived} />);
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByText('Erneut ins Drive archivieren'));
+    expect(
+      await screen.findByText('Standardordner der Gruppe: „Einsatzarchiv“', {}, { timeout: 2000 }),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'eigen123' } });
+    expect(
+      await screen.findByText('Ordner „Ordner eigen123“', {}, { timeout: 2000 }),
+    ).toBeInTheDocument();
+  });
+
   it('nimmt ohne Änderung den Standardordner der Gruppe', async () => {
     renderWithIntl(<FirecallArchiveRowActions einsatz={archived} />);
     fireEvent.click(screen.getByRole('button'));

@@ -81,17 +81,20 @@ schreibt dann **keinen** Vermerk:
    Modell als Pflicht markiert. Fehlt etwas, scheitert die Archivierung.
 4. **Hochladen** in `<Standardordner>/<Jahr>/<Datum_Name>` oder, bei selbst
    gewähltem Ordner, direkt in `<gewählter Ordner>/<Datum_Name>`: `Einsatzbericht.pdf`,
-   `Sicherung.json`, Ordner `Anhänge` mit den Originaldateien, Ordner
+   `backup.json`, Ordner `Anhänge` mit den Originaldateien, Ordner
    `Kostenersatz` mit einem Beleg je Berechnung und eine
    Verknüpfung „Fotos" auf den Drive-Fotoordner des Einsatzes. Bewusst nur
    **eine** JSON-Datei, die Sicherung im Format des Downloads: Sie lässt sich
    so direkt über „Einsatz importieren" einlesen. Ein eigenes Manifest gab es
    anfangs; Zählung, Prüfsummen und Hinweise stehen aber im Archivvermerk der
    App, was nicht im Archiv liegt, steht im PDF. Die Kartenkacheln kommen wie
-   in der App von `mapsneu.wien.gv.at`.
+   in der App von `mapsneu.wien.gv.at`, und zwar aus der Standardkarte der App
+   („Basemap", `bmaphidpi`) statt der grauen: Der Bericht soll aussehen wie
+   die Karte, die im Einsatz offen war. Diese Kacheln haben 512 px; der Server
+   verkleinert sie auf das 256er-Raster der Projektion.
    Für jede Datei vergleicht der Server MD5 und Größe laut Drive mit den
    lokalen Werten.
-5. **Zurücklesen**: `Sicherung.json` wird aus dem Drive geladen, geparst und
+5. **Zurücklesen**: `backup.json` wird aus dem Drive geladen, geparst und
    erneut gegen die Zählung aus Schritt 2 und die Anhänge gehalten.
 6. **Vermerk** `archive` am Einsatz und in `firecallArchive/{firecallId}`.
 
@@ -139,6 +142,13 @@ ohne Mitgliedschaft im Drive. Nur der Name des Drives bleibt dann verborgen —
 `inspectDriveFolder` liefert ihn deshalb optional, sonst scheiterten Speichern
 und Archivieren an einem solchen Ordner. Ein Ordner aus „Meine Ablage"
 (`driveId` fehlt) wird mit eigener Meldung abgelehnt.
+
+Unter dem Ordnerfeld im Archiv-Dialog und in den Archiv-Einstellungen steht
+der **Name** des Ordners (`useDriveFolderName`): Eine ID sagt niemandem, wohin
+archiviert wird. Der Name kommt über dasselbe `openArchiveDriveFolder`, mit
+kurzer Verzögerung nach dem Tippen; ein Ordner aus dem Picker bringt seinen
+Namen mit. Ist er nicht erreichbar, steht dort gleich die Fehlermeldung statt
+erst beim Archivieren.
 
 Picker und Archiv-Einstellungen zeigen die **Adresse des Dienstkontos** zum
 Kopieren (`DriveShareHint`, `driveServiceAccountEmail` in
@@ -220,7 +230,7 @@ Nur für Einsätze auf „nur lesen" mit gültigem Vermerk. Vor dem Löschen
 (`verifyArchiveBeforeDelete`):
 
 - jede Datei im Drive existiert noch und hat dieselbe MD5 wie beim Archivieren;
-- `Sicherung.json` wird erneut geladen und gegen den **jetzigen** Stand in
+- `backup.json` wird erneut geladen und gegen den **jetzigen** Stand in
   Firestore gezählt — kam etwas dazu (etwa per Admin-SDK), bleibt der Einsatz.
 
 Dann zuerst der Storage (`firecall/<id>/`), danach
@@ -230,7 +240,7 @@ Einsatz noch steht; umgekehrt blieben Dateien zurück, die niemand mehr einem
 Einsatz zuordnet. Der Vermerk in `firecallArchive` bleibt mit `status:
 'deleted'` — die Gruppenseite zeigt so weiter, wo der Einsatz liegt.
 
-Zurückholen geht über „Einsatz importieren" mit der `Sicherung.json` aus dem
+Zurückholen geht über „Einsatz importieren" mit der `backup.json` aus dem
 Drive; das ergibt wie jeder Import eine bearbeitbare Kopie.
 
 ### Was nach dem Löschen bleibt

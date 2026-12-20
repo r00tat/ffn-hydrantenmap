@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { fitZoom, MAP_HEIGHT, MAP_WIDTH, renderStaticMap } from './staticMap';
 
 const tile = () =>
-  sharp({ create: { width: 256, height: 256, channels: 3, background: '#88aa88' } })
+  sharp({ create: { width: 512, height: 512, channels: 3, background: '#88aa88' } })
     .png()
     .toBuffer();
 
@@ -24,7 +24,7 @@ describe('renderStaticMap', () => {
     const meta = await sharp(jpeg!).metadata();
     expect([meta.width, meta.height]).toEqual([MAP_WIDTH, MAP_HEIGHT]);
     expect(fetchTile.mock.calls[0][0]).toMatch(
-      /basemap\/bmapgrau\/normal\/google3857\/\d+\/\d+\/\d+\.png$/,
+      /basemap\/bmaphidpi\/normal\/google3857\/\d+\/\d+\/\d+\.jpeg$/,
     );
     // Alle Kacheln vom selben Host wie in der App; maps1–maps3 antworten nicht mehr
     for (const [url] of fetchTile.mock.calls) {

@@ -5784,7 +5784,7 @@
     "noAccess": "Für das Archiv brauchst du das Recht „Gruppe verwalten“.",
     "config": {
       "title": "Standard-Archivordner im Drive",
-      "hint": "Standardordner beim Archivieren: Darin entsteht je Einsatz ein Ordner Jahr/Datum_Name mit Einsatzbericht (PDF), Sicherung (JSON, direkt importierbar) und Anhängen. Beim Archivieren lässt sich auch ein anderer Ordner wählen. Der Ordner muss in einem Shared Drive liegen und mit dem Dienstkonto der Einsatzkarte geteilt sein. Leer lassen und speichern entfernt den Ordner.",
+      "hint": "Standardordner beim Archivieren: Darin entsteht je Einsatz ein Ordner Jahr/Datum_Name mit Einsatzbericht (PDF), Sicherung backup.json (direkt importierbar) und Anhängen. Beim Archivieren lässt sich auch ein anderer Ordner wählen. Der Ordner muss in einem Shared Drive liegen und mit dem Dienstkonto der Einsatzkarte geteilt sein. Leer lassen und speichern entfernt den Ordner.",
       "folder": "Ordner-ID oder Link",
       "save": "Prüfen und speichern",
       "saved": "Gespeichert: Ordner „{folder}“ im Shared Drive „{drive}“.",
@@ -5809,8 +5809,6 @@
       "title": "{count, plural, one {Einsatz} other {# Einsätze}} ins Drive archivieren",
       "hint": "Vorbelegt ist der Archivordner der Gruppe; darin entsteht je Einsatz ein Ordner unter dem Jahr. Du kannst stattdessen einen anderen Ordner angeben (ID oder Drive-Link), dann liegt der Einsatz-Ordner direkt darin. Der Ordner muss in einem Shared Drive liegen und mit dem Dienstkonto der Einsatzkarte geteilt sein.",
       "folder": "Zielordner (ID oder Link)",
-      "isDefault": "Standardordner der Gruppe",
-      "custom": "Eigener Ordner statt des Standardordners",
       "noDefault": "Für die Gruppe ist kein Standardordner eingetragen."
     },
     "picker": {
@@ -5835,6 +5833,11 @@
       "text": "Damit ein Ordner hier erscheint und das Archiv hineinschreiben kann, teile das Shared Drive oder den Ordner darin mit diesem Dienstkonto der Einsatzkarte, mindestens als Mitbearbeiter. Ordner in „Meine Ablage“ gehen nicht: Das Dienstkonto hat dort keinen Speicherplatz.",
       "copy": "Adresse kopieren",
       "copied": "Kopiert"
+    },
+    "folderName": {
+      "loading": "Ordner wird gesucht …",
+      "found": "Ordner „{name}“",
+      "default": "Standardordner der Gruppe: „{name}“"
     }
   },
   "groupTabs": {

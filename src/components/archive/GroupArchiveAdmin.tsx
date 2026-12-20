@@ -28,6 +28,7 @@ import MonitorGroupSwitcher from '../monitor/MonitorGroupSwitcher';
 import { getArchiveConfig, listArchiveRecords, saveArchiveConfig } from './archiveActions';
 import DriveFolderPicker from './DriveFolderPicker';
 import DriveShareHint from './DriveShareHint';
+import useDriveFolderName, { folderErrorText } from './useDriveFolderName';
 
 function formatDate(value?: string): string {
   if (!value) return '';
@@ -50,10 +51,12 @@ export default function GroupArchiveAdmin({ groupId }: { groupId: string }) {
   const [folder, setFolder] = useState('');
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<{ id: string; name: string } | null>(null);
   const [status, setStatus] = useState<{ severity: 'success' | 'error'; text: string } | null>(
     null,
   );
   const [records, setRecords] = useState<FirecallArchiveRecord[] | null>(null);
+  const resolved = useDriveFolderName(canManage ? groupId : undefined, folder, picked);
 
   const load = useCallback(async () => {
     const [config, list] = await Promise.all([
@@ -146,6 +149,16 @@ export default function GroupArchiveAdmin({ groupId }: { groupId: string }) {
               onChange={(e) => setFolder(e.target.value)}
               fullWidth
               size="small"
+              error={resolved.status === 'error'}
+              helperText={
+                resolved.status === 'loading'
+                  ? t('folderName.loading')
+                  : resolved.status === 'error'
+                    ? folderErrorText(t, resolved.code)
+                    : resolved.status === 'found'
+                      ? t('folderName.found', { name: resolved.name })
+                      : undefined
+              }
               slotProps={{ htmlInput: { className: 't-archive-folder' } }}
             />
             <Button
@@ -173,6 +186,7 @@ export default function GroupArchiveAdmin({ groupId }: { groupId: string }) {
               onCancel={() => setPicking(false)}
               onSelect={(picked) => {
                 setPicking(false);
+                setPicked(picked);
                 setFolder(picked.id);
                 setStatus(null);
               }}
