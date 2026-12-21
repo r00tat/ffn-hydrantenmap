@@ -131,6 +131,25 @@ describe('Archivbericht als PDF', () => {
     expect(texts.some((t) => t.startsWith('Wasserversorgung über Hydrant H12'))).toBe(true);
   }, 60_000);
 
+  it('shows the description of a vehicle whose short name is not its check text', async () => {
+    const backup = sampleBackup(0);
+    backup.items.push({
+      id: 'v2',
+      type: 'vehicle',
+      name: 'VF',
+      beschreibung: 'Versorgung Einsatzuniformen',
+      fw: 'Musterdorf',
+    } as never);
+    const report = buildArchiveReport(backup, ctx);
+    const pdf = await renderArchivePdf(report, { footer: 'Test' });
+
+    expect(report.required).toContainEqual({
+      section: 'Einsatzmittel',
+      text: 'Versorgung Einsatzuniformen',
+    });
+    expect(await verifyArchivePdf(pdf, report)).toEqual([]);
+  }, 60_000);
+
   it('meldet eine Angabe, die im PDF fehlt', async () => {
     const report = buildArchiveReport(sampleBackup(), ctx);
     const pdf = await renderArchivePdf(report, { footer: 'Test' });

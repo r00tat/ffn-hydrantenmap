@@ -371,7 +371,10 @@ export function buildArchiveReport(
         value: (i) => formatDate((i as { eintreffen?: string }).eintreffen),
       },
       { label: 'Abgerückt', value: (i) => formatDate((i as { abruecken?: string }).abruecken) },
-      { label: 'Weitere Angaben', weight: 2.5, value: (i) => remainingFields(i, unitFields) },
+      // The check text falls back to the description when the name is too
+      // short (e.g. "VF"), so the description must be visible in the PDF.
+      { label: 'Beschreibung', weight: 1.5, value: (i) => i.beschreibung },
+      { label: 'Weitere Angaben', weight: 2, value: (i) => remainingFields(i, unitFields) },
     ],
     (i) => keyText(i.name, i.beschreibung),
   );
