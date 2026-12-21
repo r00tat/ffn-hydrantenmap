@@ -150,6 +150,13 @@ Standardordner muss ein Ordner gewählt werden.
 
 In der Sammelaktion gilt die Wahl für alle ausgewählten Einsätze. Bleibt der
 Standardordner stehen, nimmt jeder Einsatz den seiner eigenen Gruppe.
+Vorbelegt ist dabei der Standardordner der Gruppe des ersten Einsatzes. Hat die
+Gruppe eines anderen Einsatzes keinen eigenen, nimmt er den angezeigten Ordner
+als Ausweichordner (`fallbackFolder` an `archiveFirecallToDrive`), ebenfalls mit
+Jahresordner, nachdem der Server den Ordner geprüft hat. Sonst scheiterte genau
+dieser Einsatz an „kein Archivordner eingetragen", obwohl der Dialog einen Ordner
+gezeigt hat. Die Wahl trifft `resolveArchiveTarget`
+(`src/server/archive/archiveTarget.ts`).
 
 Der gewählte Ordner steht im Vermerk (`archive.folderId`); das Löschen prüft
 gegen genau diesen Ordner.
