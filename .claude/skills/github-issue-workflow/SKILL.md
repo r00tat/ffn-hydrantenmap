@@ -1,86 +1,85 @@
 ---
 name: github-issue-workflow
-description: Ablauf für die Arbeit an einem GitHub-Issue und für Pull Requests in diesem Repo. Verwenden, sobald die Arbeit an einem Issue beauftragt wird („arbeite an #123", „fix #123", „implementiere Issue 123") oder ein Pull Request erstellt, beschrieben, gelabelt oder mit einem Issue verknüpft werden soll. Enthält Issue-Übernahme, Worktree-Anlage, Branch-Namen, Checks vor dem Push, PR-Vorlage, Labels, Assignee, `Closes #`-Verknüpfung und das Entfernen des Worktrees.
+description: Flow for working on a GitHub issue and for pull requests in this repo. Use as soon as work on an issue is requested ("arbeite an #123", "fix #123", "implement issue 123") or a pull request is to be created, described, labeled or linked to an issue. Covers taking over the issue, creating the worktree, branch names, checks before pushing, the PR template, labels, assignee, `Closes #` linking and removing the worktree.
 ---
 
-# Arbeiten an GitHub-Issues und Pull Requests
+# Working on GitHub Issues and Pull Requests
 
-## Arbeiten an GitHub-Issues
+## Working on GitHub Issues
 
-Wird die Arbeit an einem Issue beauftragt (z.B. „arbeite an #123", „fix #123"), gilt
-standardmäßig dieser Ablauf — ohne Rückfrage, es sei denn, es wird ausdrücklich etwas
-anderes verlangt:
+When work on an issue is requested (e.g. "arbeite an #123", "fix #123"), this flow applies
+by default — without asking back, unless something else is explicitly requested:
 
-1. **Issue lesen und übernehmen:** `gh issue view <nr> --comments` — Kommentare gehören zur
-   Anforderung. Danach `gh issue edit <nr> --add-assignee r00tat`, damit im Issue-Tracker
-   sichtbar ist, dass daran gearbeitet wird.
-2. **Worktree anlegen** statt im Hauptverzeichnis zu arbeiten. Branch nach
-   Conventional-Commit-Typ und Issue-Nummer, Worktree-Verzeichnis mit `-` statt `/`:
+1. **Read and take over the issue:** `gh issue view <nr> --comments` — comments are part of
+   the requirement. Then `gh issue edit <nr> --add-assignee r00tat`, so the issue tracker
+   shows that someone is working on it.
+2. **Create a worktree** instead of working in the main directory. Branch by
+   Conventional Commit type and issue number, worktree directory with `-` instead of `/`:
 
    ```bash
-   npm run worktree -- fix/123-kurzbeschreibung
-   cd .worktrees/fix-123-kurzbeschreibung
+   npm run worktree -- fix/123-short-description
+   cd .worktrees/fix-123-short-description
    ```
 
-   Das Skript legt den Branch von `origin/main` an, kopiert `.env.local`, die
-   HTTPS-Zertifikate und die übrigen lokalen Dateien und führt
-   `npm install --ignore-scripts` aus (siehe CLAUDE.md, „Git Worktrees").
-3. **Implementieren und committen** im Worktree (Conventional Commits, siehe CLAUDE.md).
-4. **Vor dem Push** die Checks einzeln laufen lassen (`npm run typecheck`, `npx eslint`,
+   The script creates the branch from `origin/main`, copies `.env.local`, the
+   HTTPS certificates and the other local files and runs
+   `npm install --ignore-scripts` (see CLAUDE.md, "Git Worktrees").
+3. **Implement and commit** in the worktree (Conventional Commits in English, see CLAUDE.md).
+4. **Before pushing** run the checks one by one (`npm run typecheck`, `npx eslint`,
    `npx vitest run`, `npx next build`).
-5. **PR erstellen** nach der Vorlage unten, inklusive `Closes #123`, passendem Label und
+5. **Create the PR** following the template below, including `Closes #123`, the matching label and
    `--assignee r00tat`.
-6. **Worktree entfernen**, sobald der PR steht:
+6. **Remove the worktree** once the PR is up:
 
    ```bash
    cd /Users/paul/Documents/Feuerwehr/hydranten-map
-   git worktree remove .worktrees/fix-123-kurzbeschreibung
+   git worktree remove .worktrees/fix-123-short-description
    ```
 
-Zu Schritt 6:
+On step 6:
 
-- **Erst aus dem Worktree herausgehen.** `git worktree remove` scheitert, solange das
-  aktuelle Arbeitsverzeichnis darin liegt.
-- **Nur entfernen, wenn alles gepusht ist.** Vorher `git status` und
-  `git log origin/<branch>..HEAD` prüfen — nicht gepushte Commits sind nach dem Entfernen
-  nur noch über das Reflog erreichbar. Niemals `--force` verwenden, um über einen
-  schmutzigen Worktree hinwegzugehen; in dem Fall nachfragen.
-- **Der lokale Branch bleibt bestehen** und ist damit nicht verloren. Kommen später
-  CI-Fehler oder Review-Kommentare, wird der Worktree für denselben Branch einfach neu
-  angelegt: `git worktree add .worktrees/fix-123-kurzbeschreibung fix/123-kurzbeschreibung`
-  (ohne `-b`).
-- Nach dem Merge räumt `/clean_gone` die verwaisten Branches und Worktrees auf.
+- **Leave the worktree first.** `git worktree remove` fails while the
+  current working directory is inside it.
+- **Only remove it when everything is pushed.** Check `git status` and
+  `git log origin/<branch>..HEAD` first — unpushed commits are only reachable through the
+  reflog after removal. Never use `--force` to get past a dirty worktree; ask in that case.
+- **The local branch stays** and is therefore not lost. If CI failures or review comments
+  come in later, simply create the worktree for the same branch again:
+  `git worktree add .worktrees/fix-123-short-description fix/123-short-description`
+  (without `-b`).
+- After the merge, `/clean_gone` cleans up the orphaned branches and worktrees.
 
 ## Pull Requests
 
-**Vor dem Erstellen eines PRs** muss `npm run check` erfolgreich durchlaufen (keine Errors, keine Warnings).
+**Before creating a PR** `npm run check` must pass (no errors, no warnings).
 
-**Sprache:** PR-Titel folgt dem Conventional Commit Format (englisch erlaubt), die **Beschreibung ist auf Deutsch**.
+**Language:** commit messages are always in English. The PR title follows the Conventional
+Commit format and is **in English** (it becomes the commit message on `main` when
+squash-merging); the **description is in German**.
 
-**Labels:** Auf jedem PR muss automatisch das passende Label gesetzt werden, basierend auf dem Commit-Typ:
+**Labels:** every PR automatically gets the matching label, based on the commit type:
 
 - `feat:` → `feature`
 - `fix:` → `bug`
 - `docs:` → `documentation`
 - `chore(deps):` / Dependabot → `dependencies`
-- Sonstige Verbesserungen → `enhancement`
+- Other improvements → `enhancement`
 
-**Assignee:** Auf jedem PR wird `r00tat` als Assignee gesetzt (`gh pr create --assignee
-r00tat`) — GitHub trägt den Autor nicht von selbst ein. Bei einem PR zu einem Issue wird
-auch das Issue selbst zugewiesen (`gh issue edit <nr> --add-assignee r00tat`).
+**Assignee:** every PR gets `r00tat` as assignee (`gh pr create --assignee
+r00tat`) — GitHub does not add the author by itself. For a PR on an issue, the issue
+itself is assigned too (`gh issue edit <nr> --add-assignee r00tat`).
 
-**Issue-Verknüpfung:** Wird mit dem PR ein GitHub-Issue bearbeitet, muss die
-PR-Beschreibung `Closes #<issue>` enthalten — dann schließt GitHub das Issue beim Merge
-automatisch. Zu beachten:
+**Issue linking:** if the PR works on a GitHub issue, the PR description must contain
+`Closes #<issue>` — GitHub then closes the issue automatically on merge. Note:
 
-- Das Schlüsselwort gehört in die **PR-Beschreibung** (Body), nicht in den Titel; im Titel
-  wird es von GitHub ignoriert.
-- Bei mehreren Issues wird das Schlüsselwort je Issue wiederholt:
-  `Closes #123, closes #124` — ein `Closes #123, #124` schließt nur das erste.
-- Betrifft der PR ein Issue, das **nicht** geschlossen werden soll (Teilarbeit), stattdessen
-  ohne Schlüsselwort referenzieren: `Teil von #123`.
+- The keyword belongs in the **PR description** (body), not the title; GitHub ignores it
+  in the title.
+- For several issues repeat the keyword per issue:
+  `Closes #123, closes #124` — `Closes #123, #124` only closes the first.
+- If the PR concerns an issue that should **not** be closed (partial work), reference it
+  without a keyword instead: `Teil von #123`.
 
-**PR-Beschreibung** (Deutsch, Markdown):
+**PR description** (German, Markdown):
 
 ```markdown
 ## Zusammenfassung
@@ -100,4 +99,5 @@ Closes #<issue>
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 
-Beispiel (siehe PR #462): Zusammenfassung beschreibt das Feature, Änderungen listen alle wesentlichen Punkte, Testplan enthält konkrete Schritte.
+Example (see PR #462): the summary describes the feature, the changes list all essential
+points, the test plan has concrete steps.

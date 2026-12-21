@@ -25,6 +25,8 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import {
@@ -124,6 +126,13 @@ export default function FahrtenbuchList({
 }: FahrtenbuchListProps) {
   const t = useTranslations('fahrtenbuch');
   const format = useFormatter();
+  /**
+   * A table with nine columns does not fit a narrow screen: route, counter
+   * readings and buttons sat off to the right and were only reachable by
+   * swiping sideways. There every trip is shown as a card instead.
+   */
+  const theme = useTheme();
+  const narrow = useMediaQuery(theme.breakpoints.down('md'));
   const [ownFilter, setOwnFilter] = useState(EMPTY_FAHRTENBUCH_LIST_FILTER);
   const filter = filterProp ?? ownFilter;
   const setFilter = onFilterChange ?? setOwnFilter;
@@ -237,6 +246,85 @@ export default function FahrtenbuchList({
    * während die Zählerspalte mehr Platz hatte als sie braucht.
    */
   const tightCell = { width: '1%', whiteSpace: 'nowrap' } as const;
+
+  /**
+   * Hints and buttons of a trip: the last column in the table, next to the
+   * times in the card.
+   */
+  const entryActions = (entry: FahrtenbuchEntry) => (
+    <Stack
+      direction="row"
+      spacing={0.5}
+      sx={{ justifyContent: 'flex-end', alignItems: 'center' }}
+    >
+      {entry.defekt && (
+        // Einträge aus der Zeit vor dem eigenen Mangelfeld
+        // tragen nur das Häkchen — dort bleibt der allgemeine
+        // Vermerk die einzige Auskunft.
+        <Tooltip
+          title={entry.mangel?.trim() || t('defectReported')}
+        >
+          <WarningAmberIcon color="warning" fontSize="small" />
+        </Tooltip>
+      )}
+      {/* Die Herkunft aus dem Freigabe-Link ist der Grund,
+          aus dem an so einer Fahrt kein Bearbeiten-Knopf
+          steht — ohne den Hinweis fehlte jede Erklärung. */}
+      {isShareLinkEntry(entry) && (
+        <Tooltip title={shareOriginLabel(entry)}>
+          <QrCode2Icon color="disabled" fontSize="small" />
+        </Tooltip>
+      )}
+      {wasEntryEdited(entry) && (
+        <Tooltip title={editedLabel(entry)}>
+          <HistoryIcon color="disabled" fontSize="small" />
+        </Tooltip>
+      )}
+      {onEdit && (canModify?.(entry) ?? true) && (
+        <Tooltip title={t('editEntry')}>
+          <span>
+            <IconButton
+              size="small"
+              onClick={() => onEdit(entry)}
+            >
+              <EditIcon fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+      )}
+      {onDelete && (canModify?.(entry) ?? true) && (
+        <Tooltip title={t('deleteEntry')}>
+          <span>
+            <IconButton
+              size="small"
+              onClick={() => onDelete(entry)}
+            >
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+      )}
+    </Stack>
+  );
+
+  const dateTimeLabel = (iso: string) =>
+    format.dateTime(new Date(iso), { dateStyle: 'short', timeStyle: 'short' });
+
+  /**
+   * The arrival without its date when it falls on the day of departure,
+   * otherwise every row would repeat the date. The formatted dates are
+   * compared so the day is judged in the same time zone it is shown in.
+   */
+  const ankunftLabel = (entry: FahrtenbuchEntry) => {
+    const ankunft = new Date(entry.ankunft);
+    if (Number.isNaN(ankunft.getTime())) return '';
+    const sameDay =
+      format.dateTime(ankunft, { dateStyle: 'short' }) ===
+      format.dateTime(new Date(entry.abfahrt), { dateStyle: 'short' });
+    return sameDay
+      ? format.dateTime(ankunft, { timeStyle: 'short' })
+      : dateTimeLabel(entry.ankunft);
+  };
 
   const fuelCell = (entry: FahrtenbuchEntry) => (
     <Stack spacing={0.25}>
@@ -373,12 +461,69 @@ export default function FahrtenbuchList({
             ? t('filters.noResults')
             : t('noEntries')}
         </Typography>
+      ) : narrow ? (
+        <Stack spacing={1}>
+          {filtered.map((entry) => {
+            const ziel = entry.ziel?.trim() || entry.firecallName || '';
+            const fuels = fuelLines(entry);
+            return (
+              <Paper
+                key={entry.id}
+                variant="outlined"
+                data-testid="fahrtenbuch-entry-card"
+                sx={{ p: 1.5 }}
+              >
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: 'flex-start' }}
+                >
+                  <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                    <Typography variant="subtitle2">
+                      {`${dateTimeLabel(entry.abfahrt)} – ${ankunftLabel(entry)}`}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      component="div"
+                    >
+                      {!hideVehicleFilter && <>{entry.vehicleName} · </>}
+                      {t(`zwecke.${entry.zweck}` as 'zwecke.einsatz')}
+                    </Typography>
+                  </Box>
+                  {entryActions(entry)}
+                </Stack>
+                <Typography variant="body2" component="div" sx={{ mt: 0.5 }}>
+                  <DriverCell entry={entry} />
+                </Typography>
+                {ziel && (
+                  <Typography
+                    variant="body2"
+                    sx={{ mt: 0.5, overflowWrap: 'anywhere' }}
+                  >
+                    {ziel}
+                  </Typography>
+                )}
+                <Stack
+                  direction="row"
+                  spacing={2}
+                  useFlexGap
+                  sx={{ mt: 0.5, flexWrap: 'wrap' }}
+                >
+                  {counterCell(entry)}
+                  {fuels.length > 0 && fuelCell(entry)}
+                </Stack>
+              </Paper>
+            );
+          })}
+        </Stack>
       ) : (
         <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell sx={tightCell}>{t('abfahrt')}</TableCell>
+                <TableCell sx={tightCell}>{t('ankunft')}</TableCell>
                 {!hideVehicleFilter && (
                   <TableCell sx={tightCell}>{t('vehicle')}</TableCell>
                 )}
@@ -394,11 +539,9 @@ export default function FahrtenbuchList({
               {filtered.map((entry) => (
                 <TableRow key={entry.id}>
                   <TableCell sx={tightCell}>
-                    {format.dateTime(new Date(entry.abfahrt), {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                    })}
+                    {dateTimeLabel(entry.abfahrt)}
                   </TableCell>
+                  <TableCell sx={tightCell}>{ankunftLabel(entry)}</TableCell>
                   {!hideVehicleFilter && (
                     <TableCell sx={tightCell}>{entry.vehicleName}</TableCell>
                   )}
@@ -416,59 +559,7 @@ export default function FahrtenbuchList({
                   <TableCell sx={tightCell}>{counterCell(entry)}</TableCell>
                   <TableCell sx={tightCell}>{fuelCell(entry)}</TableCell>
                   <TableCell align="right" sx={tightCell}>
-                    <Stack
-                      direction="row"
-                      spacing={0.5}
-                      sx={{ justifyContent: 'flex-end', alignItems: 'center' }}
-                    >
-                      {entry.defekt && (
-                        // Einträge aus der Zeit vor dem eigenen Mangelfeld
-                        // tragen nur das Häkchen — dort bleibt der allgemeine
-                        // Vermerk die einzige Auskunft.
-                        <Tooltip
-                          title={entry.mangel?.trim() || t('defectReported')}
-                        >
-                          <WarningAmberIcon color="warning" fontSize="small" />
-                        </Tooltip>
-                      )}
-                      {/* Die Herkunft aus dem Freigabe-Link ist der Grund,
-                          aus dem an so einer Fahrt kein Bearbeiten-Knopf
-                          steht — ohne den Hinweis fehlte jede Erklärung. */}
-                      {isShareLinkEntry(entry) && (
-                        <Tooltip title={shareOriginLabel(entry)}>
-                          <QrCode2Icon color="disabled" fontSize="small" />
-                        </Tooltip>
-                      )}
-                      {wasEntryEdited(entry) && (
-                        <Tooltip title={editedLabel(entry)}>
-                          <HistoryIcon color="disabled" fontSize="small" />
-                        </Tooltip>
-                      )}
-                      {onEdit && (canModify?.(entry) ?? true) && (
-                        <Tooltip title={t('editEntry')}>
-                          <span>
-                            <IconButton
-                              size="small"
-                              onClick={() => onEdit(entry)}
-                            >
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                          </span>
-                        </Tooltip>
-                      )}
-                      {onDelete && (canModify?.(entry) ?? true) && (
-                        <Tooltip title={t('deleteEntry')}>
-                          <span>
-                            <IconButton
-                              size="small"
-                              onClick={() => onDelete(entry)}
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </span>
-                        </Tooltip>
-                      )}
-                    </Stack>
+                    {entryActions(entry)}
                   </TableCell>
                 </TableRow>
               ))}

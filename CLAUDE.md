@@ -6,63 +6,63 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Einsatzkarte (operations map) for Freiwillige Feuerwehr Neusiedl am See - a PWA for authenticated users to view fire hydrant locations, manage Lageführung (situation management), Einsatztagebuch (operational diary), vehicle tracking, and hazmat database.
 
-## Vertiefende Dokumentation
+## In-depth Documentation
 
-Diese Datei enthält die Regeln, die immer gelten. Der Hintergrund zu einzelnen
-Themen steht in `docs/` und ist **erst zu lesen, wenn an der Stelle gearbeitet
-wird** — dort steht jeweils das „warum", das sich aus dem Code nicht ableiten lässt:
+This file holds the rules that always apply. The background on individual topics lives in
+`docs/` (written in German) and is **only to be read when working in that area** — each
+document holds the "why" that cannot be derived from the code:
 
-| Dokument | Wann lesen |
+| Document | When to read |
 | --- | --- |
-| [docs/build-und-toolchain.md](docs/build-und-toolchain.md) | TypeScript 6/7 parallel, Turbopack-Cache, Android-Build (JDK 21) |
-| [docs/internationalisierung.md](docs/internationalisierung.md) | Neue UI-Strings, Message-Kataloge `messages/{de,en}.json`, Namespaces und Schlüsselkonventionen, `useTranslations`/`getTranslations`, `renderWithIntl` in Tests, Markdown-Doku unter `content/docs/` |
-| [docs/deployment.md](docs/deployment.md) | Cloud Run, Terraform, Traffic-Tags, Rollback, Projekt-Basis |
-| [docs/releases.md](docs/releases.md) | Ein Release erstellen |
-| [docs/service-worker-pwa.md](docs/service-worker-pwa.md) | Änderungen unter `src/worker/`, Push, Precaching, App-Shell für den Kaltstart ohne Netz (Cache je Build, Vorwärmen, Vorlage für Einsatzseiten, Rückfallseite `/offline`) |
-| [docs/startbildschirm.md](docs/startbildschirm.md) | Shortcuts und Widgets der Android-App: Pfad statt Adresse (`START_PATH`), Startaktionen `?start=assistant`/`?start=diary` und warum der Parameter sofort aus der Adresse verschwindet, Auftrag über `pendingRequest` (Assistent in zwei Stufen wegen Bearbeitungsmodus), Zielkatalog in drei Kopien und sein Test, Einstellungen unter den ersten vier Shortcuts und warum keine statischen Shortcuts entfernt werden, Schnellstart-Widget mit dem ganzen Menü aus der Web-App (Rechte, Sprache, Symbole als SVG-Pfade, ganzer Punkt gespeichert), Einsatz-Status (jüngster Einsatz, Stand aus der App oder nativ aus Firestore, native Anmeldung nur nach Google-Login, kein Push, 24 h als laufend, Chronometer), natives FCM für Daten-Widgets (Registrierung je Installation in `widgetDevice`, Versand mit Prüfung des Zugriffs, `revoked`, 4 KB), Aufträge aus Widget-Popups über die Web-App (`WidgetActionBus`, Zeitlimit und Start der App, `WidgetActionRunner`, keine doppelte Ausführung), Atemschutz-Widget (Stand für Server und App gleich, Versand aus der Warnungsplanung und dem Cron, Chronometer und Farbwechsel ohne Netz, Reihenfolge der Pushes, Knöpfe über `useTruppActions`), Zusagen-Widget (jüngster Einsatz der Gruppen, `groups` an der Registrierung, Kette über Cloud Tasks `zusagen-tick` mit 10 s/30 s/20 min, Einteilen und Vorschlag ohne Rückgängig, Schreiblogik in `crewWrites.ts`, unsichtbare Activity für Vorschlag/Aktualisieren), Fahrzeug anheften, Plugin-Prüfung für ältere Apps |
-| [docs/auth-und-origins.md](docs/auth-und-origins.md) | Basis-URL, WebAuthn-Origins, Cron-Aufrufer |
-| [docs/api-keys.md](docs/api-keys.md) | API-Keys des Firebase-Projekts: warum der Browser-Key öffentlich ist und Referrer nicht schützen, die begründete Freigabeliste je Key, die drei Android-SHA-1 und ihre Verteilwege, App-Check-Erzwingung für Gemini unter `firebaseml` statt `firebasevertexai`, Debug-Token lokal, Drift-Prüfung |
-| [docs/berechtigungen.md](docs/berechtigungen.md) | Gruppenrollen und Rechte: Rechte-Katalog und Rollen (`gruppenadmin`, `geraetemeister`, `bekleidungswart`, `kostenersatz`, `kennzeichenabfrage`) in `src/common/permissions.ts`, warum Rechte und nicht Rollen geprüft werden, was jedes Mitglied ohne Recht darf, globaler Admin und Einsatz-Gast außerhalb der Gruppenrollen, wer was vergibt (Teilmengenregel), Gruppenhierarchie (`parentId`, Elterngruppen werden beim Vergeben mitgeschrieben, nicht ausgewertet), Ablage `groupRoles`/`groupPerms`/`permsAny` am Benutzerdokument, Mitgliedschaft im Claim gegen Fachrechte per `get()`, `writeUserRoles` als einziger Schreibweg, Katalogänderung und Neuableitung, Guards (`actionPermissionRequired`, `actionFirecallPermissionRequired`) und Hooks (`useCan`), Kostenersatz je Gruppe samt Berechnungen am Einsatz, Kennzeichenabfrage als Recht und einmaliger Umzug des ÖBFV-Tokens, Migrationsseite `/admin/berechtigungen` und Zeitfenster nach dem Deploy, Offline-Zwischenspeicher der Anmeldung, Heimatgruppe (`homeGroup`) als Vorauswahl der Gruppenseiten |
-| [docs/audit-log-und-wiederherstellen.md](docs/audit-log-und-wiederherstellen.md) | Audit-Log und Wiederherstellen: weiches Löschen und welche Aktion protokolliert wird (`auditActionForUpdate`), Vorzustand aus dem lokalen Cache, warum jeder Eintrag bereinigt wird (kein `ignoreUndefinedProperties` im Browser), `deletedWithLayer` beim Löschen einer Ebene, die drei Wege zum Wiederherstellen (gelöschte Elemente für Admins, Verlauf-Snapshot, Audit-Log) und wann ersetzt bzw. zusammengeführt wird, bekannte Lücken |
-| [docs/bug-reports.md](docs/bug-reports.md) | Bug-Report-Dialog, Verlauf, Lösung und Sichtbarkeit (`internal`/`reporter`), „Meine Meldungen“, Benachrichtigung des Melders, MCP-Zugriff, Screenshot-Aufnahme |
-| [docs/tastenkuerzel.md](docs/tastenkuerzel.md) | Tastenkürzel: Katalog in `src/common/hotkeys.ts` und `useHotkey`, warum je Gerät im localStorage, Listener in der Capture-Phase, wann einfache Tasten ruhen (Eingabefeld, offenes Modal), Alt auf dem Mac über die physische Taste, Satzzeichen ohne Umschalt, der zuletzt angemeldete Handler gewinnt, gemeinsamer Dialog für Tagebuch-/Geschäftsbuch-Einträge, Marker ohne Dialog, globale Suche und Übergabe an Karte bzw. Tagebuch ohne Query |
-| [docs/ai-sprachassistent.md](docs/ai-sprachassistent.md) | Sprach-Assistent auf der Karte: Live-Gespräch gegen Einzelaufruf, warum der Kartenkontext zu Beginn hinausgeht und nicht am Ende, warum die Sitzung ein ganzes Gespräch lang lebt, warum die Mikrofonblöcke gesammelt werden, warum nicht `startAudioConversation`, warum die Verbindung ohne Firebase-SDK gebaut ist, kurzlebige Tokens und was darin festgenagelt ist, Tageskontingent, Rückfall, Abschrift, Werkzeuge außerhalb der Karte (Fahrtenbuch per Server Action, Atemschutztrupps im Browser), wann Werkzeuge zusammengelegt werden (`createMarker` mit `kind`, `calculateStrahlenschutz` mit `formel`), was das Modell von einem Element sieht und ändern kann (Richtung bei `nearItem`, Drehung, Felder je Typ), Ebenen und Messwerte per Sprache (aktive Ebene, Einheitenumrechnung, Himmelsrichtung vom letzten Messpunkt), Ebenen anlegen und ändern samt Datenfeldern (`editLayer`: Schlüssel, Einheit bei vorhandenen Werten, Formelprüfung), warum der Kontext nur ein Überblick ist und Details über `findItems` kommen, Gedächtnis über das Gespräch hinaus (Notizen per `remember`, Protokoll des vorigen Gesprächs, warum localStorage je Gerät und warum erst am Ende gespeichert) |
-| [docs/fahrtenbuch.md](docs/fahrtenbuch.md) | PDF-Export, Wochenbericht, Fahrzeug-Cache, eine Fahrt diktieren (Sprach-Assistent), Einsatzbezug und Freigabe-Link, Personennamen, Duplikatsprüfung, Änderungsrecht an einer Fahrt, Personen-Benutzer-Zuordnung, Zeiten beim Zweckwechsel, Mangel-Bilder, Gerätemeister-Rolle und welches Recht welche Aufgabe verlangt (Rollen allgemein: docs/berechtigungen.md), Fahrzeugkategorie und Anzeigereihenfolge |
-| [docs/blaulicht-sms.md](docs/blaulicht-sms.md) | Mehrere BlaulichtSMS-Alarme zu einem Einsatz: woher Doppelalarme kommen (Alarmweg Sirene/SA, Nachalarmierung als Freitext), warum das Zeitfenster von 15 Minuten entscheidet und der Text nur Widersprüche zeigt (kein fester Segmentaufbau), Gegenbelege Ort (nur zwei LSZ-Texte, 1 km) und Art (Brand/Technik/Schadstoff ohne gemeinsames Ortswort), Hauptalarm für Name und Beschreibung, Anhängen an einen bestehenden Einsatz über `POST /api/einsatz` (`addedAlarmIds`) und im Einsatz-Dialog |
-| [docs/monitor-einbindung.md](docs/monitor-einbindung.md) | Monitor im BlaulichtSMS-Dashboard (`/monitor/<token>`) und Fahrzeugeinteilung am Tablet (Abschnitt `einteilung`): Monitor-Links unter der Gruppe (`gruppe.manage`), Konfiguration Karte/Details, Kopfleiste ein/aus und Sprache je Link, Monitor als Nur-Lese-Gast des aktuellen Einsatzes statt eigenem Recht, Sitzung ohne NextAuth im iframe, `frame-ancestors` statt `X-Frame-Options`, Anfahrt mit Zwischenspeicher, Vorschau mit eigenem Konto, Einteilung per Schaltflächen |
-| [docs/einteilung-vorschlag.md](docs/einteilung-vorschlag.md) | Einteilungsvorschlag in der Fahrzeugeinteilung: BlaulichtSMS als einzige Quelle der Berechtigung bis auf eigene Kürzel nur in der Einsatzkarte (`zusatzQualifikationen`, TEC), Stufen nur bei bestimmten Ausrückeordnungen (`dispatchOrderIds`, ID am Einsatz), Anforderungen ohne Funktion (Technik am RLF, Person bleibt FM), Katalog aus den Alarmen und Kürzel von Hand („noch in keinem Alarm"), Rang der Qualifikation gegen Rang der Person (`qualifikationRang`) und Reihenfolge der Stufen, Rang 1–100 mit Vorgabe 50, Rang „FM“ für die Sitzplätze, Gleichstand per Zufall beim Knopf, Ablauf als Dialog in der Einteilung, Regeln in `groupConfig/einteilung` (Stufen, einmal je Einsatz mit Fahrzeug-Vorzug und Rückfall auf das erste Fahrzeug der Ausrückeordnung, „ersetzt" als Liste mit Vorrang (überörtlich EL statt ZK, sonst GK), Positionen und Sitzplätze je Fahrzeug als Liste), ungarische Methode je Stufe und die Kostenstufen samt Knappheit, Fixe bleiben, Sitzplätze beim zweiten Druck, direkt schreiben mit Rückgängig, Ablauf und Testlauf an einem vergangenen Alarm neben den Regeln, Rang der Personen als eigene Tabelle, Seite `/ausrueckeordnung` mit den Reitern Ausrückeordnung, Einteilungsregeln und Rang je Qualifikation (früher unter `/personal`), Ausrückeordnung je Alarmstufe und überörtlich (Regeln, genaueste gewinnt, Erkennung aus dem LSZ-Text, sonst Einsatzgebiet der Gruppe als Polygon oder Umkreis unter `/groups/<id>/standort`, umschaltbar, Fahrzeuge laut Ausrückeordnung per Knopf über der Fahrzeugspalte oder über „Vorschlag" ohne aktive Fahrzeuge, nie beim Öffnen der Seite) über dem Rang der Qualifikation (Matroid), ausgeblendete BlaulichtSMS-Empfänger wie Tablets (am Namen, markiert statt entfernt, Abgleich löscht übernommene Einträge), Takt der Zusagen (10 s in den ersten 10 Minuten, dann 30 s), Abgleich am Server für den Monitor und Zwischenspeicher der BlaulichtSMS-Abfragen je Gruppe |
-| [docs/einsatz-drive-fotos.md](docs/einsatz-drive-fotos.md) | Einsatz-Fotos im Google Shared Drive |
-| [docs/einsatz-backup.md](docs/einsatz-backup.md) | Einsatz sichern und zurückspielen: Umfang, was bewusst fehlt, Gruppenwahl beim Import, Dateinamen von Anhängen |
-| [docs/einsatz-archiv.md](docs/einsatz-archiv.md) | Einsatz-Archiv: „nur lesen“ (Felder `readOnly*`, Durchsetzung in den Firestore-Regeln, Freigeben macht die Archivierung ungültig), Archivieren ins Drive am Server (Sicherung im Download-Format, unabhängige Zählung, PDF-Bericht mit Textprüfung statt Druckseite, MD5 und Zurücklesen), einziger PDF-Export auch der Druckseite (`/api/einsatz/<id>/bericht`, Querformat, Kostenersatz nur mit Recht), Kostenersatz-Belege als eigene PDFs, nur eine importierbare JSON-Datei, Drive-Picker über das Dienstkonto (einzeln geteilte Ordner per `in writers`), Löschen nur nach erneuter Prüfung, Reihenfolge Storage vor Firestore, Recht `gruppe.manage`, Archivordner je Gruppe, Laufzeitgrenzen |
-| [docs/sybos-uebertrag.md](docs/sybos-uebertrag.md) | Seite „Sybos-Übertrag“: Aufbau in Sybos-Reihenfolge, wann Kopierfeld und wann alphabetische Tabelle, warum deutsch, Download von Anhängen und Drive-Fotos über den Server, CSV der Messreihen, Ableitung der Zeiten, Kräfte und Material, Gemini-Zusammenfassung als JSON-Schema mit zwei Feldern, Speichern am Einsatz |
-| [docs/offline-modus.md](docs/offline-modus.md) | Offline-Modus: was offline geht und was nicht, Verbindungsstatus per Ping auf `/api/ping` statt `navigator.onLine` (nur 204 zählt, `NetworkOnly`-Regel, `onReconnect`), warum Dialoge nie auf die Bestätigung des Servers warten und neuer Client-Code die lokalen Schreibhelfer (`addDocLocal` & Co.) nimmt, warum sie nicht über `withFreshAuth` gehen, abgelehnte Schreibvorgänge in `syncErrors.ts` und ihre Anzeige am Status-Chip, Synchronisations-Symbol über `hasPendingWrites`, Server Actions einordnen (nachholen, Firestore lesen, nur online mit `OnlineOnly`), Warteschlange in IndexedDB für Server Actions und Uploads, Kaltstart ohne Netz (Zwischenspeicher der Anmeldung und warum er vertretbar ist, App-Shell, Android-Grenze), Firestore-Cache vorwärmen, Kartenkacheln für offline vorladen (nur basemap.at, eigener Cache, `ignoreVary`), leere Listen offline kennzeichnen (`fromCache`, `includeMetadataChanges`), Atemschutzwarnungen offline (Wecker, Wake Lock, native Benachrichtigung, Nachplanen), Grenzen (kein Abgleich zwischen Geräten offline, letzter Schreibvorgang gewinnt) |
-| [docs/live-standort.md](docs/live-standort.md) | Live-Standort der Einsatzkräfte: warum ein Dokument je Gerät und nicht je Benutzer, Kopplung der Dokument-ID an die Firestore-Regeln, warum der Heartbeat nicht an der Geolocation hängt, die zwei Zeitgrenzen, Gerätelabel am Marker |
-| [docs/strassen-routing.md](docs/strassen-routing.md) | Routing über Straße für Leitungen und Linien |
-| [docs/loeschwasserfoerderung.md](docs/loeschwasserfoerderung.md) | Löschwasserförderung an der Leitung: Reibungstabelle und ihre Quelle, wahlweise Rohrhydraulik (Swamee-Jain) samt Stoffannahmen und Kupplungsverlust, warum die Tabelle die Kupplungen schon enthält, Querschnitt als Regler und die kanonische Form von `dimension`, Höhendaten, Pumpenstandorte, Länge und Schlaucheinteilung auf der Karte |
-| [docs/einsatzmittel-staerke.md](docs/einsatzmittel-staerke.md) | Stärke der Einsatzmittel: die Schreibweise „1:8" und wer die `1` ist, was das Feld `besatzung` speichert und warum es tolerant gelesen wird, Rückfall auf die Besatzungszuordnung, Art des Einsatzmittels (`kategorie`) und warum Aufbau und Anhänger keine Führungskraft zählen und keine Personen aufnehmen, eigene gegen fremde Fahrzeuge in der Besatzung (Gruppierung nach Feuerwehr, zugeklappte Abschnitte), Fahrzeuge unter einer taktischen Einheit (`tacticalUnitId`, Stärke als Summe ohne Doppelzählung, Versetzen samt Fahrzeugen), Einheiten unter Einheiten als Baum (`unit-tree.ts`, Zyklen), Übersicht nach Einsatzort |
-| [docs/pendelverkehr.md](docs/pendelverkehr.md) | Pendelverkehr an der Leitung und der Vergleich mit der Förderung: Umlaufformel, Füllstellen-Schranke, Fahrt-Routing, Planungswerte der Aufbauzeit, Seite „Löschwasserversorgung" |
-| [docs/dammbau-sandsaecke.md](docs/dammbau-sandsaecke.md) | Sandsackbedarf für den Dammbau an der Linie: Verlege- und Befüllleistungstabellen der Lehrunterlage LU TE3 und ihre Gegenprüfung, Bauweisen, Freibord, Logistik, Summe über mehrere Dammabschnitte |
-| [docs/einsatzort-ebenen.md](docs/einsatzort-ebenen.md) | Ebene je Einsatzort: Schalter `locationLayers` am Einsatz und warum standardmäßig aus, Ebene erst bei der ersten Zuordnung (`layer` am Einsatzort), Nachziehen beim Einschalten, Abziehen zurück auf „Einsatz“, warum Ausschalten keine Ebenen löscht, Einsatzort-Marker im Overlay seiner Ebene |
-| [docs/koordinaten.md](docs/koordinaten.md) | Koordinaten lesen und schreiben: die Schreibweisen am Element, Zonenwahl bei UTM und BMN, warum der Rechtswert den Meridianstreifen verrät, Kartenlinks, was bewusst fehlt |
-| [docs/karte-mehrfachauswahl.md](docs/karte-mehrfachauswahl.md) | Mehrfachauswahl auf der Karte: eigener Store statt Editor-Kontext, Registrierung der eingeblendeten Ebenen (`map.hasLayer`), was mitgeht (ein Punkt im Rahmen genügt; keine Zeichnungen und Wasserstände), Felder beim Verschieben samt Verlaufsstand und Audit-Log, Vorschau ohne Zurückspringen, Gesten (Umschalt + Ziehen, Auswahlmodus für Touch, Box-Zoom aus) |
-| [docs/kartenlayer.md](docs/kartenlayer.md) | Kartenlayer in `tiles.ts`: Kachelgröße der WMS-Layer, GetCapabilities der Dienste, Layer-IDs Burgenland, WISA-Kachel-Cache (ohne Capabilities), Luftraum von Austro Control (Layerwahl, Bedingungen, 403 bei `Origin`, warum nicht die UAS-Geozonen) |
-| [docs/verkehrsmeldungen.md](docs/verkehrsmeldungen.md) | Verkehrsmeldungen auf der Karte: eine Ebene, Quelle EVIS.AT für ganz Österreich (Region `AT`, `EVIS_REGIONS`), warum nicht mehr das ASFINAG-Content-Portal samt eigenem Autobahnnetz und was dabei fehlt, warum nicht je Bereich kleinere Pakete, warum nicht das Land Burgenland (nur Pressetext), Lizenzbedingungen (persönlicher Schlüssel nur am Server, nicht herabstufen, Lastgrenzen und Cache auch nach Fehlern, `TrafficRegulations` noch offen), gzip ohne Content-Encoding, Prüfsumme vor dem Abruf, Lesen nur bei geänderter Prüfsumme gegen Zeitfenster je Minute, Speicher (Blöcke vor dem Parsen entfernen, Situation für Situation, Texte als eigene Kopien), Route je Fahrtrichtung mit mitgeliefertem Verlauf, gestrichelte Gerade ohne Verlauf, UUIDs im Text, Secret erst mit Version mappen, Nachladen nur beim Verlassen des erweiterten Ausschnitts |
-| [docs/hoehenmodell.md](docs/hoehenmodell.md) | Eigenes Höhenmodell: BEV-Datenquelle, Höhendatum und Kalibrierung, Kachelschema, Import und Höhenlinien |
-| [docs/gelaende-3d.md](docs/gelaende-3d.md) | 3D-Ansicht des Geländes: Mesh in Mercator, lokal-metrische Szene, Überhöhung, Textur aus den Kartenkacheln |
-| [docs/wasserstandsmodell.md](docs/wasserstandsmodell.md) | Wasserstandsmodell: Flutfüllung, Bänder am Element, Signatur, Kopplung an den Sandsackrechner |
-| [docs/mcp-server.md](docs/mcp-server.md) | MCP-Server und OAuth 2.1: eigener Authorization Server, DCR und CIMD, Scopes, Tool-Set mit zwei Aufrufern, Bug-Report-Tools (Admin-Umfang, warum nicht hinter `MCP_WRITE_ENABLED`), Signaturschlüssel und Betrieb |
-| [docs/lagekarte-austausch.md](docs/lagekarte-austausch.md) | Import und Export für lagekarte.info: beobachtetes Format, Kupplungsmarker, `ffnd`-Block, Symbolkatalog und seine Lücken |
-| [docs/eigene-kartenebenen.md](docs/eigene-kartenebenen.md) | Eigene WMS-/WMTS-Kartenebenen je Einsatz: Abgrenzung „Kartenebene" gegen „Ebene", Berechtigungen und warum die Firestore-Regeln nichts prüfen, GetCapabilities über den Server, Darstellung im Layer-Control |
-| [docs/atemschutz-ablauf.md](docs/atemschutz-ablauf.md) | Wer macht was — mit und ohne Atemschutzsammelplatz: Zuteilung gegen Einsatzauftrag, wo die Uhr startet, was ins Einsatztagebuch geht |
-| [docs/atemschutzsammelplatz.md](docs/atemschutzsammelplatz.md) | Atemschutzsammelplatz: warum jede Bereitstellung eines Trupps eine eigene Zeile ist, die sechs Kennungen der Flaschensuche und warum die Barcode-Spalte des Sybos-Exports nicht allein trägt, Dublettenbehandlung im Import, Berechtigungen, Kamera in der Android-App, Mangel-Verallgemeinerung, warum das Füllprotokoll unter der Gruppe liegt, Füllstation als Gerätetyp, Vorbelegung von `verrechnen` und `zweck`, wer eine Füllung nachträglich ändern darf, Ausdruck/CSV-Export/CSV-Import des Füllprotokolls, Verrechnung der Füllungen: Tarifwahl, Berechtigung, Storno, Zuteilung an eine taktische Einheit |
-| [docs/atemschutzueberwachung.md](docs/atemschutzueberwachung.md) | Atemschutzüberwachung (Einsatzzeitkontrolle): warum eine eigene Seite und nicht ein Reiter des Sammelplatzes, warum dieselbe Trupp-Sammlung, Druckabfragen als Array, rechnerische Einsatzdauer und ihre Gegenprüfung an FH-06, Rückmarschdruck = doppelter Vormarschdruckabfall, Drittelmarken gegen gemessenen Verbrauch, Gerätesatz aus dem Bestand, Geräte am Trupp, Warnungen auf zwei Wegen (Cloud Scheduler und FCM plus die offene Seite), Nutzlast im Service Worker, erneuter Einsatz und Übergabe zurück an den Sammelplatz, was „Trupp übernehmen" tut, taktische Einheit am Trupp (`entsendetAn`), die Kategorien ASSP und „nicht zugeordnet", Reiter je Einheit und „meine Einheit" als Geräteangabe, angetretener Rückzug beendet die Warnungen, Pause mit abgeschlossenem Lungenautomaten (`pause` an der Druckabfrage, pausierte Zeit ist keine Atemzeit, Warnungen ruhen, Widget ohne Countdown) und Statusknöpfe auf der Karte, Druckverlauf als Kurve, Sekunden in den Zeitfeldern, Push-Erlaubnis am Gerät, Mindestmessfenster des gemessenen Verbrauchs, Vorlauf der Meldung gegen Farbschwelle der Karte, überholte Drittelmarken, Warnungen als Snackbar auf der Seite, Einsatzauftrag als eigener Dialog, Einsatztagebuch-Einträge und ihr Merker, Überwachung ohne Übernahme, Steuerung per Sprach-Assistent: Trupp-Zuordnung aus dem Gesagten und Rückfrage nur bei auffälligen Werten |
-| [docs/gruppen-stammdaten.md](docs/gruppen-stammdaten.md) | Absender, Bankverbindung und Logo je Gruppe: warum sie gemeinsam liegen, warum ohne sie kein Beleg entsteht, warum das Logo kein SVG sein darf, Storage-Pfad und Signierung |
-| [docs/logo-und-icons.md](docs/logo-und-icons.md) | Logo und App-Icons: Entwürfe in `docs/design/` und `npm run icons`, warum JPEG statt nachgezeichnetem SVG, Freistellen mit weichen Kanten, Favicon auf weißer Kachel, Android blau gegen Web weiß, DEV-Icons, warum das Rot des Logos nicht `secondary` ist |
-| [docs/geraete-lager.md](docs/geraete-lager.md) | Geräte & Material: Sybos-Export mit einer Zeile je Artikel und Lagerort, `lagerortKey` als Import-Identität, warum `verbrauchsmaterial` ein Flag ist und nicht der Material-Typ, Geräte zuordnen gegen Material verbrauchen, warum `bestandGesamt` mitgeführt wird und der Mindestbestand je Artikel gilt, Verbrauch per Abgleich (`reconcileVerbrauch`) über die Offline-Warteschlange und warum das idempotent ist, Nachbestellmail nur beim Unterschreiten an die Mängel-E-Mail, Pflege durch Gruppen-Admin und Gerätemeister, warum Atemschutz getrennt bleibt, warum der Import gebuchten Bestand nie still überschreibt, Sets: warum eine eigene Sammlung und Einzeleinträge mit `setZuordnungId`, der Set-Artikel als eigener Eintrag, Code-Regel „Set gewinnt“, fester Lagerort mit Rückfall, Chargen: Aufteilung im Lagerort statt eigener Bestandszeile, FEFO im Client, „Charge prüfen“, Kürzen beim Senken, Ablaufmail, Historie je Artikel (Protokollarten in `geraetBuchung`, Werte als Text, Zuordnungen über die Warteschlange) |
-| [docs/bekleidung.md](docs/bekleidung.md) | Bekleidungsverwaltung: einzeln gegen Menge je Artikeltyp, Eigentum privat, Waschzähler mit Altbestand und Programm, Rolle Bekleidungswart und warum die Firestore-Regel das Benutzerdokument liest, Schreiben nur per Server Action in Transaktionen, Chargen bei Mengenartikeln als eigene Bestandsdokumente (und warum nicht wie bei den Geräten), einmaliger Excel-Import und die Eigenheiten der Datei, Artikeltypen zusammenführen (in der Vorschau und danach, Hersteller als Charge), von einzeln auf Menge umstellen und was dabei verloren geht, aufklappbare Listen in Lagerstand und Stücke, Lager statt Person im Import, Weitergeben an eine andere Person ohne Lagerbuchung, Bemerkungen an Artikel, Stück und Ausgabe |
-| [docs/personal.md](docs/personal.md) | Personalstand je Gruppe (`groups/{groupId}/person`) und die Seite `/personal`: warum eine Liste für Fahrtenbuch, Bekleidung und Atemschutz, Qualifikationen `kraftfahrer` (fehlt → ja) und `atemschutztraeger` (fehlt → nein) und wo sie filtern, wer pflegt, warum nicht unter `/admin`, Benutzerkonten und BlaulichtSMS-ID am Personaleintrag |
-| [docs/rettungskarten.md](docs/rettungskarten.md) | Rettungskarten aus dem Euro-Rescue-Katalog: warum kein Deep Link in die App geht, die offene API von Euro NCAP, Cache, Zuordnung Zulassung → Variante |
-| [docs/objektplaene.md](docs/objektplaene.md) | Unterlagen zu Risikoobjekten und gefährdeten Objekten (beide Arten gemeinsam, Art als Pfad, eine Regel für beide), Ablage unter dem Objekt statt im Cluster, Freigabe an Gruppen (`groups` am Objekt, Metadatum `groups` an der Datei statt `firestore.get`, Recht `risikoobjekte.manage`, Objekte anlegen durch Gruppen-Admins, GIS-Objekte nur verknüpfen), Indizieren im Browser beim Hochladen, Erkennung der Melderkennung `Gruppe/Melder` und ihre Ausschlüsse, normierte Boxen über das Viewport von pdfjs, Seitentext für die Volltextsuche und seine Grenze, Suche nach Melder oder Text, Viewer (Canvas-Grenze, Zwei-Finger-Zoom), Offline-Zwischenspeicher je SHA-256, Abgleich mit dem Drive-Link am Objekt (beim Öffnen, md5 bzw. Version, Google-Dokumente als PDF-Export, feste Dokument-ID, pdfjs-Worker unter Node, Service Account im Shared Drive), Texterkennung gescannter Pläne mit Cloud Vision (asynchron über den Bucket, EU-Endpunkt, Melder über Zeichenboxen, `ocr` als einmaliger Versuch), Neu einlesen je Plan und für alle unter Admin Actions, alle Drive-Ordner auf einmal abgleichen, erneutes Enter springt wieder zum Treffer, was fehlt |
+| [docs/build-und-toolchain.md](docs/build-und-toolchain.md) | TypeScript 6/7 side by side, Turbopack cache, Android build (JDK 21) |
+| [docs/internationalisierung.md](docs/internationalisierung.md) | New UI strings, message catalogs `messages/{de,en}.json`, namespaces and key conventions, `useTranslations`/`getTranslations`, `renderWithIntl` in tests, Markdown docs under `content/docs/` |
+| [docs/deployment.md](docs/deployment.md) | Cloud Run, Terraform, traffic tags, rollback, project base |
+| [docs/releases.md](docs/releases.md) | Creating a release |
+| [docs/service-worker-pwa.md](docs/service-worker-pwa.md) | Changes under `src/worker/`, push, precaching, app shell for a cold start without network (cache per build, warm-up, template for firecall pages, fallback page `/offline`) |
+| [docs/startbildschirm.md](docs/startbildschirm.md) | Shortcuts and widgets of the Android app: path instead of URL (`START_PATH`), start actions `?start=assistant`/`?start=diary` and why the parameter leaves the URL immediately, request via `pendingRequest` (assistant in two stages because of edit mode), target catalog in three copies and its test, settings among the first four shortcuts and why no static shortcuts are removed, quick-start widget with the full menu from the web app (permissions, language, icons as SVG paths, whole item stored), firecall status (latest firecall, state from the app or natively from Firestore, native sign-in only after Google login, no push, 24 h as running, chronometer), native FCM for data widgets (registration per installation in `widgetDevice`, sending with an access check, `revoked`, 4 KB), requests from widget popups through the web app (`WidgetActionBus`, timeout and app start, `WidgetActionRunner`, no double execution), breathing apparatus widget (same state for server and app, sending from the warning schedule and the cron, chronometer and color change without network, order of pushes, buttons via `useTruppActions`), commitments widget (latest firecall of the groups, `groups` on the registration, chain via Cloud Tasks `zusagen-tick` with 10 s/30 s/20 min, assignment and suggestion without undo, write logic in `crewWrites.ts`, invisible activity for suggestion/refresh), pinning a vehicle, plugin check for older apps |
+| [docs/auth-und-origins.md](docs/auth-und-origins.md) | Base URL, WebAuthn origins, cron callers |
+| [docs/api-keys.md](docs/api-keys.md) | API keys of the Firebase project: why the browser key is public and referrers do not protect it, the justified allow list per key, the three Android SHA-1s and their distribution channels, App Check enforcement for Gemini under `firebaseml` instead of `firebasevertexai`, local debug token, drift check |
+| [docs/berechtigungen.md](docs/berechtigungen.md) | Group roles and permissions: permission catalog and roles (`gruppenadmin`, `geraetemeister`, `bekleidungswart`, `kostenersatz`, `kennzeichenabfrage`) in `src/common/permissions.ts`, why permissions and not roles are checked, what every member may do without a permission, global admin and firecall guest outside the group roles, who grants what (subset rule), group hierarchy (`parentId`, parent groups are written along when granting, not evaluated), storage of `groupRoles`/`groupPerms`/`permsAny` on the user document, membership in the claim versus domain permissions via `get()`, `writeUserRoles` as the only write path, catalog changes and re-derivation, guards (`actionPermissionRequired`, `actionFirecallPermissionRequired`) and hooks (`useCan`), Kostenersatz per group including calculations on the firecall, license plate lookup as a permission and one-time move of the ÖBFV token, migration page `/admin/berechtigungen` and the time window after the deploy, offline cache of the sign-in, home group (`homeGroup`) as preselection of the group pages |
+| [docs/audit-log-und-wiederherstellen.md](docs/audit-log-und-wiederherstellen.md) | Audit log and restore: soft delete and which action gets logged (`auditActionForUpdate`), previous state from the local cache, why every entry is sanitized (no `ignoreUndefinedProperties` in the browser), `deletedWithLayer` when deleting a layer, the three ways to restore (deleted items for admins, history snapshot, audit log) and when to replace or merge, known gaps |
+| [docs/bug-reports.md](docs/bug-reports.md) | Bug report dialog, history, resolution and visibility (`internal`/`reporter`), "Meine Meldungen", notifying the reporter, MCP access, screenshot capture |
+| [docs/tastenkuerzel.md](docs/tastenkuerzel.md) | Keyboard shortcuts: catalog in `src/common/hotkeys.ts` and `useHotkey`, why per device in localStorage, listener in the capture phase, when plain keys rest (input field, open modal), Alt on the Mac via the physical key, punctuation without Shift, the last registered handler wins, shared dialog for diary/business log entries, markers without a dialog, global search and handing over to map or diary without a query |
+| [docs/ai-sprachassistent.md](docs/ai-sprachassistent.md) | Voice assistant on the map: live conversation versus single call, why the map context goes out at the start and not at the end, why the session lives for a whole conversation, why the microphone chunks are batched, why not `startAudioConversation`, why the connection is built without the Firebase SDK, short-lived tokens and what is pinned in them, daily quota, fallback, transcript, tools outside the map (Fahrtenbuch via server action, breathing apparatus teams in the browser), when tools are merged (`createMarker` with `kind`, `calculateStrahlenschutz` with `formel`), what the model sees of an item and can change (direction with `nearItem`, rotation, fields per type), layers and measurements by voice (active layer, unit conversion, compass direction from the last measuring point), creating and changing layers including data fields (`editLayer`: keys, unit with existing values, formula check), why the context is only an overview and details come via `findItems`, memory beyond the conversation (notes via `remember`, log of the previous conversation, why localStorage per device and why saved only at the end) |
+| [docs/fahrtenbuch.md](docs/fahrtenbuch.md) | PDF export, weekly report, vehicle cache, dictating a trip (voice assistant), firecall link and share link, person names, duplicate check, right to change a trip, person-to-user mapping, times when the purpose changes, defect images, Gerätemeister role and which permission each task requires (roles in general: docs/berechtigungen.md), vehicle category and display order |
+| [docs/blaulicht-sms.md](docs/blaulicht-sms.md) | Several BlaulichtSMS alarms for one firecall: where double alarms come from (alarm path siren/SA, re-alerting as free text), why the 15-minute window decides and the text only shows contradictions (no fixed segment structure), counter-evidence location (only two LSZ texts, 1 km) and type (fire/technical/hazmat without a shared location word), main alarm for name and description, attaching to an existing firecall via `POST /api/einsatz` (`addedAlarmIds`) and in the firecall dialog |
+| [docs/monitor-einbindung.md](docs/monitor-einbindung.md) | Monitor in the BlaulichtSMS dashboard (`/monitor/<token>`) and vehicle assignment on the tablet (section `einteilung`): monitor links under the group (`gruppe.manage`), configuration map/details, header on/off and language per link, monitor as read-only guest of the current firecall instead of its own permission, session without NextAuth in the iframe, `frame-ancestors` instead of `X-Frame-Options`, route with cache, preview with your own account, assignment via buttons |
+| [docs/einteilung-vorschlag.md](docs/einteilung-vorschlag.md) | Assignment suggestion in the vehicle assignment: BlaulichtSMS as the only source of qualification except for own codes only in the Einsatzkarte (`zusatzQualifikationen`, TEC), stages only for certain dispatch orders (`dispatchOrderIds`, ID on the firecall), requirements without a function (technical on the RLF, person stays FM), catalog from the alarms and codes by hand ("not in any alarm yet"), rank of the qualification versus rank of the person (`qualifikationRang`) and order of the stages, rank 1–100 with default 50, rank "FM" for the seats, ties broken randomly on the button, flow as a dialog in the assignment, rules in `groupConfig/einteilung` (stages, once per firecall with vehicle preference and fallback to the first vehicle of the dispatch order, "replaces" as a list with priority (supra-local EL instead of ZK, otherwise GK), positions and seats per vehicle as a list), Hungarian method per stage and the cost tiers including scarcity, fixed ones stay, seats on the second press, written directly with undo, flow and test run on a past alarm next to the rules, rank of persons as its own table, page `/ausrueckeordnung` with the tabs dispatch order, assignment rules and rank per qualification (formerly under `/personal`), dispatch order per alarm level and supra-local (rules, the most specific wins, detection from the LSZ text, otherwise the group's operational area as polygon or radius under `/groups/<id>/standort`, switchable, vehicles per dispatch order via a button above the vehicle column or via "Vorschlag" without active vehicles, never when opening the page) above the rank of the qualification (matroid), hidden BlaulichtSMS recipients such as tablets (by name, marked instead of removed, sync deletes adopted entries), polling interval of commitments (10 s in the first 10 minutes, then 30 s), server-side sync for the monitor and cache of the BlaulichtSMS queries per group |
+| [docs/einsatz-drive-fotos.md](docs/einsatz-drive-fotos.md) | Firecall photos in the Google Shared Drive |
+| [docs/einsatz-backup.md](docs/einsatz-backup.md) | Backing up and restoring a firecall: scope, what is deliberately missing, group choice on import, file names of attachments |
+| [docs/einsatz-archiv.md](docs/einsatz-archiv.md) | Firecall archive: "read only" (fields `readOnly*`, enforcement in the Firestore rules, unlocking invalidates the archive), archiving to Drive on the server (backup in download format, independent count, PDF report with text check instead of the print page, MD5 and reading back), the only PDF export also for the print page (`/api/einsatz/<id>/bericht`, landscape, Kostenersatz only with the permission), Kostenersatz receipts as separate PDFs, only one importable JSON file, Drive picker via the service account (individually shared folders via `in writers`), deleting only after re-checking, order Storage before Firestore, permission `gruppe.manage`, archive folder per group, runtime limits |
+| [docs/sybos-uebertrag.md](docs/sybos-uebertrag.md) | Page "Sybos-Übertrag": layout in Sybos order, when a copy field and when an alphabetical table, why German, downloading attachments and Drive photos via the server, CSV of the measurement series, derivation of times, forces and material, Gemini summary as a JSON schema with two fields, saving on the firecall |
+| [docs/offline-modus.md](docs/offline-modus.md) | Offline mode: what works offline and what does not, connection status via ping to `/api/ping` instead of `navigator.onLine` (only 204 counts, `NetworkOnly` rule, `onReconnect`), why dialogs never wait for the server's confirmation and new client code uses the local write helpers (`addDocLocal` & co.), why they do not go through `withFreshAuth`, rejected writes in `syncErrors.ts` and their display on the status chip, sync icon via `hasPendingWrites`, classifying server actions (replay, read Firestore, online only with `OnlineOnly`), queue in IndexedDB for server actions and uploads, cold start without network (cache of the sign-in and why it is acceptable, app shell, Android limit), warming up the Firestore cache, preloading map tiles for offline (basemap.at only, own cache, `ignoreVary`), marking empty lists offline (`fromCache`, `includeMetadataChanges`), breathing apparatus warnings offline (alarm clock, wake lock, native notification, rescheduling), limits (no sync between devices offline, last write wins) |
+| [docs/live-standort.md](docs/live-standort.md) | Live location of responders: why one document per device and not per user, coupling of the document ID to the Firestore rules, why the heartbeat does not depend on geolocation, the two time limits, device label on the marker |
+| [docs/strassen-routing.md](docs/strassen-routing.md) | Routing along roads for hose lines and lines |
+| [docs/loeschwasserfoerderung.md](docs/loeschwasserfoerderung.md) | Water supply along the hose line: friction table and its source, optional pipe hydraulics (Swamee-Jain) including material assumptions and coupling loss, why the table already includes the couplings, cross-section as a slider and the canonical form of `dimension`, elevation data, pump locations, length and hose division on the map |
+| [docs/einsatzmittel-staerke.md](docs/einsatzmittel-staerke.md) | Strength of the resources: the notation "1:8" and who the `1` is, what the field `besatzung` stores and why it is read tolerantly, fallback to the crew assignment, type of resource (`kategorie`) and why bodies and trailers count no leader and take no persons, own versus foreign vehicles in the crew (grouping by fire department, collapsed sections), vehicles under a tactical unit (`tacticalUnitId`, strength as a sum without double counting, moving including vehicles), units under units as a tree (`unit-tree.ts`, cycles), overview by incident location |
+| [docs/pendelverkehr.md](docs/pendelverkehr.md) | Water shuttle along the line and the comparison with pumping: cycle formula, filling-point limit, trip routing, planning values for setup time, page "Löschwasserversorgung" |
+| [docs/dammbau-sandsaecke.md](docs/dammbau-sandsaecke.md) | Sandbag demand for building a dam along the line: laying and filling rate tables of the training document LU TE3 and their cross-check, construction methods, freeboard, logistics, sum over several dam sections |
+| [docs/einsatzort-ebenen.md](docs/einsatzort-ebenen.md) | Layer per incident location: switch `locationLayers` on the firecall and why off by default, layer only on the first assignment (`layer` on the incident location), catching up when switching on, moving back to "Einsatz", why switching off deletes no layers, incident location marker in the overlay of its layer |
+| [docs/koordinaten.md](docs/koordinaten.md) | Reading and writing coordinates: the notations on the item, zone choice for UTM and BMN, why the easting reveals the meridian strip, map links, what is deliberately missing |
+| [docs/karte-mehrfachauswahl.md](docs/karte-mehrfachauswahl.md) | Multi-selection on the map: own store instead of the editor context, registration of the visible layers (`map.hasLayer`), what moves along (one point inside the box is enough; no drawings and water levels), fields when moving including history state and audit log, preview without jumping back, gestures (Shift + drag, selection mode for touch, box zoom off) |
+| [docs/kartenlayer.md](docs/kartenlayer.md) | Map layers in `tiles.ts`: tile size of the WMS layers, GetCapabilities of the services, layer IDs Burgenland, WISA tile cache (without capabilities), airspace from Austro Control (layer choice, terms, 403 with `Origin`, why not the UAS geozones) |
+| [docs/verkehrsmeldungen.md](docs/verkehrsmeldungen.md) | Traffic reports on the map: one layer, source EVIS.AT for all of Austria (region `AT`, `EVIS_REGIONS`), why no longer the ASFINAG content portal with its own motorway network and what is missing as a result, why not smaller packages per area, why not the state of Burgenland (press text only), license terms (personal key only on the server, no downgrading, load limits and cache also after errors, `TrafficRegulations` still open), gzip without Content-Encoding, checksum before fetching, reading only on a changed checksum versus a time window per minute, memory (removing blocks before parsing, situation by situation, texts as own copies), route per direction with the supplied geometry, dashed straight line without geometry, UUIDs in the text, mapping the secret only with a version, reloading only when leaving the extended viewport |
+| [docs/hoehenmodell.md](docs/hoehenmodell.md) | Own elevation model: BEV data source, height datum and calibration, tile scheme, import and contour lines |
+| [docs/gelaende-3d.md](docs/gelaende-3d.md) | 3D view of the terrain: mesh in Mercator, locally metric scene, vertical exaggeration, texture from the map tiles |
+| [docs/wasserstandsmodell.md](docs/wasserstandsmodell.md) | Water level model: flood fill, bands on the item, symbology, coupling to the sandbag calculator |
+| [docs/mcp-server.md](docs/mcp-server.md) | MCP server and OAuth 2.1: own authorization server, DCR and CIMD, scopes, tool set with two callers, bug report tools (admin scope, why not behind `MCP_WRITE_ENABLED`), signing key and operations |
+| [docs/lagekarte-austausch.md](docs/lagekarte-austausch.md) | Import and export for lagekarte.info: observed format, coupling markers, `ffnd` block, symbol catalog and its gaps |
+| [docs/eigene-kartenebenen.md](docs/eigene-kartenebenen.md) | Own WMS/WMTS map layers per firecall: "Kartenebene" versus "Ebene", permissions and why the Firestore rules check nothing, GetCapabilities via the server, display in the layer control |
+| [docs/atemschutz-ablauf.md](docs/atemschutz-ablauf.md) | Who does what — with and without a breathing apparatus staging area: allocation versus mission order, where the clock starts, what goes into the operational diary |
+| [docs/atemschutzsammelplatz.md](docs/atemschutzsammelplatz.md) | Breathing apparatus staging area: why every deployment of a team is its own row, the six identifiers of the cylinder search and why the barcode column of the Sybos export is not enough on its own, duplicate handling on import, permissions, camera in the Android app, defect generalization, why the filling log lives under the group, filling station as a device type, presets for `verrechnen` and `zweck`, who may change a filling afterwards, print/CSV export/CSV import of the filling log, billing of fillings: tariff choice, permission, cancellation, allocation to a tactical unit |
+| [docs/atemschutzueberwachung.md](docs/atemschutzueberwachung.md) | Breathing apparatus monitoring (operating time control): why its own page and not a tab of the staging area, why the same team collection, pressure checks as an array, computed operating time and its cross-check against FH-06, return pressure = twice the pressure drop on the way in, third marks versus measured consumption, device set from the inventory, devices on the team, warnings on two paths (Cloud Scheduler and FCM plus the open page), payload in the service worker, redeployment and handover back to the staging area, what "Trupp übernehmen" does, tactical unit on the team (`entsendetAn`), the categories ASSP and "nicht zugeordnet", tabs per unit and "meine Einheit" as a device setting, a started retreat ends the warnings, pause with a closed lung demand valve (`pause` on the pressure check, paused time is no breathing time, warnings rest, widget without countdown) and status buttons on the map, pressure history as a chart, seconds in the time fields, push permission on the device, minimum measuring window of the measured consumption, lead time of the alert versus the color threshold of the map, superseded third marks, warnings as a snackbar on the page, mission order as its own dialog, operational diary entries and their marker, monitoring without takeover, control via the voice assistant: team assignment from what was said and asking back only for unusual values |
+| [docs/gruppen-stammdaten.md](docs/gruppen-stammdaten.md) | Sender, bank details and logo per group: why they live together, why no receipt is created without them, why the logo must not be an SVG, Storage path and signing |
+| [docs/logo-und-icons.md](docs/logo-und-icons.md) | Logo and app icons: drafts in `docs/design/` and `npm run icons`, why JPEG instead of a traced SVG, cutting out with soft edges, favicon on a white tile, Android blue versus web white, DEV icons, why the red of the logo is not `secondary` |
+| [docs/geraete-lager.md](docs/geraete-lager.md) | Equipment & material: Sybos export with one row per article and storage location, `lagerortKey` as import identity, why `verbrauchsmaterial` is a flag and not the material type, assigning equipment versus consuming material, why `bestandGesamt` is maintained and the minimum stock applies per article, consumption via reconciliation (`reconcileVerbrauch`) through the offline queue and why that is idempotent, reorder mail only when falling below, sent to the defect e-mail, maintained by group admin and Gerätemeister, why breathing apparatus stays separate, why the import never silently overwrites booked stock, sets: why its own collection and single entries with `setZuordnungId`, the set article as its own entry, code rule "set wins", fixed storage location with fallback, batches: split within the storage location instead of its own stock row, FEFO in the client, "Charge prüfen", trimming when lowering, expiry mail, history per article (log kinds in `geraetBuchung`, values as text, assignments via the queue) |
+| [docs/bekleidung.md](docs/bekleidung.md) | Clothing management: single items versus quantity per article type, private ownership, wash counter with legacy count and program, Bekleidungswart role and why the Firestore rule reads the user document, writing only via server actions in transactions, batches for quantity articles as their own stock documents (and why not like the equipment), one-time Excel import and the quirks of the file, merging article types (in the preview and afterwards, manufacturer as batch), switching from single to quantity and what is lost, collapsible lists in stock and items, storage instead of a person on import, handing over to another person without a stock booking, remarks on article, item and issue |
+| [docs/personal.md](docs/personal.md) | Personnel per group (`groups/{groupId}/person`) and the page `/personal`: why one list for Fahrtenbuch, clothing and breathing apparatus, qualifications `kraftfahrer` (missing → yes) and `atemschutztraeger` (missing → no) and where they filter, who maintains it, why not under `/admin`, user accounts and BlaulichtSMS ID on the personnel entry |
+| [docs/rettungskarten.md](docs/rettungskarten.md) | Rescue sheets from the Euro Rescue catalog: why no deep link into the app, the open API of Euro NCAP, cache, mapping registration → variant |
+| [docs/objektplaene.md](docs/objektplaene.md) | Documents for risk objects and endangered objects (both kinds together, kind as path, one rule for both), storage under the object instead of in the cluster, sharing with groups (`groups` on the object, metadata `groups` on the file instead of `firestore.get`, permission `risikoobjekte.manage`, objects created by group admins, GIS objects only linked), indexing in the browser on upload, detection of the detector ID `Gruppe/Melder` and its exclusions, normalized boxes via the pdfjs viewport, page text for full-text search and its limit, search by detector or text, viewer (canvas limit, pinch zoom), offline cache per SHA-256, sync with the Drive link on the object (on open, md5 or version, Google documents as PDF export, fixed document ID, pdfjs worker under Node, service account in the Shared Drive), text recognition of scanned plans with Cloud Vision (asynchronous via the bucket, EU endpoint, detectors via character boxes, `ocr` as a one-time attempt), re-reading per plan and for all under Admin Actions, syncing all Drive folders at once, pressing Enter again jumps to the hit again, what is missing |
 
 ## Commands
 
@@ -76,9 +76,9 @@ npm run test         # Run Vitest tests once
 npm run test:watch   # Run Vitest in watch mode
 npm run test:coverage # Run Vitest with coverage report (coverage/)
 npm run check        # Run all checks: typecheck, lint, tests, build
-npm run clean:cache  # Turbopack-Caches löschen, s. docs/build-und-toolchain.md
-npm run tfvars:dev   # Deploy-Variablen für terraform aus dem laufenden Dienst holen
-npm run tfvars:prod  # dito für prod (siehe „Deployment")
+npm run clean:cache  # Delete Turbopack caches, see docs/build-und-toolchain.md
+npm run tfvars:dev   # Fetch deploy variables for terraform from the running service
+npm run tfvars:prod  # same for prod (see "Deployment")
 NO_COLOR=1 npm run test  # Run tests without ANSI colors (easier to parse output)
 ```
 
@@ -93,11 +93,11 @@ npx next build         # Production build
 
 Run them in order and fix errors before moving on to the next step. Only run `npm run check` when you want a single combined pass.
 
-**WICHTIG: TypeScript-Fehler dürfen NIEMALS ignoriert werden.** Auch wenn ein Fehler scheinbar vorbestehend ist, muss er untersucht und behoben werden, bevor committed wird. Kein Commit mit TSC-Fehlern.
+**IMPORTANT: TypeScript errors must NEVER be ignored.** Even if an error seems pre-existing, it must be investigated and fixed before committing. No commit with TSC errors.
 
-Der Typecheck läuft über **TypeScript 7**, das Paket `typescript` bleibt bewusst bei 6.x;
-der Turbopack-Cache wird nie kompaktiert und wächst mit jedem Build; der Android-Build
-braucht **JDK 21**. Begründung und Details:
+The type check runs on **TypeScript 7** while the `typescript` package deliberately stays on 6.x;
+the Turbopack cache is never compacted and grows with every build; the Android build
+needs **JDK 21**. Reasons and details:
 [docs/build-und-toolchain.md](docs/build-und-toolchain.md).
 
 Data import scripts (require `GOOGLE_APPLICATION_CREDENTIALS` env var):
@@ -107,8 +107,8 @@ npm run extract <har-file> <prefix>   # Parse HAR files from Burgenland GIS
 npm run import <type> <csv-file>      # Import CSV to Firestore
 npm run clusterHydrants               # Generate geohashed clusters
 npm run updateClusters                # Update cluster data in Firestore
-npm run terrainCalibrate              # Versatzgitter EVRF2000 → müA, s. docs/hoehenmodell.md
-npm run terrainImport                 # Terrainkacheln aus dem BEV-ALS-DGM bauen und hochladen
+npm run terrainCalibrate              # Offset grid EVRF2000 → müA, see docs/hoehenmodell.md
+npm run terrainImport                 # Build terrain tiles from the BEV ALS DGM and upload them
 ```
 
 ## Git Worktrees
@@ -118,7 +118,7 @@ Use `.worktrees/` directory for git worktrees (project-local, hidden).
 Set up a worktree with the script, not with a bare `git worktree add`:
 
 ```bash
-npm run worktree -- <branch>              # e.g. fix/123-kurzbeschreibung
+npm run worktree -- <branch>              # e.g. fix/123-short-description
 npm run worktree -- <branch> --base main  # other base (default: origin/main)
 npm run worktree -- <branch> --no-install # skip npm install
 ```
@@ -135,74 +135,76 @@ that every worktree needs go into `LOCAL_FILES` in the script.
 
 `next-env.d.ts` is gitignored — Next.js regenerates it on every `dev`/`build` and there's no need to stage or reset it.
 
-**Wichtig:** `gh push` existiert nicht. Zum Pushen immer `git push` verwenden.
+**Important:** `gh push` does not exist. Always use `git push` to push.
 
-### Arbeiten an GitHub-Issues
+### Working on GitHub Issues
 
-Wird die Arbeit an einem Issue beauftragt (z.B. „arbeite an #123", „fix #123"), gilt
-standardmäßig der Ablauf aus dem Skill `github-issue-workflow` — Issue übernehmen,
-Worktree anlegen, implementieren, Checks, PR, Worktree entfernen — ohne Rückfrage, es sei
-denn, es wird ausdrücklich etwas anderes verlangt.
+When work on an issue is requested (e.g. "work on #123", "fix #123"), the flow from the
+skill `github-issue-workflow` applies by default — take over the issue, create a worktree,
+implement, run the checks, open a PR, remove the worktree — without asking back, unless
+something else is explicitly requested.
 
-### Plan- und Spec-Dokumente (Superpowers)
+### Plan and Spec Documents (Superpowers)
 
-Alle Markdown-Dateien unter `docs/superpowers/` sind **gitignored**
-(`.gitignore`: `/docs/superpowers/**/*.md`) und werden **nicht committet**. Das betrifft insbesondere:
+All Markdown files under `docs/superpowers/` are **gitignored**
+(`.gitignore`: `/docs/superpowers/**/*.md`) and are **not committed**. This applies in particular to:
 
-- `docs/superpowers/plans/` — Implementierungspläne (Superpowers `writing-plans` / `executing-plans`)
-- `docs/superpowers/specs/` — Design-/Spec-Dokumente (Superpowers `brainstorming`)
+- `docs/superpowers/plans/` — implementation plans (Superpowers `writing-plans` / `executing-plans`)
+- `docs/superpowers/specs/` — design/spec documents (Superpowers `brainstorming`)
 
-Neue Pläne und Specs gehören daher immer in `docs/superpowers/plans/` bzw. `docs/superpowers/specs/` —
-sie bleiben rein lokale Arbeitsdokumente. Sie dürfen nicht gestaged oder mit `git add -f` erzwungen werden
-und sind auch kein Teil von PR-Änderungslisten.
+New plans and specs therefore always go into `docs/superpowers/plans/` or `docs/superpowers/specs/` —
+they stay purely local working documents. They must not be staged or forced with `git add -f`
+and are not part of PR change lists.
 
-Das ältere Verzeichnis `docs/plans/` ist weiterhin versioniert (historische Pläne/Designs).
-Dort keine neuen Dokumente ablegen.
+The older directory `docs/plans/` is still versioned (historical plans/designs).
+Do not put new documents there.
 
 ### Conventional Commits
 
-Alle Commit-Messages müssen dem [Conventional Commits](https://www.conventionalcommits.org/) Format folgen:
+All commit messages must follow the [Conventional Commits](https://www.conventionalcommits.org/) format
+and are **always in English** — subject and body, never German:
 
 ```text
 <type>[optional scope]: <description>
 ```
 
-Typen:
+Types:
 
-- `feat:` — Neues Feature (→ Minor Release)
-- `fix:` — Bugfix (→ Patch Release)
-- `chore:` — Wartung, Dependencies, CI (kein Release)
-- `docs:` — Dokumentation
-- `refactor:` — Refactoring ohne Funktionsänderung
-- `test:` — Tests hinzufügen/ändern
-- `perf:` — Performance-Verbesserung
-- `ci:` — CI/CD Änderungen
+- `feat:` — new feature (→ minor release)
+- `fix:` — bugfix (→ patch release)
+- `chore:` — maintenance, dependencies, CI (no release)
+- `docs:` — documentation
+- `refactor:` — refactoring without functional change
+- `test:` — adding/changing tests
+- `perf:` — performance improvement
+- `ci:` — CI/CD changes
 
-Breaking Changes werden mit `!` nach dem Typ oder mit `BREAKING CHANGE:` im Body markiert (→ Major Release):
+Breaking changes are marked with `!` after the type or with `BREAKING CHANGE:` in the body (→ major release):
 
 ```text
-feat!: neues Auth-System ersetzt bisheriges Login
+feat!: new auth system replaces the previous login
 ```
 
 ### Pull Requests
 
-PR-Titel im Conventional-Commit-Format, Beschreibung auf Deutsch, Label nach Commit-Typ,
-Assignee `r00tat`, `Closes #<issue>` im Body. Vorlage und Details:
-Skill `github-issue-workflow`.
+PR title in Conventional Commit format and in English (it becomes the commit message on
+`main` when squash-merging), description in German, label by commit type,
+assignee `r00tat`, `Closes #<issue>` in the body. Template and details:
+skill `github-issue-workflow`.
 
 ### Releases
 
-Semantic Versioning, Tag-Format `v<major>.<minor>.<patch>`, Beschreibung auf Deutsch nach
-den Kategorien aus `.github/release.yml`. Ablauf und Vorlage:
+Semantic Versioning, tag format `v<major>.<minor>.<patch>`, description in German (it is
+read by the users) following the categories from `.github/release.yml`. Flow and template:
 [docs/releases.md](docs/releases.md).
 
 ## Deployment
 
-Ausgerollt wird mit `tofu apply` über [terraform/](terraform/), **nicht** mit
-`gcloud run deploy`; ein `gcloud run services update-traffic` von Hand ist kein Rollback,
-sondern Drift. Ein Push auf main deployt dev, ein Release-Tag deployt prod — aus PRs wird
-nicht deployt. Rollout eines Branches, Rollback, Traffic-Tags, Revisions-Fingerabdruck und
-Projekt-Basis: [docs/deployment.md](docs/deployment.md).
+Rollouts happen with `tofu apply` via [terraform/](terraform/), **not** with
+`gcloud run deploy`; a manual `gcloud run services update-traffic` is not a rollback but
+drift. A push to main deploys dev, a release tag deploys prod — PRs are not deployed.
+Rolling out a branch, rollback, traffic tags, revision fingerprint and
+project base: [docs/deployment.md](docs/deployment.md).
 
 ## Testing (TDD)
 
@@ -215,33 +217,40 @@ Projekt-Basis: [docs/deployment.md](docs/deployment.md).
 
 Tests use **Vitest** with `@testing-library/react` and `@testing-library/jest-dom`. Place test files **directly next to** the source file they test using the `*.test.ts` / `*.test.tsx` naming convention (e.g., `utils.ts` → `utils.test.ts` in the same directory). Do **not** use `__tests__/` folders.
 
-## Sprache im Code
+## Language
 
-**Bezeichner sind englisch:** Funktionen, Variablen, Konstanten, Parameter,
-Typen, Interfaces, Komponenten, Hooks und Dateinamen neuer Module.
-**Kommentare, Doku, Testbeschreibungen und Werte dürfen deutsch sein** —
-UI-Texte, Fachbegriffe als Daten, Log-Meldungen.
+**Everything technical is in English, never German:** code and identifiers (functions,
+variables, constants, parameters, types, interfaces, components, hooks, file names of new
+modules), comments in code (including JSDoc), test descriptions, scripts, commit messages,
+PR titles and the rules in this file and in `.claude/`.
+
+**German stays only where users read it:**
+
+- UI texts in `messages/de.json` (and domain terms stored as data)
+- Log and error messages a user has to understand
+- The background documentation under `docs/` and `content/docs/`
+- PR descriptions and release notes
 
 ```ts
-// Richtig:
+// Right:
 export function findSimilar(devices: AtemschutzGeraet[], raw: string) { … }
 const SCAN_CONFIRMATIONS = 3;
 
-// Falsch:
+// Wrong:
 export function findAehnlich(geraete: AtemschutzGeraet[], raw: string) { … }
 const SCAN_BESTAETIGUNGEN = 3;
 ```
 
-Ausnahmen:
+Exceptions:
 
-- **Persistierte Feldnamen** in Firestore (`inventarNr`, `flaschenNummer`,
-  `atemschutzTrupp`) und Message-Schlüssel bleiben, wie sie sind. Sie umzubenennen
-  ist eine Datenmigration, keine Stilfrage.
-- **Bestehender Code mit deutschen Namen** wird nicht nebenbei umbenannt. Wer
-  darin arbeitet, benennt neue Bezeichner englisch; ein Umbenennen des
-  Bestands gehört in einen eigenen `refactor:`-Commit.
-- Ein Fachbegriff ohne gute englische Entsprechung darf als Wortteil stehen,
-  wenn er im Datenmodell schon so heißt (`truppKey`, `geraetId`).
+- **Persisted field names** in Firestore (`inventarNr`, `flaschenNummer`,
+  `atemschutzTrupp`) and message keys stay as they are. Renaming them
+  is a data migration, not a matter of style.
+- **Existing code with German names or comments** is not rewritten in passing. Whoever
+  works in it writes new identifiers and comments in English; renaming or translating
+  the existing code belongs in its own `refactor:` commit.
+- A domain term without a good English equivalent may appear as part of a name
+  if the data model already uses it (`truppKey`, `geraetId`).
 
 ## Tech Stack
 
@@ -255,10 +264,10 @@ Ausnahmen:
 
 ## MUI Guidelines
 
-**Tooltip + disabled Button:** MUI Tooltip benötigt Events vom Child-Element. Ein `disabled` Button/IconButton/Fab feuert keine Events. Daher muss ein `<span>` Wrapper um das disabled Element gelegt werden:
+**Tooltip + disabled button:** MUI Tooltip needs events from its child element. A `disabled` Button/IconButton/Fab fires no events. Therefore a `<span>` wrapper must be placed around the disabled element:
 
 ```tsx
-// Richtig:
+// Right:
 <Tooltip title="Hilfe">
   <span>
     <IconButton disabled={isLoading}>
@@ -267,7 +276,7 @@ Ausnahmen:
   </span>
 </Tooltip>
 
-// Falsch (verursacht MUI-Warnung):
+// Wrong (causes an MUI warning):
 <Tooltip title="Hilfe">
   <IconButton disabled={isLoading}>
     <HelpIcon />
@@ -275,21 +284,21 @@ Ausnahmen:
 </Tooltip>
 ```
 
-Dies gilt für alle Button-Varianten (`Button`, `IconButton`, `Fab`) innerhalb von `Tooltip`.
+This applies to all button variants (`Button`, `IconButton`, `Fab`) inside a `Tooltip`.
 
-**Chip (und jedes `div`) in Typography:** `Typography` rendert je Variante ein
-Blockelement — `body1`/`body2` ein `<p>`. Ein `Chip` darin ist ein `<div>` in
-einem `<p>`, also ungültiges HTML, und React warnt zur Laufzeit mit
-„cannot be a descendant of". Deshalb `component="div"` setzen:
+**Chip (and any `div`) in Typography:** `Typography` renders a block element per
+variant — `body1`/`body2` a `<p>`. A `Chip` inside it is a `<div>` in
+a `<p>`, i.e. invalid HTML, and React warns at runtime with
+"cannot be a descendant of". Therefore set `component="div"`:
 
 ```tsx
-// Richtig:
+// Right:
 <Typography variant="body2" component="div">
   1,5 bar je 100 m
   <Chip size="small" label="abgeleitet" />
 </Typography>
 
-// Falsch (Hydration-Warnung):
+// Wrong (hydration warning):
 <Typography variant="body2">
   1,5 bar je 100 m
   <Chip size="small" label="abgeleitet" />
@@ -339,56 +348,56 @@ Call the guard at the top of every server action before any logic. For API route
 
 **Map Architecture**: `PositionedMap` → `Map` (Leaflet config) → `Clusters` (marker clustering) + layer components in `components/Map/layers/`.
 
-**Service Worker / PWA** (`@serwist/turbopack`): gebaut aus `src/worker/index.ts`, ausgeliefert
-über einen Route Handler unter `/serwist/sw.js`. Wer dort eine `process.env.*`-Variable liest,
-trägt sie in `SERVICE_WORKER_ENV_KEYS` ([serviceWorkerDefine.ts](src/server/serviceWorkerDefine.ts))
-ein — sonst scheitert die Registrierung vollständig. Details:
+**Service Worker / PWA** (`@serwist/turbopack`): built from `src/worker/index.ts`, served
+through a route handler under `/serwist/sw.js`. Whoever reads a `process.env.*` variable there
+adds it to `SERVICE_WORKER_ENV_KEYS` ([serviceWorkerDefine.ts](src/server/serviceWorkerDefine.ts))
+— otherwise the registration fails completely. Details:
 [docs/service-worker-pwa.md](docs/service-worker-pwa.md).
 
 ### Firestore Collections
 
-- `call` - Emergency calls/operations (Einsätze); `readOnly` sperrt den Einsatz in den Firestore-Regeln, `archive` ist der Vermerk der Drive-Archivierung, beide nur per Server Action (siehe [docs/einsatz-archiv.md](docs/einsatz-archiv.md))
+- `call` - Emergency calls/operations (Einsätze); `readOnly` locks the firecall in the Firestore rules, `archive` is the record of the Drive archiving, both only via server action (see [docs/einsatz-archiv.md](docs/einsatz-archiv.md))
 - `item` - Items within firecalls (hydrants, vehicles, personnel)
-- `livelocation` - Live-Standorte je Einsatz (`call/{einsatzId}/livelocation/{uid}_{deviceId}`), **ein Dokument je Gerät** (siehe [docs/live-standort.md](docs/live-standort.md))
+- `livelocation` - Live locations per firecall (`call/{einsatzId}/livelocation/{uid}_{deviceId}`), **one document per device** (see [docs/live-standort.md](docs/live-standort.md))
 - `history` - Event history entries
-- `layer` - Element-Gruppierung je Einsatz (**nicht** Kartenebenen)
-- `mapLayer` - Eigene WMS-/WMTS-Kartenebenen je Einsatz (siehe [docs/eigene-kartenebenen.md](docs/eigene-kartenebenen.md))
-- `user` - User profiles with authorization; Gruppenrollen in `groupRoles` (Quelle) plus abgeleitet `groupPerms`/`permsAny` für die Firestore-Regeln, geschrieben nur über `writeUserRoles()`; Heimatgruppe `homeGroup` als Vorauswahl der Gruppenseiten und neuer Einsätze, keine Berechtigung, geschrieben nur über `writeHomeGroup()` (siehe [docs/berechtigungen.md](docs/berechtigungen.md))
-- `userSettings` - UI-Einstellungen je Benutzer (`userSettings/{uid}`): Sprache `language` (per Server Action) und Menü-Favoriten `menuFavorites` (geordnete Liste fester Menüpunkt-IDs aus `src/components/site/drawerItems.tsx`, im Browser geschrieben). Lesen und schreiben nur der Benutzer selbst und Admins
-- `widgetDevice` - Registrierung je App-Installation für die Daten-Widgets der Android-App (`widgetDevice/{installationId}`): `uid`, FCM-`token`, gewählter Einsatz `firecallId` (Atemschutz), Gruppen `groups` aus der Sitzung (Zusagen), Widget-Typen `widgets`. Nur der Server liest und schreibt; angemeldet über `registerWidgetDevice` (siehe [docs/startbildschirm.md](docs/startbildschirm.md))
-- `person` - Personalstand je Gruppe (`groups/{groupId}/person`): Name, Kontakt, BlaulichtSMS-ID, Benutzerkonten (`userIds`), Qualifikationen `kraftfahrer`/`atemschutztraeger`, Reservestand `reserve` (nicht in den Auswahllisten von Einsatz, Fahrtenbuch, Atemschutz und Füllprotokoll, aber weiter Mitglied), Rang je BlaulichtSMS-Qualifikation `qualifikationRang` und Kürzel nur in der Einsatzkarte `zusatzQualifikationen` (etwa TEC, zählen in der Einteilung wie BlaulichtSMS-Qualifikationen; siehe [docs/einteilung-vorschlag.md](docs/einteilung-vorschlag.md)). Eine Liste für Fahrtenbuch, Bekleidung und Atemschutz, gepflegt auf `/personal` (siehe [docs/personal.md](docs/personal.md))
-- `blaulichtSmsIncident` - Sperrdokument je Einsatz aus BlaulichtSMS-Alarmen (`{groupId}_{Hauptalarm}` → `firecallId`), damit zwei gleichzeitige Aufrufe von `POST /api/einsatz` keinen zweiten Einsatz anlegen; nur der Server schreibt (siehe [docs/blaulicht-sms.md](docs/blaulicht-sms.md))
+- `layer` - Item grouping per firecall (**not** map layers)
+- `mapLayer` - Own WMS/WMTS map layers per firecall (see [docs/eigene-kartenebenen.md](docs/eigene-kartenebenen.md))
+- `user` - User profiles with authorization; group roles in `groupRoles` (source) plus derived `groupPerms`/`permsAny` for the Firestore rules, written only via `writeUserRoles()`; home group `homeGroup` as preselection of the group pages and new firecalls, no permission, written only via `writeHomeGroup()` (see [docs/berechtigungen.md](docs/berechtigungen.md))
+- `userSettings` - UI settings per user (`userSettings/{uid}`): language `language` (via server action) and menu favorites `menuFavorites` (ordered list of fixed menu item IDs from `src/components/site/drawerItems.tsx`, written in the browser). Read and written only by the user themselves and admins
+- `widgetDevice` - Registration per app installation for the data widgets of the Android app (`widgetDevice/{installationId}`): `uid`, FCM `token`, chosen firecall `firecallId` (breathing apparatus), groups `groups` from the session (commitments), widget types `widgets`. Only the server reads and writes; registered via `registerWidgetDevice` (see [docs/startbildschirm.md](docs/startbildschirm.md))
+- `person` - Personnel per group (`groups/{groupId}/person`): name, contact, BlaulichtSMS ID, user accounts (`userIds`), qualifications `kraftfahrer`/`atemschutztraeger`, reserve status `reserve` (not in the selection lists of firecall, Fahrtenbuch, breathing apparatus and filling log, but still a member), rank per BlaulichtSMS qualification `qualifikationRang` and codes only in the Einsatzkarte `zusatzQualifikationen` (such as TEC, they count in the assignment like BlaulichtSMS qualifications; see [docs/einteilung-vorschlag.md](docs/einteilung-vorschlag.md)). One list for Fahrtenbuch, clothing and breathing apparatus, maintained on `/personal` (see [docs/personal.md](docs/personal.md))
+- `blaulichtSmsIncident` - Lock document per firecall from BlaulichtSMS alarms (`{groupId}_{Hauptalarm}` → `firecallId`), so two simultaneous calls of `POST /api/einsatz` do not create a second firecall; only the server writes (see [docs/blaulicht-sms.md](docs/blaulicht-sms.md))
 - `clusters6` - Geohashed hydrant clusters
-- `risikoobjekt/{id}/dokument`, `gefahrobjekt/{id}/dokument` - Unterlagen zu einem Risikoobjekt bzw. gefährdeten Objekt (Datei in Storage unter `{art}/{id}/`) mit Seitentext und Melderindex; lesen nur Mitglieder der Gruppen in `groups` am Objekt (und Admins), anlegen mit `risikoobjekte.manage` in einer dieser Gruppen, sonst Server Actions (siehe [docs/objektplaene.md](docs/objektplaene.md))
-- `bugReport` - In-App Bug-Reports & Feature-Requests (siehe unten)
-- `appConfig` - App-weite Konfiguration (u.a. Dokument `bugReport` mit Empfänger-E-Mails, `permissionsMigration` mit dem Stand der Rollen-Migration)
-- `atemschutzGeraet` - Atemschutz-Ausrüstung je Gruppe (`groups/{groupId}/atemschutzGeraet`, siehe [docs/atemschutzsammelplatz.md](docs/atemschutzsammelplatz.md))
-- `atemschutzFuellung` - Füllprotokoll je Gruppe (`groups/{groupId}/atemschutzFuellung`), mit `firecallId` als Einsatzbezug und `zweck` als Anlass. Ändern/Löschen nur durch den Erfasser (Firestore-Regel) bzw. den Gruppen-Admin (Server Action), nie nach der Verrechnung
-- `atemschutzRechnung`, `atemschutzEmpfaenger`, `atemschutzConfig` - Verrechnung der Flaschenfüllungen je Gruppe, lesen nur mit `kostenersatz.use` in der Gruppe; **ohne** Absender und Bankverbindung, die liegen in `groupConfig` (siehe [docs/atemschutzsammelplatz.md](docs/atemschutzsammelplatz.md))
-- `groupConfig` - Stammdaten einer Gruppe: Absender, Bankverbindung und Logo (`groups/{groupId}/groupConfig/stammdaten`). Von Kostenersatz **und** Atemschutz-Verrechnung gelesen (siehe [docs/gruppen-stammdaten.md](docs/gruppen-stammdaten.md)); außerdem die Funktionen der Besatzung samt Kürzel und Farben (`groups/{groupId}/groupConfig/crewFunktionen`, siehe [docs/monitor-einbindung.md](docs/monitor-einbindung.md), „Funktionen der Besatzung“) und die Einteilungsregeln für den Einteilungsvorschlag (`groups/{groupId}/groupConfig/einteilung`, schreiben nur Server Action mit `personal.manage`, siehe [docs/einteilung-vorschlag.md](docs/einteilung-vorschlag.md))
-- `kostenersatzConfig` - Mailvorlagen des Kostenersatzes je Gruppe (`groups/{groupId}/kostenersatzConfig/email`), lesen nur mit `kostenersatz.use` in der Gruppe. Die Berechnungen am Einsatz (`call/{id}/kostenersatz`) verlangen `kostenersatz.use` in der Gruppe des Einsatzes, Gäste nie (siehe [docs/berechtigungen.md](docs/berechtigungen.md))
-- `atemschutzTrupp` - Bereitstellungen der Atemschutztrupps je Einsatz (`call/{firecallId}/atemschutzTrupp`). Trägt **beides**: die Logistik des Sammelplatzes und die Felder der Atemschutzüberwachung (`abfragen`, `ueberwachungUids`, `ueberwachungSeit`/`ueberwachungBis` als Zeitraum der Zeitkontrolle, `warnungen`, Gerätesatz) — ein Trupp ist ein Trupp (siehe [docs/atemschutzueberwachung.md](docs/atemschutzueberwachung.md))
-- `atemschutzAusgabe` - Ausgabe der Ausrüstung am Sammelplatz je Einsatz
-- `geraet` - Geräte und Lagerartikel je Gruppe (`groups/{groupId}/geraet`, ID = Sybos-`ID`), mit Flag `verbrauchsmaterial`, `mindestbestand` und mitgeführtem `bestandGesamt`. Atemschutz liegt **nicht** hier (siehe [docs/geraete-lager.md](docs/geraete-lager.md))
-- `geraetBestand` - Bestand je Artikel und Lagerort (`groups/{groupId}/geraetBestand`, Import-Identität über `lagerortKey`), mit Chargen-Aufteilung `chargen`
-- `geraetBuchung` - Protokoll jeder Mengenänderung **und** jeder Änderung an Stammdaten, Chargen, Lagerorten, Sets und Geräte-Zuordnungen je Gruppe (`groups/{groupId}/geraetBuchung`, Historie, siehe [docs/geraete-lager.md](docs/geraete-lager.md)). `geraet`, `geraetBestand` und `geraetBuchung` schreiben nur Server Actions
-- `geraetSet` - Sets für Geräte und Material je Gruppe (`groups/{groupId}/geraetSet`): Name, Codes, Inhalte, optional an einen Sybos-Set-Artikel gebunden. Schreiben nur Server Actions; im Einsatz entstehen daraus Einzeleinträge in `geraetEinsatz` mit `setZuordnungId` (siehe [docs/geraete-lager.md](docs/geraete-lager.md), Abschnitt „Sets")
-- `geraetEinsatz` - Zuordnung und Verbrauch von Geräten/Material im Einsatz (`call/{firecallId}/geraetEinsatz`), lokal geschrieben; das Abbuchen gleicht `syncGeraetVerbrauch` nach
-- `bekleidungArtikel`, `bekleidungStueck`, `bekleidungBestand`, `bekleidungAusgabe`, `bekleidungWaesche` - Bekleidungsverwaltung je Gruppe (`groups/{groupId}/…`): Artikeltypen, Einzelstücke, Mengenbestand je Größe und Charge, Ausgabe-Verlauf, Waschgänge. Lesen nur mit dem Recht `bekleidung.read` in der Gruppe (Bekleidungswart, Gruppen-Admin) oder als Admin; schreiben nur Server Actions (siehe [docs/bekleidung.md](docs/bekleidung.md))
-- `monitorLink` - Monitor-Links für das BlaulichtSMS-Dashboard (`monitorLink/{token}`), Token = Dokument-ID; nur Server Actions lesen und schreiben (siehe [docs/monitor-einbindung.md](docs/monitor-einbindung.md))
-- `firecallArchive`, `firecallArchiveConfig` - Archivvermerk je Einsatz (bleibt nach dem Löschen) und Archivordner je Gruppe; nur Server Actions (siehe [docs/einsatz-archiv.md](docs/einsatz-archiv.md))
-- `oauthClients`, `oauthAuthCodes`, `oauthRefreshTokens`, `oauthConsents` - OAuth-Authorization-Server des MCP-Zugangs, rein serverseitig (siehe [docs/mcp-server.md](docs/mcp-server.md))
+- `risikoobjekt/{id}/dokument`, `gefahrobjekt/{id}/dokument` - Documents for a risk object or endangered object (file in Storage under `{art}/{id}/`) with page text and detector index; read only by members of the groups in `groups` on the object (and admins), created with `risikoobjekte.manage` in one of these groups, otherwise server actions (see [docs/objektplaene.md](docs/objektplaene.md))
+- `bugReport` - In-app bug reports & feature requests (see below)
+- `appConfig` - App-wide configuration (among others document `bugReport` with recipient e-mails, `permissionsMigration` with the state of the role migration)
+- `atemschutzGeraet` - Breathing apparatus equipment per group (`groups/{groupId}/atemschutzGeraet`, see [docs/atemschutzsammelplatz.md](docs/atemschutzsammelplatz.md))
+- `atemschutzFuellung` - Filling log per group (`groups/{groupId}/atemschutzFuellung`), with `firecallId` as the firecall link and `zweck` as the occasion. Changed/deleted only by the person who recorded it (Firestore rule) or the group admin (server action), never after billing
+- `atemschutzRechnung`, `atemschutzEmpfaenger`, `atemschutzConfig` - Billing of cylinder fillings per group, read only with `kostenersatz.use` in the group; **without** sender and bank details, those live in `groupConfig` (see [docs/atemschutzsammelplatz.md](docs/atemschutzsammelplatz.md))
+- `groupConfig` - Master data of a group: sender, bank details and logo (`groups/{groupId}/groupConfig/stammdaten`). Read by Kostenersatz **and** breathing apparatus billing (see [docs/gruppen-stammdaten.md](docs/gruppen-stammdaten.md)); also the crew functions including codes and colors (`groups/{groupId}/groupConfig/crewFunktionen`, see [docs/monitor-einbindung.md](docs/monitor-einbindung.md), "Funktionen der Besatzung") and the assignment rules for the assignment suggestion (`groups/{groupId}/groupConfig/einteilung`, written only by a server action with `personal.manage`, see [docs/einteilung-vorschlag.md](docs/einteilung-vorschlag.md))
+- `kostenersatzConfig` - Mail templates of the Kostenersatz per group (`groups/{groupId}/kostenersatzConfig/email`), read only with `kostenersatz.use` in the group. The calculations on the firecall (`call/{id}/kostenersatz`) require `kostenersatz.use` in the firecall's group, guests never (see [docs/berechtigungen.md](docs/berechtigungen.md))
+- `atemschutzTrupp` - Deployments of the breathing apparatus teams per firecall (`call/{firecallId}/atemschutzTrupp`). Carries **both**: the logistics of the staging area and the fields of the breathing apparatus monitoring (`abfragen`, `ueberwachungUids`, `ueberwachungSeit`/`ueberwachungBis` as the period of the time control, `warnungen`, device set) — a team is a team (see [docs/atemschutzueberwachung.md](docs/atemschutzueberwachung.md))
+- `atemschutzAusgabe` - Issue of equipment at the staging area per firecall
+- `geraet` - Equipment and stock articles per group (`groups/{groupId}/geraet`, ID = Sybos `ID`), with flag `verbrauchsmaterial`, `mindestbestand` and maintained `bestandGesamt`. Breathing apparatus does **not** live here (see [docs/geraete-lager.md](docs/geraete-lager.md))
+- `geraetBestand` - Stock per article and storage location (`groups/{groupId}/geraetBestand`, import identity via `lagerortKey`), with batch split `chargen`
+- `geraetBuchung` - Log of every quantity change **and** every change to master data, batches, storage locations, sets and equipment assignments per group (`groups/{groupId}/geraetBuchung`, history, see [docs/geraete-lager.md](docs/geraete-lager.md)). `geraet`, `geraetBestand` and `geraetBuchung` are written only by server actions
+- `geraetSet` - Sets for equipment and material per group (`groups/{groupId}/geraetSet`): name, codes, contents, optionally bound to a Sybos set article. Written only by server actions; at a firecall they produce single entries in `geraetEinsatz` with `setZuordnungId` (see [docs/geraete-lager.md](docs/geraete-lager.md), section "Sets")
+- `geraetEinsatz` - Assignment and consumption of equipment/material at a firecall (`call/{firecallId}/geraetEinsatz`), written locally; `syncGeraetVerbrauch` reconciles the booking
+- `bekleidungArtikel`, `bekleidungStueck`, `bekleidungBestand`, `bekleidungAusgabe`, `bekleidungWaesche` - Clothing management per group (`groups/{groupId}/…`): article types, single items, quantity stock per size and batch, issue history, wash cycles. Read only with the permission `bekleidung.read` in the group (Bekleidungswart, group admin) or as admin; written only by server actions (see [docs/bekleidung.md](docs/bekleidung.md))
+- `monitorLink` - Monitor links for the BlaulichtSMS dashboard (`monitorLink/{token}`), token = document ID; only server actions read and write (see [docs/monitor-einbindung.md](docs/monitor-einbindung.md))
+- `firecallArchive`, `firecallArchiveConfig` - Archive record per firecall (stays after deletion) and archive folder per group; only server actions (see [docs/einsatz-archiv.md](docs/einsatz-archiv.md))
+- `oauthClients`, `oauthAuthCodes`, `oauthRefreshTokens`, `oauthConsents` - OAuth authorization server of the MCP access, purely server-side (see [docs/mcp-server.md](docs/mcp-server.md))
 
 ## Bug Reports / Feedback
 
-In-App-Bug-Reports und Feature-Requests landen in der Firestore-Collection `bugReport`
-([src/components/bugReport/](src/components/bugReport/)), verwaltet unter `/admin/bug-reports`.
-**Produktive Reports liegen in der Default-Datenbank `(default)` des Prod-Projekts**, nicht in
-`ffndev`. Der Melder sieht seine Reports unter `/meine-meldungen` (nur Status, Lösung
-`resolution` und Kommentare mit `visibility: 'reporter'`). Firestore-Zugriff nur über
-`src/server/bugReport/bugReportService.ts`. Abfrage über den Firebase MCP oder den eigenen
-MCP-Server (Scopes `bugreport:read`/`bugreport:write`), Bearbeitung, Verlauf und
-Screenshot-Aufnahme: [docs/bug-reports.md](docs/bug-reports.md).
+In-app bug reports and feature requests land in the Firestore collection `bugReport`
+([src/components/bugReport/](src/components/bugReport/)), managed under `/admin/bug-reports`.
+**Production reports live in the default database `(default)` of the prod project**, not in
+`ffndev`. The reporter sees their reports under `/meine-meldungen` (only status, resolution
+`resolution` and comments with `visibility: 'reporter'`). Firestore access only via
+`src/server/bugReport/bugReportService.ts`. Querying via the Firebase MCP or the own
+MCP server (scopes `bugreport:read`/`bugreport:write`), editing, history and
+screenshot capture: [docs/bug-reports.md](docs/bug-reports.md).
 
 ## German Terminology
 
@@ -413,38 +422,38 @@ Required environment variables (see `.env.local`):
 - Firebase config (`NEXT_PUBLIC_FIREBASE_*`)
 - `NEXT_PUBLIC_FIRESTORE_DB` - `ffndev` for dev, empty/default for prod
 - `NEXTAUTH_SECRET`, `NEXTAUTH_URL`
-- `PASSKEY_ALLOWED_ORIGINS` (optional) — komma-separierte Allowlist erlaubter
-  Origins; ohne sie gilt `NEXTAUTH_URL` plus localhost. Siehe
+- `PASSKEY_ALLOWED_ORIGINS` (optional) — comma-separated allow list of permitted
+  origins; without it `NEXTAUTH_URL` plus localhost apply. See
   [docs/auth-und-origins.md](docs/auth-und-origins.md).
-- `CRON_INVOKER_EMAILS` — Allowlist der Service-Account-Adressen, die
-  zeitplan-gesteuerte Endpoints aufrufen dürfen (auch die Aufrufe aus Cloud
-  Tasks). **Pflicht:** ohne die Variable lehnt `cronRequired` jeden Aufruf ab
-  (fail closed). Siehe [docs/auth-und-origins.md](docs/auth-und-origins.md).
-- `ATEMSCHUTZ_TASKS_QUEUE`, `ATEMSCHUTZ_TASKS_INVOKER` (optional) — Queue-Pfad
-  und OIDC-Konto für die Termine der Atemschutzwarnungen. Ohne sie wird nichts
-  geplant und es bleibt beim Netz-Zeitplan; lokal der Normalfall. Siehe
+- `CRON_INVOKER_EMAILS` — allow list of the service account addresses that may
+  call schedule-driven endpoints (including the calls from Cloud
+  Tasks). **Required:** without the variable `cronRequired` rejects every call
+  (fail closed). See [docs/auth-und-origins.md](docs/auth-und-origins.md).
+- `ATEMSCHUTZ_TASKS_QUEUE`, `ATEMSCHUTZ_TASKS_INVOKER` (optional) — queue path
+  and OIDC account for the appointments of the breathing apparatus warnings. Without them nothing
+  is scheduled and the network schedule remains; the normal case locally. See
   [docs/atemschutzueberwachung.md](docs/atemschutzueberwachung.md).
-- `CRON_OIDC_AUDIENCE` (optional) — erwartete Audience des OIDC-Tokens. Ohne
-  Angabe gilt `getBaseUrl()`. Nötig, wenn Cloud Scheduler auf die
-  `run.app`-URL zeigt, die App aber unter der Custom Domain läuft.
-- `MCP_OAUTH_SIGNING_KEY` — RSA-Privatschlüssel (PKCS#8 PEM) des
-  OAuth-Authorization-Servers. In der Cloud aus dem Secret Manager, lokal als
-  Umgebungsvariable. Siehe [docs/mcp-server.md](docs/mcp-server.md).
-- `MCP_WRITE_ENABLED` — schaltet die schreibenden MCP-Tools für Einsatzdaten frei. In
-  dev und prod an; `"false"` dient als Notaus. Die Bug-Report-Tools (nur Admins) hängen nicht daran.
-- `GEMINI_LIVE_API_KEY` (optional) — API-Key der Gemini Developer API, aus dem
-  die Server Action die kurzlebigen Tokens der Live-Sitzung prägt. **Nicht** der
-  öffentliche Browser-Key, sondern ein eigener, ausschließlich auf
-  `generativelanguage.googleapis.com` eingeschränkter Key, den Terraform
-  anlegt und selbst in den Secret Manager schreibt. Ohne ihn fällt der
-  Sprach-Assistent auf den Einzelaufruf zurück — lokal der Normalfall. Siehe
-  [docs/ai-sprachassistent.md](docs/ai-sprachassistent.md) und
+- `CRON_OIDC_AUDIENCE` (optional) — expected audience of the OIDC token. Without
+  it `getBaseUrl()` applies. Needed when Cloud Scheduler points to the
+  `run.app` URL while the app runs under the custom domain.
+- `MCP_OAUTH_SIGNING_KEY` — RSA private key (PKCS#8 PEM) of the
+  OAuth authorization server. In the cloud from Secret Manager, locally as an
+  environment variable. See [docs/mcp-server.md](docs/mcp-server.md).
+- `MCP_WRITE_ENABLED` — enables the writing MCP tools for firecall data. On in
+  dev and prod; `"false"` serves as an emergency stop. The bug report tools (admins only) do not depend on it.
+- `GEMINI_LIVE_API_KEY` (optional) — API key of the Gemini Developer API from which
+  the server action mints the short-lived tokens of the live session. **Not** the
+  public browser key, but a separate key restricted exclusively to
+  `generativelanguage.googleapis.com`, which Terraform
+  creates and writes into Secret Manager itself. Without it the
+  voice assistant falls back to the single call — the normal case locally. See
+  [docs/ai-sprachassistent.md](docs/ai-sprachassistent.md) and
   [docs/api-keys.md](docs/api-keys.md).
-- `NEXT_PUBLIC_FIREBASE_AUTH_PROXY` (optional) — `true` lässt den
-  Firebase-Auth-Handler unter der eigenen Domain laufen statt auf
-  `firebaseapp.com`; nötig für den Google-Login in WebKit-Browsern. Je Gerät
-  mit `?authProxy=1` umschaltbar. **Jede Origin braucht dafür einen
-  Redirect-URI-Eintrag am OAuth-Client.** Siehe
+- `NEXT_PUBLIC_FIREBASE_AUTH_PROXY` (optional) — `true` runs the
+  Firebase auth handler under the own domain instead of on
+  `firebaseapp.com`; needed for the Google login in WebKit browsers. Switchable per device
+  with `?authProxy=1`. **Every origin needs a
+  redirect URI entry on the OAuth client for this.** See
   [docs/auth-und-origins.md](docs/auth-und-origins.md).
 
 <!-- BEGIN:nextjs-agent-rules -->
