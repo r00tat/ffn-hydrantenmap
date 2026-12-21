@@ -5809,7 +5809,8 @@
       "title": "Archive {count, plural, one {operation} other {# operations}} to Drive",
       "hint": "Prefilled is the group's archive folder; each operation gets a folder below the year in it. You can enter another folder instead (ID or Drive link); the operation folder is then created directly in it. The folder must be in a shared drive and be shared with the app's service account.",
       "folder": "Target folder (ID or link)",
-      "noDefault": "No default folder is set for the group."
+      "noDefault": "No default folder is set for the group.",
+      "bulkFallback": "Firecalls of groups without their own archive folder go into this folder as well."
     },
     "picker": {
       "title": "Choose a folder in Drive",

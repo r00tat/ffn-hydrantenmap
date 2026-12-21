@@ -159,6 +159,32 @@ describe('FirecallArchiveBulkActions', () => {
     expect(actions.setFirecallReadOnly).toHaveBeenCalledWith('f1', true);
   });
 
+  it('passes the shown default folder as fallback for groups without their own', async () => {
+    const otherGroup = { ...archived, id: 'f3', group: 'g2' } as Firecall;
+    renderWithIntl(
+      <FirecallArchiveBulkActions firecalls={[archived, otherGroup]} onDone={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByText('Archivieren'));
+    expect(
+      await screen.findByText(
+        'Einsätze von Gruppen ohne eigenen Archivordner landen ebenfalls in diesem Ordner.',
+      ),
+    ).toBeInTheDocument();
+    await confirmTarget();
+    await waitFor(() => expect(actions.archiveFirecallToDrive).toHaveBeenCalledTimes(2));
+    expect(actions.archiveFirecallToDrive).toHaveBeenCalledWith('f2', undefined, 'std');
+    expect(actions.archiveFirecallToDrive).toHaveBeenCalledWith('f3', undefined, 'std');
+  });
+
+  it('sends no fallback when a folder was chosen explicitly', async () => {
+    renderWithIntl(<FirecallArchiveBulkActions firecalls={[archived]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByText('Archivieren'));
+    await confirmTarget('eigen123');
+    await waitFor(() =>
+      expect(actions.archiveFirecallToDrive).toHaveBeenCalledWith('f2', 'eigen123', undefined),
+    );
+  });
+
   it('überspringt beim Löschen nicht archivierte Einsätze', async () => {
     renderWithIntl(<FirecallArchiveBulkActions firecalls={[open, archived]} onDone={vi.fn()} />);
     fireEvent.click(screen.getByText('Archivierte löschen'));

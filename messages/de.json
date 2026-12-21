@@ -5809,7 +5809,8 @@
       "title": "{count, plural, one {Einsatz} other {# Einsätze}} ins Drive archivieren",
       "hint": "Vorbelegt ist der Archivordner der Gruppe; darin entsteht je Einsatz ein Ordner unter dem Jahr. Du kannst stattdessen einen anderen Ordner angeben (ID oder Drive-Link), dann liegt der Einsatz-Ordner direkt darin. Der Ordner muss in einem Shared Drive liegen und mit dem Dienstkonto der Einsatzkarte geteilt sein.",
       "folder": "Zielordner (ID oder Link)",
-      "noDefault": "Für die Gruppe ist kein Standardordner eingetragen."
+      "noDefault": "Für die Gruppe ist kein Standardordner eingetragen.",
+      "bulkFallback": "Einsätze von Gruppen ohne eigenen Archivordner landen ebenfalls in diesem Ordner."
     },
     "picker": {
       "title": "Ordner im Drive auswählen",

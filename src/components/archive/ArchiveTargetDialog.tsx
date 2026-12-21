@@ -21,7 +21,9 @@ import useDriveFolderName, { folderErrorText } from './useDriveFolderName';
  * Gruppe; bleibt er stehen, legt der Server wie gewohnt einen Jahresordner an.
  * Ein anderer Ordner (ID oder Drive-Link) nimmt den Einsatz-Ordner direkt auf.
  *
- * `onConfirm` bekommt `undefined` für den Standardordner, sonst den gewählten.
+ * `onConfirm` bekommt `undefined` für den Standardordner, sonst den gewählten;
+ * als zweites Argument immer den angezeigten Ordner. Die Sammelaktion reicht
+ * ihn als Ausweichordner für Gruppen ohne eigenen Archivordner weiter.
  * Aufrufer hängen den Dialog nur ein, solange er offen ist, damit er bei jedem
  * Öffnen den aktuellen Standardordner lädt.
  */
@@ -29,14 +31,17 @@ export default function ArchiveTargetDialog({
   open,
   groupId,
   count,
+  bulk = false,
   onCancel,
   onConfirm,
 }: {
   open: boolean;
   groupId?: string;
   count: number;
+  /** Several firecalls, possibly of different groups. */
+  bulk?: boolean;
   onCancel: () => void;
-  onConfirm: (targetFolder: string | undefined) => void;
+  onConfirm: (targetFolder: string | undefined, shownFolder: string) => void;
 }) {
   const t = useTranslations('archiv');
   const [defaultFolder, setDefaultFolder] = useState<string | null>(null);
@@ -88,6 +93,9 @@ export default function ArchiveTargetDialog({
       <DialogTitle>{t('target.title', { count })}</DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ mb: 2 }}>{t('target.hint')}</DialogContentText>
+        {bulk && (
+          <DialogContentText sx={{ mb: 2 }}>{t('target.bulkFallback')}</DialogContentText>
+        )}
         {loading ? (
           <CircularProgress size={24} />
         ) : (
@@ -134,7 +142,7 @@ export default function ArchiveTargetDialog({
           variant="contained"
           className="t-archive-target-confirm"
           disabled={loading || !chosen}
-          onClick={() => onConfirm(isDefault ? undefined : chosen)}
+          onClick={() => onConfirm(isDefault ? undefined : chosen, chosen)}
         >
           {t('archive')}
         </Button>

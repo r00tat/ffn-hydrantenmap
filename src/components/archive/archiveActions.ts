@@ -21,6 +21,7 @@ import {
   deleteArchivedFirecall,
   type ArchiveDriveOps,
 } from '../../server/archive/archiveFirecall';
+import { resolveArchiveTarget } from '../../server/archive/archiveTarget';
 import {
   downloadDriveFile,
   driveFileUrl,
@@ -137,10 +138,16 @@ function driveOps(): ArchiveDriveOps {
  * einem Jahresordner. Mit `targetFolder` (ID oder Drive-Link) legt der Server
  * den Einsatz-Ordner direkt dort an — nach derselben Prüfung des Ordners wie
  * beim Speichern des Standardordners.
+ *
+ * `fallbackFolder` ist der im Dialog angezeigte Standardordner einer anderen
+ * Gruppe (Sammelaktion über mehrere Gruppen). Er gilt nur, wenn die Gruppe des
+ * Einsatzes keinen eigenen Archivordner hat, und wie ein Standardordner mit
+ * Jahresordner.
  */
 export async function archiveFirecallToDrive(
   firecallId: string,
   targetFolder?: string,
+  fallbackFolder?: string,
 ): Promise<ArchiveActionResult<FirecallArchiveInfo>> {
   try {
     const { session, firecall } = await actionFirecallPermissionRequired(
@@ -154,20 +161,24 @@ export async function archiveFirecallToDrive(
       );
     }
     const group = firecall.group as string;
-    const chosen = targetFolder ? parseDriveFolderId(targetFolder) : '';
-    const archiveFolderId = chosen || (await archiveFolderFor(group));
-    if (!archiveFolderId) {
+    const target = resolveArchiveTarget({
+      chosen: targetFolder ? parseDriveFolderId(targetFolder) : '',
+      groupDefault: await archiveFolderFor(group),
+      fallback: fallbackFolder ? parseDriveFolderId(fallbackFolder) : '',
+    });
+    if (!target) {
       throw new ArchiveError(
         'driveNotConfigured',
         `Für die Gruppe ${group} ist kein Archivordner eingetragen, und es wurde keiner gewählt.`,
       );
     }
-    if (chosen) {
-      const check = await inspectDriveFolder(chosen);
+    const archiveFolderId = target.folderId;
+    if (target.needsCheck) {
+      const check = await inspectDriveFolder(archiveFolderId);
       if (!check.success) {
         throw new ArchiveError(
           'driveNotConfigured',
-          `Der gewählte Ordner ist nicht erreichbar: ${check.error ?? chosen}`,
+          `Der gewählte Ordner ist nicht erreichbar: ${check.error ?? archiveFolderId}`,
         );
       }
     }
@@ -176,7 +187,7 @@ export async function archiveFirecallToDrive(
       source: adminBackupSource(firecallId),
       drive: driveOps(),
       archiveFolderId,
-      yearFolder: !chosen,
+      yearFolder: target.yearFolder,
       renderMap: (features) => renderStaticMap(features),
       renderPdf: (report, options) => renderArchivePdf(report, options),
       verifyPdf: (pdf, report) => verifyArchivePdf(pdf, report),

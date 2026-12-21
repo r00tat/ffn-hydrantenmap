@@ -46,7 +46,8 @@ type Step = 'readOnly' | 'writable' | 'archive' | 'delete';
 async function runStep(
   step: Step,
   firecallId: string,
-  targetFolder?: string,
+  // Passed on unchanged, so the single-firecall call keeps its two arguments.
+  ...folders: [targetFolder?: string, fallbackFolder?: string]
 ): Promise<ArchiveActionResult<unknown>> {
   switch (step) {
     case 'readOnly':
@@ -54,7 +55,7 @@ async function runStep(
     case 'writable':
       return setFirecallReadOnly(firecallId, false);
     case 'archive':
-      return archiveFirecallToDrive(firecallId, targetFolder);
+      return archiveFirecallToDrive(firecallId, ...folders);
     case 'delete':
       return deleteArchivedFirecallAction(firecallId);
   }
@@ -282,7 +283,7 @@ export function FirecallArchiveBulkActions({
   const update = (id: string, patch: Partial<BulkEntry>) =>
     setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, ...patch } : e)));
 
-  const start = async (next: BulkMode, targetFolder?: string) => {
+  const start = async (next: BulkMode, targetFolder?: string, fallbackFolder?: string) => {
     setConfirmDelete(false);
     setChoosingTarget(false);
     setMode(next);
@@ -312,7 +313,10 @@ export function FirecallArchiveBulkActions({
             continue;
           }
         }
-        const result = await runStep(next, f.id, targetFolder);
+        const result =
+          next === 'archive'
+            ? await runStep(next, f.id, targetFolder, fallbackFolder)
+            : await runStep(next, f.id);
         if (result.ok) {
           update(f.id, { state: 'ok', details: warningsOf(result) });
         } else {
@@ -366,14 +370,18 @@ export function FirecallArchiveBulkActions({
       </Button>
 
       {/* Ohne eigene Wahl nimmt jeder Einsatz den Standardordner seiner
-          Gruppe; vorbelegt ist der der ersten Gruppe. */}
+          Gruppe; vorbelegt ist der der ersten Gruppe. Hat eine Gruppe
+          keinen, gilt der angezeigte Ordner (mit Jahresordner). */}
       {choosingTarget && (
         <ArchiveTargetDialog
           open
           groupId={withId[0].group}
           count={withId.length}
+          bulk
           onCancel={() => setChoosingTarget(false)}
-          onConfirm={(target) => void start('archive', target)}
+          onConfirm={(target, shown) =>
+            void start('archive', target, target ? undefined : shown || undefined)
+          }
         />
       )}
 
