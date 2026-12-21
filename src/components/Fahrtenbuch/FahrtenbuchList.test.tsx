@@ -337,13 +337,13 @@ describe('FahrtenbuchList — Filter', () => {
   const v1 = vehicle({ id: 'v1', name: 'RLFA 2000' });
 
   /**
-   * Die Fahrstrecken der angezeigten Zeilen. Ohne Fahrzeugspalte
-   * (`hideVehicleFilter`) ist das die vierte Zelle: Abfahrt, Fahrer, Zweck,
-   * Fahrstrecke.
+   * The routes of the rows shown. Without the vehicle column
+   * (`hideVehicleFilter`) that is the fifth cell: departure, arrival, driver,
+   * purpose, route.
    */
   function shownTargets() {
     const rows = screen.queryAllByRole('row').slice(1);
-    return rows.map((row) => within(row).getAllByRole('cell')[3].textContent);
+    return rows.map((row) => within(row).getAllByRole('cell')[4].textContent);
   }
 
   const entries = [
@@ -511,4 +511,130 @@ describe('FahrtenbuchList — Zusatzfahrer', () => {
     renderWith({ driverName: 'Max Mustermann' });
     expect(screen.queryByText(/^\+\d+$/)).not.toBeInTheDocument();
   });
+});
+
+describe('FahrtenbuchList — arrival', () => {
+  const rlfa = vehicle({ id: 'v1', name: 'RLFA 2000' });
+
+  it('shows the arrival in its own column, time only on the same day', () => {
+    // Reported: the overview only showed the departure.
+    renderWithIntl(
+      <FahrtenbuchList
+        entries={[entry({})]}
+        vehicles={[rlfa]}
+        onEdit={noop}
+        onDelete={noop}
+      />,
+    );
+
+    expect(
+      screen.getByRole('columnheader', { name: 'Ankunft' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '11:00' })).toBeInTheDocument();
+  });
+
+  it('adds the date when the arrival is on a later day', () => {
+    renderWithIntl(
+      <FahrtenbuchList
+        entries={[entry({ ankunft: '2026-08-06T09:00:00.000Z' })]}
+        vehicles={[rlfa]}
+        onEdit={noop}
+        onDelete={noop}
+      />,
+    );
+
+    expect(
+      screen.getByRole('cell', { name: '06.08.26, 11:00' }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('FahrtenbuchList — narrow screen', () => {
+  const rlfa = vehicle({
+    id: 'v1',
+    name: 'RLFA 2000',
+    counters: VEHICLE_PRESETS.fahrzeug,
+  });
+
+  /** Every `max-width` query matches, as on a phone. */
+  function withNarrowScreen(run: () => void | Promise<void>) {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn(
+      (query: string) =>
+        ({
+          matches: query.includes('max-width'),
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    return Promise.resolve(run()).finally(() => {
+      window.matchMedia = original;
+    });
+  }
+
+  it('shows cards instead of the table', () =>
+    withNarrowScreen(() => {
+      // Reported: on a phone the table was cut off, route and counter
+      // readings were off screen.
+      renderWithIntl(
+        <FahrtenbuchList
+          entries={[
+            entry({
+              ziel: 'Hauptplatz',
+              counters: { km: { start: 100, end: 120, diff: 20 } },
+            }),
+          ]}
+          vehicles={[rlfa]}
+          onEdit={noop}
+          onDelete={noop}
+        />,
+      );
+
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      const card = screen.getByTestId('fahrtenbuch-entry-card');
+      expect(within(card).getByText('05.08.26, 10:00 – 11:00')).toBeInTheDocument();
+      expect(within(card).getByText('Hauptplatz')).toBeInTheDocument();
+      expect(within(card).getByText('Max Mustermann')).toBeInTheDocument();
+      expect(within(card).getByText(/100 → 120 km/)).toBeInTheDocument();
+    }));
+
+  it('names both dates for a trip past midnight', () =>
+    withNarrowScreen(() => {
+      renderWithIntl(
+        <FahrtenbuchList
+          entries={[entry({ ankunft: '2026-08-06T09:00:00.000Z' })]}
+          vehicles={[rlfa]}
+          onEdit={noop}
+          onDelete={noop}
+        />,
+      );
+
+      expect(
+        screen.getByText('05.08.26, 10:00 – 06.08.26, 11:00'),
+      ).toBeInTheDocument();
+    }));
+
+  it('offers editing in the card', () =>
+    withNarrowScreen(async () => {
+      const onEdit = vi.fn();
+      const item = entry({});
+      renderWithIntl(
+        <FahrtenbuchList
+          entries={[item]}
+          vehicles={[rlfa]}
+          onEdit={onEdit}
+          onDelete={noop}
+        />,
+      );
+
+      await userEvent.click(
+        within(screen.getByLabelText('Fahrt bearbeiten')).getByRole('button'),
+      );
+      expect(onEdit).toHaveBeenCalledWith(item);
+    }));
 });
