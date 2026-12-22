@@ -2461,7 +2461,13 @@
     "deviceLabel": "Device",
     "noDevice": "No device connected",
     "notConnected": "Gas detector not connected — please connect it first",
-    "defaultLayerName": "Gas measurement {time}"
+    "defaultLayerName": "Gas measurement {time}",
+    "failure": {
+      "pairingFailed": "Pairing failed. Connect again and confirm the number code on both devices.",
+      "noChannels": "The device provides no readings. The Open GATT licence is probably missing.",
+      "notFound": "Device not found. Switch on the detector and its Bluetooth, then connect again."
+    },
+    "startFailed": "The recording could not be started."
   },
   "dosimetrie": {
     "title": "Radiation measurement",

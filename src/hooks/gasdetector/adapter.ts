@@ -1,11 +1,17 @@
 import { Capacitor } from '@capacitor/core';
-import { GasDetectorDeviceRef, GasDetectorStatus, GasReading } from './types';
+import {
+  GasDetectorDeviceRef,
+  GasDetectorFailure,
+  GasDetectorStatus,
+  GasReading,
+} from './types';
 
 export type GasDetectorSupport = 'supported' | 'unsupported' | 'appOutdated';
 
 export interface GasDetectorListener {
   onReading: (reading: GasReading) => void;
-  onStatus: (status: GasDetectorStatus) => void;
+  /** `failure` when the adapter gave up on its own. */
+  onStatus: (status: GasDetectorStatus, failure?: GasDetectorFailure) => void;
 }
 
 /**

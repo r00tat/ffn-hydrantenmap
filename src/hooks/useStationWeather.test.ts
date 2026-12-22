@@ -51,3 +51,21 @@ it('retries after a failure, then polls without sending the position', async () 
   expect(fetchMock).toHaveBeenCalledTimes(calls + 1);
   expect(fetchMock.mock.calls.flat().join()).not.toContain('47.95');
 });
+
+it('uses the previous timestamp and keeps the weather when values are missing', async () => {
+  const answer = (TL: (number | null)[]) => ({
+    timestamps: ['2026-12-22T13:20+00:00', '2026-12-22T13:30+00:00'],
+    features: [{ properties: { station: '1', parameters: { TL: { data: TL } } } }],
+  });
+  let data: (number | null)[] = [7, null];
+  fetchMock.mockImplementation(async (url: string) =>
+    json(url.endsWith('/metadata') ? metadata : answer(data)),
+  );
+  const { result } = renderHook(() => useStationWeather(true, HERE));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  const expected = { temperature: 7, time: Date.parse('2026-12-22T13:20+00:00') };
+  expect(result.current).toMatchObject(expected);
+  data = [null, null];
+  await act(() => vi.advanceTimersByTimeAsync(11 * 60_000));
+  expect(result.current).toMatchObject(expected);
+});

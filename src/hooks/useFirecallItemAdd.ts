@@ -26,8 +26,10 @@ async function getFirebaseCollectionName(type: string | undefined) {
   return getItemClass(type).firebaseCollectionName();
 }
 
-export default function useFirecallItemAdd() {
-  const firecallId = useFirecallId();
+/** @param targetFirecallId Firecall to write to instead of the current one. */
+export default function useFirecallItemAdd(targetFirecallId?: string | null) {
+  const currentFirecallId = useFirecallId();
+  const firecallId = targetFirecallId || currentFirecallId;
   const { email } = useFirebaseLogin();
   const logChange = useAuditLog();
   const showSnackbar = useSnackbar();
@@ -70,6 +72,7 @@ export default function useFirecallItemAdd() {
         );
 
         logChange({
+          firecallId,
           action: 'create',
           elementType: item.type,
           elementId: docRef.id,

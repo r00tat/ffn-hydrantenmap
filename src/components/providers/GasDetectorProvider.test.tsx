@@ -69,11 +69,18 @@ describe('GasDetectorProvider', () => {
     await act(async () => {});
   });
 
-  it('remembers a device only after a successful connection', async () => {
-    const { result, adapter } = setup();
+  it('remembers a device only once it is connected', async () => {
+    const { result, adapter, listener } = setup();
     await act(() => result.current.connect());
     expect(adapter.connect).toHaveBeenCalledWith(DEVICE);
+    // On Android `connect` resolves before the pairing.
+    act(() => listener().onStatus('idle', 'pairingFailed'));
+    expect(prefs.rememberDevice).not.toHaveBeenCalled();
+    expect(result.current.failure).toBe('pairingFailed');
+    act(() => listener().onStatus('connected'));
     expect(prefs.rememberDevice).toHaveBeenCalledWith(DEVICE);
+    expect(result.current.failure).toBeNull();
+    act(() => listener().onStatus('idle'));
 
     vi.spyOn(console, 'error').mockImplementation(() => {});
     prefs.rememberDevice.mockClear();
@@ -94,6 +101,7 @@ describe('GasDetectorProvider', () => {
     const { adapter, result } = setup({ getActiveDevice: async () => DEVICE });
     await waitFor(() => expect(result.current.device).toEqual(DEVICE));
     expect(adapter.connect).not.toHaveBeenCalled();
+    expect(result.current.resumed).toBe(true);
   });
 
   it('switches auto-connect off on disconnect', async () => {

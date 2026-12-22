@@ -2461,7 +2461,13 @@
     "deviceLabel": "Gerät",
     "noDevice": "Kein Gerät verbunden",
     "notConnected": "Gasmessgerät nicht verbunden — bitte zuerst verbinden",
-    "defaultLayerName": "Gasmessung {time}"
+    "defaultLayerName": "Gasmessung {time}",
+    "failure": {
+      "pairingFailed": "Kopplung fehlgeschlagen. Verbinde erneut und bestätige den Zahlencode auf beiden Geräten.",
+      "noChannels": "Das Gerät liefert keine Messwerte. Vermutlich fehlt die Open-GATT-Lizenz.",
+      "notFound": "Gerät nicht gefunden. Schalte das Messgerät und dessen Bluetooth ein und verbinde erneut."
+    },
+    "startFailed": "Die Aufzeichnung konnte nicht gestartet werden."
   },
   "dosimetrie": {
     "title": "Strahlenmessung",

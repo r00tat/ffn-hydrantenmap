@@ -33,6 +33,8 @@ function show(partial: Partial<GasDetectorContextValue>) {
         reading: null,
         history: [],
         error: null,
+        failure: null,
+        resumed: false,
         connect: vi.fn(),
         disconnect: vi.fn(),
         ...partial,
@@ -50,6 +52,11 @@ describe('Gasmessung', () => {
     show({});
     expect(screen.getByText(/ersetzt nicht den Alarm/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Verbinden' })).toBeEnabled();
+  });
+
+  it('says why the connection was given up', () => {
+    show({ failure: 'noChannels' });
+    expect(screen.getByText(/Open-GATT-Lizenz/)).toBeInTheDocument();
   });
 
   it('asks to update an app without the plugin', () => {

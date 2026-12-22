@@ -131,6 +131,7 @@ export default function Gasmessung() {
     reading,
     history,
     error,
+    failure,
     connect,
     disconnect,
   } = useGasDetector();
@@ -203,6 +204,7 @@ export default function Gasmessung() {
       {status === 'connecting' && (
         <Alert severity="info">{t('pairingHint')}</Alert>
       )}
+      {failure && <Alert severity="error">{t(`failure.${failure}`)}</Alert>}
       {error && <Alert severity="error">{error}</Alert>}
       {current?.deviceError && (
         <Alert severity="error">{t('deviceError')}</Alert>

@@ -21,7 +21,7 @@ internal class GasDetectorSession(
     private class Channel(
         val valueChar: BluetoothGattCharacteristic,
         var stateChar: BluetoothGattCharacteristic?,
-        var data: GasChannel,
+        val current: GasChannelState,
     )
 
     private val gatt = GasDetectorGatt(context, address, ::onChanged, onLost)
@@ -36,7 +36,7 @@ internal class GasDetectorSession(
         gatt.open()
         val valueChars = gatt.characteristics(GasProtocol.MEASUREMENT_SERVICE, GasProtocol.CHANNEL_VALUE_CHAR)
         if (valueChars.isEmpty()) {
-            throw IOException("no gas channels, Open GATT licence missing?")
+            throw NoChannels()
         }
         valueChars.forEach(::addChannel)
         gatt.characteristics(GasProtocol.MEASUREMENT_SERVICE, GasProtocol.CHANNEL_STATE_CHAR)
@@ -54,10 +54,7 @@ internal class GasDetectorSession(
         val info = GasProtocol.parseChannelInfo(
             gatt.readDescriptor(char, GasProtocol.CHANNEL_INFO_DESCRIPTOR),
         )
-        val channel = Channel(
-            char, null,
-            GasChannel(info.id, info.gas, info.cas, info.unit, null, 0, 0, 0),
-        )
+        val channel = Channel(char, null, GasChannelState(info))
         synchronized(this) { channels[info.id] = channel }
         subscribe(char) { setValue(channel, it) }
         setValue(channel, gatt.read(char))
@@ -75,7 +72,7 @@ internal class GasDetectorSession(
         val channel = channelOf(char) ?: return
         subscribe(char) {
             // Until the new unit is known the number must not be shown.
-            synchronized(this) { channel.data = channel.data.copy(value = null) }
+            synchronized(this) { channel.current.infoChanged() }
             worker.execute { guarded { reloadChannel(channel) } }
         }
     }
@@ -84,11 +81,8 @@ internal class GasDetectorSession(
         val info = GasProtocol.parseChannelInfo(
             gatt.readDescriptor(channel.valueChar, GasProtocol.CHANNEL_INFO_DESCRIPTOR),
         )
-        val value = gatt.read(channel.valueChar)
-        synchronized(this) {
-            channel.data = channel.data.copy(gas = info.gas, cas = info.cas, unit = info.unit)
-        }
-        setValue(channel, value)
+        val value = GasProtocol.parseValue(gatt.read(channel.valueChar))
+        synchronized(this) { channel.current.infoLoaded(info, value, System.currentTimeMillis()) }
         emit()
     }
 
@@ -127,7 +121,7 @@ internal class GasDetectorSession(
     fun refreshSilentChannels() = guarded {
         val now = System.currentTimeMillis()
         val silent = synchronized(this) {
-            channels.values.filter { now - it.data.updatedAt >= REFRESH_AFTER_MS }
+            channels.values.filter { now - it.current.data.updatedAt >= REFRESH_AFTER_MS }
         }
         silent.forEach { channel ->
             channel.stateChar?.let { setState(channel, gatt.read(it)) }
@@ -167,17 +161,13 @@ internal class GasDetectorSession(
     }
 
     private fun setValue(channel: Channel, data: ByteArray) {
-        val (value, decimals) = GasProtocol.parseValue(data)
-        synchronized(this) {
-            channel.data = channel.data.copy(
-                value = value, decimals = decimals, updatedAt = System.currentTimeMillis(),
-            )
-        }
+        val value = GasProtocol.parseValue(data)
+        synchronized(this) { channel.current.setValue(value, System.currentTimeMillis()) }
     }
 
     private fun setState(channel: Channel, data: ByteArray) {
         val state = GasProtocol.parseFlags(data)
-        synchronized(this) { channel.data = channel.data.copy(state = state) }
+        synchronized(this) { channel.current.setState(state) }
     }
 
     private fun emit() {
@@ -185,13 +175,16 @@ internal class GasDetectorSession(
         val reading = synchronized(this) {
             device.copy(
                 timestampMs = System.currentTimeMillis(),
-                channels = channels.values.map { it.data },
+                channels = channels.values.map { it.current.data },
             )
         }
         onReading(reading)
     }
 
     private fun text(data: ByteArray) = String(data, Charsets.UTF_8).trimEnd('\u0000').trim()
+
+    /** Most likely the Open GATT licence is missing. */
+    class NoChannels : IOException("no gas channels, Open GATT licence missing?")
 
     private companion object {
         const val TAG = "GasDetector"

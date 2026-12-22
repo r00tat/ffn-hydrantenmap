@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CLEAR_AFTER_MS, GasAlarms, updateGasAlarms } from './gasAlarms';
+import {
+  CLEAR_AFTER_MS,
+  GasAlarms,
+  restartClearing,
+  updateGasAlarms,
+} from './gasAlarms';
 import { GasReading } from './types';
 
 const A1 = 0x0001;
@@ -49,6 +54,13 @@ describe('updateGasAlarms', () => {
     const { alarms, events } = run([[0, A2], [100, 0, null], [60_000, 0, null], [60_001, 0]]);
     expect(events).toEqual(['raised A2 @0']);
     expect(alarms[1].severe).toBe(true);
+  });
+
+  it('does not count a gap in the observation towards the all-clear', () => {
+    const { alarms } = run([[0, A1], [100, 0]]);
+    const after = updateGasAlarms(restartClearing(alarms), reading(0, 1, 60_000), 60_000);
+    expect(after.events).toEqual([]);
+    expect(after.alarms[1].clearSince).toBe(60_000);
   });
 
   it('ignores sensor faults', () => {

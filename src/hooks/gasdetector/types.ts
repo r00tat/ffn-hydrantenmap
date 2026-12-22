@@ -31,6 +31,9 @@ export interface GasReading {
   serial?: string;
 }
 
+/** Why the Android service gave up; trying again needs the user. */
+export type GasDetectorFailure = 'pairingFailed' | 'noChannels' | 'notFound';
+
 export type GasDetectorStatus =
   | 'idle'
   | 'scanning'

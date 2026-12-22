@@ -24,6 +24,7 @@ import { restoreDemo } from '../../hooks/gasdetector/demoDevice';
 import { channelFieldKeys } from '../../hooks/gasdetector/reading';
 import {
   GasDetectorDeviceRef,
+  GasDetectorFailure,
   GasDetectorStatus,
   GasReading,
 } from '../../hooks/gasdetector/types';
@@ -46,6 +47,10 @@ export interface GasDetectorContextValue {
   reading: GasReading | null;
   history: GasSample[];
   error: string | null;
+  /** Why the connection was given up, `null` while it is not. */
+  failure: GasDetectorFailure | null;
+  /** The connection outlived a reload of the page (Android service). */
+  resumed: boolean;
   /** Opens the device picker and connects. */
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
@@ -88,6 +93,8 @@ export function GasDetectorProvider({
   const [lastReading, setLastReading] = useState<GasReading | null>(null);
   const [history, setHistory] = useState<GasSample[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<GasDetectorFailure | null>(null);
+  const [resumed, setResumed] = useState(false);
   // A user action during the asynchronous start check wins over auto-connect.
   const userActedRef = useRef(false);
 
@@ -117,13 +124,18 @@ export function GasDetectorProvider({
       setLastReading(null);
       setHistory([]);
       setError(null);
+      setFailure(null);
+      setResumed(false);
     };
   }, [providedAdapter, demo]);
 
   useEffect(() => {
     if (!adapter) return;
     return adapter.subscribe({
-      onStatus: setStatus,
+      onStatus: (next, reason) => {
+        setStatus(next);
+        setFailure(reason ?? null);
+      },
       onReading: (reading) => {
         setLastReading(reading);
         setHistory((prev) => [
@@ -141,6 +153,7 @@ export function GasDetectorProvider({
       const active = await adapter.getActiveDevice();
       if (cancelled) return;
       if (active) {
+        setResumed(true);
         setDevice(active);
         return;
       }
@@ -157,6 +170,15 @@ export function GasDetectorProvider({
     };
   }, [adapter]);
 
+  // Not when `connect` resolves: on Android that is before the pairing, and a
+  // failed one would open the system dialog again at every start.
+  useEffect(() => {
+    if (status !== 'connected' || !device || !adapter?.canAutoConnect) return;
+    rememberDevice(device).catch((err) =>
+      console.warn('[GasDetector] remembering the device failed', err),
+    );
+  }, [adapter, device, status]);
+
   const connect = useCallback(async () => {
     if (!adapter) return;
     userActedRef.current = true;
@@ -164,11 +186,12 @@ export function GasDetectorProvider({
     try {
       const picked = await adapter.requestDevice();
       if (!picked) return;
+      setResumed(false);
+      setFailure(null);
       setDevice(picked);
       setLastReading(null);
       setHistory([]);
       await adapter.connect(picked);
-      await rememberDevice(picked);
     } catch (err) {
       console.error('[GasDetector] connect failed', err);
       setError(err instanceof Error ? err.message : String(err));
@@ -191,10 +214,12 @@ export function GasDetectorProvider({
       reading: status === 'connected' ? lastReading : null,
       history,
       error,
+      failure,
+      resumed,
       connect,
       disconnect,
     }),
-    [adapter, status, device, lastReading, history, error, connect, disconnect],
+    [adapter, status, device, lastReading, history, error, failure, resumed, connect, disconnect],
   );
 
   return (

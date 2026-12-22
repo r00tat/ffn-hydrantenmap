@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GasReading } from '../../hooks/gasdetector/types';
 import { renderWithIntl as render } from '../../test-utils/intlRender';
 
 const mocks = vi.hoisted(() => ({
-  gas: { status: 'connected', device: { id: 'd', name: 'X-am' }, reading: null as unknown },
+  gas: { status: 'connected', device: { id: 'd', name: 'X-am' }, reading: null as unknown, resumed: false },
   addDiary: vi.fn(),
   showSnackbar: vi.fn(),
   canWrite: true,
@@ -44,8 +45,9 @@ describe('GasAlarmWatcher', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: START });
     vi.clearAllMocks();
+    window.localStorage.clear();
     mocks.canWrite = true;
-    mocks.gas = { ...mocks.gas, status: 'connected', reading: reading(65, 0x0004) };
+    mocks.gas = { ...mocks.gas, status: 'connected', resumed: false, reading: reading(65, 0x0004) };
   });
   afterEach(() => vi.useRealTimers());
 
@@ -82,6 +84,49 @@ describe('GasAlarmWatcher', () => {
     act(() => vi.advanceTimersByTime(60_000));
     expect(screen.getByRole('alert')).toHaveTextContent('Verbindung');
     expect(mocks.addDiary).toHaveBeenCalledTimes(1);
+  });
+
+  const show = (rerender: (ui: ReactElement) => void, next: object) => {
+    mocks.gas = { ...mocks.gas, ...next };
+    rerender(<GasAlarmWatcher />);
+  };
+
+  it('waits anew for the all-clear after a lost connection', () => {
+    const { rerender } = render(<GasAlarmWatcher />);
+    show(rerender, { reading: reading(5, 0) });
+    act(() => vi.advanceTimersByTime(3_000));
+    show(rerender, { status: 'reconnecting', reading: null });
+    act(() => vi.advanceTimersByTime(60_000));
+    show(rerender, { status: 'connected', reading: reading(5, 0) });
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(mocks.addDiary).toHaveBeenCalledTimes(1);
+    act(() => vi.advanceTimersByTime(6_000));
+    expect(mocks.addDiary).toHaveBeenLastCalledWith(
+      'Gasalarm beendet: CO 5 ppm',
+      expect.any(String),
+      START + 63_000,
+    );
+  });
+
+  it('continues a running alarm after a reload', () => {
+    render(<GasAlarmWatcher />);
+    const stored = window.localStorage.getItem('gasdetector.alarms')!;
+    cleanup();
+    window.localStorage.setItem('gasdetector.alarms', stored);
+    mocks.gas = { ...mocks.gas, resumed: true };
+    const { rerender } = render(<GasAlarmWatcher />);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(mocks.addDiary).toHaveBeenCalledTimes(1);
+    show(rerender, { reading: reading(5, 0) });
+    act(() => vi.advanceTimersByTime(11_000));
+    expect(mocks.addDiary).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not continue the alarms of an earlier connection', () => {
+    render(<GasAlarmWatcher />);
+    cleanup();
+    render(<GasAlarmWatcher />);
+    expect(mocks.addDiary).toHaveBeenCalledTimes(2);
   });
 
   it('comes back with a higher stage after hiding', () => {

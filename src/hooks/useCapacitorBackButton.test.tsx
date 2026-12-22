@@ -33,6 +33,12 @@ vi.mock('./radiacode/radiacodeNotification', () => ({
   RadiacodeNotification: { stop: () => notificationStop() },
 }));
 
+const gasDisconnect = vi.fn();
+vi.mock('./gasdetector/plugin', () => ({
+  isGasDetectorPluginAvailable: () => true,
+  GasDetector: { disconnect: () => gasDisconnect() },
+}));
+
 const closeTopmostModal = vi.fn<() => boolean>(() => false);
 vi.mock('../common/closeTopmostModal', () => ({
   closeTopmostModal: () => closeTopmostModal(),
@@ -75,6 +81,7 @@ describe('useCapacitorBackButton', () => {
       nativeStopTrack,
       nativeDisconnect,
       notificationStop,
+      gasDisconnect,
     ]) {
       fn.mockReset();
       fn.mockResolvedValue(undefined);
@@ -136,6 +143,7 @@ describe('useCapacitorBackButton', () => {
     expect(nativeStopGpsTrack).toHaveBeenCalled();
     expect(nativeStopTrack).toHaveBeenCalled();
     expect(nativeDisconnect).toHaveBeenCalled();
+    expect(gasDisconnect).toHaveBeenCalled();
     expect(notificationStop).toHaveBeenCalled();
     expect(exitApp).toHaveBeenCalledTimes(1);
   });

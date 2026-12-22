@@ -126,8 +126,13 @@ class GasDetectorPlugin : Plugin() {
             active?.notifyListeners("reading", toJson(reading))
         }
 
-        internal fun emitState(state: GasDetectorService.State) {
-            active?.notifyListeners("connectionState", JSObject().put("state", state.wireName))
+        internal fun emitState(
+            state: GasDetectorService.State,
+            failure: GasDetectorService.Failure? = null,
+        ) {
+            val event = JSObject().put("state", state.wireName)
+            failure?.let { event.put("failure", it.wireName) }
+            active?.notifyListeners("connectionState", event)
         }
 
         internal fun emitTrackStopped() {

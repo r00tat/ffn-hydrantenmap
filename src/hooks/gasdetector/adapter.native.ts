@@ -85,8 +85,8 @@ export const nativeGasDetectorAdapter: GasDetectorAdapter = {
       ),
     );
     const removeState = removeWhenReady(
-      GasDetector.addListener('connectionState', ({ state }) =>
-        listener.onStatus(STATUS[state]),
+      GasDetector.addListener('connectionState', ({ state, failure }) =>
+        listener.onStatus(STATUS[state], failure),
       ),
     );
     // The service may have been running before the page was (re)loaded.

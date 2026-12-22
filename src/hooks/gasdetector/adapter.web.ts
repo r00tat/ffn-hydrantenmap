@@ -32,6 +32,8 @@ interface Channel {
   reading: GasChannelReading;
   valueChar: Characteristic;
   stateChar?: Characteristic;
+  /** Unit changes still being read; until then every number is ambiguous. */
+  reloads: number;
 }
 
 /** One GATT connection from service discovery until it is lost. */
@@ -114,19 +116,22 @@ class WebGasSession {
     const info = await this.readChannelInfo(valueChar);
     const channel: Channel = {
       valueChar,
+      reloads: 0,
       reading: { ...info, value: null, decimals: 0, state: 0, updatedAt: 0 },
     };
     this.channels.set(info.id, channel);
-    const update = (data: DataView) => {
-      Object.assign(channel.reading, parseMeasurementValue(data), {
-        updatedAt: Date.now(),
-      });
-    };
     await this.subscribe(valueChar, (data) => {
-      update(data);
+      this.setValue(channel, data);
       this.emit();
     });
-    update(await this.gatt(() => valueChar.readValue()));
+    this.setValue(channel, await this.gatt(() => valueChar.readValue()));
+  }
+
+  private setValue(channel: Channel, data: DataView): void {
+    if (channel.reloads > 0) return;
+    Object.assign(channel.reading, parseMeasurementValue(data), {
+      updatedAt: Date.now(),
+    });
   }
 
   private async addState(stateChar: Characteristic): Promise<void> {
@@ -149,6 +154,7 @@ class WebGasSession {
     if (!channel) return;
     await this.subscribe(changedChar, () => {
       // Until the new unit is known the number must not be shown.
+      channel.reloads++;
       channel.reading.value = null;
       this.emit();
       void this.reloadChannel(channel).catch(() => this.lose());
@@ -158,9 +164,11 @@ class WebGasSession {
   private async reloadChannel(channel: Channel): Promise<void> {
     const info = await this.readChannelInfo(channel.valueChar);
     const data = await this.gatt(() => channel.valueChar.readValue());
-    Object.assign(channel.reading, info, parseMeasurementValue(data), {
-      updatedAt: Date.now(),
-    });
+    channel.reloads--;
+    // Changed again meanwhile: the next reload supplies the matching pair.
+    if (channel.reloads > 0) return;
+    Object.assign(channel.reading, info);
+    this.setValue(channel, data);
     this.emit();
   }
 
@@ -225,9 +233,7 @@ class WebGasSession {
           const state = await this.gatt(() => stateChar.readValue());
           channel.reading.state = state.getUint16(0, true);
         }
-        Object.assign(channel.reading, parseMeasurementValue(value), {
-          updatedAt: Date.now(),
-        });
+        this.setValue(channel, value);
         changed = true;
       }
       if (changed) this.emit();

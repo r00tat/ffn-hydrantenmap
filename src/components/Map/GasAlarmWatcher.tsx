@@ -11,12 +11,16 @@ import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
 import {
   GasAlarmEvent,
   GasAlarms,
+  loadGasAlarms,
+  restartClearing,
+  storeGasAlarms,
   updateGasAlarms,
 } from '../../hooks/gasdetector/gasAlarms';
 import {
   channelLabel,
   displayUnit,
   formatChannelValue,
+  STALE_AFTER_MS,
   withoutStaleValues,
 } from '../../hooks/gasdetector/reading';
 import { GasChannelReading } from '../../hooks/gasdetector/types';
@@ -32,14 +36,21 @@ function valueText(channel: GasChannelReading): string {
 
 function ConnectedGasAlarmWatcher() {
   const t = useTranslations('gasmessung.alarm');
-  const { device, reading } = useGasDetector();
+  const { device, reading, resumed } = useGasDetector();
   const firecallId = useFirecallId();
   const canWrite = useFirecallWriteAccess();
   const addDiary = useLocationDiary();
   const showSnackbar = useSnackbar();
-  const alarmsRef = useRef<GasAlarms>({});
-  const [alarms, setAlarms] = useState<GasAlarms>({});
+  // Only a connection that outlived the page continues its alarms.
+  const [alarms, setAlarms] = useState<GasAlarms>(() =>
+    resumed ? loadGasAlarms() : {},
+  );
+  const alarmsRef = useRef(alarms);
+  const lastCheckRef = useRef(0);
   const [hidden, setHidden] = useState(false);
+
+  // Replaces what an earlier connection may have left behind.
+  useEffect(() => storeGasAlarms(alarmsRef.current), []);
 
   const report = (event: GasAlarmEvent, allValues: string) => {
     const text = t(event.kind, {
@@ -65,15 +76,26 @@ function ConnectedGasAlarmWatcher() {
     if (!reading) return;
     const now = Date.now();
     const current = withoutStaleValues(reading, now);
-    const next = updateGasAlarms(alarmsRef.current, current, now);
+    // The page slept: nobody watched the values in between.
+    const gap = now - lastCheckRef.current > STALE_AFTER_MS;
+    lastCheckRef.current = now;
+    const next = updateGasAlarms(
+      gap ? restartClearing(alarmsRef.current) : alarmsRef.current,
+      current,
+      now,
+    );
     alarmsRef.current = next.alarms;
+    storeGasAlarms(next.alarms);
     setAlarms(next.alarms);
     const allValues = current.channels.map(valueText).join(' | ');
     next.events.forEach((event) => report(event, allValues));
   });
 
   useEffect(() => {
-    if (!reading) return;
+    if (!reading) {
+      alarmsRef.current = restartClearing(alarmsRef.current);
+      return;
+    }
     check();
     // The device only reports changes, the all-clear is due without one.
     const timer = setInterval(() => check(), CHECK_INTERVAL_MS);
@@ -116,6 +138,7 @@ function ConnectedGasAlarmWatcher() {
  * on purpose ends the watch, a lost connection does not.
  */
 export default function GasAlarmWatcher() {
-  const { status } = useGasDetector();
-  return status === 'idle' ? null : <ConnectedGasAlarmWatcher />;
+  const { status, device } = useGasDetector();
+  // The device is known as soon as it is clear whether the connection resumed.
+  return status === 'idle' || !device ? null : <ConnectedGasAlarmWatcher />;
 }

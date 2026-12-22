@@ -34,6 +34,11 @@ Gerät, die App rechnet keine eigenen. Regeln in `gasAlarms.ts`:
 - **Kein Messwert ist keine Entwarnung.** Bei abgerissener Verbindung bleibt der
   Alarm mit einem Hinweis stehen. Wer bewusst trennt, beendet die Überwachung;
   dann gibt es keinen Eintrag zur Entwarnung.
+- **Eine Lücke in der Beobachtung zählt nicht mit.** Nach einem Abriss oder wenn
+  die Seite geschlafen hat, beginnen die 10 s neu.
+- **Neu laden meldet nichts doppelt.** In der Android-App überlebt die Verbindung
+  das Neuladen; die gemeldeten Alarme liegen dafür in `localStorage`. Nach einer
+  neuen Verbindung beginnt die Überwachung von vorn.
 - Sensorfehler lösen keinen Alarm aus, sie stehen nur auf der Seite.
 
 Das läuft in der Web-Oberfläche. Ist die Android-App im Hintergrund oder der
@@ -46,6 +51,14 @@ Datenfelder heißen `co_ppm`, `ch4_ueg`, `ch4_vol`. Dasselbe Gas kann im Betrieb
 von %UEG auf Vol% wechseln; ein gemeinsames Feld würde Zahlen mischen, die um
 Größenordnungen auseinanderliegen. Welche Gase es gibt, weiß erst das Gerät.
 Darum ergänzt `RecordingLayerSchemaSync` die Felder der Ebene während der Aufzeichnung.
+Es geht dabei vom aktuellen Dokument aus und ruht im Historien-Modus, sonst
+überschriebe ein alter Stand die Ebene.
+
+Meldet das Gerät einen Wechsel der Einheit, gelten Werte erst wieder, wenn die
+neue Einheit gelesen ist. Sonst stünden 5 Vol% kurz als 5 %UEG da.
+
+Die Punkte gehen immer in den Einsatz, in dem die Aufzeichnung begonnen hat, auch
+wenn inzwischen ein anderer der aktuelle ist.
 
 Neue Gas-Ebenen haben „Labels anzeigen" aus: Mit mehreren Gasen sind die
 Beschriftungen so breit, dass sie die Spur verdecken. „Im Karten-Label
@@ -91,9 +104,14 @@ Geräte können gleichzeitig verbunden sein, und ein Fehler im neuen Teil kann d
 Strahlenmessung nicht mitreißen. Aufzeichnen kann nur eines zur selben Zeit.
 
 - Reißt die Verbindung ab, verbindet der Service nach 1,5/5/15/30 s neu, bis
-  jemand trennt.
+  jemand trennt. Kam noch nie eine zustande, gibt er nach 5 Minuten auf.
 - **Scheitert die Kopplung, versucht er es nicht erneut** — jeder Versuch öffnet
-  den Systemdialog mit dem Zahlencode.
+  den Systemdialog mit dem Zahlencode. Dasselbe gilt, wenn das Gerät beim ersten
+  Verbinden keine Gaskanäle liefert. Den Grund zeigt die Seite an
+  (`GasDetectorFailure`).
+- Automatisch verbindet die App nur ein Gerät, das schon einmal verbunden war.
+- GPS läuft nur während der Aufzeichnung, der Wake Lock nur mit Verbindung oder
+  Aufzeichnung.
 - Jeder Versuch hat einen eigenen Thread. So beendet „Trennen" auch einen
   wartenden Kopplungsdialog.
 - Messwerte gibt er erst weiter, wenn alle Kanäle gelesen sind; ein halb
@@ -138,8 +156,8 @@ Sensoren aufzeichnen. Bluetooth selbst prüft sie nicht.
 ## Voraussetzungen am Gerät
 
 Das Gerät braucht die Open-GATT-Lizenz des Herstellers und eingeschaltetes
-Bluetooth. Ohne Lizenz fehlen die Gaskanäle, die Verbindung kommt nicht zustande
-(Log: `no gas channels`). Beim ersten Verbinden vergleicht man auf beiden
+Bluetooth. Ohne Lizenz fehlen die Gaskanäle, die Verbindung kommt nicht zustande;
+die Android-App nennt die Lizenz als wahrscheinlichen Grund. Beim ersten Verbinden vergleicht man auf beiden
 Geräten einen Zahlencode. Die Schnittstelle kann nur lesen: Die App kann weder
 Alarme quittieren noch etwas verstellen.
 

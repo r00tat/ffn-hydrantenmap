@@ -2,6 +2,7 @@ import RadioButtonCheckedIcon from '@mui/icons-material/RadioButtonChecked';
 import Box from '@mui/material/Box';
 import Fab from '@mui/material/Fab';
 import Tooltip from '@mui/material/Tooltip';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createGasLayer } from '../../hooks/gasdetector/reading';
 import { loadDefaultDevice } from '../../hooks/radiacode/devicePreference';
@@ -18,6 +19,7 @@ import { useGasDetector } from '../providers/GasDetectorProvider';
 import { useGpsProvider } from '../providers/GpsProvider';
 import { usePositionContext } from '../providers/PositionProvider';
 import { useRadiacode } from '../providers/RadiacodeProvider';
+import { useSnackbar } from '../providers/SnackbarProvider';
 import GasLiveWidget from './GasLiveWidget';
 import RadiacodeLiveWidget from './RadiacodeLiveWidget';
 import TrackStartDialog, { TrackStartConfig } from './TrackStartDialog';
@@ -76,8 +78,18 @@ export default function RecordButton() {
     device: gasDevice,
     reading: gasReading,
     support: gasSupport,
+    error: gasError,
+    failure: gasFailure,
     connect: connectGas,
   } = useGasDetector();
+  const t = useTranslations('gasmessung');
+  const showSnackbar = useSnackbar();
+  const gasProblem =
+    gasSupport === 'unsupported' || gasSupport === 'appOutdated'
+      ? t(gasSupport)
+      : gasFailure
+        ? t(`failure.${gasFailure}`)
+        : gasError;
   const gasLayers = useMemo(
     () => sortedLayers.filter((l) => l.layerType === 'gas'),
     [sortedLayers],
@@ -118,6 +130,7 @@ export default function RecordButton() {
           await startGasRecording(gasLayerId, config.sampleRate);
         } catch (err) {
           console.error('[GasDetector] starting the recording failed', err);
+          showSnackbar(t('startFailed'), 'error');
         }
         return;
       }
@@ -153,6 +166,8 @@ export default function RecordButton() {
       startRadiacodeRecording,
       startGasRecording,
       gasReading,
+      showSnackbar,
+      t,
     ],
   );
 
@@ -218,9 +233,9 @@ export default function RecordButton() {
         gas={{
           layers: gasLayers,
           ready: gasReady,
-          busy:
-            gasSupport !== 'supported' ||
-            (gasStatus !== 'idle' && gasStatus !== 'error'),
+          busy: gasStatus !== 'idle' && gasStatus !== 'error',
+          supported: gasSupport === 'supported',
+          problem: gasProblem ?? undefined,
           deviceName: gasDevice?.name,
           onConnect: () => void connectGas(),
         }}

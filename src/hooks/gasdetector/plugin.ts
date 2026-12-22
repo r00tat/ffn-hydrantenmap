@@ -1,6 +1,6 @@
 import { Capacitor, PluginListenerHandle, registerPlugin } from '@capacitor/core';
 import { BridgeSampleRatePayload } from '../radiacode/types';
-import { GasChannelReading, GasReading } from './types';
+import { GasChannelReading, GasDetectorFailure, GasReading } from './types';
 
 /** Channel as sent over the bridge: an unavailable value is left out. */
 export type NativeGasChannel = Omit<GasChannelReading, 'value'> & {
@@ -51,7 +51,10 @@ export interface GasDetectorPlugin {
   ): Promise<PluginListenerHandle>;
   addListener(
     event: 'connectionState',
-    handler: (event: { state: NativeGasConnectionState }) => void,
+    handler: (event: {
+      state: NativeGasConnectionState;
+      failure?: GasDetectorFailure;
+    }) => void,
   ): Promise<PluginListenerHandle>;
   /** Recording ended natively: notification button or device disconnected. */
   addListener(

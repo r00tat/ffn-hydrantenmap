@@ -45,24 +45,31 @@ async function fetchWeather(position: {
   const current = await fetchJson<CurrentResponse>(
     `${API_URL}?parameters=TL,RF,FF,FFX,DD&station_ids=${ids}&output_format=geojson`,
   );
-  const values = Object.fromEntries(
-    current.features.map(({ properties }): [string, StationValues] => [
-      properties.station,
-      Object.fromEntries(
-        Object.entries(properties.parameters).map(([key, p]) => [
-          key,
-          p.data.at(-1),
-        ]),
-      ),
-    ]),
-  );
-  const time = Date.parse(current.timestamps.at(-1) ?? '');
-  return Number.isNaN(time) ? null : combineWeather(stations, values, time);
+  // The newest timestamp can still be empty; then the one before counts.
+  for (let i = current.timestamps.length - 1; i >= 0; i--) {
+    const time = Date.parse(current.timestamps[i]);
+    const values = Object.fromEntries(
+      current.features.map(({ properties }): [string, StationValues] => [
+        properties.station,
+        Object.fromEntries(
+          Object.entries(properties.parameters).map(([key, p]) => [
+            key,
+            p.data[i],
+          ]),
+        ),
+      ]),
+    );
+    const weather = Number.isNaN(time)
+      ? null
+      : combineWeather(stations, values, time);
+    if (weather) return weather;
+  }
+  return null;
 }
 
 /**
  * Weather of the GeoSphere stations around `position`, renewed every 10
- * minutes. After a failure the last weather stays; whoever uses it checks the
+ * minutes. After a failure or an empty answer the last weather stays; whoever uses it checks the
  * age (`isWeatherCurrent`).
  */
 export default function useStationWeather(
@@ -78,7 +85,8 @@ export default function useStationWeather(
     if (!position || now < nextFetchRef.current) return;
     nextFetchRef.current = now + POLL_INTERVAL_MS;
     try {
-      setWeather(await fetchWeather(position));
+      const next = await fetchWeather(position);
+      if (next) setWeather(next);
     } catch (err) {
       console.warn('[Weather] loading failed', err);
       nextFetchRef.current = now + RETRY_INTERVAL_MS;

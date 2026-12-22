@@ -32,6 +32,40 @@ export interface GasAlarmEvent {
 }
 
 /**
+ * Starts the wait for the all-clear anew. For every gap in the observation:
+ * nobody knows whether the value was in alarm meanwhile.
+ */
+export function restartClearing(alarms: GasAlarms): GasAlarms {
+  return Object.fromEntries(
+    Object.entries(alarms).map(([id, a]) => [id, { ...a, clearSince: undefined }]),
+  );
+}
+
+const STORAGE_KEY = 'gasdetector.alarms';
+
+/** Alarms already reported before the page was reloaded. */
+export function loadGasAlarms(): GasAlarms {
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    return stored ? restartClearing(JSON.parse(stored) as GasAlarms) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function storeGasAlarms(alarms: GasAlarms): void {
+  try {
+    if (Object.keys(alarms).length === 0) {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(alarms));
+    }
+  } catch {
+    // Storage blocked: a reload then reports a running alarm again.
+  }
+}
+
+/**
  * Follows the threshold alarms of all channels. A missing value never counts
  * as an all-clear. `reading` must already be free of stale values.
  */

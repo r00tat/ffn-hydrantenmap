@@ -102,7 +102,12 @@ export function GpsProvider({ children }: GpsProviderProps) {
   const { reading: gasReading, device: gasDevice } = useGasDetector();
   const firecallId = useFirecallId();
   const { email: creatorEmail } = useFirebaseLogin();
-  const addFirecallItem = useFirecallItemAdd();
+  // A recording stays in the firecall it was started in, like in the Android
+  // services: the layer does not exist in another one.
+  const [recordingFirecallId, setRecordingFirecallId] = useState<string | null>(
+    null,
+  );
+  const addFirecallItem = useFirecallItemAdd(recordingFirecallId);
   const firestoreDb = process.env.NEXT_PUBLIC_FIRESTORE_DB || '';
 
   // Sync with native state on mount
@@ -194,6 +199,7 @@ export function GpsProvider({ children }: GpsProviderProps) {
   const isRecording = mode !== null || isRadiacodeTracking || isGpsTracking;
 const startRadiacodeRecording = useCallback(async (d: RadiacodeDeviceRef, lId: string, rate: SampleRateSpec) => {
   setMode('radiacode');
+  setRecordingFirecallId(firecallId ?? null);
   setLayerId(lId);
   setSampleRate(rate);
   setDevice(d);
@@ -238,6 +244,7 @@ const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) 
         });
       }
       setMode('gas');
+      setRecordingFirecallId(firecallId ?? null);
       setLayerId(lId);
       setSampleRate(rate);
     },
@@ -255,6 +262,7 @@ const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) 
     }
     
     setMode(null);
+    setRecordingFirecallId(null);
     setLayerId(null);
     setDevice(null);
     setIsRadiacodeTracking(false);

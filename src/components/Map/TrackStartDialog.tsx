@@ -1,3 +1,4 @@
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -60,6 +61,9 @@ export interface GasTrackProps {
   ready: boolean;
   /** Connection attempt running, so the connect button rests. */
   busy: boolean;
+  supported: boolean;
+  /** Why connecting is not possible or has failed. */
+  problem?: string;
   deviceName?: string;
   onConnect: () => void;
 }
@@ -68,6 +72,7 @@ const NO_GAS: GasTrackProps = {
   layers: [],
   ready: false,
   busy: false,
+  supported: false,
   onConnect: () => {},
 };
 
@@ -405,6 +410,9 @@ export default function TrackStartDialog({
             </Box>
           )}
 
+          {mode === 'gas' && gas.problem && (
+            <Alert severity="error">{gas.problem}</Alert>
+          )}
           {mode === 'gas' && (
             <Box
               sx={{
@@ -427,7 +435,7 @@ export default function TrackStartDialog({
               {!gas.ready && (
                 <Button
                   onClick={gas.onConnect}
-                  disabled={gas.busy}
+                  disabled={gas.busy || !gas.supported}
                   variant="outlined"
                 >
                   {t('connect')}

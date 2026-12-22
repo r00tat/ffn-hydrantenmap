@@ -172,6 +172,20 @@ describe('web gas detector adapter', () => {
     expect(readings.at(-1)!.channels[1]).toMatchObject({ unit: 'Vol%', value: 5 });
   });
 
+  it('ignores values that arrive before the changed unit is known', async () => {
+    const { ch4, ch4Changed, readings } = await connected();
+    ch4.descriptors[CHANNEL_INFO_DESCRIPTOR] = info(1, 'ch4', 'Vol%');
+    ch4Changed.notify(view(0, 0x80));
+    ch4.notify(view(5, 0, 0, 0));
+    expect(readings.at(-1)!.channels[1]).toMatchObject({ unit: '%UEG', value: null });
+    // A second change while the first is still being read.
+    ch4Changed.notify(view(0, 0x80));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(readings.at(-1)!.channels[1]).toMatchObject({ unit: 'Vol%', value: 5 });
+    ch4.notify(view(6, 0, 0, 0));
+    expect(readings.at(-1)!.channels[1].value).toBe(6);
+  });
+
   it('confirms silent channels by reading them', async () => {
     const { co, readings } = await connected();
     const before = readings.at(-1)!.channels[0].updatedAt;

@@ -386,9 +386,25 @@ describe('TrackStartDialog — gas measurement', () => {
     layers: [{ id: 'g1', type: 'layer', name: 'Gas alt', layerType: 'gas' as const }],
     ready: true,
     busy: false,
+    supported: true,
     deviceName: 'X-am 2800',
     onConnect: vi.fn(),
   };
+
+  it('explains why connecting is not possible', () => {
+    render(
+      <TrackStartDialog
+        open
+        onClose={vi.fn()}
+        onStart={vi.fn()}
+        gas={{ ...gas, ready: false, supported: false, problem: 'No Bluetooth' }}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText(/Gasmessung/));
+    expect(screen.getByRole('alert')).toHaveTextContent('No Bluetooth');
+    expect(screen.getByText('Kein Gerät verbunden')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Verbinden' })).toBeDisabled();
+  });
 
   it('starts a gas recording in a new layer', () => {
     const onStart = vi.fn();
