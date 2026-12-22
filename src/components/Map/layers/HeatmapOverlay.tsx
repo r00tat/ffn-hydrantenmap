@@ -3,6 +3,7 @@
 import { useLeafletContext } from '@react-leaflet/core';
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
+import SimpleHeat, { type HeatPoint } from 'simpleheat';
 import { HeatmapConfig } from '../../firebase/firestore';
 import { normalizeValue } from '../../../common/heatmap';
 
@@ -16,7 +17,7 @@ function metersToPixelsAtZoom(meters: number, lat: number, zoom: number): number
 }
 
 /**
- * Build a leaflet.heat gradient object from config color stops.
+ * Build a simpleheat gradient object from config color stops.
  * Maps normalized intensity (0–1) to color strings.
  */
 function buildGradient(config: HeatmapConfig): Record<number, string> {
@@ -44,27 +45,10 @@ function buildGradient(config: HeatmapConfig): Record<number, string> {
 
 // ---------------------------------------------------------------------------
 // Custom heatmap L.Layer that uses simpleheat directly.
-// Unlike leaflet.heat's built-in layer, we size the canvas to include
+// Unlike the layer of leaflet.heat, we size the canvas to include
 // padding equal to the full circle radius so circles near the viewport
 // edges are never clipped by the canvas boundary.
 // ---------------------------------------------------------------------------
-
-interface SimpleHeatInstance {
-  data(d: number[][]): SimpleHeatInstance;
-  max(v: number): SimpleHeatInstance;
-  radius(r: number, blur?: number): SimpleHeatInstance;
-  gradient(g: Record<number, string>): SimpleHeatInstance;
-  draw(minOpacity?: number): SimpleHeatInstance;
-  _r: number;
-  _max: number;
-  _data: number[][];
-  _width: number;
-  _height: number;
-  _canvas: HTMLCanvasElement;
-  _ctx: CanvasRenderingContext2D;
-}
-
-type SimpleHeatFactory = (canvas: HTMLCanvasElement) => SimpleHeatInstance;
 
 const CustomHeatLayer = L.Layer.extend({
   options: {
@@ -120,8 +104,6 @@ const CustomHeatLayer = L.Layer.extend({
   _reset(this: any) {
     if (!this._map) return;
 
-    const simpleheat = (window as unknown as { simpleheat: SimpleHeatFactory })
-      .simpleheat;
     const map: L.Map = this._map;
     const zoom = map.getZoom();
     const size = map.getSize();
@@ -152,7 +134,7 @@ const CustomHeatLayer = L.Layer.extend({
     L.DomUtil.setPosition(canvas, topLeft);
 
     // Build data array with padded container coordinates
-    const data: number[][] = [];
+    const data: HeatPoint[] = [];
     for (let i = 0; i < this._latlngs.length; i++) {
       const ll = this._latlngs[i];
       const p = map.latLngToContainerPoint(L.latLng(ll[0], ll[1]));
@@ -160,35 +142,12 @@ const CustomHeatLayer = L.Layer.extend({
       data.push([Math.round(p.x + pad), Math.round(p.y + pad), ll[2]]);
     }
 
-    // Create a fresh simpleheat instance on our correctly-sized canvas
-    const heat: SimpleHeatInstance = simpleheat(canvas);
-    heat.radius(radiusPx, blurPx);
-
-    // Fix simpleheat's shadow-offset stamp trick: it uses a hardcoded
-    // shadowOffset of 200px.  When _r (= radiusPx + blurPx) exceeds 200
-    // the *source* filled circle is no longer fully off the stamp canvas,
-    // producing hard straight-line clipping artifacts.  Recreate the stamp
-    // with a large enough offset so the source circle is entirely off-canvas.
-    const stampR = heat._r; // radiusPx + blurPx
-    if (stampR > 100) {
-      const offset = stampR + radiusPx + 10; // guarantee source circle is off-canvas
-      const stamp = document.createElement('canvas');
-      stamp.width = stamp.height = 2 * stampR;
-      const sctx = stamp.getContext('2d')!;
-      sctx.shadowOffsetX = sctx.shadowOffsetY = offset;
-      sctx.shadowBlur = blurPx;
-      sctx.shadowColor = 'black';
-      sctx.beginPath();
-      sctx.arc(stampR - offset, stampR - offset, radiusPx, 0, 2 * Math.PI, true);
-      sctx.closePath();
-      sctx.fill();
-      (heat as any)._circle = stamp;
-    }
-
-    heat.max(this.options.maxVal);
-    heat.gradient(this.options.gradient);
-    heat.data(data).draw(this.options.minOpacity);
-
+    new SimpleHeat(canvas)
+      .radius(radiusPx, blurPx)
+      .max(this.options.maxVal)
+      .gradient(this.options.gradient)
+      .data(data)
+      .draw(this.options.minOpacity);
   },
 });
 
@@ -215,36 +174,26 @@ export default function HeatmapOverlay({
 
     if (points.length === 0) return;
 
-    // leaflet.heat's side-effect registers window.simpleheat
-    let cancelled = false;
-    import('leaflet.heat').then(() => {
-      if (cancelled) return;
+    const data = points.map(
+      (p): HeatPoint => [
+        p.lat,
+        p.lng,
+        normalizeValue(p.value, config, allValues),
+      ],
+    );
+    const centerLat = points.reduce((sum, p) => sum + p.lat, 0) / points.length;
 
-      const data = points.map(
-        (p) =>
-          [p.lat, p.lng, normalizeValue(p.value, config, allValues)] as [
-            number,
-            number,
-            number,
-          ],
-      );
+    const layer = new (CustomHeatLayer as any)(data, centerLat, {
+      radiusMeters: config.radius ?? 30,
+      blurFraction: (config.blur ?? 15) / 25,
+      maxVal: 1,
+      gradient: buildGradient(config),
+    }) as L.Layer;
 
-      const centerLat =
-        points.reduce((sum, p) => sum + p.lat, 0) / points.length;
-
-      const layer = new (CustomHeatLayer as any)(data, centerLat, {
-        radiusMeters: config.radius ?? 30,
-        blurFraction: (config.blur ?? 15) / 25,
-        maxVal: 1,
-        gradient: buildGradient(config),
-      }) as L.Layer;
-
-      container.addLayer(layer);
-      layerRef.current = layer;
-    });
+    container.addLayer(layer);
+    layerRef.current = layer;
 
     return () => {
-      cancelled = true;
       if (layerRef.current) {
         container.removeLayer(layerRef.current);
         layerRef.current = null;
