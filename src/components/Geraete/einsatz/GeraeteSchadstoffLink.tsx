@@ -5,6 +5,7 @@ import Button from '@mui/material/Button';
 import { useTranslations } from 'next-intl';
 import { useFirecallId } from '../../../hooks/useFirecall';
 import FirecallLink from '../../site/FirecallLink';
+import { useFirecallFeature } from '../../../hooks/useFeature';
 
 /**
  * Verweis von der Schadstoff-Seite auf den Einsatz-Abschnitt „Geräte &
@@ -14,7 +15,8 @@ import FirecallLink from '../../site/FirecallLink';
 export default function GeraeteSchadstoffLink() {
   const t = useTranslations('geraetEinsatz');
   const firecallId = useFirecallId();
-  if (!firecallId || firecallId === 'unknown') return null;
+  const hasFeature = useFirecallFeature('geraete');
+  if (!firecallId || firecallId === 'unknown' || !hasFeature) return null;
   return (
     <Button
       component={FirecallLink}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { isFeatureEnabled, type FeatureRequirement } from '../common/features';
 import { homeGroupFirst, selectDefaultGroupId } from '../common/homeGroup';
 import { can, type Permission } from '../common/permissions';
 import { NON_TENANT_GROUP_IDS } from '../common/tenantGroups';
@@ -25,8 +26,15 @@ const STORAGE_KEY = 'fahrtenbuch.group';
  * das Recht hat — etwa `kostenersatz.use` auf der Verrechnung. Sonst bliebe
  * eine Seite auf einer Gruppe stehen, deren Daten die Regeln gar nicht
  * herausgeben, und der Umschalter böte Gruppen an, die nur abgewiesen würden.
+ *
+ * With `feature` only groups that have the module switched on are offered
+ * (docs/gruppen-funktionen.md). Pass a list as a constant, not inline: it is a
+ * memo dependency.
  */
-export default function useFahrtenbuchGroup(permission?: Permission) {
+export default function useFahrtenbuchGroup(
+  permission?: Permission,
+  feature?: FeatureRequirement,
+) {
   const { myGroups, isAdmin, groupRoles, homeGroup } = useFirebaseLogin();
   const [manualGroupId, setManualGroupId] = useState<string | undefined>();
 
@@ -41,11 +49,12 @@ export default function useFahrtenbuchGroup(permission?: Permission) {
           (g): g is { id: string; name: string } =>
             !!g.id &&
             !NON_TENANT_GROUP_IDS.includes(g.id) &&
-            (!permission || can({ isAdmin, groupRoles }, g.id, permission)),
+            (!permission || can({ isAdmin, groupRoles }, g.id, permission)) &&
+            (!feature || isFeatureEnabled(g, feature)),
         ),
         homeGroup,
       ),
-    [myGroups, permission, isAdmin, groupRoles, homeGroup],
+    [myGroups, permission, feature, isAdmin, groupRoles, homeGroup],
   );
 
   const groupId = useMemo(

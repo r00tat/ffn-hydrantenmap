@@ -408,7 +408,7 @@ describe('Guards der Pflege-Actions', () => {
     const before = JSON.stringify([...fake.docs.entries()]);
     managerGuard.mockRejectedValue(new Error('forbidden'));
     await expect(call()).rejects.toThrow('forbidden');
-    expect(managerGuard).toHaveBeenCalledWith('ffnd', 'geraete.manage');
+    expect(managerGuard).toHaveBeenCalledWith('ffnd', 'geraete.manage', 'geraete');
     expect(JSON.stringify([...fake.docs.entries()])).toBe(before);
   });
 });
@@ -1540,7 +1540,7 @@ describe('saveGeraetSet', () => {
   it('verlangt geraete.manage', async () => {
     managerGuard.mockRejectedValue(new Error('forbidden'));
     await expect(saveGeraetSet('ffnd', validSet)).rejects.toThrow('forbidden');
-    expect(managerGuard).toHaveBeenCalledWith('ffnd', 'geraete.manage');
+    expect(managerGuard).toHaveBeenCalledWith('ffnd', 'geraete.manage', 'geraete');
     expect(fake.list(`${G}/geraetSet`)).toHaveLength(0);
   });
 
@@ -1648,7 +1648,7 @@ describe('deleteGeraetSet', () => {
     putSet('s1');
     managerGuard.mockRejectedValue(new Error('forbidden'));
     await expect(deleteGeraetSet('ffnd', 's1')).rejects.toThrow('forbidden');
-    expect(managerGuard).toHaveBeenCalledWith('ffnd', 'geraete.manage');
+    expect(managerGuard).toHaveBeenCalledWith('ffnd', 'geraete.manage', 'geraete');
     expect(geraetSet('s1')).toBeDefined();
   });
 

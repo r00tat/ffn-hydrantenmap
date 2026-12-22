@@ -11,6 +11,7 @@ import { isObjektArt, isObjektId, type ObjektArt } from '../../common/objektplan
 import { driveSyncDeps } from '../../server/objektplan/driveSyncDeps';
 import { runDriveSync, type DriveSyncResult } from '../../server/objektplan/driveSyncRunner';
 import { loadPlanObjekt } from '../../server/objektplan/risikoobjektStore';
+import { anyGroupHasFeature } from '../../server/groups/featureCheck';
 
 /**
  * Unterlagen eines Risikoobjekts oder gefährdeten Objekts mit seinem
@@ -30,6 +31,9 @@ export async function syncObjektDokumenteFromDrive(
   if (!objekt) return { status: 'keinDriveLink' };
   if (!canSeeObjektPlans(session.user, objekt)) {
     throw new ApiException(`objekt ${art}/${objektId} not shared with user`, { status: 403 });
+  }
+  if (!(await anyGroupHasFeature(objektGroups(objekt), 'risikoobjekte'))) {
+    return { status: 'keinDriveLink' };
   }
   return runDriveSync(
     { art, id: objektId },

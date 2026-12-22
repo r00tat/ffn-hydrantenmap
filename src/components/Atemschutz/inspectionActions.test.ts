@@ -134,7 +134,7 @@ describe('startInspection', () => {
       success: false,
       error: 'notPermitted',
     });
-    expect(permissionMock).toHaveBeenCalledWith('ffnd', 'atemschutz.pruefen');
+    expect(permissionMock).toHaveBeenCalledWith('ffnd', 'atemschutz.pruefen', 'atemschutz');
   });
 
   it('creates an open inspection without devices', async () => {
@@ -321,6 +321,6 @@ describe('inspectionImageUrls', () => {
       success: true,
       urls: { [PHOTO]: `signed:${PHOTO}` },
     });
-    expect(memberMock).toHaveBeenCalledWith('ffnd');
+    expect(memberMock).toHaveBeenCalledWith('ffnd', 'atemschutz');
   });
 });

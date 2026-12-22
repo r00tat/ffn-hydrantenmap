@@ -3,7 +3,9 @@ import 'server-only';
 import { ApiException } from '../../app/api/errors';
 import { actionUserRequired } from '../../app/auth';
 import { assertTenantGroup } from '../../app/groups/groupTypes';
+import type { FeatureRequirement } from '../../common/features';
 import { isMember } from '../../common/permissions';
+import { assertGroupFeature } from '../../server/groups/featureCheck';
 
 /**
  * Die Fahrtenbuch-Sperre ist die allgemeine Mandanten-Sperre. Der Name bleibt,
@@ -22,8 +24,13 @@ export function assertFahrtenbuchGroup(groupId: string) {
  * dass die Gruppe ein Mandant ist. Admins sind nicht automatisch Mitglied —
  * sie müssen der Gruppe angehören, um Einträge zu erfassen; für die
  * Gruppenverwaltung gilt `actionPermissionRequired(groupId, 'gruppe.manage')`.
+ *
+ * With `feature` the group must also have the module switched on.
  */
-export async function actionGroupMemberRequired(groupId: string) {
+export async function actionGroupMemberRequired(
+  groupId: string,
+  feature?: FeatureRequirement,
+) {
   const session = await actionUserRequired();
   assertFahrtenbuchGroup(groupId);
   // Ohne `isAdmin`: Hier zählt die Mitgliedschaft laut `groupRoles`, nicht
@@ -33,5 +40,6 @@ export async function actionGroupMemberRequired(groupId: string) {
       status: 403,
     });
   }
+  if (feature) await assertGroupFeature(groupId, feature);
   return session;
 }

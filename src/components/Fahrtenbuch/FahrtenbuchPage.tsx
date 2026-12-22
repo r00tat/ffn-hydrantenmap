@@ -35,6 +35,7 @@ import FahrtenbuchVehicleCard from './FahrtenbuchVehicleCard';
 import useEntryDeletion from './useEntryDeletion';
 import useEntryPermissions from './useEntryPermissions';
 import useFahrtenbuchListFilter from './useFahrtenbuchListFilter';
+import { useFirecallFeature } from '../../hooks/useFeature';
 
 /** Schrittweite von „Mehr laden" — wie auf der Fahrzeugseite. */
 const PAGE_STEP = 50;
@@ -61,7 +62,7 @@ export default function FahrtenbuchPage() {
   const t = useTranslations('fahrtenbuch');
   const tMaengel = useTranslations('fahrtenbuch.maengel');
   const { isAuthorized } = useFirebaseLogin();
-  const { groups, groupId, setGroupId } = useFahrtenbuchGroup();
+  const { groups, groupId, setGroupId } = useFahrtenbuchGroup(undefined, 'fahrtenbuch');
   const { vehicles, activeVehicles } = useFahrtenbuchVehicles(groupId);
   const { activePersons } = useFahrtenbuchPersons(groupId);
   const { canModify } = useEntryPermissions(groupId);
@@ -93,7 +94,7 @@ export default function FahrtenbuchPage() {
   // Einsatzes geht es über diesen Button. `unknown` heißt: kein Einsatz aktiv.
   const firecallId = useFirecallId();
   const firecall = useFirecall();
-  const hasFirecall = firecallId !== 'unknown';
+  const canBookFirecall = useFirecallFeature('fahrtenbuch') && firecallId !== 'unknown';
   const { deleteError, clearDeleteError, requestDelete } =
     useEntryDeletion(groupId);
 
@@ -175,7 +176,7 @@ export default function FahrtenbuchPage() {
           value={groupId}
           onChange={setGroupId}
         />
-        {hasFirecall && (
+        {canBookFirecall && (
           <Button
             variant="outlined"
             component={Link}

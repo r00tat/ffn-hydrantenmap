@@ -104,3 +104,16 @@ describe('useFahrtenbuchGroup', () => {
     expect(result.current.groupId).toBeUndefined();
   });
 });
+
+it('offers only groups that have the module switched on', () => {
+  window.localStorage.setItem('fahrtenbuch.group', 'ffnd');
+  loginStatus.mockReturnValue({
+    isAuthorized: true,
+    isAdmin: false,
+    myGroups: [{ ...MY_GROUPS[1], disabledFeatures: ['bekleidung'] }, MY_GROUPS[2]],
+    groupRoles: { ffnd: [], ffxy: [] },
+  });
+  const { result } = renderHook(() => useFahrtenbuchGroup(undefined, 'bekleidung'));
+  expect(result.current.groups.map((g) => g.id)).toEqual(['ffxy']);
+  expect(result.current.groupId).toBe('ffxy');
+});

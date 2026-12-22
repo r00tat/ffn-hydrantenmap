@@ -64,7 +64,7 @@ type TypFilter = AtemschutzGeraetTyp | 'alle';
 export default function AtemschutzAdmin() {
   const t = useTranslations('atemschutz');
   const tCommon = useTranslations('common');
-  const { groups: allGroups, groupId, setGroupId } = useFahrtenbuchGroup();
+  const { groups: allGroups, groupId, setGroupId } = useFahrtenbuchGroup(undefined, 'atemschutz');
   const { isAdmin, groupRoles } = useFirebaseLogin();
   const router = useRouter();
   const searchParams = useSearchParams();

@@ -82,7 +82,7 @@ export default function VerrechnungPage() {
   const { isAuthorized } = useFirebaseLogin();
   // Nur Gruppen mit `kostenersatz.use` stehen zur Auswahl: Die Rechnungen,
   // Empfänger und Einstellungen anderer Gruppen geben die Regeln nicht heraus.
-  const { groups, groupId, setGroupId } = useFahrtenbuchGroup('kostenersatz.use');
+  const { groups, groupId, setGroupId } = useFahrtenbuchGroup('kostenersatz.use', 'atemschutz');
   const canVerrechnen = useCan(groupId, 'kostenersatz.use');
 
   const { fuellungen } = useAtemschutzFuellungen(groupId, {

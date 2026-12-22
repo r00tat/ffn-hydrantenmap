@@ -45,6 +45,7 @@ import {
   writeStorageGroups,
   type PlanObjektWithId,
 } from '../../server/objektplan/risikoobjektStore';
+import { anyGroupHasFeature } from '../../server/groups/featureCheck';
 
 /**
  * Risikoobjekte und gefährdete Objekte pflegen, Freigabe an Gruppen. Geprüft
@@ -106,6 +107,10 @@ async function loadManagedObjekt(
   const objekt = await loadPlanObjekt(art, id);
   if (!objekt) return { ok: false, error: 'notFound' };
   if (!canManageRisikoObjekt(session.user, objekt)) return { ok: false, error: 'forbidden' };
+  // An object can be shared with several groups; one with the module is enough.
+  if (!(await anyGroupHasFeature(objektGroups(objekt), 'risikoobjekte'))) {
+    return { ok: false, error: 'forbidden' };
+  }
   return { ok: true, objekt };
 }
 
@@ -113,7 +118,7 @@ export async function createRisikoObjekt(
   groupId: string,
   input: Partial<RisikoObjektInput>,
 ): Promise<RisikoObjektActionResult> {
-  const session = await actionPermissionRequired(groupId, RISIKOOBJEKT_MANAGE);
+  const session = await actionPermissionRequired(groupId, RISIKOOBJEKT_MANAGE, 'risikoobjekte');
   const checked = normalizeRisikoObjektInput(input);
   if (!checked.ok) return checked;
   const now = new Date().toISOString();

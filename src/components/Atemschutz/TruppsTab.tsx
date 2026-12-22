@@ -28,6 +28,8 @@ export interface TruppsTabProps {
   /** Fahrzeuge des Einsatzes und Gruppenkommandanten — für „Entsendet an". */
   entsendetAnVorschlaege: string[];
   canWrite: boolean;
+  /** New teams; off while the group has the module switched off. */
+  canAdd?: boolean;
   onSave: (input: TruppInput, trupp?: AtemschutzTrupp) => Promise<void>;
   onPatch: (trupp: AtemschutzTrupp, patch: TruppPatch) => Promise<void>;
   onWiederBereit: (trupp: AtemschutzTrupp) => Promise<void>;
@@ -55,6 +57,7 @@ export default function TruppsTab({
   personSuggestions,
   entsendetAnVorschlaege,
   canWrite,
+  canAdd = canWrite,
   onSave,
   onPatch,
   onWiederBereit,
@@ -104,7 +107,7 @@ export default function TruppsTab({
       {/* Zusätzlich zum Fab unten rechts: Am Rechner zielt niemand in die
           Ecke des Fensters, auf dem Handy bleibt der Fab der schnellere
           Griff. */}
-      {canWrite && (
+      {canAdd && (
         <Stack direction="row" sx={{ mb: 2, justifyContent: 'flex-end' }}>
           <Button variant="contained" startIcon={<AddIcon />} onClick={neu}>
             {t('trupp.add')}
@@ -146,7 +149,7 @@ export default function TruppsTab({
         <Stack spacing={1}>{trupps.protokoll.map(karte)}</Stack>
       )}
 
-      {canWrite && (
+      {canAdd && (
         <Fab
           color="primary"
           sx={{ position: 'fixed', bottom: 24, right: 24 }}

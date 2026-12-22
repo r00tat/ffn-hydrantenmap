@@ -23,6 +23,7 @@ import {
 } from './firecallData';
 import { errorResult, jsonResult } from './toolResult';
 import type { McpUser } from './userAccess';
+import { assertGroupFeature } from '../groups/featureCheck';
 
 /**
  * Lesende Tools.
@@ -173,7 +174,8 @@ export function registerReadTools(server: McpServer, user: McpUser): void {
     },
     async ({ firecallId: id, limit, before }) => {
       try {
-        await authorizeFirecall(user, id);
+        const firecall = await authorizeFirecall(user, id);
+        await assertGroupFeature(firecall.group, 'geschaeftsbuch');
       } catch (err) {
         return errorResult(authorizationMessage(err));
       }

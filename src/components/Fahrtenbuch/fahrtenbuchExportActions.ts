@@ -165,7 +165,7 @@ export async function exportFahrtenbuchPdf(
 ): Promise<FahrtenbuchExportResult> {
   try {
     const { groupId, from, to, vehicleIds, timeZone } = request;
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, 'fahrtenbuch');
 
     // Action-Argumente sind Client-Eingabe: Tage und Zeitzone werden geprüft,
     // bevor daraus Abfragegrenzen und Dateiname entstehen.

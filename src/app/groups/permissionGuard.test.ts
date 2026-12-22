@@ -18,6 +18,7 @@ vi.mock('../../server/firebase/admin', () => ({
 }));
 
 import { NON_TENANT_GROUP_IDS } from '../../common/tenantGroups';
+import { invalidateGroupFeatures } from '../../server/groups/groupFeatureCache';
 import {
   actionFirecallPermissionRequired,
   actionPermissionRequired,
@@ -160,5 +161,26 @@ describe('actionFirecallPermissionRequired', () => {
     await expect(
       actionFirecallPermissionRequired('fc1', 'kostenersatz.use'),
     ).resolves.toMatchObject({ firecall: { id: 'fc1', group: 'allUsers' } });
+  });
+});
+
+describe('switched-off modules', () => {
+  beforeEach(() => invalidateGroupFeatures());
+
+  it('rejects even the global admin', async () => {
+    signedInAs({ id: 'a', isAdmin: true, groupRoles: {} });
+    firecall({ group: 'ffnd', disabledFeatures: ['kostenersatz'] });
+    await expect(
+      actionPermissionRequired('ffnd', 'kostenersatz.use', 'kostenersatz'),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      actionFirecallPermissionRequired('fc', 'kostenersatz.use', 'kostenersatz'),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('does not read the group without a module', async () => {
+    signedInAs({ id: 'a', isAdmin: true, groupRoles: {} });
+    await actionPermissionRequired('ffnd', 'gruppe.manage');
+    expect(firecallGetMock).not.toHaveBeenCalled();
   });
 });

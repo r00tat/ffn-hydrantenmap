@@ -29,6 +29,7 @@ import {
   refreshVehicleCache,
   vehicleRef,
 } from './mangelStore';
+import { MANGEL_FEATURES } from '../../common/features';
 
 export interface MangelActionResult {
   success: boolean;
@@ -84,7 +85,7 @@ export async function createMangel(
   input: CreateMangelInput,
 ): Promise<MangelActionResult> {
   try {
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, 'fahrtenbuch');
     const vehicle = await loadVehicle(groupId, input.vehicleId);
 
     const doc = buildMangelDocument(
@@ -131,7 +132,7 @@ export async function updateMangel(
   input: UpdateMangelInput,
 ): Promise<MangelActionResult> {
   try {
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, MANGEL_FEATURES);
     const mangel = await loadMangel(groupId, mangelId);
     const description = input.description?.trim() ?? '';
     if (!description) {
@@ -203,7 +204,7 @@ export async function mangelImageUrls(
   mangelId: string,
 ): Promise<MangelImageUrlsResult> {
   try {
-    await actionGroupMemberRequired(groupId);
+    await actionGroupMemberRequired(groupId, MANGEL_FEATURES);
     const mangel = await loadMangel(groupId, mangelId);
     const paths = sanitizeMangelImages(mangel.images, groupId);
     const urls = await signMangelImages(paths);
@@ -238,7 +239,7 @@ export async function changeMangelStatus(
   options: ChangeMangelStatusOptions = {},
 ): Promise<MangelActionResult> {
   try {
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, MANGEL_FEATURES);
     const mangel = await loadMangel(groupId, mangelId);
     const patch = applyMangelStatus(mangel, status, actorFrom(session), options);
 
@@ -276,7 +277,7 @@ export async function addMangelNote(
   text: string,
 ): Promise<MangelActionResult> {
   try {
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, MANGEL_FEATURES);
     const mangel = await loadMangel(groupId, mangelId);
     const patch = appendMangelNote(mangel, text, actorFrom(session));
 
@@ -303,7 +304,7 @@ export async function deleteMangel(
   try {
     // Löschen ist Gruppenverwaltung, nicht Mangelpflege: Erledigte Mängel
     // bleiben als Verlauf stehen, gelöscht wird nur Irrtümliches.
-    await actionPermissionRequired(groupId, 'gruppe.manage');
+    await actionPermissionRequired(groupId, 'gruppe.manage', MANGEL_FEATURES);
     const mangel = await loadMangel(groupId, mangelId);
 
     await mangelRef(groupId).doc(mangelId).delete();
@@ -347,7 +348,7 @@ export async function migrateDefectsToMangel(
   groupId: string,
 ): Promise<MigrateDefectsResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'gruppe.manage');
+    const session = await actionPermissionRequired(groupId, 'gruppe.manage', 'fahrtenbuch');
     const actor = actorFrom(session);
 
     const [entrySnapshot, mangelSnapshot] = await Promise.all([

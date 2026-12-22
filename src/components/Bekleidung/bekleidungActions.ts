@@ -74,7 +74,7 @@ import { actionPermissionRequired } from '../../app/auth';
 
 /** Jede Action hier schreibt — sie verlangt das Pflegerecht der Gruppe. */
 const requireBekleidungManage = (groupId: string) =>
-  actionPermissionRequired(groupId, 'bekleidung.manage');
+  actionPermissionRequired(groupId, 'bekleidung.manage', 'bekleidung');
 
 type Session = Awaited<ReturnType<typeof requireBekleidungManage>>;
 

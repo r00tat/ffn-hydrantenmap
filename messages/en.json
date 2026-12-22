@@ -5872,7 +5872,8 @@
       "noRules": "No assignment rules are set up for the group.",
       "noVehicles": "No vehicle is active in the assignment.",
       "rejected": "The server rejected the change."
-    }
+    },
+    "featureDisabled": "Breathing apparatus is not enabled for this group"
   },
   "archiv": {
     "readOnlyChip": "Read-only",
@@ -5992,6 +5993,89 @@
     "monitor": "Monitor",
     "standort": "Location",
     "archiv": "Archive",
-    "label": "Group sections"
+    "label": "Group sections",
+    "funktionen": "Features"
+  },
+  "groupFeatures": {
+    "title": "Features",
+    "intro": "Switch off what your group does not use. Menu and pages then only show the active features. Existing data is kept and is back once you switch a feature on again.",
+    "parentHint": "Parent groups are switched separately. Other devices pick up a change once they reload their groups.",
+    "noAccess": "Only group admins can switch features.",
+    "loadFailed": "The features could not be loaded.",
+    "saveFailed": "The change could not be saved.",
+    "disabledTitle": "Not enabled for this group",
+    "disabledText": "This feature is switched off. A group admin can switch it on in the group administration under “Features”.",
+    "runningTeams": "Breathing apparatus is switched off for this group. You can still finish running teams, but not add new ones.",
+    "scopes": {
+      "group": "Group",
+      "firecall": "Firecall",
+      "tool": "Tools"
+    },
+    "features": {
+      "fahrtenbuch": {
+        "name": "Vehicle logbook",
+        "description": "Trips, statistics, weekly report and vehicle defects"
+      },
+      "atemschutz": {
+        "name": "Breathing apparatus",
+        "description": "Monitoring, staging area, filling log and billing"
+      },
+      "geraete": {
+        "name": "Equipment & material",
+        "description": "Stock, batches and use at firecalls"
+      },
+      "bekleidung": {
+        "name": "Clothing",
+        "description": "Issue, stock and laundry"
+      },
+      "einteilung": {
+        "name": "Crew assignment",
+        "description": "Vehicle assignment, suggestion and dispatch order"
+      },
+      "kennzeichen": {
+        "name": "License plate lookup",
+        "description": "Vehicle and owner data"
+      },
+      "risikoobjekte": {
+        "name": "Risk objects",
+        "description": "Objects and their documents"
+      },
+      "kostenersatz": {
+        "name": "Cost recovery",
+        "description": "Calculation and dispatch at the firecall"
+      },
+      "geschaeftsbuch": {
+        "name": "Business logbook",
+        "description": "Entries of the incident command"
+      },
+      "chat": {
+        "name": "Chat",
+        "description": "Messages about the firecall"
+      },
+      "sybos": {
+        "name": "Sybos transfer",
+        "description": "Firecall data for transfer to Sybos"
+      },
+      "loeschwasser": {
+        "name": "Water supply",
+        "description": "Hose line and water shuttle"
+      },
+      "hochwasser": {
+        "name": "Flood & dam building",
+        "description": "Water level model and sandbag demand"
+      },
+      "schadstoff": {
+        "name": "Hazmat",
+        "description": "Database, radiation protection and measurements"
+      },
+      "rettungskarten": {
+        "name": "Rescue sheets",
+        "description": "Rescue data sheets of vehicles"
+      },
+      "ki": {
+        "name": "AI assistant",
+        "description": "Voice assistant and AI page"
+      }
+    }
   }
 }

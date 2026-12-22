@@ -20,6 +20,7 @@ import {
   type WidgetActionRequest,
 } from '../../common/widgetAction';
 import { useFirecallId } from '../../hooks/useFirecall';
+import { useFirecallFeature } from '../../hooks/useFeature';
 import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
 import { firestore } from '../firebase/firebase';
 import { FIRECALL_COLLECTION_ID } from '../firebase/firestore';
@@ -52,13 +53,14 @@ export default function useAtemschutzWidgetAction() {
   const tAtemschutz = useTranslations('atemschutz');
   const firecallId = useFirecallId();
   const canWrite = useFirecallWriteAccess();
+  const hasFeature = useFirecallFeature('atemschutz');
   const actions = useTruppActions(firecallId);
 
   // Über einen Ref statt als Abhängigkeit: Der Runner hält den Handler, und ein
   // Auftrag, der auf den Einsatz wartet, soll den Stand nach dem Laden sehen.
-  const latest = useRef({ firecallId, canWrite, actions, t, tAtemschutz });
+  const latest = useRef({ firecallId, canWrite, hasFeature, actions, t, tAtemschutz });
   useEffect(() => {
-    latest.current = { firecallId, canWrite, actions, t, tAtemschutz };
+    latest.current = { firecallId, canWrite, hasFeature, actions, t, tAtemschutz };
   });
 
   return useCallback(async (request: WidgetActionRequest): Promise<{ label: string }> => {
@@ -82,6 +84,7 @@ export default function useAtemschutzWidgetAction() {
     if (!writable) throw new Error(tw('atemschutz.readOnly'));
 
     if (action === 'anlegen') {
+      if (!latest.current.hasFeature) throw new Error(tw('featureDisabled'));
       const v = request.values;
       const input: TruppInput = {
         truppName: v.truppName,
