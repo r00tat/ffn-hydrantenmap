@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// A line item extended by one point.
+/// A line item extended by new points.
 public struct LineUpdate {
     public let positionsJson: String
     public let destLat: Double
@@ -16,7 +16,8 @@ public struct LineUpdate {
     private static let log = Logger(subsystem: "at.ffnd.einsatzkarte", category: "GpsTrack")
 
     /// Unreadable existing positions count as empty.
-    public static func compute(existingPositionsJson: String?, lat: Double, lng: Double) -> LineUpdate {
+    /// - Parameter newPoints: At least one.
+    public static func compute(existingPositionsJson: String?, appending newPoints: [LatLng]) -> LineUpdate {
         var points: [[Double]] = []
         if let json = existingPositionsJson, !json.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if let parsed = parse(json) {
@@ -25,12 +26,13 @@ public struct LineUpdate {
                 log.warning("positions parse failed, length \(json.count)")
             }
         }
-        points.append([lat, lng])
+        points += newPoints.map { [$0.lat, $0.lng] }
+        let end = points.last ?? [0, 0]
         let distance = zip(points, points.dropFirst()).reduce(0.0) { sum, pair in
             sum + Haversine.distanceMeters(pair.0[0], pair.0[1], pair.1[0], pair.1[1])
         }
         let json = "[" + points.map { "[\($0[0]),\($0[1])]" }.joined(separator: ",") + "]"
-        return LineUpdate(positionsJson: json, destLat: lat, destLng: lng, distance: distance)
+        return LineUpdate(positionsJson: json, destLat: end[0], destLng: end[1], distance: distance)
     }
 
     private static func parse(_ json: String) -> [[Double]]? {

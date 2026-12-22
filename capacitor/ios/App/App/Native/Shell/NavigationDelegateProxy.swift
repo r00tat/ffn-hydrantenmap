@@ -1,3 +1,5 @@
+import AppShellKit
+import UIKit
 import WebKit
 
 /// Sits in front of Capacitor's navigation delegate, which the bridge creates
@@ -18,6 +20,22 @@ final class NavigationDelegateProxy: NSObject, WKNavigationDelegate {
 
     override func forwardingTarget(for selector: Selector!) -> Any? {
         base.responds(to: selector) ? base : super.forwardingTarget(for: selector)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        if let url = navigationAction.request.url, let host = url.host,
+           !ServerURLPolicy.mayNavigateInApp(host: host, serverHost: owner?.serverHost) {
+            decisionHandler(.cancel)
+            if navigationAction.targetFrame?.isMainFrame != false { UIApplication.shared.open(url) }
+            return
+        }
+        guard base.webView?(
+            webView, decidePolicyFor: navigationAction, decisionHandler: decisionHandler
+        ) != nil else { return decisionHandler(.allow) }
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
@@ -73,6 +91,7 @@ final class NavigationDelegateProxy: NSObject, WKNavigationDelegate {
 }
 
 protocol MainFrameObserver: AnyObject {
+    var serverHost: String? { get }
     func mainFrameStarted()
     func mainFrameFinished()
     func mainFrameFailed(_ error: NSError)

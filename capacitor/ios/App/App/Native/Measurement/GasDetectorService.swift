@@ -147,11 +147,15 @@ final class GasDetectorService {
         }
         link = Link(
             central: central, identifier: identifier,
-            pairedBefore: UserDefaults.standard.string(forKey: Self.pairedKey) == address,
+            pairedBefore: isPairedBefore(address),
             // Late events of a closed link must not touch its successor.
             onReading: { [weak self] in if self?.link === $0 { self?.onReading($1) } },
             onLost: { [weak self] in if self?.link === $0 { self?.onLinkLost($1) } }
         )
+    }
+
+    private func isPairedBefore(_ address: String) -> Bool {
+        UserDefaults.standard.string(forKey: Self.pairedKey) == address
     }
 
     private func onReading(_ newReading: GasReading) {
@@ -170,9 +174,16 @@ final class GasDetectorService {
 
     private func onLinkLost(_ error: Error) {
         log.warning("connection lost: \(String(describing: error))")
-        if error is PairingFailed || BleError.isPairingError(error) { return giveUp(.pairingFailed) }
         if error is NoGasChannels && !policy.retriesWithoutChannels { return giveUp(.noChannels) }
         guard let address = deviceAddress else { return }
+        let cause = (error as? PairingFailed)?.cause ?? error
+        if (error is PairingFailed || BleError.isPairingError(cause)) && policy.givesUpAfterPairingFailure(
+            pairingRemoved: BleError.isPairingRemoved(cause), pairedBefore: isPairedBefore(address)
+        ) {
+            // The next attempt starts with a new pairing.
+            UserDefaults.standard.removeObject(forKey: Self.pairedKey)
+            return giveUp(.pairingFailed)
+        }
         guard let delayMs = policy.lost() else { return shutDown(.notFound) }
         link?.close()
         link = nil

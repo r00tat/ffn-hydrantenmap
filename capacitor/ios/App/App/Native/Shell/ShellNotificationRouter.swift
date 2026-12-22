@@ -4,19 +4,30 @@ import UserNotifications
 /// Buttons of the measurement notifications go to the measurement services,
 /// everything else to Capacitor's own router.
 final class ShellNotificationRouter: NSObject, UNUserNotificationCenterDelegate {
-    private let base: UNUserNotificationCenterDelegate?
+    static let shared = ShellNotificationRouter()
 
-    private init(base: UNUserNotificationCenterDelegate?) {
-        self.base = base
+    private weak var base: UNUserNotificationCenterDelegate?
+    /// Taps that started the app and arrived before Capacitor was there.
+    private var early: [UNNotificationResponse] = []
+
+    /// Call before the launch is finished. iOS delivers the tap that started the
+    /// app right after that and drops it when there is no delegate.
+    func install() {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.setNotificationCategories(MeasurementNotifications.categories)
     }
 
-    /// Call after the bridge exists: Capacitor registers itself in its `init`.
-    static func install() -> ShellNotificationRouter {
+    /// Call after the bridge exists: Capacitor makes its own router the delegate.
+    func takeOverFromCapacitor() {
         let center = UNUserNotificationCenter.current()
-        let router = ShellNotificationRouter(base: center.delegate)
-        center.delegate = router
-        center.setNotificationCategories(MeasurementNotifications.categories)
-        return router
+        if let current = center.delegate, current !== self { base = current }
+        center.delegate = self
+        let responses = early
+        early = []
+        DispatchQueue.main.async {
+            responses.forEach { self.base?.userNotificationCenter?(center, didReceive: $0, withCompletionHandler: {}) }
+        }
     }
 
     func userNotificationCenter(
@@ -29,7 +40,7 @@ final class ShellNotificationRouter: NSObject, UNUserNotificationCenterDelegate 
             completionHandler([.list])
             return
         }
-        guard let base else { return completionHandler([]) }
+        guard let base else { return completionHandler([.banner, .list, .sound]) }
         base.userNotificationCenter?(center, willPresent: notification, withCompletionHandler: completionHandler)
     }
 
@@ -43,7 +54,10 @@ final class ShellNotificationRouter: NSObject, UNUserNotificationCenterDelegate 
             completionHandler()
             return
         }
-        guard let base else { return completionHandler() }
+        guard let base else {
+            early.append(response)
+            return completionHandler()
+        }
         base.userNotificationCenter?(center, didReceive: response, withCompletionHandler: completionHandler)
     }
 

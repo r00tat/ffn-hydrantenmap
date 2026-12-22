@@ -6,7 +6,6 @@ import WebKit
 /// The web view with the Einsatzkarte. Counterpart of Android's `MainActivity`.
 final class ShellViewController: CAPBridgeViewController {
     private var navigationProxy: NavigationDelegateProxy?
-    private var notificationRouter: ShellNotificationRouter?
     private var recovery: OfflineRecovery?
     private var errorDialogShown = false
     private var webViewReady = false
@@ -33,7 +32,7 @@ final class ShellViewController: CAPBridgeViewController {
             navigationProxy = proxy
             webView.navigationDelegate = proxy
         }
-        notificationRouter = ShellNotificationRouter.install()
+        ShellNotificationRouter.shared.takeOverFromCapacitor()
 
         // iOS has no back button; the edge swipe is its counterpart.
         webView.allowsBackForwardNavigationGestures = true
@@ -100,6 +99,8 @@ final class ShellViewController: CAPBridgeViewController {
 }
 
 extension ShellViewController: MainFrameObserver {
+    var serverHost: String? { bridge?.config.serverURL.host }
+
     func mainFrameStarted() {
         errorDialogShown = false
     }

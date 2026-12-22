@@ -21,6 +21,8 @@ final class AppPermissionsPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private var locationRequest: LocationRequest?
     private var bluetoothRequest: BluetoothRequest?
+    /// Everybody waiting for the open dialog, by permission. Main thread only.
+    private var waiting: [String: [() -> Void]] = [:]
 
     @objc func checkPermission(_ call: CAPPluginCall) {
         guard let type = call.getString("type") else { return call.reject("type required") }
@@ -82,20 +84,27 @@ final class AppPermissionsPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func request(_ type: String, _ done: @escaping () -> Void) {
+        waiting[type, default: []].append(done)
+        // A second request joins the dialog that is already open.
+        guard waiting[type]?.count == 1 else { return }
+        let answered = { [weak self] in
+            guard let self else { return }
+            self.waiting.removeValue(forKey: type)?.forEach { $0() }
+        }
         switch type {
         case "location":
             locationRequest = LocationRequest { [weak self] in
                 self?.locationRequest = nil
-                done()
+                answered()
             }
         case "bluetooth":
             bluetoothRequest = BluetoothRequest { [weak self] in
                 self?.bluetoothRequest = nil
-                done()
+                answered()
             }
         default:
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in
-                DispatchQueue.main.async(execute: done)
+                DispatchQueue.main.async(execute: answered)
             }
         }
     }

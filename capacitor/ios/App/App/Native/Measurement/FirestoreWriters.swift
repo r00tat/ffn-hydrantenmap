@@ -57,28 +57,56 @@ final class FirestoreGasMarkerWriter: GasMarkerWriter {
     }
 }
 
+/// Reads the line and writes it back with the new points. The native Firestore
+/// has its own cache, so without network a line just created by the web app is
+/// unknown here; reading it is then repeated until it works.
 final class FirestoreLineUpdater: LineUpdater {
+    private static let retryDelay: TimeInterval = 15
+    /// The web app may not have uploaded the new line yet. Five minutes, then
+    /// the recorder decides.
+    private static let maxMissingReads = 20
+
     private let firestore: Firestore
 
     init(_ dbName: String) { firestore = database(dbName) }
 
     func append(
-        firecallId: String, lineId: String, lat: Double, lng: Double, ts: Int64,
+        firecallId: String, lineId: String, points: [LatLng],
         onSuccess: @escaping () -> Void, onFailure: @escaping (Error) -> Void
     ) {
         let doc = firestore.collection("call").document(firecallId).collection("item").document(lineId)
+        read(doc, missingReads: 0, onFailure: onFailure) { snapshot in
+            let update = LineUpdate.compute(
+                existingPositionsJson: snapshot.get("positions") as? String, appending: points
+            )
+            // The answer of the server may take hours. The write is in the
+            // local queue already, and the next read includes it.
+            doc.updateData(update.fields, completion: finish("line update"))
+            onSuccess()
+        }
+    }
+
+    /// Both callbacks run on the measurement queue: a long track takes a while
+    /// to parse, which must not happen on main.
+    private func read(
+        _ doc: DocumentReference, missingReads: Int,
+        onFailure: @escaping (Error) -> Void, onSuccess: @escaping (DocumentSnapshot) -> Void
+    ) {
         doc.getDocument { snapshot, error in
-            guard let snapshot else {
-                return finish("line read", onFailure: onFailure)(error ?? CocoaError(.fileReadUnknown))
-            }
-            // A long track takes a while to parse, which must not happen on main.
             MeasurementQueue.shared.async {
-                let update = LineUpdate.compute(
-                    existingPositionsJson: snapshot.get("positions") as? String, lat: lat, lng: lng
+                if let snapshot, snapshot.exists { return onSuccess(snapshot) }
+                let error = error ?? NSError(
+                    domain: FirestoreErrorDomain, code: FirestoreErrorCode.notFound.rawValue,
+                    userInfo: [NSLocalizedDescriptionKey: "line does not exist"]
                 )
-                doc.updateData(
-                    update.fields, completion: finish("line update", onSuccess: onSuccess, onFailure: onFailure)
-                )
+                log.warning("line read failed: \(error.localizedDescription)")
+                let offline = (error as NSError).domain == FirestoreErrorDomain
+                    && (error as NSError).code == FirestoreErrorCode.unavailable.rawValue
+                let missing = missingReads + (offline ? 0 : 1)
+                guard missing < Self.maxMissingReads else { return onFailure(error) }
+                MeasurementQueue.shared.asyncAfter(deadline: .now() + Self.retryDelay) {
+                    self.read(doc, missingReads: missing, onFailure: onFailure, onSuccess: onSuccess)
+                }
             }
         }
     }

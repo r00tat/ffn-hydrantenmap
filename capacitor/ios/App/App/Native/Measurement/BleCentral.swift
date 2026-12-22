@@ -35,6 +35,12 @@ enum BleError: Error, LocalizedError {
         }
         return false
     }
+
+    /// True if the device itself has deleted the pairing.
+    static func isPairingRemoved(_ error: Error) -> Bool {
+        if case .disconnected(let cause?) = error as? BleError { return isPairingRemoved(cause) }
+        return (error as? CBError)?.code == .peerRemovedPairingInformation
+    }
 }
 
 /// One central manager on its own queue. Created on first use, because creating

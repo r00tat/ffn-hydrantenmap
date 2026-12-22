@@ -85,9 +85,22 @@ enum MeasurementNotifications {
         while !finished && Date() < deadline {
             RunLoop.current.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05))
         }
-        let ids = Service.allCases.map(\.rawValue)
+        removeAll()
+    }
+
+    private static func removeAll() {
+        let ids = Service.allCases.map(\.rawValue) + [Watchdog.identifier]
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids)
+    }
+
+    /// A killed or suspended app cannot take back "wird aufgezeichnet". This
+    /// notification lies a few minutes ahead and is moved on as long as the app
+    /// runs, so it appears exactly when nobody records any more.
+    private enum Watchdog {
+        static let identifier = "measurement.watchdog"
+        static let delay: TimeInterval = 5 * 60
+        static let renewal: TimeInterval = 60
     }
 
     // MARK: State, only on MeasurementQueue.shared
@@ -95,6 +108,7 @@ enum MeasurementNotifications {
     private static var wanted: [Service: Content] = [:]
     private static var posted: [Service: Content] = [:]
     private static var inBackground = false
+    private static var watchdog: DispatchSourceTimer?
 
     /// `nil` when the service has no active mode any more.
     static func update(_ service: Service, _ content: Content?) {
@@ -115,9 +129,7 @@ enum MeasurementNotifications {
         for (name, background) in changes {
             center.addObserver(forName: name, object: nil, queue: nil) { _ in setInBackground(background) }
         }
-        UNUserNotificationCenter.current().removeDeliveredNotifications(
-            withIdentifiers: Service.allCases.map(\.rawValue)
-        )
+        removeAll()
         DispatchQueue.main.async {
             if UIApplication.shared.applicationState == .background { setInBackground(true) }
         }
@@ -130,7 +142,41 @@ enum MeasurementNotifications {
         }
     }
 
+    /// A gas detector without a recording does not keep the app awake, being
+    /// suspended is normal then.
+    private static func syncWatchdog() {
+        let isRecording = wanted[.background] != nil
+            || wanted[.gasDetector]?.actions.contains(.gasStopTrack) == true
+        guard inBackground && isRecording else {
+            guard watchdog != nil else { return }
+            watchdog?.cancel()
+            watchdog = nil
+            let center = UNUserNotificationCenter.current()
+            center.removePendingNotificationRequests(withIdentifiers: [Watchdog.identifier])
+            center.removeDeliveredNotifications(withIdentifiers: [Watchdog.identifier])
+            return
+        }
+        guard watchdog == nil else { return }
+        let timer = DispatchSource.makeTimerSource(queue: MeasurementQueue.shared)
+        timer.schedule(deadline: .now(), repeating: Watchdog.renewal)
+        timer.setEventHandler {
+            let content = UNMutableNotificationContent()
+            content.title = "Aufzeichnung unterbrochen"
+            content.body = "iOS hat die Einsatzkarte angehalten oder beendet. "
+                + "Öffne die App und prüfe Messung, Aufzeichnung und Live-Standort."
+            content.sound = .default
+            content.categoryIdentifier = categoryIdentifier([])
+            UNUserNotificationCenter.current().add(UNNotificationRequest(
+                identifier: Watchdog.identifier, content: content,
+                trigger: UNTimeIntervalNotificationTrigger(timeInterval: Watchdog.delay, repeats: false)
+            ))
+        }
+        watchdog = timer
+        timer.resume()
+    }
+
     private static func sync() {
+        syncWatchdog()
         let center = UNUserNotificationCenter.current()
         for service in Service.allCases {
             let content = inBackground ? wanted[service] : nil

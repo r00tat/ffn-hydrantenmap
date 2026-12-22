@@ -47,6 +47,14 @@ public enum ServerURLPolicy {
         return localHosts.contains(host) || appBoundDomains.contains { matches(host, domain: $0) }
     }
 
+    /// Every IP address has a name under `nip.io`, so anybody can serve a page
+    /// there. In the app it would get the native bridge. Only an app that is
+    /// itself pointed at such a development server may open one.
+    public static func mayNavigateInApp(host: String, serverHost: String?) -> Bool {
+        guard matches(host.lowercased(), domain: "nip.io") else { return true }
+        return matches(serverHost?.lowercased() ?? "", domain: "nip.io")
+    }
+
     /// Self-signed certificates are for development servers only. The
     /// production domain is never exempt, whatever the setting says.
     public static func mayAcceptInvalidCertificate(host: String, settingEnabled: Bool) -> Bool {

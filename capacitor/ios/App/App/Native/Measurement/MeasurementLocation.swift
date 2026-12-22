@@ -20,6 +20,7 @@ final class MeasurementLocation: NSObject, CLLocationManagerDelegate {
 
     private var manager: CLLocationManager?
     private var isWanted = false
+    private var askedForAccuracy = false
 
     func acquire(_ owner: String, _ onFix: @escaping (CLLocation) -> Void) {
         guard consumers[owner] == nil else { return }
@@ -40,6 +41,7 @@ final class MeasurementLocation: NSObject, CLLocationManagerDelegate {
 
     private func setWanted(_ wanted: Bool) {
         isWanted = wanted
+        askedForAccuracy = false
         if manager == nil {
             let created = CLLocationManager()
             created.desiredAccuracy = kCLLocationAccuracyBest
@@ -58,6 +60,7 @@ final class MeasurementLocation: NSObject, CLLocationManagerDelegate {
             manager.allowsBackgroundLocationUpdates = true
             manager.showsBackgroundLocationIndicator = true
             manager.startUpdatingLocation()
+            requestFullAccuracy(manager)
         } else {
             if isWanted { log.warning("no location permission") }
             manager.stopUpdatingLocation()
@@ -65,11 +68,22 @@ final class MeasurementLocation: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// With "Genauer Standort" switched off iOS reports positions that are
+    /// kilometres away. Asks once per recording; the key is in Info.plist.
+    private func requestFullAccuracy(_ manager: CLLocationManager) {
+        guard manager.accuracyAuthorization == .reducedAccuracy, !askedForAccuracy else { return }
+        askedForAccuracy = true
+        manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Measurement") { [log] error in
+            if let error { log.warning("full accuracy not available: \(error.localizedDescription)") }
+        }
+    }
+
     /// The permission may be granted only after the recording was started.
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) { update() }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let fix = locations.last, fix.horizontalAccuracy >= 0, Self.isCurrent(fix) else { return }
+        guard manager.accuracyAuthorization == .fullAccuracy,
+              let fix = locations.last, fix.horizontalAccuracy >= 0, Self.isCurrent(fix) else { return }
         MeasurementQueue.shared.async {
             guard !self.consumers.isEmpty else { return }
             self.lastFix = fix

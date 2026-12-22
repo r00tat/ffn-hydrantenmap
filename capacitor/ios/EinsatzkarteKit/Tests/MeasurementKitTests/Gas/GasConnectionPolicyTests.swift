@@ -51,6 +51,22 @@ final class GasConnectionPolicyTests: XCTestCase {
         XCTAssertNotNil(policy.lost())
     }
 
+    func testAFailedPairingIsFinalForANewOrForgottenDevice() {
+        XCTAssertTrue(policy.givesUpAfterPairingFailure(pairingRemoved: false, pairedBefore: false))
+        policy.connected()
+        XCTAssertTrue(policy.givesUpAfterPairingFailure(pairingRemoved: true, pairedBefore: true))
+    }
+
+    func testAPairedDeviceMayFailTwiceInARow() {
+        func fails() -> Bool { policy.givesUpAfterPairingFailure(pairingRemoved: false, pairedBefore: true) }
+        XCTAssertFalse(fails())
+        XCTAssertFalse(fails())
+        policy.connected()
+        XCTAssertFalse(fails())
+        XCTAssertFalse(fails())
+        XCTAssertTrue(fails())
+    }
+
     func testMissingChannelsAreFinalOnlyBeforeTheFirstConnection() {
         XCTAssertFalse(policy.retriesWithoutChannels)
         policy.connected()

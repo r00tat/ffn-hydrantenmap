@@ -95,6 +95,11 @@
 	<string>Dein Standort wird auf der Einsatzkarte angezeigt und, wenn du es startest, mit der Einsatzleitung geteilt oder als Strecke aufgezeichnet.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Von dir gestartete Aufzeichnungen und der Live-Standort laufen auch weiter, wenn der Bildschirm gesperrt ist.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>Measurement</key>
+		<string>Messpunkte, Strecke und Live-Standort brauchen deinen genauen Standort. Mit dem ungefähren wären sie um Kilometer falsch und werden deshalb nicht gespeichert.</string>
+	</dict>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Das Mikrofon wird für den Sprach-Assistenten verwendet.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

@@ -21,6 +21,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
         application.registerForRemoteNotifications()
         WidgetRefreshTask.register()
         HomeScreenCoordinator.start()
+        ShellNotificationRouter.shared.install()
         return true
     }
 

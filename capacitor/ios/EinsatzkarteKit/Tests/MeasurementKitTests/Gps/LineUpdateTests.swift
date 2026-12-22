@@ -4,7 +4,7 @@ import XCTest
 /// Port of `FirestoreLineUpdaterTest.kt`.
 final class LineUpdateTests: XCTestCase {
     private func compute(_ json: String?, _ lat: Double, _ lng: Double) -> LineUpdate {
-        LineUpdate.compute(existingPositionsJson: json, lat: lat, lng: lng)
+        LineUpdate.compute(existingPositionsJson: json, appending: [LatLng(lat: lat, lng: lng)])
     }
 
     func testAppendPositionsOnEmptyPositionsInitializesArray() {
@@ -32,6 +32,16 @@ final class LineUpdateTests: XCTestCase {
         let c = compute(b.positionsJson, 47.002, 16.0)
         XCTAssertTrue((200.0...230.0).contains(c.distance), "got \(c.distance)")
         XCTAssertTrue(c.positionsJson.hasPrefix("[[47.0,16.0],[47.001,16.0],[47.002"))
+    }
+
+    func testAppendsSeveralPointsAtOnce() {
+        let upd = LineUpdate.compute(
+            existingPositionsJson: "[[47.0,16.0]]",
+            appending: [LatLng(lat: 47.001, lng: 16.0), LatLng(lat: 47.002, lng: 16.0)]
+        )
+        XCTAssertEqual("[[47.0,16.0],[47.001,16.0],[47.002,16.0]]", upd.positionsJson)
+        XCTAssertEqual(47.002, upd.destLat, accuracy: 1e-9)
+        XCTAssertTrue((200.0...230.0).contains(upd.distance), "got \(upd.distance)")
     }
 
     func testEmptyArrayStringIsTreatedAsEmpty() {

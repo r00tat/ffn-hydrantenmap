@@ -5,6 +5,7 @@ import Foundation
 /// has no wake lock, so that part is missing here.
 public struct GasConnectionPolicy {
     public static let firstConnectTimeoutMs: Int64 = 5 * 60_000
+    private static let maxPairingFailures = 3
     private static let backoffMs: [Int64] = [1_500, 5_000, 15_000, 30_000]
 
     private let nowMs: () -> Int64
@@ -12,6 +13,7 @@ public struct GasConnectionPolicy {
     private var everConnected = false
     private var startedAt: Int64 = 0
     private var attempt = 0
+    private var pairingFailures = 0
 
     public var isRecording = false
 
@@ -29,12 +31,27 @@ public struct GasConnectionPolicy {
     public mutating func connecting() {
         everConnected = false
         attempt = 0
+        pairingFailures = 0
         startedAt = nowMs()
     }
 
     public mutating func connected() {
         everConnected = true
         attempt = 0
+        pairingFailures = 0
+    }
+
+    /// Whether a failed pairing is final. Encryption also fails at the edge of the
+    /// range, and a paired device must not be given up for that in the middle of
+    /// a recording.
+    ///
+    /// - Parameters:
+    ///   - pairingRemoved: The device has forgotten the phone.
+    ///   - pairedBefore: The device has delivered values to this app before.
+    public mutating func givesUpAfterPairingFailure(pairingRemoved: Bool, pairedBefore: Bool) -> Bool {
+        if pairingRemoved || !(pairedBefore || everConnected) { return true }
+        pairingFailures += 1
+        return pairingFailures >= Self.maxPairingFailures
     }
 
     /// Delay until the next attempt, `nil` to give up.

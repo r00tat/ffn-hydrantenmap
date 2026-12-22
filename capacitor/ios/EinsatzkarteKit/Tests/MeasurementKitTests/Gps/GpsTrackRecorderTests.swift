@@ -5,26 +5,29 @@ final class GpsTrackRecorderTests: XCTestCase {
     private final class FakeLineUpdater: LineUpdater {
         struct Appended {
             let firecallId, lineId: String
-            let lat, lng: Double
+            let points: [LatLng]
         }
 
         var writes: [Appended] = []
-        /// Keeps the callbacks until ``releaseAll()`` instead of confirming at once.
+        /// Keeps the callbacks instead of confirming at once, like a phone
+        /// without network.
         var blocking = false
-        private var pending: [() -> Void] = []
+        private var pending: [(success: () -> Void, failure: (Error) -> Void)] = []
 
         func append(
-            firecallId: String, lineId: String, lat: Double, lng: Double, ts: Int64,
+            firecallId: String, lineId: String, points: [LatLng],
             onSuccess: @escaping () -> Void, onFailure: @escaping (Error) -> Void
         ) {
-            writes.append(Appended(firecallId: firecallId, lineId: lineId, lat: lat, lng: lng))
-            if blocking { pending.append(onSuccess) } else { onSuccess() }
+            writes.append(Appended(firecallId: firecallId, lineId: lineId, points: points))
+            if blocking { pending.append((onSuccess, onFailure)) } else { onSuccess() }
         }
 
-        func releaseAll() {
-            let callbacks = pending
-            pending = []
-            callbacks.forEach { $0() }
+        func releaseAll() { take().forEach { $0.success() } }
+        func failAll() { take().forEach { $0.failure(CocoaError(.fileReadUnknown)) } }
+
+        private func take() -> [(success: () -> Void, failure: (Error) -> Void)] {
+            defer { pending = [] }
+            return pending
         }
     }
 
@@ -36,7 +39,7 @@ final class GpsTrackRecorderTests: XCTestCase {
         let w = FakeLineUpdater()
         GpsTrackRecorder(config, w, nowMs: { 0 }).onLocation(47, 16)
         XCTAssertEqual(1, w.writes.count)
-        XCTAssertEqual(47, w.writes[0].lat, accuracy: 1e-9)
+        XCTAssertEqual(47, w.writes[0].points[0].lat, accuracy: 1e-9)
         XCTAssertEqual("fc", w.writes[0].firecallId)
         XCTAssertEqual("line1", w.writes[0].lineId)
     }
@@ -78,18 +81,46 @@ final class GpsTrackRecorderTests: XCTestCase {
         XCTAssertEqual(1, w.writes.count)
     }
 
-    func testDropsFixesWhilePreviousWriteIsInFlight() {
+    func testKeepsFixesWhilePreviousWriteIsInFlight() {
+        let w = FakeLineUpdater()
+        w.blocking = true
+        var now: Int64 = 0
+        let rec = GpsTrackRecorder(config, w, nowMs: { now })
+        for lat in [47, 47.001, 47.002] {
+            rec.onLocation(lat, 16)
+            now += 20_000
+        }
+        XCTAssertEqual([[47]], w.writes.map { $0.points.map(\.lat) })
+        w.releaseAll()
+        XCTAssertEqual([[47], [47.001, 47.002]], w.writes.map { $0.points.map(\.lat) })
+    }
+
+    func testWritesWaitingPointsAfterStop() {
+        let w = FakeLineUpdater()
+        w.blocking = true
+        var now: Int64 = 0
+        var rec: GpsTrackRecorder? = GpsTrackRecorder(config, w, nowMs: { now })
+        rec?.onLocation(47, 16)
+        now += 20_000
+        rec?.onLocation(47.001, 16)
+        rec?.stop()
+        rec = nil
+        w.releaseAll()
+        XCTAssertEqual([[47], [47.001]], w.writes.map { $0.points.map(\.lat) })
+    }
+
+    func testFailedPointsAreWrittenAgainInOrder() {
         let w = FakeLineUpdater()
         w.blocking = true
         var now: Int64 = 0
         let rec = GpsTrackRecorder(config, w, nowMs: { now })
         rec.onLocation(47, 16)
-        XCTAssertEqual(1, w.writes.count)
         now += 20_000
-        rec.onLocation(47.001, 16) // passes the gate, but a write is running
-        XCTAssertEqual(1, w.writes.count)
-        w.releaseAll()
         rec.onLocation(47.001, 16)
-        XCTAssertEqual(2, w.writes.count)
+        w.failAll()
+        XCTAssertEqual(1, w.writes.count)
+        now += 500
+        rec.onLocation(47.001, 16) // too early for a new point, but a chance to retry
+        XCTAssertEqual([[47], [47, 47.001]], w.writes.map { $0.points.map(\.lat) })
     }
 }

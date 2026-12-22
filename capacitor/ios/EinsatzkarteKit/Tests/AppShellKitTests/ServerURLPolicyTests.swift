@@ -31,6 +31,14 @@ final class ServerURLPolicyTests: XCTestCase {
         XCTAssertFalse(ServerURLPolicy.isAppBound(host: "ffnd.at.example.com"))
     }
 
+    func testForeignDevelopmentServersStayOutside() {
+        for serverHost in ["einsatz.ffnd.at", "localhost", nil] {
+            XCTAssertFalse(ServerURLPolicy.mayNavigateInApp(host: "1-2-3-4.NIP.io", serverHost: serverHost))
+        }
+        XCTAssertTrue(ServerURLPolicy.mayNavigateInApp(host: "1-2-3-4.nip.io", serverHost: "10-0-0-1.nip.io"))
+        XCTAssertTrue(ServerURLPolicy.mayNavigateInApp(host: "einsatz.ffnd.at", serverHost: "einsatz.ffnd.at"))
+    }
+
     func testInvalidCertificatesOnlyOnDevelopmentHosts() {
         XCTAssertTrue(ServerURLPolicy.mayAcceptInvalidCertificate(host: "10-0-0-1.nip.io", settingEnabled: true))
         XCTAssertTrue(ServerURLPolicy.mayAcceptInvalidCertificate(host: "localhost", settingEnabled: true))

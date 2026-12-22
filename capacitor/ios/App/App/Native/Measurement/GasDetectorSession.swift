@@ -2,7 +2,7 @@ import CoreBluetooth
 import MeasurementKit
 import os
 
-/// The user has to act; retrying in the background would only reopen the dialog.
+/// The device refused access. Whether that is final is up to the service.
 struct PairingFailed: Error {
     let cause: Error
 }
@@ -37,7 +37,10 @@ final class GasDetectorSession {
     private let onReading: (GasReading) -> Void
     private let onLost: (Error) -> Void
     private var link: BlePeripheral!
-    /// Set after the first protected value could be read. Worker only.
+    /// Set after the first value could be read. Worker only.
+    private var hasAccess = false
+    /// Set once all channels are read. The first values may be readable without
+    /// pairing, so only then the user has certainly entered the code. Worker only.
     private var isPaired = false
 
     private let lock = NSLock()
@@ -80,6 +83,7 @@ final class GasDetectorSession {
         try valueChars.forEach(addChannel)
         try characteristics(GasProtocol.measurementService, GasProtocol.channelStateChar).forEach(addState)
         try characteristics(GasProtocol.measurementService, GasProtocol.descriptorChangedChar).forEach(watchInfo)
+        isPaired = true
         readDeviceValues()
         // Not earlier: until here a lost connection may mean a refused pairing.
         try link.finishSetup()
@@ -238,8 +242,9 @@ final class GasDetectorSession {
     /// system dialog with the number code and answers once the user has decided.
     private func access<T>(_ operation: (TimeInterval) throws -> T) throws -> T {
         do {
-            let value = try operation(isPaired ? Self.operationTimeout : Self.pairingTimeout)
-            isPaired = true
+            let noDialog = isPaired || (pairedBefore && hasAccess)
+            let value = try operation(noDialog ? Self.operationTimeout : Self.pairingTimeout)
+            hasAccess = true
             return value
         } catch {
             throw BleError.isPairingError(error) || looksRefused(error) ? PairingFailed(cause: error) : error
