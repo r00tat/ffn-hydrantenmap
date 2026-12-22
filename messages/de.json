@@ -2417,6 +2417,12 @@
     }
   },
   "gasmessung": {
+    "weather": {
+      "wind": "Wind {speed, number} m/s aus {direction}",
+      "temperature": "{value, number} °C",
+      "humidity": "{value, number} % Luftfeuchte",
+      "source": "Wetterstation {source}, Stand {time}. Vor Ort kann es anders sein."
+    },
     "alarm": {
       "title": "Gasalarm",
       "raised": "Gasalarm {stage}: {value}",

@@ -54,9 +54,10 @@ const SimulationPanel = dynamic(() => import('../simulation/SimulationPanel'), {
   ssr: false,
 });
 // Imports GpsProvider and with it Leaflet, which needs `window`.
-const GasLayerSchemaSync = dynamic(() => import('../Map/GasLayerSchemaSync'), {
-  ssr: false,
-});
+const RecordingLayerSchemaSync = dynamic(
+  () => import('../Map/RecordingLayerSchemaSync'),
+  { ssr: false },
+);
 const GasAlarmWatcher = dynamic(() => import('../Map/GasAlarmWatcher'), {
   ssr: false,
 });
@@ -176,7 +177,7 @@ function LogedinApp({ children }: AppProps) {
                             <ChatMessageDisplay />
                             <NativeNotificationTaps />
                             <OfflineWarmup />
-                            <GasLayerSchemaSync />
+                            <RecordingLayerSchemaSync />
                             <GasAlarmWatcher />
                             <SimulationPanel />
                             <GlobalHotkeys />

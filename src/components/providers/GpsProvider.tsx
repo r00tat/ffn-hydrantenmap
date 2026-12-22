@@ -31,6 +31,12 @@ import {
   isGasDetectorPluginAvailable,
   removeWhenReady,
 } from '../../hooks/gasdetector/plugin';
+import {
+  StationWeather,
+  WEATHER_MAX_AGE_MS,
+  weatherFieldData,
+} from '../../common/stationWeather';
+import useStationWeather from '../../hooks/useStationWeather';
 import { useGasPointRecorder } from '../../hooks/recording/useGasPointRecorder';
 import {
   SampleRateSpec,
@@ -55,6 +61,8 @@ export interface GpsProviderContextValue {
   // Configuration
   layerId: string | null;
   sampleRate: SampleRateSpec;
+  /** Weather near the current position while a detector is in use. */
+  weather: StationWeather | null;
   device: RadiacodeDeviceRef | null;
 
   // Actions
@@ -117,6 +125,19 @@ export function GpsProvider({ children }: GpsProviderProps) {
     }
   }, []);
 
+  const weather = useStationWeather(
+    mode === 'gas' || mode === 'radiacode' || !!gasReading || !!measurement,
+    isPositionSet ? position : null,
+  );
+  useEffect(() => {
+    // The Android services write their points without this page.
+    if (!weather || !isGasDetectorPluginAvailable()) return;
+    GasDetector.setWeather({
+      fields: weatherFieldData(weather, weather.time),
+      expiresAt: weather.time + WEATHER_MAX_AGE_MS,
+    }).catch((err) => console.warn('[GpsProvider] setWeather failed', err));
+  }, [weather]);
+
   const gpsRecorder = useGpsLineRecorder({
     active: mode === 'gps',
     layerId: layerId,
@@ -129,6 +150,7 @@ export function GpsProvider({ children }: GpsProviderProps) {
     sampleRate: sampleRate,
     device: radiacodeDevice,
     measurement,
+    weather,
     position: isPositionSet ? { lat: position.lat, lng: position.lng } : null,
     addItem: addFirecallItem,
     firecallId: firecallId ?? '',
@@ -164,6 +186,7 @@ export function GpsProvider({ children }: GpsProviderProps) {
     sampleRate,
     deviceLabel: gasDeviceLabel,
     reading: gasReading,
+    weather,
     position: isPositionSet ? position : null,
     addItem: addFirecallItem,
   });
@@ -262,6 +285,7 @@ const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) 
     isGpsTracking,
     layerId,
     sampleRate,
+    weather,
     device,
     startGpsRecording,
     startRadiacodeRecording,
@@ -274,6 +298,7 @@ const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) 
     isGpsTracking,
     layerId,
     sampleRate,
+    weather,
     device,
     startGpsRecording,
     startRadiacodeRecording,

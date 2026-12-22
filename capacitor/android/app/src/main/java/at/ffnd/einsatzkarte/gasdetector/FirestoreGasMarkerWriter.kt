@@ -3,6 +3,7 @@ package at.ffnd.einsatzkarte.gasdetector
 import android.util.Log
 import at.ffnd.einsatzkarte.radiacode.track.LatLng
 import at.ffnd.einsatzkarte.radiacode.track.TrackConfig
+import at.ffnd.einsatzkarte.radiacode.track.TrackWeather
 import com.google.firebase.firestore.FirebaseFirestore
 import java.time.Instant
 
@@ -18,7 +19,7 @@ class FirestoreGasMarkerWriter(dbName: String) : GasMarkerWriter {
             "layer" to config.layerId,
             "lat" to position.lat,
             "lng" to position.lng,
-            "fieldData" to reading.fieldData(config.deviceLabel),
+            "fieldData" to reading.fieldData(config.deviceLabel) + TrackWeather.fields(),
             "datum" to now,
             "created" to now,
             "creator" to config.creator,

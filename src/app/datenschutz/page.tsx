@@ -339,7 +339,9 @@ export default function Datenschutz() {
           </li>
           <li>
             <b>GeoSphere Austria</b> – Wetterstationen, sofern die Ebene
-            eingeschaltet wird
+            eingeschaltet wird oder ein Messgerät (Radiacode, Gasmessgerät)
+            verbunden ist; abgefragt werden die nächstgelegenen Stationen, der
+            Standort selbst wird nicht übermittelt
           </li>
           <li>
             <b>OpenStreetMap Foundation</b> (Nominatim) – Adresssuche und

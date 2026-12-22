@@ -83,6 +83,29 @@ describe('useGasPointRecorder', () => {
     );
   });
 
+  it('adds the current weather to the point', () => {
+    const { addItem } = setup({
+      weather: {
+        time: Date.now(),
+        source: 'TEST (1 km)',
+        temperature: 8.1,
+        humidity: null,
+        windSpeed: 3,
+        windGust: null,
+        windDirection: 333,
+      },
+    });
+    expect(addItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fieldData: expect.objectContaining({
+          co_ppm: 1,
+          wetter_temperatur: 8.1,
+          wetter_windrichtung: 333,
+        }),
+      }),
+    );
+  });
+
   it('leaves writing to the Android service when it is available', () => {
     nativeAvailable.mockReturnValue(true);
     expect(setup().addItem).not.toHaveBeenCalled();

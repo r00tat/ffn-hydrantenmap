@@ -8,7 +8,7 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { LineChart } from '@mui/x-charts/LineChart';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { isSimulationAvailable } from '../../common/simulation';
 import {
   AlarmLevel,
@@ -27,7 +27,10 @@ import {
 import { updateDemo } from '../../hooks/gasdetector/demoDevice';
 import useGasDemo from '../../hooks/gasdetector/useGasDemo';
 import useNow from '../../hooks/useNow';
+import { degreesToCompass } from '../../common/compass';
+import { isWeatherCurrent } from '../../common/stationWeather';
 import { GasSample, useGasDetector } from '../providers/GasDetectorProvider';
+import { useGpsProvider } from '../providers/GpsProvider';
 
 const STATUS_COLOR: Record<
   GasDetectorStatus,
@@ -133,6 +136,8 @@ export default function Gasmessung() {
   } = useGasDetector();
   const { enabled: demo } = useGasDemo();
   const now = useNow();
+  const locale = useLocale();
+  const { weather } = useGpsProvider();
   const current = reading && withoutStaleValues(reading, now);
   const keys = current ? channelFieldKeys(current.channels) : [];
   const busy = status !== 'idle' && status !== 'error';
@@ -225,6 +230,34 @@ export default function Gasmessung() {
         </Box>
       ) : (
         <Typography color="text.secondary">{t('noData')}</Typography>
+      )}
+      {current && weather && isWeatherCurrent(weather, now) && (
+        <Box>
+          <Typography>
+            {[
+              weather.windSpeed !== null &&
+                t('weather.wind', {
+                  speed: weather.windSpeed,
+                  direction: degreesToCompass(weather.windDirection, locale),
+                }),
+              weather.temperature !== null &&
+                t('weather.temperature', { value: weather.temperature }),
+              weather.humidity !== null &&
+                t('weather.humidity', { value: weather.humidity }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {t('weather.source', {
+              source: weather.source,
+              time: new Date(weather.time).toLocaleTimeString(locale, {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+            })}
+          </Typography>
+        </Box>
       )}
       <Typography variant="body2" color="text.secondary">
         {t('recordHint')}

@@ -31,6 +31,7 @@ class FirestoreMarkerWriter(dbName: String) : MarkerWriter {
         fieldData["cps"] = measurement.cps
         measurement.cpsErrPct?.let { fieldData["cpsErrPct"] = it }
         fieldData["device"] = config.deviceLabel
+        fieldData.putAll(TrackWeather.fields())
 
         val data = linkedMapOf<String, Any>(
             "type" to "marker",

@@ -45,7 +45,7 @@ Service schreibt nur Messpunkte und keine Tagebucheinträge.
 Datenfelder heißen `co_ppm`, `ch4_ueg`, `ch4_vol`. Dasselbe Gas kann im Betrieb
 von %UEG auf Vol% wechseln; ein gemeinsames Feld würde Zahlen mischen, die um
 Größenordnungen auseinanderliegen. Welche Gase es gibt, weiß erst das Gerät.
-Darum ergänzt `GasLayerSchemaSync` die Felder der Ebene während der Aufzeichnung.
+Darum ergänzt `RecordingLayerSchemaSync` die Felder der Ebene während der Aufzeichnung.
 
 Neue Gas-Ebenen haben „Labels anzeigen" aus: Mit mehreren Gasen sind die
 Beschriftungen so breit, dass sie die Spur verdecken. „Werte im Label" an der
@@ -54,6 +54,24 @@ Ebene (`labelFields`) beschränkt sie auf einzelne Gase.
 Feldnamen, Status- und Punkttexte entstehen in TypeScript (`reading.ts`) **und**
 Kotlin (`GasReading.kt`) und müssen gleich sein, weil beide in dieselben Ebenen
 schreiben. Wer eine Seite ändert, ändert die andere samt Test mit.
+
+## Wetter am Messpunkt
+
+Jeder Punkt einer Gas- oder Radiacode-Aufzeichnung bekommt Lufttemperatur,
+Luftfeuchte, Wind, Windspitze und Windrichtung (Felder `wetter_*`,
+`stationWeather.ts`). Quelle sind die TAWES-Stationen der GeoSphere Austria, alle
+10 Minuten neu.
+
+- **Es sind Stationswerte, keine Messung vor Ort.** Darum stehen Station,
+  Entfernung und Uhrzeit in `wetter_station`. Weiter als 40 km oder älter als
+  60 Minuten wird nichts eingetragen.
+- **Luft und Wind können von verschiedenen Stationen kommen.** Manche messen nur
+  Wind, etwa eine der beiden in Neusiedl.
+- **Der Standort verlässt das Gerät nicht.** Die App wählt die Stationen selbst
+  und fragt nur deren Nummern ab.
+- **Android:** Die Web-Oberfläche lädt das Wetter und gibt es über
+  `GasDetector.setWeather` an beide Aufzeichnungs-Services (`TrackWeather.kt`).
+  Schläft sie im Hintergrund, gelten die letzten Werte, bis sie ablaufen.
 
 ## Warum ein eigenes Android-Plugin
 

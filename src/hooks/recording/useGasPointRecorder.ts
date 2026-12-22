@@ -2,6 +2,7 @@
 
 import haversine from 'haversine-distance';
 import { useEffect, useRef } from 'react';
+import { StationWeather, weatherFieldData } from '../../common/stationWeather';
 import { FirecallItem } from '../../components/firebase/firestore';
 import { isGasDetectorPluginAvailable } from '../gasdetector/plugin';
 import {
@@ -21,6 +22,7 @@ export interface UseGasPointRecorderParams {
   sampleRate: SampleRateSpec;
   deviceLabel: string;
   reading: GasReading | null;
+  weather?: StationWeather | null;
   position: { lat: number; lng: number } | null;
   addItem: (item: FirecallItem) => Promise<{ id: string }>;
 }
@@ -42,6 +44,7 @@ export function useGasPointRecorder({
   sampleRate,
   deviceLabel,
   reading,
+  weather,
   position,
   addItem,
 }: UseGasPointRecorderParams): void {
@@ -77,8 +80,12 @@ export function useGasPointRecorder({
       time: now,
       status,
     };
-    addItem(gasMarker(current, position, layerId, deviceLabel)).catch((err) =>
+    const marker = gasMarker(current, position, layerId, deviceLabel);
+    addItem({
+      ...marker,
+      fieldData: { ...marker.fieldData, ...weatherFieldData(weather, now) },
+    }).catch((err) =>
       console.error('[GasDetector] writing the measuring point failed', err),
     );
-  }, [active, layerId, sampleRate, deviceLabel, reading, position, addItem]);
+  }, [active, layerId, sampleRate, deviceLabel, reading, weather, position, addItem]);
 }

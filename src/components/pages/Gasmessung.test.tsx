@@ -9,6 +9,19 @@ import {
 import Gasmessung from './Gasmessung';
 
 vi.mock('@mui/x-charts/LineChart', () => ({ LineChart: () => null }));
+vi.mock('../providers/GpsProvider', () => ({
+  useGpsProvider: () => ({
+    weather: {
+      time: Date.now(),
+      source: 'TEST (1 km)',
+      temperature: 8.1,
+      humidity: 80,
+      windSpeed: 3,
+      windGust: 5,
+      windDirection: 333,
+    },
+  }),
+}));
 
 function show(partial: Partial<GasDetectorContextValue>) {
   renderWithIntl(
@@ -43,6 +56,17 @@ describe('Gasmessung', () => {
     show({ support: 'appOutdated' });
     expect(screen.getByText(/Aktualisiere die App/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Verbinden' })).toBeDisabled();
+  });
+
+  it('shows the station weather next to a reading', () => {
+    show({
+      status: 'connected',
+      reading: { timestamp: 1, deviceError: false, deviceWarning: false, channels: [] },
+    });
+    expect(
+      screen.getByText('Wind 3 m/s aus NNW · 8,1 °C · 80 % Luftfeuchte'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Wetterstation TEST \(1 km\)/)).toBeInTheDocument();
   });
 
   it('shows values, alarms and invalid channels', () => {

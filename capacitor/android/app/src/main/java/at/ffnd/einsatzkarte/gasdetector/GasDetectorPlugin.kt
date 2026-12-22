@@ -2,6 +2,7 @@ package at.ffnd.einsatzkarte.gasdetector
 
 import at.ffnd.einsatzkarte.radiacode.track.SampleRate
 import at.ffnd.einsatzkarte.radiacode.track.TrackConfig
+import at.ffnd.einsatzkarte.radiacode.track.TrackWeather
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -91,6 +92,19 @@ class GasDetectorPlugin : Plugin() {
     @PluginMethod
     fun stopTrack(call: PluginCall) {
         GasDetectorService.instance?.requestStopTrack()
+        call.resolve()
+    }
+
+    /** Also applies to the Radiacode recording, see [TrackWeather]. */
+    @PluginMethod
+    fun setWeather(call: PluginCall) {
+        val fields = call.getObject("fields")
+        val expiresAt = call.getLong("expiresAt")
+        if (fields == null || expiresAt == null) {
+            call.reject("fields and expiresAt required")
+            return
+        }
+        TrackWeather.set(fields.keys().asSequence().associateWith { fields.get(it) }, expiresAt)
         call.resolve()
     }
 

@@ -40,6 +40,11 @@ export interface GasDetectorPlugin {
   getState(): Promise<NativeGasState>;
   startTrack(options: NativeGasTrackOptions): Promise<void>;
   stopTrack(): Promise<void>;
+  /** Data fields for the points of gas and Radiacode recordings. */
+  setWeather(options: {
+    fields: Record<string, string | number>;
+    expiresAt: number;
+  }): Promise<void>;
   addListener(
     event: 'reading',
     handler: (reading: NativeGasReading) => void,
