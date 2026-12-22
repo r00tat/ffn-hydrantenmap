@@ -329,7 +329,7 @@
       "device": "Gerät",
       "resultLabel": "Ergebnis",
       "addDevice": "Gerät hinzufügen",
-      "addDeviceHint": "Scannen oder tippen, mit Enter übernehmen",
+      "addDeviceHint": "Scannen oder suchen: Nummer, Bezeichnung, Hersteller, Bemerkung",
       "removeDevice": "Gerät entfernen",
       "deviceNotFound": "Zu „{code}“ gibt es kein passendes Gerät für diese Prüfart.",
       "deviceAlreadyListed": "{name} ist bereits eingetragen.",

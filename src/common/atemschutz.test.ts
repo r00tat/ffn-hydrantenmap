@@ -268,6 +268,30 @@ describe('matchGeraete', () => {
     ]);
   });
 
+  it('finds several words in any order and across fields', () => {
+    const nova = geraet({
+      id: 'n',
+      typ: 'maske',
+      bezeichnung: 'Vollatemmaske Panorama Nova',
+      hersteller: 'Dräger',
+      nummer: '2.16.33',
+    });
+    const fps = geraet({
+      id: 'p',
+      typ: 'maske',
+      bezeichnung: 'Vollatemmaske',
+      hersteller: 'Dräger',
+      bemerkung: 'FPS 7000',
+      nummer: '2.16.60',
+    });
+    const ids = (query: string) => matchGeraete([nova, fps, fremd], query).map((g) => g.id);
+    expect(ids('panorama nova')).toEqual(['n']);
+    expect(ids('nova dräger')).toEqual(['n']);
+    expect(ids('7000')).toEqual(['p']);
+    expect(ids('dräger 2.16.60')).toEqual(['p']);
+    expect(ids('nova 7000')).toEqual([]);
+  });
+
   it('ignoriert Trennzeichen in der Eingabe', () => {
     expect(matchGeraete([flasche, fremd], '2-16-19').map((g) => g.id)).toEqual([
       'f',

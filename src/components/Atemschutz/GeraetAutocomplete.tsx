@@ -117,7 +117,7 @@ export default function GeraetAutocomplete({
           <Box>
             <Typography variant="body2">{geraetLabel(option)}</Typography>
             <Typography variant="caption" color="text.secondary">
-              {[option.feuerwehr, option.inventarNr, option.seriennummer]
+              {[option.feuerwehr, option.inventarNr, option.seriennummer, option.bemerkung]
                 .filter(Boolean)
                 .join(' · ')}
             </Typography>

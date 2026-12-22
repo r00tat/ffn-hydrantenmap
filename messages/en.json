@@ -329,7 +329,7 @@
       "device": "Device",
       "resultLabel": "Result",
       "addDevice": "Add device",
-      "addDeviceHint": "Scan or type, confirm with Enter",
+      "addDeviceHint": "Scan or search: number, name, manufacturer, remark",
       "removeDevice": "Remove device",
       "deviceNotFound": "No matching device for “{code}” in this inspection type.",
       "deviceAlreadyListed": "{name} is already listed.",
