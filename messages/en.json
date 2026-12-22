@@ -2132,9 +2132,9 @@
     "relatedFirecallAdded": "Alert added to the operation “{name}”."
   },
   "firecallItem": {
-    "labelFields": "Values in the label",
-    "labelFieldsHint": "What is shown at every point on the map.",
-    "labelFieldsOff": "Takes effect once “Show labels” is turned on.",
+    "nameInMapLabel": "Show name in the map label",
+    "fieldInMapLabel": "Show in the map label",
+    "fieldInMapLabelNamed": "Show {name} in the map label",
     "createdAt": "Created: {time}",
     "updatedAt": "Last changed: {time}",
     "uploadTitle": "Upload file to the operation",

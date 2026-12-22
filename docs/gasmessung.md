@@ -48,8 +48,8 @@ Größenordnungen auseinanderliegen. Welche Gase es gibt, weiß erst das Gerät.
 Darum ergänzt `RecordingLayerSchemaSync` die Felder der Ebene während der Aufzeichnung.
 
 Neue Gas-Ebenen haben „Labels anzeigen" aus: Mit mehreren Gasen sind die
-Beschriftungen so breit, dass sie die Spur verdecken. „Werte im Label" an der
-Ebene (`labelFields`) beschränkt sie auf einzelne Gase.
+Beschriftungen so breit, dass sie die Spur verdecken. „Im Karten-Label
+anzeigen" am Datenfeld (`labelFields`) beschränkt sie auf einzelne Gase.
 
 Feldnamen, Status- und Punkttexte entstehen in TypeScript (`reading.ts`) **und**
 Kotlin (`GasReading.kt`) und müssen gleich sein, weil beide in dieselben Ebenen

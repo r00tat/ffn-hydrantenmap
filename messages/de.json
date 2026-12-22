@@ -2132,9 +2132,9 @@
     "relatedFirecallAdded": "Alarmierung zum Einsatz „{name}“ hinzugefügt."
   },
   "firecallItem": {
-    "labelFields": "Werte im Label",
-    "labelFieldsHint": "Was an jedem Punkt auf der Karte steht.",
-    "labelFieldsOff": "Wirkt erst, wenn „Labels anzeigen“ eingeschaltet ist.",
+    "nameInMapLabel": "Bezeichnung im Karten-Label anzeigen",
+    "fieldInMapLabel": "Im Karten-Label anzeigen",
+    "fieldInMapLabelNamed": "{name} im Karten-Label anzeigen",
     "createdAt": "Angelegt: {time}",
     "updatedAt": "Zuletzt geändert: {time}",
     "uploadTitle": "Datei zum Einsatz hochladen",

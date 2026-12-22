@@ -45,9 +45,11 @@ On a computer this also works in the sidebar of the map: the **Layers** section 
 
 ### Choose the values in the label
 
-1. Edit the layer and turn on **Show labels**
-2. Under **Values in the label**, tick the name and/or individual data fields
+1. Edit the layer
+2. Tick **Show in the map label** at every data field you want; the box for the name is above the fields
 3. Save
+
+The first tick turns on **Show labels**, without any tick there are no labels. The first data field replaces the name, because the name of a measuring point already contains all values; you can add it again.
 
 A point without a value in the selected fields gets no label.
 

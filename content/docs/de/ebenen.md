@@ -45,9 +45,11 @@ Am Computer geht das auch direkt in der Seitenleiste der Karte: Der Abschnitt **
 
 ### Werte im Label wählen
 
-1. Ebene bearbeiten und **Labels anzeigen** einschalten
-2. Unter **Werte im Label** die Bezeichnung und/oder einzelne Datenfelder ankreuzen
+1. Ebene bearbeiten
+2. Bei jedem gewünschten Datenfeld **Im Karten-Label anzeigen** ankreuzen; für die Bezeichnung gibt es das Kästchen über den Feldern
 3. Speichern
+
+Das erste Häkchen schaltet **Labels anzeigen** ein, ohne Häkchen gibt es keine Labels. Das erste Datenfeld ersetzt die Bezeichnung, weil sie bei Messpunkten schon alle Werte enthält; du kannst sie wieder dazunehmen.
 
 Ein Punkt ohne Wert in den gewählten Feldern bekommt kein Label.
 
