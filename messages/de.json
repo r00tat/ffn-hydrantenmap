@@ -2387,6 +2387,22 @@
     "recordHint": "Zum Aufzeichnen auf der Karte den Aufnahme-Knopf drücken und „Gasmessung“ wählen.",
     "trackMode": "Gasmessung (Dräger X-am)",
     "deviceLabel": "Gerät",
+    "demo": {
+      "title": "Simulation X-am",
+      "start": "Simulation starten",
+      "stop": "Simulation beenden",
+      "minimize": "Minimieren",
+      "expand": "Simulation öffnen",
+      "sensorOn": "Liefert Messwert",
+      "battery": "Akku",
+      "inRange": "In Reichweite",
+      "deviceError": "Gerätefehler",
+      "preset": {
+        "calm": "Ruhe",
+        "methane": "Methan",
+        "fire": "Brandrauch"
+      }
+    },
     "noDevice": "Kein Gerät verbunden",
     "notConnected": "Gasmessgerät nicht verbunden — bitte zuerst verbinden",
     "defaultLayerName": "Gasmessung {time}"

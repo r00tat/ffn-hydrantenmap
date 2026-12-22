@@ -20,12 +20,14 @@ import {
   loadAutoConnectDevice,
   rememberDevice,
 } from '../../hooks/gasdetector/devicePreference';
+import { restoreDemo } from '../../hooks/gasdetector/demoDevice';
 import { channelFieldKeys } from '../../hooks/gasdetector/reading';
 import {
   GasDetectorDeviceRef,
   GasDetectorStatus,
   GasReading,
 } from '../../hooks/gasdetector/types';
+import useGasDemo from '../../hooks/gasdetector/useGasDemo';
 
 const HISTORY_WINDOW_MS = 5 * 60_000;
 
@@ -89,12 +91,34 @@ export function GasDetectorProvider({
   // A user action during the asynchronous start check wins over auto-connect.
   const userActedRef = useRef(false);
 
+  const { enabled: demo } = useGasDemo();
+  useEffect(() => restoreDemo(), []);
+
   useEffect(() => {
     if (providedAdapter) return;
-    getGasDetectorAdapter()
-      .then(setAdapter)
+    let cancelled = false;
+    let current: GasDetectorAdapter | undefined;
+    getGasDetectorAdapter(demo)
+      .then((next) => {
+        if (cancelled) return;
+        current = next;
+        setAdapter(next);
+      })
       .catch((err) => console.error('[GasDetector] adapter failed', err));
-  }, [providedAdapter]);
+    return () => {
+      cancelled = true;
+      if (!current) return;
+      // Switching between simulation and Bluetooth: nothing of the previous
+      // device may remain visible. On native the service keeps running.
+      if (!current.canAutoConnect) void current.disconnect();
+      setAdapter(null);
+      setStatus('idle');
+      setDevice(null);
+      setLastReading(null);
+      setHistory([]);
+      setError(null);
+    };
+  }, [providedAdapter, demo]);
 
   useEffect(() => {
     if (!adapter) return;

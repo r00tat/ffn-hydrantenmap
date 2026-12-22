@@ -65,6 +65,21 @@ Strahlenmessung nicht mitreißen. Aufzeichnen kann nur eines zur selben Zeit.
 Ältere App-Versionen kennen das Plugin nicht; die Seite fordert dann zum
 Aktualisieren auf.
 
+## Ohne Gerät ausprobieren
+
+In dev und lokal gibt es auf der Seite „Simulation starten" (oder
+`?gasDemo=1` an der Adresse). Ein virtuelles X-am ersetzt dann im Browser das
+Bluetooth-Gerät: Werte je Gas, Sensor ohne Messwert, Akku, Gerätefehler und
+Reichweite lassen sich einstellen, die Alarme ergeben sich daraus. Das Fenster
+(`GasDemoPanel`) bleibt beim Seitenwechsel offen, lässt sich verschieben und
+minimieren; sein Zustand liegt in `demoDevice.ts` außerhalb von React.
+
+Aufzeichnen schreibt echte Punkte mit dem Gerätenamen „X-am 2800 (Simulation)".
+**In der Produktion ist die Simulation gesperrt**: Erfundene Messwerte dürfen
+nicht in einen echten Einsatz gelangen. In der Android-App fehlt sie, weil dort
+der native Service aufzeichnet. Bluetooth selbst prüft sie nicht, und die
+Alarmschwellen sind nur Beispielwerte.
+
 ## Voraussetzungen am Gerät
 
 Das Gerät braucht die Open-GATT-Lizenz des Herstellers und eingeschaltetes

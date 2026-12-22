@@ -23,6 +23,8 @@ import {
   GasChannelReading,
   GasDetectorStatus,
 } from '../../hooks/gasdetector/types';
+import { isDemoAvailable, updateDemo } from '../../hooks/gasdetector/demoDevice';
+import useGasDemo from '../../hooks/gasdetector/useGasDemo';
 import useNow from '../../hooks/useNow';
 import { GasSample, useGasDetector } from '../providers/GasDetectorProvider';
 
@@ -127,6 +129,7 @@ export default function Gasmessung() {
     connect,
     disconnect,
   } = useGasDetector();
+  const { enabled: demo } = useGasDemo();
   const now = useNow();
   const current = reading && withoutStaleValues(reading, now);
   const keys = current ? channelFieldKeys(current.channels) : [];
@@ -168,6 +171,11 @@ export default function Gasmessung() {
             onClick={() => void connect()}
           >
             {t('connect')}
+          </Button>
+        )}
+        {!busy && !demo && isDemoAvailable() && (
+          <Button onClick={() => updateDemo({ enabled: true, minimized: false })}>
+            {t('demo.start')}
           </Button>
         )}
         {current?.batteryPct !== undefined && (

@@ -2387,6 +2387,22 @@
     "recordHint": "To record on the map, press the record button and choose “Gas measurement”.",
     "trackMode": "Gas measurement (Dräger X-am)",
     "deviceLabel": "Device",
+    "demo": {
+      "title": "X-am simulation",
+      "start": "Start simulation",
+      "stop": "Stop simulation",
+      "minimize": "Minimize",
+      "expand": "Open simulation",
+      "sensorOn": "Reports a value",
+      "battery": "Battery",
+      "inRange": "In range",
+      "deviceError": "Device error",
+      "preset": {
+        "calm": "Calm",
+        "methane": "Methane",
+        "fire": "Smoke"
+      }
+    },
     "noDevice": "No device connected",
     "notConnected": "Gas detector not connected — please connect it first",
     "defaultLayerName": "Gas measurement {time}"

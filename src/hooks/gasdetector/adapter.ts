@@ -26,9 +26,13 @@ export interface GasDetectorAdapter {
   canAutoConnect: boolean;
 }
 
-export async function getGasDetectorAdapter(): Promise<GasDetectorAdapter> {
+/** `demo` only applies in the browser: the app records natively. */
+export async function getGasDetectorAdapter(
+  demo = false,
+): Promise<GasDetectorAdapter> {
   if (Capacitor.isNativePlatform()) {
     return (await import('./adapter.native')).nativeGasDetectorAdapter;
   }
+  if (demo) return (await import('./adapter.demo')).createDemoGasDetectorAdapter();
   return (await import('./adapter.web')).createWebGasDetectorAdapter();
 }
