@@ -169,6 +169,30 @@ von Cloud Tasks ab (`POST /api/widgets/zusagen-tick`, 10 s in den ersten 10
 Minuten, dann 30 s, Ende nach 20 Minuten). Sie nutzt denselben Abgleich wie
 der Monitor (`syncFirecallCrewFromBlaulichtSms`) samt Zwischenspeicher.
 
+### Nachricht und Ankunftszeit der Zusage
+
+Wer zusagt, kann in BlaulichtSMS einen Text mitschicken und angeben, in
+wie vielen Minuten er da ist. Die Dashboard-API liefert beides je Empfänger:
+
+- `participationMessage`: der freie Text.
+- `estimatedArrival`: die Ankunftszeit als ISO-Zeitpunkt, von BlaulichtSMS
+  schon berechnet. Das Feld fehlt in der Dokumentation des Herstellers, kommt
+  aber in den echten Antworten (geprüft im Dezember 2026) und ist deshalb
+  optional.
+
+Der Abgleich speichert beides am Eintrag der Besatzung, damit der Monitor es
+ohne eigene Abfrage sieht und es nach Ablauf des Alarms bleibt. Einteilung und
+Monitor zeigen die Ankunft rechts neben dem Namen („an ~14:47"), den Text
+darunter (`CrewResponse.tsx`). Angezeigt wird die Uhrzeit, nicht „in 5
+Minuten": Das wäre kurz darauf falsch.
+
+- Hat eine Person auf mehrere Alarme geantwortet, zählt die Antwort aus dem
+  neuesten Alarm, Text und Zeit immer als Paar.
+- Eine geänderte oder nachgereichte Antwort löst einen neuen Abgleich aus
+  (`confirmedRecipientsKey`), eine zurückgenommene wird am Eintrag geleert.
+- Texte von Personen, die absagen, erscheinen nicht: Sie stehen nicht in der
+  Besatzung.
+
 ## Zwei Ränge und eine Reihenfolge
 
 1. **Rang der Qualifikation** in der Rangliste einer Stufe oder Position:

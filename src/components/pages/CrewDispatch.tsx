@@ -81,6 +81,7 @@ import useVehicles from '../../hooks/useVehicles';
 import CrewFunktionChip from '../crew/CrewFunktionChip';
 import CrewPersonSearch from '../crew/CrewPersonSearch';
 import CrewQualificationChips from '../crew/CrewQualificationChips';
+import { CrewArrival, CrewMessage } from '../crew/CrewResponse';
 import VehicleCrewSummary from '../crew/VehicleCrewSummary';
 import { alarmRefreshMs } from '../../common/alarmRefresh';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
@@ -254,6 +255,7 @@ function PersonRow({
         >
           {person.name}
         </Typography>
+        <CrewArrival person={person} />
       </Box>
       {/* Die Zeile bleibt auch ohne Qualifikation stehen: Sonst lägen die
           Schaltflächen je Karte unterschiedlich hoch. */}
@@ -263,6 +265,7 @@ function PersonRow({
       >
         <CrewQualificationChips qualifications={person.qualifications} />
       </Box>
+      <CrewMessage person={person} sx={{ pl: `calc(${FUNKTION_WIDTH} + 8px)` }} />
       {assigned ? (
         <>
           {/* Das X zum Abnehmen sitzt im Fahrzeug-Chip: eine eigene

@@ -1051,6 +1051,7 @@
     "statusDeclined": "abgelehnt",
     "statusNoAnswer": "nicht geantwortet",
     "statusPending": "ausstehend",
+    "arrival": "an ~{time}",
     "cols": {
       "name": "Name",
       "function": "Funktion",

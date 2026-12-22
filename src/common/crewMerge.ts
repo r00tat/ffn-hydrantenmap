@@ -34,6 +34,8 @@ export interface CrewRecipient {
   name: string;
   participation: 'yes' | 'no' | 'unknown' | 'pending';
   functions?: readonly CrewRecipientFunction[];
+  participationMessage?: string | null;
+  estimatedArrival?: string | null;
   /**
    * Ausgeblendet, etwa ein Tablet (`hiddenRecipients.ts`): zählt weder als
    * Zusage noch als weitere Person.
@@ -43,11 +45,30 @@ export interface CrewRecipient {
 
 /** Was von einem BlaulichtSMS-Alarm gebraucht wird. */
 export interface CrewAlarm {
+  /** Decides which response counts when a person answered several alarms. */
+  alarmDate?: string;
   recipients: readonly CrewRecipient[];
 }
 
+/** What a person sent along with the confirmation; `null` = nothing. */
+export interface CrewResponse {
+  participationMessage: string | null;
+  estimatedArrival: string | null;
+}
+
+/** Response of a recipient; blank texts and unreadable times count as missing. */
+function toResponse(r: Partial<CrewResponse>): CrewResponse {
+  const arrival = r.estimatedArrival;
+  return {
+    participationMessage: r.participationMessage?.trim() || null,
+    estimatedArrival: arrival && Number.isFinite(Date.parse(arrival)) ? arrival : null,
+  };
+}
+
+const hasResponse = (r: CrewResponse) => !!(r.participationMessage || r.estimatedArrival);
+
 /** Eine Person, die in mindestens einem Alarm zugesagt hat. */
-export interface ConfirmedPerson {
+export interface ConfirmedPerson extends CrewResponse {
   /** Die ID aus dem ersten Alarm, der die Person nennt. */
   id: string;
   name: string;
@@ -124,6 +145,9 @@ export const isManualEntry = (a: Pick<CrewAssignment, 'source' | 'recipientId'>)
  * ID neu ist, über den Namen — aber nur eine Person, die in *diesem* Alarm noch
  * nicht vergeben ist. So bleiben gleichnamige Empfänger eines Alarms getrennt.
  * Name und Haupt-ID kommen aus dem ersten Alarm, der die Person nennt.
+ *
+ * Message and arrival come as a pair from the newest alarm that has either:
+ * an arrival time from an older alarm would contradict the newer message.
  */
 export function collectConfirmedPersons(
   alarms: CrewAlarm[],
@@ -131,6 +155,8 @@ export function collectConfirmedPersons(
   const persons: ConfirmedPerson[] = [];
   const byId = new Map<string, number>();
   const byKey = new Map<string, number[]>();
+  /** Date of the alarm each person's response was taken from. */
+  const respondedAt = new Map<number, string>();
 
   for (const alarm of alarms) {
     const claimedInAlarm = new Set<number>();
@@ -149,6 +175,8 @@ export function collectConfirmedPersons(
             ids: [r.id],
             key,
             qualifications: [],
+            participationMessage: null,
+            estimatedArrival: null,
           }) - 1;
         if (key) byKey.set(key, [...(byKey.get(key) ?? []), index]);
       } else if (!persons[index].ids.includes(r.id)) {
@@ -158,6 +186,12 @@ export function collectConfirmedPersons(
         persons[index].qualifications,
         r.functions,
       );
+      const response = toResponse(r);
+      const alarmDate = alarm.alarmDate ?? '';
+      if (hasResponse(response) && alarmDate >= (respondedAt.get(index) ?? '')) {
+        Object.assign(persons[index], response);
+        respondedAt.set(index, alarmDate);
+      }
       byId.set(r.id, index);
       claimedInAlarm.add(index);
     }
@@ -294,7 +328,8 @@ export function confirmedCrewAssignments<T extends CrewAssignment>(
 
 /**
  * Kennung des Stands der Zusagen: ändert sich, sobald jemand neu zusagt oder
- * eine Zusage zurückzieht, nicht bei Absagen. Damit wird die Besatzung beim
+ * eine Zusage zurückzieht oder ihr Text bzw. ihre Ankunftszeit sich ändert,
+ * nicht bei Absagen. Damit wird die Besatzung beim
  * Nachladen der Alarme nur dann abgeglichen, wenn es etwas zu übernehmen gibt.
  */
 export function confirmedRecipientsKey(
@@ -303,7 +338,12 @@ export function confirmedRecipientsKey(
   return (alarms ?? [])
     .flatMap((a) => a.recipients)
     .filter((r) => r.participation === 'yes' && !r.hidden)
-    .map((r) => r.id)
+    .map((r) => {
+      const response = toResponse(r);
+      return hasResponse(response)
+        ? `${r.id}:${response.participationMessage ?? ''}:${response.estimatedArrival ?? ''}`
+        : r.id;
+    })
     .sort()
     .join(',');
 }
@@ -320,7 +360,15 @@ export interface CrewSyncPlan {
   updates: {
     id: string;
     changes: Partial<
-      Pick<CrewAssignment, 'vehicleId' | 'vehicleName' | 'funktion' | 'qualifications'>
+      Pick<
+        CrewAssignment,
+        | 'vehicleId'
+        | 'vehicleName'
+        | 'funktion'
+        | 'qualifications'
+        | 'participationMessage'
+        | 'estimatedArrival'
+      >
     >;
   }[];
   /** Zugesagte Personen ohne Eintrag. */
@@ -426,9 +474,15 @@ export function planCrewSync(
       .map((i) => matches[i])
       .find((m): m is number => m !== undefined);
     if (personIndex !== undefined) {
-      const { qualifications } = persons[personIndex];
+      const { qualifications, participationMessage, estimatedArrival } = persons[personIndex];
       if (!sameQualifications(keeper.qualifications, qualifications)) {
         changes.qualifications = qualifications;
+      }
+      if ((keeper.participationMessage ?? null) !== participationMessage) {
+        changes.participationMessage = participationMessage;
+      }
+      if ((keeper.estimatedArrival ?? null) !== estimatedArrival) {
+        changes.estimatedArrival = estimatedArrival;
       }
     }
     if (Object.keys(changes).length > 0) {

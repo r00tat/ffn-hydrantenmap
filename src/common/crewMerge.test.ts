@@ -445,3 +445,68 @@ describe('ausgeblendete Empfänger (Tablets)', () => {
     expect(confirmedCrewAssignments(entries, alarms).map((a) => a.id)).toEqual(['d1']);
   });
 });
+
+describe('response message and estimated arrival', () => {
+  const ARRIVAL = '2026-12-18T14:47:14.101Z';
+  const reply = (
+    id: string,
+    participationMessage: string | null,
+    estimatedArrival: string | null = null,
+  ): CrewRecipient => ({ ...yes(id, 'Mustermann Max'), participationMessage, estimatedArrival });
+
+  it('takes both over from the recipient, trimmed', () => {
+    const [person] = collectConfirmedPersons([alarm(reply('r1', ' Test Nachricht ', ARRIVAL))]);
+    expect(person).toMatchObject({
+      participationMessage: 'Test Nachricht',
+      estimatedArrival: ARRIVAL,
+    });
+  });
+
+  it('treats blank messages and unreadable times as missing', () => {
+    const [person] = collectConfirmedPersons([alarm(reply('r1', '  ', 'soon'))]);
+    expect(person).toMatchObject({ participationMessage: null, estimatedArrival: null });
+  });
+
+  it('uses the newest alarm with a response, independent of the order', () => {
+    const older = { alarmDate: '2026-12-18T14:00:00Z', recipients: [reply('a1', 'alt', ARRIVAL)] };
+    const newer = { alarmDate: '2026-12-18T14:10:00Z', recipients: [reply('a2', 'neu')] };
+    const silent = { alarmDate: '2026-12-18T14:20:00Z', recipients: [reply('a3', null)] };
+    for (const alarms of [
+      [older, newer, silent],
+      [silent, newer, older],
+    ]) {
+      // As a pair: the arrival of the older response no longer applies.
+      expect(collectConfirmedPersons(alarms)[0]).toMatchObject({
+        participationMessage: 'neu',
+        estimatedArrival: null,
+      });
+    }
+  });
+
+  it('updates the entry when the response changes, and clears a withdrawn one', () => {
+    const sync = (entry: Partial<CrewAssignment>, recipient: CrewRecipient) =>
+      planCrewSync(
+        [{ id: 'd1', data: crew('d1', 'r1', 'Mustermann Max', { qualifications: [], ...entry }) }],
+        collectConfirmedPersons([alarm(recipient)]),
+      ).updates;
+    expect(sync({}, reply('r1', 'Hallo', ARRIVAL))).toEqual([
+      { id: 'd1', changes: { participationMessage: 'Hallo', estimatedArrival: ARRIVAL } },
+    ]);
+    expect(
+      sync({ participationMessage: 'Hallo', estimatedArrival: ARRIVAL }, reply('r1', null)),
+    ).toEqual([{ id: 'd1', changes: { participationMessage: null, estimatedArrival: null } }]);
+    expect(sync({ participationMessage: 'Hallo' }, reply('r1', 'Hallo'))).toEqual([]);
+    expect(sync({}, reply('r1', null))).toEqual([]);
+  });
+
+  it('keeps the stored response once the alarm is no longer delivered', () => {
+    const entry = crew('d1', 'r1', 'Mustermann Max', { participationMessage: 'Hallo' });
+    expect(planCrewSync([{ id: 'd1', data: entry }], []).updates).toEqual([]);
+  });
+
+  it('changes the sync key when a message or arrival comes in later', () => {
+    const before = confirmedRecipientsKey([alarm(reply('r1', null))]);
+    expect(confirmedRecipientsKey([alarm(reply('r1', 'Hallo'))])).not.toBe(before);
+    expect(confirmedRecipientsKey([alarm(reply('r1', null, ARRIVAL))])).not.toBe(before);
+  });
+});
