@@ -37,6 +37,8 @@ export interface MarkerRenderOptions {
   dataSchema?: DataSchemaField[];
   /** Layer-level label visibility setting */
   layerShowLabels?: boolean;
+  /** What the labels of the layer contain, see `FirecallLayer.labelFields` */
+  layerLabelFields?: string[];
   pane?: string;
   /* callback for right-click context menu */
   onContextMenu?: (item: FirecallItem, event: L.LeafletMouseEvent) => void;

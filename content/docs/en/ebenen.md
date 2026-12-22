@@ -13,7 +13,7 @@ Layers let you group and organise operation items on the map. Each layer can hav
 - Configure heatmap visualisation
 - **Interpolation rendering** IDW – Inverse Distance Weighting
 - Import and export layers
-- Show or hide labels
+- Show or hide labels and choose which values they contain
 - Configure grouping and aggregation
 
 ## Instructions
@@ -40,6 +40,16 @@ Tip: Unassigned items appear in the "Items not assigned" column and can be dragg
 1. Grab the drag handle on the left of the layer
 2. Drag up or down
 3. Higher position = rendered further on top
+
+On a computer this also works in the sidebar of the map: the **Layers** section lists all layers, where you can drag, edit and add them.
+
+### Choose the values in the label
+
+1. Edit the layer and turn on **Show labels**
+2. Under **Values in the label**, tick the name and/or individual data fields
+3. Save
+
+A point without a value in the selected fields gets no label.
 
 ### Define data fields
 

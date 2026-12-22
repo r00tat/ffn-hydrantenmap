@@ -43,6 +43,7 @@ import {
   useFirecallLayers,
   useFirecallLayersSorted,
 } from '../../hooks/useFirecallLayers';
+import useLayerReorder from '../../hooks/useLayerReorder';
 import useMapEditor, { useMapEditorCanEdit } from '../../hooks/useMapEditor';
 import FirecallItemCard, {
   FirecallItemCardOptions,
@@ -214,6 +215,8 @@ export default function LayersPage() {
     [sortedLayers]
   );
 
+  const reorderLayer = useLayerReorder(displayLayers);
+
   const layerIds = useMemo(
     () => displayLayers.map((l) => '' + l.id),
     [displayLayers]
@@ -276,32 +279,9 @@ export default function LayersPage() {
       const dragType = event.active.data.current?.type;
 
       if (dragType === 'layer') {
-        // Layer reorder
-        const activeId = '' + event.active.id;
-        const overId = event.over?.id ? '' + event.over.id : null;
-        if (!overId || activeId === overId) return;
-
-        const oldIndex = displayLayers.findIndex(
-          (l) => '' + l.id === activeId
-        );
-        const newIndex = displayLayers.findIndex(
-          (l) => '' + l.id === overId
-        );
-        if (oldIndex < 0 || newIndex < 0) return;
-
-        // Reorder: move item from oldIndex to newIndex
-        const reordered = [...displayLayers];
-        const [moved] = reordered.splice(oldIndex, 1);
-        reordered.splice(newIndex, 0, moved);
-
-        // Renumber: display is descending, so top of list = highest zIndex
-        // index 0 = highest, index N-1 = lowest
-        reordered.forEach((layer, idx) => {
-          const newZIndex = reordered.length - 1 - idx;
-          if ((layer.zIndex ?? 0) !== newZIndex) {
-            updateFirecallItem({ ...layer, type: 'layer', zIndex: newZIndex });
-          }
-        });
+        if (event.over) {
+          reorderLayer('' + event.active.id, '' + event.over.id);
+        }
         return;
       }
 
@@ -317,7 +297,7 @@ export default function LayersPage() {
         });
       }
     },
-    [items, displayLayers, updateFirecallItem]
+    [items, reorderLayer, updateFirecallItem]
   );
 
   const mouseSensor = useSensor(MouseSensor, {

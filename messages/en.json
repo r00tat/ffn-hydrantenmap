@@ -1102,6 +1102,13 @@
     }
   },
   "sidebar": {
+    "layers": "Layers",
+    "noLayers": "No layers",
+    "addLayer": "New layer",
+    "allLayers": "All layers →",
+    "editLayer": "Edit layer",
+    "editLayerNamed": "Edit {name}",
+    "moveLayer": "Move {name}",
     "diary": "Diary",
     "addDiaryEntry": "Add diary entry",
     "emptyHint": "Click an element on the map to see its details. Enable editing to add elements.",
@@ -2125,6 +2132,9 @@
     "relatedFirecallAdded": "Alert added to the operation “{name}”."
   },
   "firecallItem": {
+    "labelFields": "Values in the label",
+    "labelFieldsHint": "What is shown at every point on the map.",
+    "labelFieldsOff": "Takes effect once “Show labels” is turned on.",
     "createdAt": "Created: {time}",
     "updatedAt": "Last changed: {time}",
     "uploadTitle": "Upload file to the operation",

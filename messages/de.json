@@ -1102,6 +1102,13 @@
     }
   },
   "sidebar": {
+    "layers": "Ebenen",
+    "noLayers": "Keine Ebenen",
+    "addLayer": "Neue Ebene",
+    "allLayers": "Alle Ebenen →",
+    "editLayer": "Ebene bearbeiten",
+    "editLayerNamed": "{name} bearbeiten",
+    "moveLayer": "{name} verschieben",
     "diary": "Tagebuch",
     "addDiaryEntry": "Tagebuch Eintrag hinzufügen",
     "emptyHint": "Klicke auf ein Element auf der Karte, um Details anzuzeigen. Aktiviere den Bearbeitungsmodus, um Elemente hinzuzufügen.",
@@ -2125,6 +2132,9 @@
     "relatedFirecallAdded": "Alarmierung zum Einsatz „{name}“ hinzugefügt."
   },
   "firecallItem": {
+    "labelFields": "Werte im Label",
+    "labelFieldsHint": "Was an jedem Punkt auf der Karte steht.",
+    "labelFieldsOff": "Wirkt erst, wenn „Labels anzeigen“ eingeschaltet ist.",
     "createdAt": "Angelegt: {time}",
     "updatedAt": "Zuletzt geändert: {time}",
     "uploadTitle": "Datei zum Einsatz hochladen",

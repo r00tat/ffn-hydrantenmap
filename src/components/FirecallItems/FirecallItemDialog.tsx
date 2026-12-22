@@ -54,6 +54,7 @@ import FirecallItemFields from './FirecallItemFields';
 import FirecallItemTypeSelect from './FirecallItemTypeSelect';
 import HeatmapSettings from './HeatmapSettings';
 import ItemTimestamps from './ItemTimestamps';
+import LabelFieldsSelect from './LabelFieldsSelect';
 import { computeAllFields } from '../../common/computeFieldValue';
 import ItemDataFields, { ItemDataFieldsHandle } from './ItemDataFields';
 import VehicleCrewSection from './VehicleCrewSection';
@@ -402,6 +403,12 @@ export default function FirecallItemDialog({
               )}
               {item.type === 'layer' && (
                 <>
+                  <LabelFieldsSelect
+                    value={item.get<string[]>('labelFields')}
+                    dataSchema={item.get<DataSchemaField[]>('dataSchema') || []}
+                    labelsShown={'' + item.get('showLabels') === 'true'}
+                    onChange={(keys) => setItemField('labelFields', keys)}
+                  />
                   <DataSchemaEditor
                     dataSchema={item.get<DataSchemaField[]>('dataSchema') || []}
                     onChange={(schema: DataSchemaField[]) =>

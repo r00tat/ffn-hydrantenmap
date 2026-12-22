@@ -131,6 +131,11 @@ export interface FirecallLayer extends FirecallItem {
   summaryPosition?: string;
   clusterMode?: string;
   showLabels?: string;
+  /**
+   * Keys of the data fields shown in the map labels, `$name` for the item's
+   * name. Missing = name only, see `resolveLabelFields`.
+   */
+  labelFields?: string[];
   /** Whether the layer is visible by default when opening the map (default: 'true') */
   defaultVisible?: string;
   dataSchema?: DataSchemaField[];

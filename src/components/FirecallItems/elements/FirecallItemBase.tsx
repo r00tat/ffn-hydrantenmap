@@ -1,4 +1,5 @@
 'use client';
+import { LABEL_NAME_KEY, resolveLabelFields } from '../../../common/labelFields';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import EditIcon from '@mui/icons-material/Edit';
 import IconButton from '@mui/material/IconButton';
@@ -360,7 +361,24 @@ export class FirecallItemBase {
     return this;
   }
 
-  public formatFieldData(): string {
+  /**
+   * Text of the permanent map label. `labelFields` comes from the layer. An
+   * item without any data keeps its name; one whose selected fields are all
+   * empty gets no label.
+   */
+  public labelText(labelFields?: readonly string[]): string {
+    if (Object.keys(this.fieldData).length === 0) return this.name;
+    const keys = resolveLabelFields(labelFields, this._renderDataSchema);
+    return [
+      keys.includes(LABEL_NAME_KEY) ? this.name : '',
+      this.formatFieldData(keys),
+    ]
+      .filter(Boolean)
+      .join(' | ');
+  }
+
+  /** The data fields as text, all of them or only those in `keys`. */
+  public formatFieldData(keys?: readonly string[]): string {
     if (!this.fieldData || Object.keys(this.fieldData).length === 0) return '';
     if (!this._renderDataSchema || this._renderDataSchema.length === 0)
       return '';
@@ -368,7 +386,9 @@ export class FirecallItemBase {
     return this._renderDataSchema
       .filter(
         (f) =>
-          this.fieldData[f.key] !== undefined && this.fieldData[f.key] !== null,
+          (!keys || keys.includes(f.key)) &&
+          this.fieldData[f.key] !== undefined &&
+          this.fieldData[f.key] !== null,
       )
       .map((f) => {
         const val = this.fieldData[f.key];

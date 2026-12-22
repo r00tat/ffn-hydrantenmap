@@ -13,7 +13,7 @@ Ebenen ermöglichen es, Einsatzelemente auf der Karte zu gruppieren und zu organ
 - Heatmap-Visualisierung konfigurieren
 - **Interpolations-Darstellung** IDW - Inverse Distance Weighting
 - Ebenen importieren und exportieren
-- Labels anzeigen/verstecken
+- Labels anzeigen/verstecken und wählen, welche Werte darin stehen
 - Gruppierung und Zusammenfassung konfigurieren
 
 ## Anleitung
@@ -40,6 +40,16 @@ Tipp: Nicht zugeordnete Elemente erscheinen in der Spalte "Elemente nicht zugeor
 1. Drag-Handle links an der Ebene greifen
 2. Nach oben oder unten ziehen
 3. Höhere Position = weiter oben dargestellt
+
+Am Computer geht das auch direkt in der Seitenleiste der Karte: Der Abschnitt **Ebenen** listet alle Ebenen, dort lassen sie sich ziehen, bearbeiten und neu anlegen.
+
+### Werte im Label wählen
+
+1. Ebene bearbeiten und **Labels anzeigen** einschalten
+2. Unter **Werte im Label** die Bezeichnung und/oder einzelne Datenfelder ankreuzen
+3. Speichern
+
+Ein Punkt ohne Wert in den gewählten Feldern bekommt kein Label.
 
 ### Datenfelder definieren
 
