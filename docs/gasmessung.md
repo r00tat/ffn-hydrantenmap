@@ -67,18 +67,24 @@ Aktualisieren auf.
 
 ## Ohne Gerät ausprobieren
 
-In dev und lokal gibt es auf der Seite „Simulation starten" (oder
-`?gasDemo=1` an der Adresse). Ein virtuelles X-am ersetzt dann im Browser das
-Bluetooth-Gerät: Werte je Gas, Sensor ohne Messwert, Akku, Gerätefehler und
-Reichweite lassen sich einstellen, die Alarme ergeben sich daraus. Das Fenster
-(`GasDemoPanel`) bleibt beim Seitenwechsel offen, lässt sich verschieben und
-minimieren; sein Zustand liegt in `demoDevice.ts` außerhalb von React.
+In dev und lokal gibt es eine Simulation: „Simulation starten" auf der Seite
+(oder `?gasDemo=1`) schaltet ein virtuelles X-am ein, der Knopf mit dem Kolben
+auf der Karte eine virtuelle GPS-Position. Beide liegen in einem Fenster
+(`src/components/simulation/`), sind einzeln schaltbar und bleiben beim
+Seitenwechsel aktiv, weil ihr Zustand außerhalb von React liegt.
 
-Aufzeichnen schreibt echte Punkte mit dem Gerätenamen „X-am 2800 (Simulation)".
-**In der Produktion ist die Simulation gesperrt**: Erfundene Messwerte dürfen
-nicht in einen echten Einsatz gelangen. In der Android-App fehlt sie, weil dort
-der native Service aufzeichnet. Bluetooth selbst prüft sie nicht, und die
-Alarmschwellen sind nur Beispielwerte.
+- **Gasmessgerät** (`demoDevice.ts`): Werte je Gas, Sensor ohne Messwert, Akku,
+  Gerätefehler, Reichweite. Die Alarmschwellen sind nur Beispielwerte.
+- **Position** (`positionSimulation.ts`): Richtung, Geschwindigkeit,
+  Genauigkeit, Marker auf der Karte ziehen. `PositionProvider` tauscht sie an
+  einer Stelle aus. Sie gilt daher für alles, was die Position verwendet, auch
+  für Radiacode- und GPS-Aufzeichnung und den geteilten Live-Standort.
+
+Aufzeichnen schreibt echte Punkte, das Gerät heißt dort „X-am 2800
+(Simulation)". **In der Produktion ist die Simulation gesperrt**
+(`isSimulationAvailable`): Erfundene Daten dürfen nicht in einen echten Einsatz
+gelangen. In der Android-App fehlt sie, weil dort native Services mit den echten
+Sensoren aufzeichnen. Bluetooth selbst prüft sie nicht.
 
 ## Voraussetzungen am Gerät
 

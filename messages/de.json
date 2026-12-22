@@ -2358,6 +2358,46 @@
       "legendPrimeLine": "Schritt 2 (andere Zeit)"
     }
   },
+  "simulation": {
+    "title": "Simulation",
+    "start": "Simulation starten",
+    "startGps": "Position simulieren",
+    "stop": "Simulation beenden",
+    "minimize": "Minimieren",
+    "expand": "Simulation öffnen",
+    "gps": {
+      "title": "GPS-Position",
+      "dragHint": "Zum Versetzen den Positionsmarker auf der Karte ziehen.",
+      "toMapCenter": "Zur Kartenmitte setzen",
+      "stop": "Anhalten",
+      "speed": "Geschwindigkeit",
+      "speedValue": "Geschwindigkeit {speed, number} km/h",
+      "accuracy": "Genauigkeit",
+      "accuracyValue": "Genauigkeit ±{meters, number} m",
+      "direction": {
+        "n": "Norden",
+        "ne": "Nordosten",
+        "e": "Osten",
+        "se": "Südosten",
+        "s": "Süden",
+        "sw": "Südwesten",
+        "w": "Westen",
+        "nw": "Nordwesten"
+      }
+    },
+    "gas": {
+      "title": "Gasmessgerät X-am",
+      "sensorOn": "Liefert Messwert",
+      "battery": "Akku",
+      "inRange": "In Reichweite",
+      "deviceError": "Gerätefehler",
+      "preset": {
+        "calm": "Ruhe",
+        "methane": "Methan",
+        "fire": "Brandrauch"
+      }
+    }
+  },
   "gasmessung": {
     "title": "Gasmessung",
     "safetyNotice": "Die Anzeige ersetzt nicht den Alarm am Gerät. Über Funk können Werte und Alarme verspätet oder gar nicht ankommen.",
@@ -2387,22 +2427,6 @@
     "recordHint": "Zum Aufzeichnen auf der Karte den Aufnahme-Knopf drücken und „Gasmessung“ wählen.",
     "trackMode": "Gasmessung (Dräger X-am)",
     "deviceLabel": "Gerät",
-    "demo": {
-      "title": "Simulation X-am",
-      "start": "Simulation starten",
-      "stop": "Simulation beenden",
-      "minimize": "Minimieren",
-      "expand": "Simulation öffnen",
-      "sensorOn": "Liefert Messwert",
-      "battery": "Akku",
-      "inRange": "In Reichweite",
-      "deviceError": "Gerätefehler",
-      "preset": {
-        "calm": "Ruhe",
-        "methane": "Methan",
-        "fire": "Brandrauch"
-      }
-    },
     "noDevice": "Kein Gerät verbunden",
     "notConnected": "Gasmessgerät nicht verbunden — bitte zuerst verbinden",
     "defaultLayerName": "Gasmessung {time}"

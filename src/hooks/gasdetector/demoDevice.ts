@@ -1,5 +1,4 @@
-import { Capacitor } from '@capacitor/core';
-import { isDevEnvironment } from '../../common/appEnvironment';
+import { isSimulationAvailable } from '../../common/simulation';
 import { GasChannelReading, GasReading } from './types';
 
 /** `?gasDemo=1` turns the simulation on for this tab, `?gasDemo=0` off. */
@@ -89,16 +88,8 @@ export function subscribeDemo(listener: () => void): () => void {
 export const getDemoState = (): DemoState => state;
 export const getServerDemoState = (): DemoState => INITIAL;
 
-/**
- * Never in production: invented gas values must not reach a real firecall.
- * Not in the Android app either, where the native service records the track.
- */
-export function isDemoAvailable(): boolean {
-  return isDevEnvironment() && !Capacitor.isNativePlatform();
-}
-
 export function updateDemo(patch: Partial<DemoState>): void {
-  const enabled = (patch.enabled ?? state.enabled) && isDemoAvailable();
+  const enabled = (patch.enabled ?? state.enabled) && isSimulationAvailable();
   if (patch.enabled !== undefined) {
     try {
       window.sessionStorage.setItem(DEMO_KEY, enabled ? '1' : '0');

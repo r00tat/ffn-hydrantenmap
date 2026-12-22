@@ -2358,6 +2358,46 @@
       "legendPrimeLine": "Step 2 (other time)"
     }
   },
+  "simulation": {
+    "title": "Simulation",
+    "start": "Start simulation",
+    "startGps": "Simulate position",
+    "stop": "Stop simulation",
+    "minimize": "Minimize",
+    "expand": "Open simulation",
+    "gps": {
+      "title": "GPS position",
+      "dragHint": "Drag the position marker on the map to move it.",
+      "toMapCenter": "Move to map center",
+      "stop": "Halt",
+      "speed": "Speed",
+      "speedValue": "Speed {speed, number} km/h",
+      "accuracy": "Accuracy",
+      "accuracyValue": "Accuracy ±{meters, number} m",
+      "direction": {
+        "n": "North",
+        "ne": "Northeast",
+        "e": "East",
+        "se": "Southeast",
+        "s": "South",
+        "sw": "Southwest",
+        "w": "West",
+        "nw": "Northwest"
+      }
+    },
+    "gas": {
+      "title": "Gas detector X-am",
+      "sensorOn": "Reports a value",
+      "battery": "Battery",
+      "inRange": "In range",
+      "deviceError": "Device error",
+      "preset": {
+        "calm": "Calm",
+        "methane": "Methane",
+        "fire": "Smoke"
+      }
+    }
+  },
   "gasmessung": {
     "title": "Gas measurement",
     "safetyNotice": "This display does not replace the alarm on the device. Values and alarms may arrive late over radio, or not at all.",
@@ -2387,22 +2427,6 @@
     "recordHint": "To record on the map, press the record button and choose “Gas measurement”.",
     "trackMode": "Gas measurement (Dräger X-am)",
     "deviceLabel": "Device",
-    "demo": {
-      "title": "X-am simulation",
-      "start": "Start simulation",
-      "stop": "Stop simulation",
-      "minimize": "Minimize",
-      "expand": "Open simulation",
-      "sensorOn": "Reports a value",
-      "battery": "Battery",
-      "inRange": "In range",
-      "deviceError": "Device error",
-      "preset": {
-        "calm": "Calm",
-        "methane": "Methane",
-        "fire": "Smoke"
-      }
-    },
     "noDevice": "No device connected",
     "notConnected": "Gas detector not connected — please connect it first",
     "defaultLayerName": "Gas measurement {time}"

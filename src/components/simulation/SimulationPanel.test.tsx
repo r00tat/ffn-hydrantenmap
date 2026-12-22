@@ -2,9 +2,13 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_PRESETS, getDemoState, updateDemo } from '../../hooks/gasdetector/demoDevice';
+import {
+  getPositionSimulation,
+  updatePositionSimulation,
+} from '../../hooks/positionSimulation';
 import { renderWithIntl as render } from '../../test-utils/intlRender';
 import { GasDetectorProvider, useGasDetector } from '../providers/GasDetectorProvider';
-import GasDemoPanel from './GasDemoPanel';
+import SimulationPanel from './SimulationPanel';
 
 vi.mock('../../hooks/gasdetector/devicePreference', () => ({
   loadAutoConnectDevice: vi.fn(async () => null),
@@ -20,19 +24,22 @@ function Probe() {
 }
 const app = (
   <GasDetectorProvider>
-    <GasDemoPanel />
+    <SimulationPanel />
     <Probe />
   </GasDetectorProvider>
 );
 
-describe('GasDemoPanel', () => {
+describe('SimulationPanel', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_FIRESTORE_DB', 'ffndev');
     window.sessionStorage.clear();
     updateDemo({ enabled: true, minimized: false, values: DEMO_PRESETS.calm });
   });
   afterEach(() => {
-    updateDemo({ enabled: false });
+    act(() => {
+      updateDemo({ enabled: false });
+      updatePositionSimulation({ enabled: false });
+    });
     vi.unstubAllEnvs();
   });
 
@@ -62,9 +69,22 @@ describe('GasDemoPanel', () => {
     expect(screen.getByRole('slider', { name: 'CH4' })).toHaveValue('28');
   });
 
+  it('controls the position independently of the gas detector', () => {
+    updateDemo({ enabled: false });
+    updatePositionSimulation({ enabled: true, lat: 47.9, lng: 16.8 });
+    render(app);
+    expect(screen.queryByRole('button', { name: 'Verbinden' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Osten' }));
+    expect(getPositionSimulation()).toMatchObject({ heading: 90, moving: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Anhalten' }));
+    expect(getPositionSimulation().moving).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Simulation beenden' }));
+    expect(getPositionSimulation().enabled).toBe(false);
+  });
+
   it('shows nothing while the simulation is off', () => {
     updateDemo({ enabled: false });
     render(app);
-    expect(screen.queryByText('Simulation X-am')).toBeNull();
+    expect(screen.queryByText('Simulation')).toBeNull();
   });
 });

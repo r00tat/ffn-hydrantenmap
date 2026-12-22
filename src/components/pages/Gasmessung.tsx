@@ -9,6 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { LineChart } from '@mui/x-charts/LineChart';
 import { useTranslations } from 'next-intl';
+import { isSimulationAvailable } from '../../common/simulation';
 import {
   AlarmLevel,
   alarmLevel,
@@ -23,7 +24,7 @@ import {
   GasChannelReading,
   GasDetectorStatus,
 } from '../../hooks/gasdetector/types';
-import { isDemoAvailable, updateDemo } from '../../hooks/gasdetector/demoDevice';
+import { updateDemo } from '../../hooks/gasdetector/demoDevice';
 import useGasDemo from '../../hooks/gasdetector/useGasDemo';
 import useNow from '../../hooks/useNow';
 import { GasSample, useGasDetector } from '../providers/GasDetectorProvider';
@@ -119,6 +120,7 @@ function ChannelTile({
 
 export default function Gasmessung() {
   const t = useTranslations('gasmessung');
+  const tSimulation = useTranslations('simulation');
   const {
     support,
     status,
@@ -173,9 +175,9 @@ export default function Gasmessung() {
             {t('connect')}
           </Button>
         )}
-        {!busy && !demo && isDemoAvailable() && (
+        {!busy && !demo && isSimulationAvailable() && (
           <Button onClick={() => updateDemo({ enabled: true, minimized: false })}>
-            {t('demo.start')}
+            {tSimulation('start')}
           </Button>
         )}
         {current?.batteryPct !== undefined && (

@@ -25,6 +25,7 @@ import MapActionButtons from './MapActionButtons';
 import ScaleRatioControl from './ScaleRatioControl';
 import MapSidebar from './MapSidebar';
 import PositionAction from './PositionAction';
+import SimulationFab from '../simulation/SimulationFab';
 import FitBoundsToItems from './FitBoundsToItems';
 import UpdateMapPosition from './UpdateMapPosition';
 import { DistanceLayer } from './layers/DistanceLayer';
@@ -257,6 +258,7 @@ export default function Map() {
           </DrawingProvider>
         </LeitungsProvider>
         <PositionAction />
+        <SimulationFab />
       </StyledMapContainer>
       <MapSidebar />
     </Box>

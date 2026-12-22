@@ -5,7 +5,7 @@ import { GasDetectorStatus } from './types';
 const CONNECT_DELAY_MS = 1_000;
 const TICK_MS = 500;
 
-/** Connects to the simulated device that `GasDemoPanel` controls. */
+/** Connects to the simulated device that the simulation panel controls. */
 export function createDemoGasDetectorAdapter(): GasDetectorAdapter {
   const listeners = new Set<GasDetectorListener>();
   let connectTimer: ReturnType<typeof setTimeout> | undefined;
