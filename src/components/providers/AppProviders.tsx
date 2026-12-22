@@ -29,7 +29,6 @@ import HeaderBar from '../site/HeaderBar';
 import CapacitorBackButton from './CapacitorBackButton';
 import ConnectivityProvider from './ConnectivityProvider';
 import ErrorBoundary from './ErrorBoundary';
-import GasLayerSchemaSync from '../Map/GasLayerSchemaSync';
 import FirecallLayerProvider from './FirecallLayerProvider';
 import FirecallProvider from './FirecallProvider';
 import HotkeyProvider from '../hotkeys/HotkeyProvider';
@@ -49,6 +48,10 @@ const GasDetectorProvider = dynamic(() => import('./GasDetectorProvider'), {
   ssr: false,
 });
 const GpsProvider = dynamic(() => import('./GpsProvider'), {
+  ssr: false,
+});
+// Imports GpsProvider and with it Leaflet, which needs `window`.
+const GasLayerSchemaSync = dynamic(() => import('../Map/GasLayerSchemaSync'), {
   ssr: false,
 });
 const DebugLoggingProvider = dynamic(() => import('./DebugLoggingProvider'), {
