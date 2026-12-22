@@ -178,7 +178,12 @@ export function createGasLayer(
         enabled: true,
         activeKey: heatmapField.key,
         colorMode: 'auto',
-        visualizationMode: 'heatmap',
+        // IDW stays within the measured values and needs no wind or source,
+        // unlike the plume models, which the user can choose afterwards.
+        visualizationMode: 'interpolation',
+        interpolationAlgorithm: 'idw',
+        interpolationRadius: 30,
+        interpolationOpacity: 0.6,
       },
     }),
   };

@@ -152,6 +152,14 @@ describe('layer schema', () => {
     ]);
   });
 
+  it('interpolates between the measuring points with IDW', () => {
+    expect(createGasLayer('Gas', [ch4]).heatmapConfig).toMatchObject({
+      enabled: true,
+      visualizationMode: 'interpolation',
+      interpolationAlgorithm: 'idw',
+    });
+  });
+
   it('adds only missing fields and reports no change as null', () => {
     const layer = createGasLayer('Gas', [o2]);
     const merged = mergeGasSchema(layer.dataSchema, [o2, channel()]);

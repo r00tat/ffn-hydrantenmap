@@ -51,6 +51,12 @@ Neue Gas-Ebenen haben „Labels anzeigen" aus: Mit mehreren Gasen sind die
 Beschriftungen so breit, dass sie die Spur verdecken. „Im Karten-Label
 anzeigen" am Datenfeld (`labelFields`) beschränkt sie auf einzelne Gase.
 
+Neue Gas-Ebenen zeigen die Werte als IDW-Interpolation. Sie bleibt im
+gemessenen Wertebereich und braucht weder Wind noch Quelle. Eine Heatmap würde
+die Punktdichte mitzeichnen: Wer länger stehen bleibt, sähe mehr Gas. Für die
+Suche nach der Quelle oder eine Prognose stellt man auf die Ausbreitungsmodelle
+um. Radiacode-Ebenen beginnen mit Inverse-Square, das gilt nur für Strahlung.
+
 Feldnamen, Status- und Punkttexte entstehen in TypeScript (`reading.ts`) **und**
 Kotlin (`GasReading.kt`) und müssen gleich sein, weil beide in dieselben Ebenen
 schreiben. Wer eine Seite ändert, ändert die andere samt Test mit.
