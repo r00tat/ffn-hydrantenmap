@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "capacitor/**"
+      - "!capacitor/ios/**"
       - ".github/workflows/android-ci.yml"
 
 jobs:
