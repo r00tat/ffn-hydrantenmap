@@ -79,6 +79,8 @@ export async function syncCrewFromAlarms(
         funktion: 'Feuerwehrmann' as CrewFunktion,
         source: 'alarm' as const,
         qualifications: person.qualifications,
+        participationMessage: person.participationMessage,
+        estimatedArrival: person.estimatedArrival,
         updatedAt: now,
         updatedBy: editor,
       });

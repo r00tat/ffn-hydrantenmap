@@ -32,6 +32,11 @@ export interface BlaulichtSmsAlarm {
     comment: string;
     participation: 'yes' | 'no' | 'unknown' | 'pending';
     participationMessage: string | null;
+    /**
+     * Expected arrival (ISO), computed by BlaulichtSMS from "there in x
+     * minutes". Not in the vendor's API documentation, hence optional.
+     */
+    estimatedArrival?: string | null;
     /** Vom Server gesetzt: steht auf der Liste der ausgeblendeten Empfänger. */
     hidden?: boolean;
     functions: {

@@ -3,6 +3,7 @@ import Typography from '@mui/material/Typography';
 import { DEFAULT_CREW_FUNKTION } from '../../common/crewFunktionen';
 import CrewFunktionChip from '../crew/CrewFunktionChip';
 import CrewQualificationChips from '../crew/CrewQualificationChips';
+import { CrewArrival, CrewMessage } from '../crew/CrewResponse';
 import { CrewAssignment } from '../firebase/firestore';
 
 /** Breite der Funktionsspalte; bei FM bleibt sie leer, damit Namen fluchten. */
@@ -27,6 +28,9 @@ const CONFIRMED_COLOR = '#088a08';
  * Mit `showQualifications={false}` entfallen die Qualifikationen unter dem
  * Namen (Schalter am Monitor-Link); die Funktion bleibt, die Karte wird
  * einzeilig.
+ *
+ * Arrival time and message of the confirmation stay visible either way: they
+ * say who is still on the way.
  */
 export default function MonitorCrewList({
   crew,
@@ -72,6 +76,7 @@ export default function MonitorCrewList({
             <Typography sx={{ fontSize: '1.15em', fontWeight: 500, lineHeight: 1.3, minWidth: 0 }}>
               {person.name}
             </Typography>
+            <CrewArrival person={person} />
           </Box>
           {showQualifications && (
             <CrewQualificationChips
@@ -79,6 +84,7 @@ export default function MonitorCrewList({
               sx={{ mt: 0.5, pl: `calc(${FUNKTION_WIDTH} + 8px)` }}
             />
           )}
+          <CrewMessage person={person} sx={{ mt: 0.5, pl: `calc(${FUNKTION_WIDTH} + 8px)` }} />
         </Box>
       ))}
     </Box>

@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { resolveCrewFunktionen } from '../../common/crewFunktionen';
 import { CrewFunktionenProvider } from '../../hooks/useCrewFunktionen';
+import { renderWithIntl } from '../../test-utils/intlRender';
 import type { CrewAssignment } from '../firebase/firestore';
 import MonitorCrewList from './MonitorCrewList';
 
@@ -137,5 +138,23 @@ describe('MonitorCrewList', () => {
     const [alarm, manual] = screen.getAllByTestId('crew-card');
     expect(getComputedStyle(alarm).borderLeftColor).toBe('rgb(8, 138, 8)');
     expect(getComputedStyle(manual).borderLeftColor).not.toBe('rgb(8, 138, 8)');
+  });
+
+  it('shows message and arrival time, also without qualifications', () => {
+    renderWithIntl(
+      <MonitorCrewList
+        showQualifications={false}
+        crew={[
+          person('p1', 'Mustermann Max', {
+            participationMessage: 'Test Nachricht',
+            estimatedArrival: '2026-12-18T14:47:14.101Z',
+          }),
+          person('p2', 'Beispiel Otto'),
+        ]}
+      />,
+    );
+    expect(screen.getByText('Test Nachricht')).toBeInTheDocument();
+    expect(screen.getByText('an ~15:47')).toBeInTheDocument();
+    expect(screen.getAllByTestId('crew-message')).toHaveLength(1);
   });
 });

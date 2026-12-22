@@ -119,6 +119,8 @@ export default function useCrewAssignments(firecallIdOverride?: string) {
           funktion: 'Feuerwehrmann' as CrewFunktion,
           source: 'alarm' as const,
           qualifications: r.qualifications,
+          participationMessage: r.participationMessage,
+          estimatedArrival: r.estimatedArrival,
           updatedAt: now,
           updatedBy: email || '',
         });

@@ -113,6 +113,24 @@ describe('useCrewAssignments', () => {
       );
     });
 
+    it('stores message and estimated arrival on a new entry', async () => {
+      const response = {
+        participationMessage: 'Test Nachricht',
+        estimatedArrival: '2026-12-18T14:47:14.101Z',
+      };
+      const alarm = makeAlarm('alarm1', [
+        { id: 'r1', name: 'Alice', participation: 'yes', ...response },
+      ]);
+      const { result } = renderHook(() => useCrewAssignments());
+      await act(async () => {
+        await result.current.syncFromAlarms([alarm]);
+      });
+      expect(mockAddDoc).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining(response),
+      );
+    });
+
     it('skips recipients with participation other than yes', async () => {
       const alarm = makeAlarm('alarm1', [
         { id: 'r1', name: 'Alice', participation: 'yes' },

@@ -49,6 +49,15 @@ beforeEach(() => {
 });
 
 describe('syncCrewFromAlarms', () => {
+  it('stores message and estimated arrival on a new entry', async () => {
+    const response = {
+      participationMessage: 'Test Nachricht',
+      estimatedArrival: '2026-12-18T14:47:14.101Z',
+    };
+    await syncCrewFromAlarms('fc1', [{ recipients: [yes('r1', 'Muster Max', response)] }], 'monitor');
+    expect(state.writes).toEqual([['create', 'new1', expect.objectContaining(response)]]);
+  });
+
   describe('fehlende Qualifikationen', () => {
     const krf = {
       functionId: 'f-krf',

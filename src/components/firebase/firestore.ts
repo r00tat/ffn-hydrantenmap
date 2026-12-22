@@ -727,6 +727,10 @@ export interface CrewAssignment {
    * auch nach Ablauf des Alarms. Fehlt bei Einträgen von Hand und älteren.
    */
   qualifications?: CrewQualification[];
+  /** Free text the person sent with the BlaulichtSMS confirmation. */
+  participationMessage?: string | null;
+  /** Expected arrival (ISO) from the BlaulichtSMS confirmation. */
+  estimatedArrival?: string | null;
   updatedAt?: string;
   updatedBy?: string;
 }

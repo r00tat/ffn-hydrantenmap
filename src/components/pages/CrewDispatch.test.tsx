@@ -1283,4 +1283,19 @@ describe('CrewDispatch — Vorschlag', () => {
     render(<CrewDispatch />);
     expect(screen.getByRole('button', { name: 'Vorschlag' })).toBeInTheDocument();
   });
+
+  it('shows message and arrival time of a person', () => {
+    state.crew = [
+      {
+        ...person('p1', 'Anna'),
+        participationMessage: 'Test Nachricht',
+        estimatedArrival: '2026-12-18T14:47:14.101Z',
+      },
+      person('p2', 'Bert'),
+    ];
+    render(<CrewDispatch />);
+    expect(screen.getByText('Test Nachricht')).toBeInTheDocument();
+    expect(screen.getByText('an ~15:47')).toBeInTheDocument();
+    expect(screen.getAllByTestId('crew-message')).toHaveLength(1);
+  });
 });

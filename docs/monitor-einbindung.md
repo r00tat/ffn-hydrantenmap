@@ -166,6 +166,9 @@ Fahrzeuge stehen daneben untereinander. Jede Person ist eine Karte wie eine
 Rückmeldung bei BlaulichtSMS: Rand links grün für eine Person aus der
 Alarmierung, grau für einen Handeintrag; vor dem Namen die Funktion (GK
 grün, MA blau, ATS gelb, bei FM freier Platz), darunter die Qualifikationen.
+Rechts neben dem Namen steht die erwartete Ankunft, unter den Qualifikationen
+die Nachricht aus der Zusage (docs/einteilung-vorschlag.md, „Nachricht und
+Ankunftszeit der Zusage"), auch wenn die Qualifikationen ausgeblendet sind.
 Über den Fahrzeugen steht die Funktionsübersicht wie im BlaulichtSMS-Dashboard:
 je Qualifikation ein Kennzeichen mit der Anzahl der Personen („ATS 6"),
 gezählt über alle Personen der Mannschaft, Zusagen wie Handeinträge, je

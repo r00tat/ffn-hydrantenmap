@@ -1051,6 +1051,7 @@
     "statusDeclined": "declined",
     "statusNoAnswer": "no answer",
     "statusPending": "pending",
+    "arrival": "arr. ~{time}",
     "cols": {
       "name": "Name",
       "function": "Function",
