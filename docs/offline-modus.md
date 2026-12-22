@@ -343,7 +343,11 @@ Zukunft gilt als ungültig, Gäste behalten ihn höchstens bis
 `firecallExpiresAt`, Abmelden und eine abgelehnte Anmeldung löschen ihn.
 Ausführlich: [berechtigungen.md](berechtigungen.md#zwischenspeicher-der-anmeldung-für-den-kaltstart-ohne-netz).
 
-### Android-App
+### Android- und iOS-App
+
+Auf iOS gilt dasselbe mit einer Bedingung: Der Service Worker läuft nur auf den
+Domains aus `WKAppBoundDomains` ([ios-app.md](ios-app.md)). Das Overlay ohne Netz
+(`OfflineRecovery.swift`) folgt denselben Regeln wie auf Android.
 
 Die Capacitor-App lädt ihre Seiten **vom Server** (`server.url` in
 `capacitor/capacitor.config.ts`, `webDir: 'empty'`), nicht aus dem APK. Die

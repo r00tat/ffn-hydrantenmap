@@ -70,9 +70,11 @@ die Punktdichte mitzeichnen: Wer länger stehen bleibt, sähe mehr Gas. Für die
 Suche nach der Quelle oder eine Prognose stellt man auf die Ausbreitungsmodelle
 um. Radiacode-Ebenen beginnen mit Inverse-Square, das gilt nur für Strahlung.
 
-Feldnamen, Status- und Punkttexte entstehen in TypeScript (`reading.ts`) **und**
-Kotlin (`GasReading.kt`) und müssen gleich sein, weil beide in dieselben Ebenen
-schreiben. Wer eine Seite ändert, ändert die andere samt Test mit.
+Feldnamen, Status- und Punkttexte entstehen in TypeScript (`reading.ts`), Kotlin
+(`GasReading.kt`) **und** Swift (`GasReading.swift`) und müssen gleich sein, weil
+alle in dieselben Ebenen schreiben. Wer eine Seite ändert, ändert die anderen samt
+Test mit. Dasselbe gilt für die Regeln beim Verbinden und beim Wechsel der Einheit
+(`GasConnectionPolicy`, `GasChannelState`).
 
 ## Wetter am Messpunkt
 
@@ -88,8 +90,8 @@ Luftfeuchte, Wind, Windspitze und Windrichtung (Felder `wetter_*`,
   Wind, etwa eine der beiden in Neusiedl.
 - **Der Standort verlässt das Gerät nicht.** Die App wählt die Stationen selbst
   und fragt nur deren Nummern ab.
-- **Android:** Die Web-Oberfläche lädt das Wetter und gibt es über
-  `GasDetector.setWeather` an beide Aufzeichnungs-Services (`TrackWeather.kt`).
+- **In der App:** Die Web-Oberfläche lädt das Wetter und gibt es über
+  `GasDetector.setWeather` an beide Aufzeichnungs-Services (`TrackWeather`).
   Schläft sie im Hintergrund, gelten die letzten Werte, bis sie ablaufen.
 
 ## Warum ein eigenes Android-Plugin
@@ -118,9 +120,14 @@ Strahlenmessung nicht mitreißen. Aufzeichnen kann nur eines zur selben Zeit.
   gelesenes Gerät sähe aus, als fehlten Gase.
 - „Trennen" in der Benachrichtigung schaltet auch das automatische Verbinden ab.
 
+Auf iOS gibt es keinen Wake Lock. Solange nichts aufgezeichnet wird, wecken nur die
+Meldungen des Geräts die App im Hintergrund. Reißt die Verbindung dort ab, kann das
+neue Verbinden bis zum nächsten Öffnen warten. Während der Aufzeichnung hält der
+Standort die App wach.
+
 ## Was wo läuft
 
-| | Android-App | Chrome/Edge | Safari/iOS |
+| | Android- und iOS-App | Chrome/Edge | Safari |
 | --- | --- | --- | --- |
 | Anzeige | ja | ja | nein (kein Web Bluetooth) |
 | Aufzeichnung | auch bei gesperrtem Bildschirm | nur bei offener Seite | nein |
@@ -128,7 +135,8 @@ Strahlenmessung nicht mitreißen. Aufzeichnen kann nur eines zur selben Zeit.
 | Seriennummer | ja | nein, vom Browser gesperrt | nein |
 
 Ältere App-Versionen kennen das Plugin nicht; die Seite fordert dann zum
-Aktualisieren auf.
+Aktualisieren auf. Die iOS-App ist gebaut, aber mit keinem Gerät getestet
+([ios-app.md](ios-app.md)).
 
 ## Ohne Gerät ausprobieren
 

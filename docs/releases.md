@@ -28,6 +28,10 @@ die Commit-Betreffs seit dem letzten Tag als Stichpunkte; `chore`, `ci`, `docs`,
 `test`, `style`, `build` und `refactor` bleiben weg. Gebaut wird der Text von
 [`buildPlayReleaseNotes`](../src/server/play/releaseNotes.ts).
 
+Die iOS-App geht mit demselben Tag an TestFlight, sobald sie aktiviert ist; den
+Store-Text und die Freigabe macht man in App Store Connect
+([ios-app.md](ios-app.md#versionen)).
+
 ```bash
 gh release create v<version> --title "v<version> <Kurzbeschreibung>" --notes "$(cat <<'EOF'
 ## Zusammenfassung
