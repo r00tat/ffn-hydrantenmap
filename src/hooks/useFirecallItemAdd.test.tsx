@@ -54,6 +54,17 @@ describe('useFirecallItemAdd', () => {
     hoisted.doc.mockReturnValue({ id: 'local-id', path: 'call/fc-1/item/local-id' });
   });
 
+  it('writes to the given firecall instead of the current one', async () => {
+    const { result } = renderHook(() => useFirecallItemAdd('fc-start'));
+
+    await result.current({ type: 'marker', name: 'CO 5 ppm' } as never);
+
+    expect(hoisted.collection).toHaveBeenCalledWith({}, 'call', 'fc-start', 'item');
+    expect(hoisted.logChange).toHaveBeenCalledWith(
+      expect.objectContaining({ firecallId: 'fc-start' }),
+    );
+  });
+
   it('returns the device-generated ref although the server never confirms', async () => {
     const { result } = renderHook(() => useFirecallItemAdd());
 

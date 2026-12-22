@@ -53,6 +53,8 @@ import DataSchemaEditor from './DataSchemaEditor';
 import FirecallItemFields from './FirecallItemFields';
 import FirecallItemTypeSelect from './FirecallItemTypeSelect';
 import HeatmapSettings from './HeatmapSettings';
+import ItemTimestamps from './ItemTimestamps';
+import { resolveLabelFields } from '../../common/labelFields';
 import { computeAllFields } from '../../common/computeFieldValue';
 import ItemDataFields, { ItemDataFieldsHandle } from './ItemDataFields';
 import VehicleCrewSection from './VehicleCrewSection';
@@ -140,6 +142,16 @@ export default function FirecallItemDialog({
   const onHeatmapChange = useCallback(
     (config: HeatmapConfig | undefined) =>
       setItemField('heatmapConfig', config),
+    [setItemField],
+  );
+
+  // The checkboxes show what is on the map: ticking one turns the labels of the
+  // layer on, unticking the last one turns them off.
+  const onLabelKeysChange = useCallback(
+    (keys: string[]) => {
+      setItemField('labelFields', keys);
+      setItemField('showLabels', keys.length > 0 ? 'true' : 'false');
+    },
     [setItemField],
   );
 
@@ -353,6 +365,10 @@ export default function FirecallItemDialog({
                 setItemField={setItemField}
                 autoFocusField={autoFocusField}
               />
+              {/* From the saved item: the dialog fills an empty `datum`. */}
+              {isExistingItem && itemDefault && (
+                <ItemTimestamps item={itemDefault} />
+              )}
               {isExistingItem && (
                 <Box
                   sx={{
@@ -402,6 +418,15 @@ export default function FirecallItemDialog({
                     onChange={(schema: DataSchemaField[]) =>
                       setItemField('dataSchema', schema)
                     }
+                    labelKeys={
+                      '' + item.get('showLabels') === 'true'
+                        ? resolveLabelFields(
+                            item.get<string[]>('labelFields'),
+                            item.get<DataSchemaField[]>('dataSchema'),
+                          )
+                        : []
+                    }
+                    onLabelKeysChange={onLabelKeysChange}
                   />
                   <HeatmapSettings
                     config={item.get<HeatmapConfig>('heatmapConfig')}

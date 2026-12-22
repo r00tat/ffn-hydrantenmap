@@ -67,6 +67,7 @@ import { RadiacodeDeviceRef, RadiacodeMeasurement } from '../radiacode/types';
 import { useRadiacodePointRecorder } from './useRadiacodePointRecorder';
 import { GpsProvider } from '../../components/providers/GpsProvider';
 import { PositionProvider } from '../../components/providers/PositionProvider';
+import { GasDetectorProvider } from '../../components/providers/GasDetectorProvider';
 import { RadiacodeProvider } from '../../components/providers/RadiacodeProvider';
 
 const DEVICE: RadiacodeDeviceRef = {
@@ -93,7 +94,9 @@ vi.mock('../../hooks/radiacode/radiacodeNotification', () => ({
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <PositionProvider>
     <RadiacodeProvider>
-      <GpsProvider>{children}</GpsProvider>
+      <GasDetectorProvider>
+        <GpsProvider>{children}</GpsProvider>
+      </GasDetectorProvider>
     </RadiacodeProvider>
   </PositionProvider>
 );

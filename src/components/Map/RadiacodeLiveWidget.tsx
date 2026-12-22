@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { useEffect, useState } from 'react';
+import useNow from '../../hooks/useNow';
 import { useRadiacode } from '../providers/RadiacodeProvider';
 
 export interface RadiacodeLiveWidgetProps {
@@ -22,18 +22,6 @@ const DOSE_COLOR: Record<DoseLevel, string> = {
 };
 
 const STALE_THRESHOLD_SEC = 5;
-
-// Re-rendert sekündlich, damit der Age-Indikator live mitläuft — ohne erneuten
-// Render würde „Letzte Messung vor Xs" erst beim nächsten externen State-Update
-// aktualisiert.
-function useNow(intervalMs = 1000): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
 
 export default function RadiacodeLiveWidget({
   visible = true,

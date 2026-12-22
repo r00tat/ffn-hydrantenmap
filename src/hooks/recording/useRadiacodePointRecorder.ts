@@ -2,6 +2,7 @@
 
 import haversine from 'haversine-distance';
 import { useEffect, useRef } from 'react';
+import { StationWeather, weatherFieldData } from '../../common/stationWeather';
 import { FcMarker, FirecallItem } from '../../components/firebase/firestore';
 import { decideShouldRecordPoint } from '../radiacode/sampleGate';
 import {
@@ -17,6 +18,7 @@ export interface UseRadiacodePointRecorderParams {
   sampleRate: SampleRateSpec;
   device: RadiacodeDeviceRef | null;
   measurement: RadiacodeMeasurement | null;
+  weather?: StationWeather | null;
   position: { lat: number; lng: number } | null;
   addItem: (item: FirecallItem) => Promise<{ id: string }>;
   firecallId: string;
@@ -44,6 +46,7 @@ export function useRadiacodePointRecorder({
   sampleRate,
   device,
   measurement,
+  weather,
   position,
   addItem,
   onStart,
@@ -119,6 +122,7 @@ export function useRadiacodePointRecorder({
           cpsErrPct: measurement.cpsErrPct,
         }),
         device: deviceLabel(device),
+        ...weatherFieldData(weather, now),
       },
     };
     lastSampleRef.current = {
@@ -131,5 +135,5 @@ export function useRadiacodePointRecorder({
     addItem(marker).finally(() => {
       writingRef.current = false;
     });
-  }, [active, layerId, sampleRate, device, measurement, position, addItem, native]);
+  }, [active, layerId, sampleRate, device, measurement, weather, position, addItem, native]);
 }

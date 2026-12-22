@@ -44,7 +44,21 @@ const PositionProvider = dynamic(() => import('./PositionProvider'), {
 const RadiacodeProvider = dynamic(() => import('./RadiacodeProvider'), {
   ssr: false,
 });
+const GasDetectorProvider = dynamic(() => import('./GasDetectorProvider'), {
+  ssr: false,
+});
 const GpsProvider = dynamic(() => import('./GpsProvider'), {
+  ssr: false,
+});
+const SimulationPanel = dynamic(() => import('../simulation/SimulationPanel'), {
+  ssr: false,
+});
+// Imports GpsProvider and with it Leaflet, which needs `window`.
+const RecordingLayerSchemaSync = dynamic(
+  () => import('../Map/RecordingLayerSchemaSync'),
+  { ssr: false },
+);
+const GasAlarmWatcher = dynamic(() => import('../Map/GasAlarmWatcher'), {
   ssr: false,
 });
 const DebugLoggingProvider = dynamic(() => import('./DebugLoggingProvider'), {
@@ -146,43 +160,48 @@ function LogedinApp({ children }: AppProps) {
       <FirecallProvider>
         <PositionProvider>
           <RadiacodeProvider>
-            <GpsProvider>
-              <LiveLocationProvider>
-                <DebugLoggingProvider>
-                  <BugReportProvider>
-                    <MapEditorProvider>
-                      <FirecallLayerProvider>
-                        <HoseLineDraftProvider>
-                          <AppDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} />
+            <GasDetectorProvider>
+              <GpsProvider>
+                <LiveLocationProvider>
+                  <DebugLoggingProvider>
+                    <BugReportProvider>
+                      <MapEditorProvider>
+                        <FirecallLayerProvider>
+                          <HoseLineDraftProvider>
+                            <AppDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} />
 
-                          <HeaderBar
-                            isDrawerOpen={isDrawerOpen}
-                            setIsDrawerOpen={setIsDrawerOpen}
-                          />
-                          <ChatMessageDisplay />
-                          <NativeNotificationTaps />
-                          <OfflineWarmup />
-                          <GlobalHotkeys />
-                          <LaunchActions />
-                          <EinsatzWidgetSync />
-                          <LaunchMenuSync />
-                          <WidgetDeviceSync />
-                          <AtemschutzWidgetSync />
-                          <ZusagenWidgetSync />
-                          <WidgetActionHost />
-                          <Box
-                            className="print-content-root"
-                            sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}
-                          >
-                            <FeatureGate>{children}</FeatureGate>
-                          </Box>
-                        </HoseLineDraftProvider>
-                      </FirecallLayerProvider>
-                    </MapEditorProvider>
-                  </BugReportProvider>
-                </DebugLoggingProvider>
-              </LiveLocationProvider>
-            </GpsProvider>
+                            <HeaderBar
+                              isDrawerOpen={isDrawerOpen}
+                              setIsDrawerOpen={setIsDrawerOpen}
+                            />
+                            <ChatMessageDisplay />
+                            <NativeNotificationTaps />
+                            <OfflineWarmup />
+                            <RecordingLayerSchemaSync />
+                            <GasAlarmWatcher />
+                            <SimulationPanel />
+                            <GlobalHotkeys />
+                            <LaunchActions />
+                            <EinsatzWidgetSync />
+                            <LaunchMenuSync />
+                            <WidgetDeviceSync />
+                            <AtemschutzWidgetSync />
+                            <ZusagenWidgetSync />
+                            <WidgetActionHost />
+                            <Box
+                              className="print-content-root"
+                              sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}
+                            >
+                              <FeatureGate>{children}</FeatureGate>
+                            </Box>
+                          </HoseLineDraftProvider>
+                        </FirecallLayerProvider>
+                      </MapEditorProvider>
+                    </BugReportProvider>
+                  </DebugLoggingProvider>
+                </LiveLocationProvider>
+              </GpsProvider>
+            </GasDetectorProvider>
           </RadiacodeProvider>
         </PositionProvider>
       </FirecallProvider>

@@ -8,9 +8,9 @@ import FirecallLink from '../../site/FirecallLink';
 import { useFirecallFeature } from '../../../hooks/useFeature';
 
 /**
- * Verweis von der Schadstoff-Seite auf den Einsatz-Abschnitt „Geräte &
- * Material": Schutzanzüge, Filter und Bindemittel werden dort verbraucht, wo
- * die Schadstofflage bearbeitet wird. Ohne Einsatz kein Verweis.
+ * Link from the hazmat database to the equipment section of the firecall, for
+ * suits, filters and binding agents. Not in the hazmat layout: it would sit
+ * above every measurement and calculator, where it is out of place.
  */
 export default function GeraeteSchadstoffLink() {
   const t = useTranslations('geraetEinsatz');
@@ -23,7 +23,7 @@ export default function GeraeteSchadstoffLink() {
       href={`/einsatz/${firecallId}/geraete`}
       variant="outlined"
       startIcon={<Inventory2Icon />}
-      sx={{ mb: 2 }}
+      sx={{ mt: 3, display: 'flex', width: 'fit-content' }}
     >
       {t('schadstoffLink')}
     </Button>

@@ -51,7 +51,7 @@ const MAX_LIMIT = 50;
 
 /** Ebene mit Datenfeldern oder eine Radiacode-Aufzeichnung: ihre Elemente sind Messpunkte. */
 export function isMeasurementLayer(layer: FirecallLayer | undefined): boolean {
-  return !!layer && (!!layer.dataSchema?.length || layer.layerType === 'radiacode');
+  return !!layer && (!!layer.dataSchema?.length || layer.layerType === 'radiacode' || layer.layerType === 'gas');
 }
 
 /** Zeitpunkt eines Elements für „neueste zuerst". */

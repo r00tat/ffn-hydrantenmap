@@ -37,6 +37,15 @@
             android:foregroundServiceType="connectedDevice|location"
         />
 
+        <!-- Gas detector (Dräger X-am): own service, so it cannot disturb the
+             Radiacode session. -->
+        <service
+            android:name=".gasdetector.GasDetectorService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice|location"
+        />
+
         <!-- Datennachrichten an die Daten-Widgets (docs/startbildschirm.md,
              „Natives FCM und Registrierung"). -->
         <service

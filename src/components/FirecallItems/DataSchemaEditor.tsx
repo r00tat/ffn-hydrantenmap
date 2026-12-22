@@ -12,7 +12,9 @@ import IconButton from '@mui/material/IconButton';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { useTranslations } from 'next-intl';
 import { useCallback, useRef } from 'react';
+import { LABEL_NAME_KEY } from '../../common/labelFields';
 import { DataSchemaField } from '../firebase/firestore';
 import { slugify } from '../firebase/importUtils';
 
@@ -26,6 +28,9 @@ function availableKeys(schema: DataSchemaField[], currentIndex: number): string 
 interface DataSchemaEditorProps {
   dataSchema: DataSchemaField[];
   onChange: (schema: DataSchemaField[]) => void;
+  /** Keys shown in the map labels, `$name` for the name. Without it, no choice. */
+  labelKeys?: string[];
+  onLabelKeysChange?: (keys: string[]) => void;
 }
 
 let nextFieldId = 0;
@@ -33,7 +38,10 @@ let nextFieldId = 0;
 export default function DataSchemaEditor({
   dataSchema,
   onChange,
+  labelKeys,
+  onLabelKeysChange,
 }: DataSchemaEditorProps) {
+  const t = useTranslations('firecallItem');
   const fieldIds = useRef<string[]>([]);
 
   // Ensure we have a stable ID for each field index
@@ -50,9 +58,45 @@ export default function DataSchemaEditor({
       const updated = [...dataSchema];
       updated[index] = { ...updated[index], ...updates };
       onChange(updated);
+      const oldKey = dataSchema[index].key;
+      const newKey = updates.key;
+      if (newKey !== undefined && labelKeys?.includes(oldKey)) {
+        onLabelKeysChange?.(labelKeys.map((k) => (k === oldKey ? newKey : k)));
+      }
     },
-    [dataSchema, onChange]
+    [dataSchema, onChange, labelKeys, onLabelKeysChange]
   );
+
+  const labelCheckbox = (key: string, label: string, ariaLabel?: string) =>
+    labelKeys && (
+      <FormControlLabel
+        control={
+          <Checkbox
+            size="small"
+            checked={labelKeys.includes(key)}
+            disabled={!key}
+            onChange={(e) => {
+              // The first data field replaces the default name: the name of a
+              // measuring point already contains all values. It can be ticked
+              // again.
+              const onlyName =
+                labelKeys.length === 1 && labelKeys[0] === LABEL_NAME_KEY;
+              const selected = e.target.checked
+                ? [...(onlyName ? [] : labelKeys), key]
+                : labelKeys.filter((k) => k !== key);
+              // Keep the order of the fields, not the order of the clicks.
+              onLabelKeysChange?.(
+                [LABEL_NAME_KEY, ...dataSchema.map((f) => f.key)].filter((k) =>
+                  selected.includes(k),
+                ),
+              );
+            }}
+            slotProps={{ input: { 'aria-label': ariaLabel } }}
+          />
+        }
+        label={label}
+      />
+    );
 
   const handleLabelBlur = useCallback(
     (index: number) => {
@@ -108,6 +152,7 @@ export default function DataSchemaEditor({
       <Typography variant="subtitle1" gutterBottom>
         Datenfelder
       </Typography>
+      {labelCheckbox(LABEL_NAME_KEY, t('nameInMapLabel'))}
       {dataSchema.map((field, index) => (
         <Box
           key={fieldIds.current[index]}
@@ -221,6 +266,11 @@ export default function DataSchemaEditor({
               <DeleteIcon fontSize="small" />
             </IconButton>
           </Box>
+          {labelCheckbox(
+            field.key,
+            t('fieldInMapLabel'),
+            t('fieldInMapLabelNamed', { name: field.label }),
+          )}
         </Box>
       ))}
       <Button startIcon={<AddIcon />} onClick={addField} size="small">

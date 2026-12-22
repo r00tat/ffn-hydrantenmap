@@ -14,9 +14,14 @@ export class FirecallItemLayer extends FirecallItemBase {
   summaryPosition?: string;
   clusterMode?: string;
   showLabels?: string;
+  labelFields?: string[];
   defaultVisible?: string;
   dataSchema: DataSchemaField[];
   heatmapConfig?: HeatmapConfig;
+  // Not editable here, but saving replaces the document: what is missing in
+  // data() would be lost, and the layer could not be recorded into any more.
+  layerType?: FirecallLayer['layerType'];
+  sampleRate?: FirecallLayer['sampleRate'];
 
   public constructor(firecallItem?: FirecallLayer) {
     super({
@@ -37,6 +42,9 @@ export class FirecallItemLayer extends FirecallItemBase {
     this.defaultVisible = firecallItem?.defaultVisible ?? 'true';
     this.dataSchema = firecallItem?.dataSchema ?? [];
     this.heatmapConfig = firecallItem?.heatmapConfig;
+    this.labelFields = firecallItem?.labelFields;
+    this.layerType = firecallItem?.layerType;
+    this.sampleRate = firecallItem?.sampleRate;
   }
 
   public static firebaseCollectionName(): string {
@@ -115,6 +123,9 @@ export class FirecallItemLayer extends FirecallItemBase {
       defaultVisible: this.defaultVisible,
       ...(this.dataSchema.length > 0 ? { dataSchema: this.dataSchema } : {}),
       ...(this.heatmapConfig ? { heatmapConfig: this.heatmapConfig } : {}),
+      ...(this.labelFields ? { labelFields: this.labelFields } : {}),
+      ...(this.layerType ? { layerType: this.layerType } : {}),
+      ...(this.sampleRate ? { sampleRate: this.sampleRate } : {}),
     };
   }
 }

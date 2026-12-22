@@ -182,6 +182,9 @@ export class FirecallItemMarker extends FirecallItemBase {
         : options.layerShowLabels !== undefined
           ? options.layerShowLabels
           : true;
+    const labelText = effectiveShowLabel
+      ? this.labelText(options.layerLabelFields)
+      : '';
     try {
       return (
         <FirecallItemMarkerDefault
@@ -190,7 +193,7 @@ export class FirecallItemMarker extends FirecallItemBase {
           key={this.id}
           options={options}
         >
-          {effectiveShowLabel && (
+          {labelText && (
             <Tooltip
               direction="bottom"
               permanent
@@ -198,7 +201,7 @@ export class FirecallItemMarker extends FirecallItemBase {
               opacity={0.8}
               className="nopadding"
             >
-              <Typography variant="caption">{this.name}</Typography>
+              <Typography variant="caption">{labelText}</Typography>
             </Tooltip>
           )}
         </FirecallItemMarkerDefault>

@@ -25,6 +25,7 @@ vi.mock('next-auth/react', () => ({
 // Die Unterpanels hängen an Firestore-Listenern und tragen zur Frage, ob der
 // Bearbeiten-Knopf erscheint, nichts bei.
 vi.mock('./SidebarAddItemPanel', () => ({ default: () => null }));
+vi.mock('./SidebarLayers', () => ({ default: () => null }));
 vi.mock('./SidebarDiaryPreview', () => ({ default: () => null }));
 vi.mock('./SidebarFirecallSummary', () => ({ default: () => null }));
 vi.mock('../../hooks/useFirecallItemUpdate', () => ({

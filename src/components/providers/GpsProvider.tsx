@@ -26,15 +26,31 @@ import {
 } from '../../hooks/recording/nativeGpsTrackBridge';
 import { RadiacodeNotification } from '../../hooks/radiacode/radiacodeNotification';
 import { useNotificationStopListener } from '../../hooks/radiacode/useNotificationStopListener';
-import { SampleRateSpec } from '../../hooks/radiacode/types';
+import {
+  GasDetector,
+  isGasDetectorPluginAvailable,
+  removeWhenReady,
+} from '../../hooks/gasdetector/plugin';
+import {
+  StationWeather,
+  WEATHER_MAX_AGE_MS,
+  weatherFieldData,
+} from '../../common/stationWeather';
+import useStationWeather from '../../hooks/useStationWeather';
+import { useGasPointRecorder } from '../../hooks/recording/useGasPointRecorder';
+import {
+  SampleRateSpec,
+  serializeSampleRateToBridge,
+} from '../../hooks/radiacode/types';
 import { RadiacodeDeviceRef } from '../../hooks/radiacode/types';
 import { useRadiacode } from './RadiacodeProvider';
+import { useGasDetector } from './GasDetectorProvider';
 import { usePositionContext } from './PositionProvider';
 import { useFirecallId } from '../../hooks/useFirecall';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
 
-export type GpsRecordingMode = 'gps' | 'radiacode';
+export type GpsRecordingMode = 'gps' | 'radiacode' | 'gas';
 
 export interface GpsProviderContextValue {
   isRecording: boolean;
@@ -45,11 +61,14 @@ export interface GpsProviderContextValue {
   // Configuration
   layerId: string | null;
   sampleRate: SampleRateSpec;
+  /** Weather near the current position while a detector is in use. */
+  weather: StationWeather | null;
   device: RadiacodeDeviceRef | null;
 
   // Actions
   startGpsRecording: (layerId: string, sampleRate: SampleRateSpec) => Promise<void>;
   startRadiacodeRecording: (device: RadiacodeDeviceRef, layerId: string, sampleRate: SampleRateSpec) => Promise<void>;
+  startGasRecording: (layerId: string, sampleRate: SampleRateSpec) => Promise<void>;
   stopRecording: () => Promise<void>;
 }
 
@@ -80,9 +99,15 @@ export function GpsProvider({ children }: GpsProviderProps) {
 
   const [position, isPositionSet] = usePositionContext();
   const { measurement, device: radiacodeDevice } = useRadiacode();
+  const { reading: gasReading, device: gasDevice } = useGasDetector();
   const firecallId = useFirecallId();
   const { email: creatorEmail } = useFirebaseLogin();
-  const addFirecallItem = useFirecallItemAdd();
+  // A recording stays in the firecall it was started in, like in the Android
+  // services: the layer does not exist in another one.
+  const [recordingFirecallId, setRecordingFirecallId] = useState<string | null>(
+    null,
+  );
+  const addFirecallItem = useFirecallItemAdd(recordingFirecallId);
   const firestoreDb = process.env.NEXT_PUBLIC_FIRESTORE_DB || '';
 
   // Sync with native state on mount
@@ -105,6 +130,19 @@ export function GpsProvider({ children }: GpsProviderProps) {
     }
   }, []);
 
+  const weather = useStationWeather(
+    mode === 'gas' || mode === 'radiacode' || !!gasReading || !!measurement,
+    isPositionSet ? position : null,
+  );
+  useEffect(() => {
+    // The Android services write their points without this page.
+    if (!weather || !isGasDetectorPluginAvailable()) return;
+    GasDetector.setWeather({
+      fields: weatherFieldData(weather, weather.time),
+      expiresAt: weather.time + WEATHER_MAX_AGE_MS,
+    }).catch((err) => console.warn('[GpsProvider] setWeather failed', err));
+  }, [weather]);
+
   const gpsRecorder = useGpsLineRecorder({
     active: mode === 'gps',
     layerId: layerId,
@@ -117,6 +155,7 @@ export function GpsProvider({ children }: GpsProviderProps) {
     sampleRate: sampleRate,
     device: radiacodeDevice,
     measurement,
+    weather,
     position: isPositionSet ? { lat: position.lat, lng: position.lng } : null,
     addItem: addFirecallItem,
     firecallId: firecallId ?? '',
@@ -124,9 +163,43 @@ export function GpsProvider({ children }: GpsProviderProps) {
     firestoreDb,
   });
 
+  // The Android service keeps recording without the page: pick it up on mount
+  // and follow when it stops (notification button, device disconnected).
+  useEffect(() => {
+    if (!isGasDetectorPluginAvailable()) return;
+    GasDetector.getState()
+      .then(({ trackLayerId }) => {
+        if (!trackLayerId) return;
+        setMode('gas');
+        setLayerId(trackLayerId);
+      })
+      .catch((err) => console.warn('[GpsProvider] gas state failed', err));
+    return removeWhenReady(
+      GasDetector.addListener('trackStopped', () => {
+        setMode((current) => (current === 'gas' ? null : current));
+      }),
+    );
+  }, []);
+
+  const gasDeviceLabel = [gasDevice?.name ?? 'Dräger', gasReading?.serial]
+    .filter(Boolean)
+    .join(' ');
+
+  useGasPointRecorder({
+    active: mode === 'gas',
+    layerId: layerId ?? '',
+    sampleRate,
+    deviceLabel: gasDeviceLabel,
+    reading: gasReading,
+    weather,
+    position: isPositionSet ? position : null,
+    addItem: addFirecallItem,
+  });
+
   const isRecording = mode !== null || isRadiacodeTracking || isGpsTracking;
 const startRadiacodeRecording = useCallback(async (d: RadiacodeDeviceRef, lId: string, rate: SampleRateSpec) => {
   setMode('radiacode');
+  setRecordingFirecallId(firecallId ?? null);
   setLayerId(lId);
   setSampleRate(rate);
   setDevice(d);
@@ -158,12 +231,38 @@ const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) 
   }
 }, [gpsRecorder, isPositionSet, position]);
 
+  const startGasRecording = useCallback(
+    async (lId: string, rate: SampleRateSpec) => {
+      if (isGasDetectorPluginAvailable()) {
+        await GasDetector.startTrack({
+          firecallId: firecallId ?? '',
+          layerId: lId,
+          deviceLabel: gasDeviceLabel,
+          creator: creatorEmail ?? '',
+          firestoreDb,
+          ...serializeSampleRateToBridge(rate),
+        });
+      }
+      setMode('gas');
+      setRecordingFirecallId(firecallId ?? null);
+      setLayerId(lId);
+      setSampleRate(rate);
+    },
+    [firecallId, gasDeviceLabel, creatorEmail, firestoreDb],
+  );
+
   const stopRecording = useCallback(async () => {
+    if (mode === 'gas' && isGasDetectorPluginAvailable()) {
+      await GasDetector.stopTrack().catch((err) =>
+        console.error('[GpsProvider] gas stopTrack failed', err),
+      );
+    }
     if (mode === 'gps' && isPositionSet) {
       await gpsRecorder.stopRecording(L.latLng(position));
     }
     
     setMode(null);
+    setRecordingFirecallId(null);
     setLayerId(null);
     setDevice(null);
     setIsRadiacodeTracking(false);
@@ -194,9 +293,11 @@ const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) 
     isGpsTracking,
     layerId,
     sampleRate,
+    weather,
     device,
     startGpsRecording,
     startRadiacodeRecording,
+    startGasRecording,
     stopRecording,
   }), [
     isRecording,
@@ -205,9 +306,11 @@ const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) 
     isGpsTracking,
     layerId,
     sampleRate,
+    weather,
     device,
     startGpsRecording,
     startRadiacodeRecording,
+    startGasRecording,
     stopRecording,
   ]);
 

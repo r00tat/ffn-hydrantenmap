@@ -4,6 +4,7 @@ import L from 'leaflet';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LayerGroup, Marker, Popup } from 'react-leaflet';
+import { degreesToCompass } from '../../../common/compass';
 import useOverlayVisible from './useOverlayVisible';
 
 // --- Types ---
@@ -80,26 +81,6 @@ const LAT_MAX = 48.2;
 const LON_MIN = 15.8;
 const LON_MAX = 17.2;
 
-// 16-point compass directions (German)
-const COMPASS_LABELS = [
-  'N',
-  'NNO',
-  'NO',
-  'ONO',
-  'O',
-  'OSO',
-  'SO',
-  'SSO',
-  'S',
-  'SSW',
-  'SW',
-  'WSW',
-  'W',
-  'WNW',
-  'NW',
-  'NNW',
-];
-
 // --- Icon helpers ---
 
 function temperatureToColor(temp: number | null): string {
@@ -135,13 +116,6 @@ function getThermometerIcon(color: string): L.DivIcon {
 }
 
 // --- Helpers ---
-
-function degreesToCompass(degrees: number | null): string {
-  if (degrees === null || isNaN(degrees)) return '-';
-  const normalized = ((degrees % 360) + 360) % 360;
-  const index = Math.round(normalized / 22.5) % 16;
-  return COMPASS_LABELS[index];
-}
 
 function formatTimestamp(iso: string): string {
   try {

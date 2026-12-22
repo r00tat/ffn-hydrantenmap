@@ -4,6 +4,7 @@ import type { BackButtonListenerEvent } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { closeTopmostModal } from '../common/closeTopmostModal';
+import { GasDetector, isGasDetectorPluginAvailable } from './gasdetector/plugin';
 import { nativeDisconnect } from './radiacode/nativeBridge';
 import { nativeStopTrack } from './radiacode/nativeTrackBridge';
 import { RadiacodeNotification } from './radiacode/radiacodeNotification';
@@ -30,6 +31,7 @@ async function stopNativeServicesAndExit() {
       nativeStopGpsTrack(),
       nativeStopTrack(),
       nativeDisconnect(),
+      isGasDetectorPluginAvailable() ? GasDetector.disconnect() : undefined,
     ]);
 
     // 2. Foreground-Service beenden (entfernt die Notification)

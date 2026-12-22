@@ -148,4 +148,12 @@
     <string name="widget_create_save">Create</string>
     <string name="widget_create_feuerwehr_missing">Fire brigade missing</string>
     <string name="widget_create_names_missing">At least one name</string>
+    <string name="gasdetector_channel">Gas measurement</string>
+    <string name="gasdetector_desc">Notice while the gas detector is connected.</string>
+    <string name="gasdetector_connecting">Gas detector – connecting …</string>
+    <string name="gasdetector_connected">Gas detector connected</string>
+    <string name="gasdetector_recording">Recording gas measurement</string>
+    <string name="gasdetector_lost">No current readings</string>
+    <string name="gasdetector_disconnect">Disconnect gas detector</string>
+    <string name="gasdetector_stop">Stop recording</string>
 </resources>

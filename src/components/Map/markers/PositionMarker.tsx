@@ -1,10 +1,16 @@
 'use client';
 
+import L from 'leaflet';
 import { Circle, Marker, Popup } from 'react-leaflet';
+import {
+  updatePositionSimulation,
+  usePositionSimulation,
+} from '../../../hooks/positionSimulation';
 import { usePositionContext } from '../../providers/PositionProvider';
 
 export default function PositionMarker() {
   const [position, gotPosition, location] = usePositionContext();
+  const { enabled: simulated } = usePositionSimulation();
   const accuracy = location?.coords.accuracy;
 
   return (
@@ -23,7 +29,22 @@ export default function PositionMarker() {
               }}
             />
           )}
-          <Marker position={position} key={position.toString()}>
+          <Marker
+            position={position}
+            key={simulated ? 'simulated' : 'real'}
+            draggable={simulated}
+            eventHandlers={
+              simulated
+                ? {
+                    dragstart: () => updatePositionSimulation({ held: true }),
+                    dragend: (event) => {
+                      const { lat, lng } = (event.target as L.Marker).getLatLng();
+                      updatePositionSimulation({ lat, lng, held: false });
+                    },
+                  }
+                : undefined
+            }
+          >
             <Popup>
               aktuelle Position
               <br />

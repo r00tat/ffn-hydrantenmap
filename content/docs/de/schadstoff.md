@@ -12,6 +12,7 @@ Die Schadstoffdatenbank enthält Informationen zu gefährlichen Stoffen und dere
 - **Schutzanzug-Parameter einsehen** Resistenzgrad, Zeitliche Resistenz, Beschädigung
 - Strahlenschutz-Rechner (eigener Tab)
 - **Energiespektrum-Analyse (eigener Tab)** Gamma-Spektroskopie
+- Gasmessung mit einem Dräger X-am über Bluetooth
 
 ## Anleitung
 
@@ -55,4 +56,21 @@ Die vollständige Anleitung mit Formeln, Beispielen und Hinweisen zu den Referen
 
 :::info
 Eine detaillierte Anleitung zur Peak-Erkennung, Nuklid-Identifikation und Bedienung der Chart-Ansicht findest du unter [Energiespektrum](/docs/energiespektrum).
+:::
+
+### 6. Gasmessung mit dem Dräger X-am
+
+1. Am Messgerät Bluetooth einschalten
+2. Im Menü "Gasmessung" öffnen und **Verbinden** drücken
+3. Beim ersten Mal den Zahlencode auf beiden Geräten vergleichen und bestätigen
+4. Zum Aufzeichnen auf der Karte den Aufnahme-Knopf drücken und "Gasmessung (Dräger X-am)" wählen
+
+In der Android-App läuft die Aufzeichnung bei gesperrtem Bildschirm weiter. Am Computer brauchst du Chrome oder Edge, und die Seite muss offen bleiben. Auf iPhone und iPad geht es nicht.
+
+:::warning
+Die Anzeige ersetzt nicht den Alarm am Gerät. Über Funk können Werte und Alarme verspätet oder gar nicht ankommen.
+:::
+
+:::info
+Das Messgerät braucht die Open-GATT-Lizenz von Dräger. "Kein gültiger Messwert" bedeutet nicht 0, sondern dass kein aktueller Wert vorliegt.
 :::

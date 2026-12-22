@@ -155,4 +155,12 @@
     <string name="widget_create_save">Anlegen</string>
     <string name="widget_create_feuerwehr_missing">Feuerwehr fehlt</string>
     <string name="widget_create_names_missing">Mindestens ein Name</string>
+    <string name="gasdetector_channel">Gasmessung</string>
+    <string name="gasdetector_desc">Hinweis, während das Gasmessgerät verbunden ist.</string>
+    <string name="gasdetector_connecting">Gasmessgerät – Verbindung wird hergestellt …</string>
+    <string name="gasdetector_connected">Gasmessgerät verbunden</string>
+    <string name="gasdetector_recording">Gasmessung wird aufgezeichnet</string>
+    <string name="gasdetector_lost">Keine aktuellen Messwerte</string>
+    <string name="gasdetector_disconnect">Gasmessgerät trennen</string>
+    <string name="gasdetector_stop">Aufzeichnung beenden</string>
 </resources>

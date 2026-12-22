@@ -1102,6 +1102,13 @@
     }
   },
   "sidebar": {
+    "layers": "Layers",
+    "noLayers": "No layers",
+    "addLayer": "New layer",
+    "allLayers": "All layers →",
+    "editLayer": "Edit layer",
+    "editLayerNamed": "Edit {name}",
+    "moveLayer": "Move {name}",
     "diary": "Diary",
     "addDiaryEntry": "Add diary entry",
     "emptyHint": "Click an element on the map to see its details. Enable editing to add elements.",
@@ -1401,6 +1408,7 @@
     "profile": "Profile",
     "radiationCalculator": "Radiation calculator",
     "radiationMeasurement": "Radiation measurement",
+    "gasMeasurement": "Gas measurement",
     "tokens": "Tokens",
     "units": "Resources",
     "users": "Users",
@@ -2124,6 +2132,11 @@
     "relatedFirecallAdded": "Alert added to the operation “{name}”."
   },
   "firecallItem": {
+    "nameInMapLabel": "Show name in the map label",
+    "fieldInMapLabel": "Show in the map label",
+    "fieldInMapLabelNamed": "Show {name} in the map label",
+    "createdAt": "Created: {time}",
+    "updatedAt": "Last changed: {time}",
     "uploadTitle": "Upload file to the operation",
     "uploadDescription": "Upload a file or photo directly to the operation.",
     "editTitle": "Edit {name}",
@@ -2356,6 +2369,105 @@
       "legendMeasLine": "Step 1 (measurement)",
       "legendPrimeLine": "Step 2 (other time)"
     }
+  },
+  "simulation": {
+    "battery": "Battery",
+    "batteryValue": "Battery {percent, number} %",
+    "inRange": "In range",
+    "radiacode": {
+      "title": "Radiacode",
+      "background": "Background",
+      "doseRate": "Dose rate"
+    },
+    "title": "Simulation",
+    "start": "Start simulation",
+    "startGps": "Simulate position",
+    "stop": "Stop simulation",
+    "minimize": "Minimize",
+    "expand": "Open simulation",
+    "gps": {
+      "title": "GPS position",
+      "dragHint": "Drag the position marker on the map to move it.",
+      "toMapCenter": "Move to map center",
+      "stop": "Halt",
+      "speed": "Speed",
+      "speedValue": "Speed {speed, number} km/h",
+      "accuracy": "Accuracy",
+      "accuracyValue": "Accuracy ±{meters, number} m",
+      "direction": {
+        "n": "North",
+        "ne": "Northeast",
+        "e": "East",
+        "se": "Southeast",
+        "s": "South",
+        "sw": "Southwest",
+        "w": "West",
+        "nw": "Northwest"
+      }
+    },
+    "gas": {
+      "title": "Gas detector X-am",
+      "sensorOn": "Reports a value",
+      "deviceError": "Device error",
+      "preset": {
+        "calm": "Calm",
+        "methane": "Methane",
+        "fire": "Smoke"
+      }
+    }
+  },
+  "gasmessung": {
+    "weather": {
+      "wind": "Wind {speed, number} m/s from {direction}",
+      "temperature": "{value, number} °C",
+      "humidity": "{value, number} % humidity",
+      "source": "Weather station {source}, as of {time}. Conditions on site may differ."
+    },
+    "alarm": {
+      "title": "Gas alarm",
+      "raised": "Gas alarm {stage}: {value}",
+      "cleared": "Gas alarm ended: {value}",
+      "diaryDetails": "{device}, all readings: {values}",
+      "connectionLost": "Connection to the detector lost, current value unknown.",
+      "hide": "Hide"
+    },
+    "title": "Gas measurement",
+    "safetyNotice": "This display does not replace the alarm on the device. Values and alarms may arrive late over radio, or not at all.",
+    "unsupported": "This browser does not support Bluetooth. Use the Android app, Chrome or Edge.",
+    "appOutdated": "This app version cannot connect to the gas detector yet. Update the app.",
+    "status": {
+      "idle": "Disconnected",
+      "scanning": "Searching for device …",
+      "connecting": "Connecting …",
+      "connected": "Connected",
+      "reconnecting": "Reconnecting …",
+      "error": "Connection failed"
+    },
+    "connectedTo": "Connected — {name}",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "cancel": "Cancel",
+    "battery": "Battery {percent} %",
+    "serial": "Serial number {serial}",
+    "pairingHint": "First time: compare the number code on both devices and confirm it.",
+    "deviceError": "The detector reports a device error.",
+    "deviceWarning": "The detector reports a device warning.",
+    "noValue": "No valid reading",
+    "noData": "No measurement data — connect a device",
+    "noConnection": "No connection to the detector",
+    "seconds": "Seconds",
+    "recordHint": "To record on the map, press the record button and choose “Gas measurement”.",
+    "trackMode": "Gas measurement (Dräger X-am)",
+    "deviceLabel": "Device",
+    "noDevice": "No device connected",
+    "notConnected": "Gas detector not connected — please connect it first",
+    "defaultLayerName": "Gas measurement {time}",
+    "failure": {
+      "pairingFailed": "Pairing failed. Connect again and confirm the number code on both devices.",
+      "noChannels": "The device provides no readings. The Open GATT licence is probably missing.",
+      "notFound": "Device not found. Switch on the detector and its Bluetooth, then connect again."
+    },
+    "startFailed": "The recording could not be started."
   },
   "dosimetrie": {
     "title": "Radiation measurement",

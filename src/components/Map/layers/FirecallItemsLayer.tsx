@@ -238,6 +238,7 @@ export default function FirecallItemsLayer({
               heatmapColor,
               dataSchema,
               layerShowLabels,
+              layerLabelFields: layer?.labelFields,
             }, crewCountMap, atsCountMap)}</>
           </React.Fragment>
         );
