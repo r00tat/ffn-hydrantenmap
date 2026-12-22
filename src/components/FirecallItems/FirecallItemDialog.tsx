@@ -53,6 +53,7 @@ import DataSchemaEditor from './DataSchemaEditor';
 import FirecallItemFields from './FirecallItemFields';
 import FirecallItemTypeSelect from './FirecallItemTypeSelect';
 import HeatmapSettings from './HeatmapSettings';
+import ItemTimestamps from './ItemTimestamps';
 import { computeAllFields } from '../../common/computeFieldValue';
 import ItemDataFields, { ItemDataFieldsHandle } from './ItemDataFields';
 import VehicleCrewSection from './VehicleCrewSection';
@@ -353,6 +354,10 @@ export default function FirecallItemDialog({
                 setItemField={setItemField}
                 autoFocusField={autoFocusField}
               />
+              {/* From the saved item: the dialog fills an empty `datum`. */}
+              {isExistingItem && itemDefault && (
+                <ItemTimestamps item={itemDefault} />
+              )}
               {isExistingItem && (
                 <Box
                   sx={{
