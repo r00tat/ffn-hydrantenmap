@@ -57,10 +57,7 @@ class GasDetectorService : Service() {
 
     private val main = Handler(Looper.getMainLooper())
     private var link: Link? = null
-    private var reconnectAttempt = 0
-    /** Whether the current device has delivered a reading since [connect]. */
-    private var everConnected = false
-    private var connectStartedAt = 0L
+    private val policy = GasConnectionPolicy(SystemClock::elapsedRealtime)
     private var recorder: GasTrackRecorder? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var locationCallback: LocationCallback? = null
@@ -105,8 +102,7 @@ class GasDetectorService : Service() {
             } catch (e: GasDetectorSession.NoChannels) {
                 Log.w(TAG, "no gas channels", e)
                 session?.close()
-                // A device that has worked before has the licence.
-                ifCurrent { if (everConnected) onLinkLost() else giveUp(Failure.NO_CHANNELS) }
+                ifCurrent { if (policy.retriesWithoutChannels()) onLinkLost() else giveUp(Failure.NO_CHANNELS) }
             } catch (e: Exception) {
                 Log.w(TAG, "connection attempt failed", e)
                 session?.close()
@@ -171,9 +167,7 @@ class GasDetectorService : Service() {
         reading = null
         deviceAddress = address
         deviceName = name
-        reconnectAttempt = 0
-        everConnected = false
-        connectStartedAt = SystemClock.elapsedRealtime()
+        policy.connecting()
         setState(State.CONNECTING)
         openLink(address)
     }
@@ -187,8 +181,7 @@ class GasDetectorService : Service() {
         // The session only reports complete readings, so the first one marks
         // the connection as established.
         if (state != State.CONNECTED) {
-            reconnectAttempt = 0
-            everConnected = true
+            policy.connected()
             setState(State.CONNECTED)
         }
         GasDetectorPlugin.emitReading(newReading)
@@ -198,8 +191,8 @@ class GasDetectorService : Service() {
 
     private fun onLinkLost() {
         val address = deviceAddress ?: return
-        if (!everConnected && recorder == null && SystemClock.elapsedRealtime() - connectStartedAt >= FIRST_CONNECT_TIMEOUT_MS) {
-            // Typically auto-connect without the device nearby.
+        val delay = policy.lost()
+        if (delay == null) {
             shutDown(Failure.NOT_FOUND)
             return
         }
@@ -208,8 +201,6 @@ class GasDetectorService : Service() {
         // An old value must not look like a current one.
         reading = null
         setState(State.RECONNECTING)
-        val delay = RECONNECT_BACKOFF_MS[reconnectAttempt.coerceAtMost(RECONNECT_BACKOFF_MS.size - 1)]
-        reconnectAttempt++
         main.postAtTime({ openLink(address) }, RECONNECT, SystemClock.uptimeMillis() + delay)
     }
 
@@ -217,8 +208,8 @@ class GasDetectorService : Service() {
         if (deviceAddress == null) return@post
         recorder = GasTrackRecorder(config, FirestoreGasMarkerWriter(config.firestoreDb))
         trackLayerId = config.layerId
-        updateWakeLock()
-        startLocation()
+        policy.recording(true)
+        updateResources()
         updateNotification()
         reading?.let { recorder?.onReading(it, position) }
     }
@@ -231,8 +222,8 @@ class GasDetectorService : Service() {
         if (recorder == null) return
         recorder = null
         trackLayerId = null
-        stopLocation()
-        updateWakeLock()
+        policy.recording(false)
+        updateResources()
         GasDetectorPlugin.emitTrackStopped()
         if (deviceAddress != null) updateNotification()
     }
@@ -262,7 +253,8 @@ class GasDetectorService : Service() {
             state = State.DISCONNECTED
             GasDetectorPlugin.emitState(state, failure)
         }
-        updateWakeLock()
+        policy.stopped()
+        updateResources()
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -279,7 +271,7 @@ class GasDetectorService : Service() {
 
     private fun setState(newState: State) {
         state = newState
-        updateWakeLock()
+        updateResources()
         GasDetectorPlugin.emitState(newState)
         updateNotification()
     }
@@ -296,10 +288,14 @@ class GasDetectorService : Service() {
             .apply()
     }
 
-    /** Only while values arrive or are recorded, not while merely searching. */
+    private fun updateResources() {
+        updateWakeLock()
+        if (policy.needsLocation) startLocation() else stopLocation()
+    }
+
     @SuppressLint("WakelockTimeout") // A measurement has no upper limit.
     private fun updateWakeLock() {
-        if (state != State.CONNECTED && recorder == null) {
+        if (!policy.needsWakeLock) {
             wakeLock?.let { if (it.isHeld) it.release() }
             wakeLock = null
             return
@@ -345,7 +341,7 @@ class GasDetectorService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             // Android 14 throws if the type is used without the permission.
-            if (recorder != null && hasLocationPermission()) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            if (policy.needsLocation && hasLocationPermission()) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
         }
         ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), type)
     }
@@ -413,8 +409,6 @@ class GasDetectorService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         private const val REFRESH_MS = 2_500L
         private const val NOTIFICATION_INTERVAL_MS = 1_000L
-        private val RECONNECT_BACKOFF_MS = longArrayOf(1_500L, 5_000L, 15_000L, 30_000L)
-        private const val FIRST_CONNECT_TIMEOUT_MS = 5 * 60_000L
         /** Handler token of the pending reconnect. */
         private val RECONNECT = Any()
 
