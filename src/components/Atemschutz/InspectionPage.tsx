@@ -1,12 +1,14 @@
 'use client';
 
-import AddIcon from '@mui/icons-material/Add';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import PrintIcon from '@mui/icons-material/Print';
 import SettingsIcon from '@mui/icons-material/Settings';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Container from '@mui/material/Container';
+import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
@@ -20,31 +22,20 @@ import { useMemo, useState } from 'react';
 import {
   calendarDay,
   computeDueRows,
-  formatDay,
-  type Inspection,
+  isOpen,
 } from '../../common/atemschutzInspection';
-import { onDutyPersons } from '../../common/personal';
 import useAtemschutzGeraete from '../../hooks/useAtemschutzGeraete';
 import useAtemschutzInspections, {
   useInspectionTypes,
 } from '../../hooks/useAtemschutzInspections';
 import useFahrtenbuchGroup from '../../hooks/useFahrtenbuchGroup';
-import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
-import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCan } from '../../hooks/usePermissions';
-import ConfirmDialog from '../dialogs/ConfirmDialog';
-import { downloadBlob } from '../firebase/download';
 import GroupSwitcher from '../groups/GroupSwitcher';
 import OnlineOnly from '../site/OnlineOnly';
-import {
-  deleteInspection,
-  exportInspectionPdf,
-  exportInspectionYearPdf,
-  type InspectionPdfResult,
-} from './inspectionActions';
-import InspectionDialog from './InspectionDialog';
+import { exportInspectionYearPdf, startInspection } from './inspectionActions';
 import InspectionDueList from './InspectionDueList';
 import InspectionListItem from './InspectionListItem';
+import { saveInspectionPdf } from './saveInspectionPdf';
 import useInspectionError from './useInspectionError';
 
 const TABS = ['protokoll', 'faelligkeit'] as const;
@@ -52,11 +43,9 @@ const NO_GROUPS: string[] = [];
 
 export default function InspectionPage() {
   const t = useTranslations('atemschutz');
-  const tCommon = useTranslations('common');
   const errorText = useInspectionError();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { displayName, email } = useFirebaseLogin();
   const { groups, groupId, setGroupId } = useFahrtenbuchGroup();
   const canInspect = useCan(groupId, 'atemschutz.pruefen');
 
@@ -65,11 +54,6 @@ export default function InspectionPage() {
   const { geraete } = useAtemschutzGeraete(groupIds);
   const { inspections, loading } = useAtemschutzInspections(groupId);
   const { types, loaded: typesLoaded } = useInspectionTypes(groupId);
-  const { activePersons } = useFahrtenbuchPersons(groupId);
-  const suggestions = useMemo(
-    () => onDutyPersons(activePersons).flatMap((p) => p.name?.trim() || []),
-    [activePersons],
-  );
 
   const today = calendarDay(new Date());
   const currentYear = Number(today.slice(0, 4));
@@ -99,16 +83,18 @@ export default function InspectionPage() {
       ]),
     [inspections, types],
   );
+  const running = inspections.filter(isOpen);
   const visible = inspections.filter(
-    (i) => i.date.startsWith(`${year}-`) && (!typeFilter || i.typeId === typeFilter),
+    (i) =>
+      !isOpen(i) &&
+      i.date.startsWith(`${year}-`) && (!typeFilter || i.typeId === typeFilter),
   );
   const dueRows = useMemo(
     () => computeDueRows(geraete, types, inspections, today),
     [geraete, inspections, today, types],
   );
 
-  const [dialog, setDialog] = useState<{ inspection?: Inspection }>();
-  const [toDelete, setToDelete] = useState<Inspection>();
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -130,10 +116,13 @@ export default function InspectionPage() {
     }
   };
 
-  const savePdf = async ({ pdfBase64, fileName }: InspectionPdfResult) => {
-    if (!pdfBase64 || !fileName) return;
-    const bytes = Uint8Array.from(atob(pdfBase64), (c) => c.charCodeAt(0));
-    await downloadBlob(new Blob([bytes], { type: 'application/pdf' }), fileName);
+  const start = (typeId: string) => {
+    setMenuAnchor(null);
+    if (!groupId) return;
+    void run(
+      () => startInspection(groupId, typeId),
+      async ({ id }) => router.push(`/atemschutz/pruefungen/${encodeURIComponent(groupId)}/${id}`),
+    );
   };
 
   return (
@@ -155,14 +144,23 @@ export default function InspectionPage() {
             <OnlineOnly>
               <Button
                 variant="contained"
-                startIcon={<AddIcon />}
-                // Also waits for the devices: a stored draft is matched against them.
-                disabled={!typesLoaded || geraete.length === 0}
-                onClick={() => setDialog({})}
+                startIcon={<PlayArrowIcon />}
+                disabled={busy || !typesLoaded}
+                aria-haspopup="menu"
+                onClick={(e) => setMenuAnchor(e.currentTarget)}
               >
-                {t('pruefung.add')}
+                {t('pruefung.start')}
               </Button>
             </OnlineOnly>
+            <Menu anchorEl={menuAnchor} open={!!menuAnchor} onClose={() => setMenuAnchor(null)}>
+              {types
+                .filter((type) => type.active)
+                .map((type) => (
+                  <MenuItem key={type.id} onClick={() => start(type.id)}>
+                    {type.name}
+                  </MenuItem>
+                ))}
+            </Menu>
           </>
         )}
       </Stack>
@@ -189,6 +187,20 @@ export default function InspectionPage() {
         <InspectionDueList rows={dueRows} />
       ) : (
         <>
+          {running.length > 0 && (
+            <Box sx={{ mb: 3 }}>
+              <Typography variant="h6" gutterBottom>
+                {t('pruefung.running')}
+              </Typography>
+              {running.map((inspection) => (
+                <InspectionListItem
+                  key={inspection.id}
+                  groupId={groupId ?? ''}
+                  inspection={inspection}
+                />
+              ))}
+            </Box>
+          )}
           <Stack direction="row" spacing={2} useFlexGap sx={{ mb: 2, alignItems: 'center', flexWrap: 'wrap' }}>
             <TextField
               select
@@ -224,7 +236,7 @@ export default function InspectionPage() {
               <Button
                 startIcon={<PrintIcon />}
                 disabled={busy || !groupId}
-                onClick={() => run(() => exportInspectionYearPdf(groupId ?? '', year), savePdf)}
+                onClick={() => run(() => exportInspectionYearPdf(groupId ?? '', year), saveInspectionPdf)}
               >
                 {t('pruefung.yearPdf', { year: String(year) })}
               </Button>
@@ -238,44 +250,11 @@ export default function InspectionPage() {
               key={inspection.id}
               groupId={groupId ?? ''}
               inspection={inspection}
-              canInspect={canInspect}
-              busy={busy}
-              onPdf={() =>
-                run(() => exportInspectionPdf(groupId ?? '', inspection.id as string), savePdf)
-              }
-              onEdit={() => setDialog({ inspection })}
-              onDelete={() => setToDelete(inspection)}
             />
           ))}
         </>
       )}
 
-      {dialog && groupId && (
-        <InspectionDialog
-          groupId={groupId}
-          inspection={dialog.inspection}
-          types={types}
-          geraete={geraete}
-          personSuggestions={suggestions}
-          defaultInspector={displayName ?? email ?? ''}
-          onClose={() => setDialog(undefined)}
-        />
-      )}
-      {toDelete && groupId && (
-        <ConfirmDialog
-          title={t('pruefung.delete')}
-          text={t('pruefung.deleteConfirm', {
-            type: toDelete.typeName,
-            date: formatDay(toDelete.date),
-          })}
-          yes={tCommon('yes')}
-          no={tCommon('no')}
-          onConfirm={(confirmed) => {
-            setToDelete(undefined);
-            if (confirmed) void run(() => deleteInspection(groupId, toDelete.id as string));
-          }}
-        />
-      )}
     </Container>
   );
 }

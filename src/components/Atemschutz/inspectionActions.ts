@@ -5,16 +5,21 @@ import { getTranslations } from 'next-intl/server';
 import { v4 as uuid } from 'uuid';
 import { actionPermissionRequired } from '../../app/auth';
 import type { Group } from '../../app/groups/groupTypes';
-import { geraetLabel, type AtemschutzGeraet } from '../../common/atemschutz';
+import { geraetLabel } from '../../common/atemschutz';
 import {
   allInspectionImages,
-  buildInspection,
+  applyInspectionChange,
   calendarDay,
+  closingError,
   defectDescription,
+  deviceInspectors,
+  isOpen,
   sanitizeInspectionImages,
   sanitizeInspectionTypes,
-  validateInspectionInput,
-  type InspectionInput,
+  startInspection as newInspection,
+  type Inspection,
+  type InspectionActor,
+  type InspectionChange,
   type InspectionType,
 } from '../../common/atemschutzInspection';
 import { absenderNameOf } from '../../common/groupStammdaten';
@@ -33,6 +38,7 @@ import { loadGeraete } from './atemschutzStammdaten';
 import type { FuellprotokollTranslate } from './fuellprotokollExportModel';
 import { buildInspectionYearExport } from './inspectionExportModel';
 import {
+  asInspection,
   copyPhotosToDefect,
   inspectionRef,
   inspectionTypesRef,
@@ -45,7 +51,6 @@ import { renderFuellprotokollPdf } from './renderFuellprotokollPdf';
 import { renderInspectionPdf } from './renderInspectionPdf';
 
 const TIME_ZONE = 'Europe/Vienna';
-const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export interface InspectionActionResult {
   success: boolean;
@@ -63,87 +68,221 @@ function failed(name: string, err: unknown): InspectionActionResult {
   return { success: false, error: actionErrorKey(err) };
 }
 
+type Session = Awaited<ReturnType<typeof actionGroupMemberRequired>>;
+
+function actorOf(session: Session): InspectionActor {
+  return {
+    userId: session.user.id,
+    userName: session.user.name ?? session.user.email ?? '',
+    now: new Date().toISOString(),
+  };
+}
+
 /**
- * Creates or changes an inspection.
- *
- * The client chooses the id because the photos are uploaded into the folder of
- * the inspection before the document exists. Every newly failed device gets a
- * defect in the same batch — a proof without its defect, or the reverse, must
- * not exist.
+ * Every member works on an open inspection; `canManage` marks those who may
+ * also start, close, reopen and delete one.
  */
-export async function saveInspection(
+async function contributorRequired(
+  groupId: string,
+): Promise<{ session: Session; canManage: boolean }> {
+  try {
+    return {
+      session: await actionPermissionRequired(groupId, 'atemschutz.pruefen'),
+      canManage: true,
+    };
+  } catch {
+    return { session: await actionGroupMemberRequired(groupId), canManage: false };
+  }
+}
+
+/** The stored fields: the id is the name of the document. */
+function withoutId({ id: _id, ...inspection }: Inspection) {
+  return inspection;
+}
+
+export interface StartInspectionResult extends InspectionActionResult {
+  id?: string;
+}
+
+export async function startInspection(
+  groupId: string,
+  typeId: string,
+): Promise<StartInspectionResult> {
+  try {
+    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen');
+    const type = (await loadInspectionTypes(groupId)).find((e) => e.id === typeId && e.active);
+    if (!type) return { success: false, error: 'typeMissing' };
+    const id = uuid();
+    await inspectionRef(groupId)
+      .doc(id)
+      .create(newInspection(type, calendarDay(new Date(), TIME_ZONE), actorOf(session)));
+    return { success: true, id };
+  } catch (err) {
+    return failed('startInspection', err);
+  }
+}
+
+export interface ChangeInspectionResult extends InspectionActionResult {
+  /** Revision that contains the change. */
+  revision?: number;
+}
+
+/** Applies one step to the current state of an open inspection. */
+export async function changeInspection(
   groupId: string,
   id: string,
-  input: InspectionInput,
-  mode: 'create' | 'update',
+  change: InspectionChange,
+): Promise<ChangeInspectionResult> {
+  try {
+    const { session, canManage } = await contributorRequired(groupId);
+    if (change.kind === 'date' && !canManage) return { success: false, error: 'notPermitted' };
+    const actor = actorOf(session);
+    const [geraete, types] =
+      change.kind === 'addDevice'
+        ? await Promise.all([loadGeraete(groupId), loadInspectionTypes(groupId)])
+        : [[], []];
+
+    const ref = inspectionRef(groupId).doc(id);
+    const { revision, dropped } = await firestore.runTransaction(async (transaction) => {
+      const current = asInspection(await transaction.get(ref));
+      if (!isOpen(current)) throw new Error('inspectionClosed');
+      if (change.kind === 'removeDevice' && !canManage) {
+        const device = current.devices.find((d) => d.geraetId === change.geraetId);
+        // A helper takes back a wrong scan, not the work of somebody else.
+        if (device?.points.some((p) => p.result)) throw new Error('removeNotPermitted');
+      }
+      const next = applyInspectionChange(current, change, {
+        groupId,
+        id,
+        type: types.find((entry) => entry.id === current.typeId),
+        geraet:
+          change.kind === 'addDevice' ? geraete.find((g) => g.id === change.geraetId) : undefined,
+      });
+      const nextRevision = (current.revision ?? 0) + 1;
+      transaction.set(ref, {
+        ...withoutId(next),
+        revision: nextRevision,
+        updatedAt: actor.now,
+        updatedBy: actor.userId,
+      });
+      const kept = new Set(allInspectionImages(next));
+      return {
+        revision: nextRevision,
+        dropped: allInspectionImages(current).filter((path) => !kept.has(path)),
+      };
+    });
+    await deleteMangelImages(dropped);
+    return { success: true, revision };
+  } catch (err) {
+    return failed('changeInspection', err);
+  }
+}
+
+/**
+ * Turns an open inspection into a proof. Every newly failed device gets a
+ * defect in the same transaction — a proof without its defect, or the reverse,
+ * must not exist.
+ */
+export async function closeInspection(
+  groupId: string,
+  id: string,
 ): Promise<InspectionActionResult> {
   try {
     const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen');
-    if (!UUID_RE.test(id ?? '')) return { success: false, error: 'saveFailed' };
-
-    const [error] = validateInspectionInput(input, calendarDay(new Date(), TIME_ZONE));
+    const actor = actorOf(session);
+    const inspection = await loadInspection(groupId, id);
+    if (!isOpen(inspection)) return { success: false, error: 'inspectionClosed' };
+    const error = closingError(inspection, calendarDay(new Date(), TIME_ZONE));
     if (error) return { success: false, error };
 
-    const previous = mode === 'update' ? await loadInspection(groupId, id) : undefined;
-    const typeId = previous?.typeId ?? input.typeId;
-    const type =
-      (await loadInspectionTypes(groupId)).find((entry) => entry.id === typeId) ??
-      // The type was removed since: the stored devices stay editable.
-      (previous && { id: typeId, name: previous.typeName, active: false, checks: {} });
-    if (!type) return { success: false, error: 'typeMissing' };
-
-    const geraete = new Map<string, AtemschutzGeraet>(
-      (await loadGeraete(groupId)).map((g) => [g.id as string, g]),
+    const labels = new Map((await loadGeraete(groupId)).map((g) => [g.id, geraetLabel(g)]));
+    // The photos are copied before the transaction, which may run repeatedly.
+    const defects = await Promise.all(
+      inspection.devices
+        .filter((device) => !device.passed && !device.mangelId)
+        .map(async (device) => {
+          const mangelId = uuid();
+          return {
+            mangelId,
+            geraetId: device.geraetId,
+            document: buildMangelDocument(
+              {
+                itemType: 'atemschutz',
+                itemId: device.geraetId,
+                description: defectDescription(inspection, device),
+                images: await copyPhotosToDefect(groupId, mangelId, device.images ?? []),
+                reportedByName: deviceInspectors(inspection, device).join(', '),
+              },
+              {
+                type: 'atemschutz',
+                id: device.geraetId,
+                name: labels.get(device.geraetId) ?? device.label,
+              },
+              groupId,
+              actor,
+            ),
+          };
+        }),
     );
-    const actor = {
-      userId: session.user.id,
-      userName: session.user.name ?? session.user.email ?? '',
-      now: new Date().toISOString(),
-    };
-    const inspection = buildInspection(input, { id, groupId, type, geraete, actor, previous });
-
-    const batch = firestore.batch();
-    const defects = firestore
+    const defectOf = new Map(defects.map((d) => [d.geraetId, d.mangelId]));
+    const ref = inspectionRef(groupId).doc(id);
+    const defectCollection = firestore
       .collection(GROUP_COLLECTION_ID)
       .doc(groupId)
       .collection(FAHRTENBUCH_MANGEL_COLLECTION_ID);
-    for (const device of inspection.devices) {
-      if (device.passed || device.mangelId) continue;
-      const mangelId = uuid();
-      const geraet = geraete.get(device.geraetId);
-      batch.set(
-        defects.doc(mangelId),
-        buildMangelDocument(
-          {
-            itemType: 'atemschutz',
-            itemId: device.geraetId,
-            description: defectDescription(inspection, device),
-            images: await copyPhotosToDefect(groupId, mangelId, device.images ?? []),
-            reportedByName: inspection.inspectorName,
-          },
-          {
-            type: 'atemschutz',
-            id: device.geraetId,
-            name: geraet ? geraetLabel(geraet) : device.label,
-          },
-          groupId,
-          actor,
-        ),
-      );
-      device.mangelId = mangelId;
-    }
-    const ref = inspectionRef(groupId).doc(id);
-    if (previous) batch.set(ref, inspection);
-    else batch.create(ref, inspection);
-    await batch.commit();
 
-    if (previous) {
-      const kept = new Set(allInspectionImages(inspection));
-      await deleteMangelImages(allInspectionImages(previous).filter((path) => !kept.has(path)));
-    }
+    await firestore.runTransaction(async (transaction) => {
+      const current = asInspection(await transaction.get(ref));
+      // Checked and reported was the state read above, nothing newer.
+      if (!isOpen(current) || current.revision !== inspection.revision) {
+        throw new Error('inspectionChanged');
+      }
+      for (const defect of defects) {
+        transaction.set(defectCollection.doc(defect.mangelId), defect.document);
+      }
+      transaction.set(ref, {
+        ...withoutId(current),
+        status: 'closed',
+        revision: (current.revision ?? 0) + 1,
+        passed: current.devices.every((d) => d.passed),
+        devices: current.devices.map((device) => {
+          const mangelId = defectOf.get(device.geraetId);
+          return mangelId ? { ...device, mangelId } : device;
+        }),
+        closedAt: actor.now,
+        closedBy: actor.userId,
+        closedByName: actor.userName,
+        updatedAt: actor.now,
+        updatedBy: actor.userId,
+      });
+    });
     return { success: true };
   } catch (err) {
-    return failed('saveInspection', err);
+    return failed('closeInspection', err);
+  }
+}
+
+/** Opens a closed inspection for corrections; until closed again it is no proof. */
+export async function reopenInspection(
+  groupId: string,
+  id: string,
+): Promise<InspectionActionResult> {
+  try {
+    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen');
+    const ref = inspectionRef(groupId).doc(id);
+    await firestore.runTransaction(async (transaction) => {
+      const current = asInspection(await transaction.get(ref));
+      if (isOpen(current)) return;
+      transaction.update(ref, {
+        status: 'open',
+        revision: (current.revision ?? 0) + 1,
+        updatedAt: new Date().toISOString(),
+        updatedBy: session.user.id,
+      });
+    });
+    return { success: true };
+  } catch (err) {
+    return failed('reopenInspection', err);
   }
 }
 
@@ -222,6 +361,7 @@ export async function exportInspectionPdf(
   try {
     await actionGroupMemberRequired(groupId);
     const inspection = await loadInspection(groupId, id);
+    if (isOpen(inspection)) return { success: false, error: 'inspectionOpen' };
     const [stammdaten, feuerwehrName, photos, t] = await Promise.all([
       loadGroupStammdaten(groupId),
       loadGroupFeuerwehrName(groupId),

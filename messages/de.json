@@ -317,13 +317,10 @@
         "protokoll": "Protokoll",
         "faelligkeit": "Fälligkeit"
       },
-      "add": "Prüfung erfassen",
-      "edit": "Prüfung bearbeiten",
       "delete": "Prüfung löschen",
       "deleteConfirm": "Soll die {type} vom {date} wirklich gelöscht werden? Gemeldete Mängel bleiben bestehen.",
-      "empty": "Keine Prüfungen erfasst.",
+      "empty": "Keine abgeschlossenen Prüfungen.",
       "type": "Prüfart",
-      "typeLocked": "Die Prüfart steht fest, sobald ein Gerät eingetragen ist.",
       "allTypes": "Alle Prüfarten",
       "year": "Jahr",
       "date": "Datum",
@@ -333,22 +330,19 @@
       "resultLabel": "Ergebnis",
       "addDevice": "Gerät hinzufügen",
       "addDeviceHint": "Scannen oder tippen, mit Enter übernehmen",
-      "removeDevice": "{name} entfernen",
+      "removeDevice": "Gerät entfernen",
       "deviceNotFound": "Zu „{code}“ gibt es kein passendes Gerät für diese Prüfart.",
       "deviceAlreadyListed": "{name} ist bereits eingetragen.",
       "deviceCount": "{count, plural, one {Ein Gerät} other {# Geräte}}",
       "defectCount": "{count, plural, one {Ein Mangel} other {# Mängel}}",
       "allOk": "Offene Punkte i.O.",
-      "measured": "Messwert",
       "open": "offen",
       "result": {
         "ok": "i.O.",
         "defect": "Mangel",
         "na": "entfällt"
       },
-      "defectHint": "Beim Speichern wird dazu ein Mangel gemeldet.",
-      "draftRestored": "Eine nicht gespeicherte Prüfung wurde wiederhergestellt. Fotos musst du neu hinzufügen.",
-      "draftDiscard": "Verwerfen",
+      "defectHint": "Beim Abschließen der Prüfung wird dazu ein Mangel gemeldet.",
       "pdf": "PDF",
       "yearPdf": "Jahresbericht {year} (PDF)",
       "settingsLink": "Prüfarten einstellen",
@@ -403,10 +397,9 @@
       },
       "errors": {
         "saveFailed": "Speichern fehlgeschlagen.",
-        "inspectorMissing": "Bitte eintragen, wer geprüft hat.",
+        "inspectorMissing": "Bitte bei „Ich prüfe als“ einen Namen eintragen.",
         "devicesMissing": "Bitte mindestens ein Gerät eintragen.",
         "tooManyDevices": "Zu viele Geräte in einer Prüfung.",
-        "deviceDuplicate": "Ein Gerät ist doppelt eingetragen.",
         "dateInvalid": "Das Datum ist ungültig.",
         "dateInFuture": "Das Datum liegt in der Zukunft.",
         "typeMissing": "Diese Prüfart gibt es nicht mehr.",
@@ -423,7 +416,33 @@
         "uploadFailed": "Ein Foto konnte nicht hochgeladen werden.",
         "notInGroup": "Kein Zugriff auf diese Feuerwehr.",
         "notPermitted": "Dafür brauchst du die Rolle Atemschutzwart in dieser Gruppe.",
-        "notLoggedIn": "Nicht angemeldet oder nicht freigeschaltet."
+        "notLoggedIn": "Nicht angemeldet oder nicht freigeschaltet.",
+        "inspectionClosed": "Diese Prüfung ist bereits abgeschlossen.",
+        "inspectionOpen": "Die Prüfung ist noch nicht abgeschlossen.",
+        "inspectionChanged": "Jemand hat die Prüfung gerade geändert. Bitte kontrollieren und nochmals abschließen.",
+        "deviceGone": "Dieses Gerät wurde inzwischen aus der Prüfung entfernt.",
+        "removeNotPermitted": "Ein bereits geprüftes Gerät kann nur ein Atemschutzwart entfernen.",
+        "tooManyImages": "Mehr Fotos sind hier nicht möglich."
+      },
+      "start": "Prüfung starten",
+      "running": "Laufende Prüfungen",
+      "statusOpen": "läuft",
+      "progress": "{rated} von {total} Geräten geprüft",
+      "back": "Alle Prüfungen",
+      "saving": "Wird gespeichert …",
+      "saved": "Alles gespeichert",
+      "inspectAs": "Ich prüfe als",
+      "closedBy": "Abgeschlossen von",
+      "remarkGeneral": "Bemerkung zur Prüfung",
+      "close": "Prüfung abschließen",
+      "closeConfirm": "Prüfung mit {devices, plural, one {einem Gerät} other {# Geräten}} abschließen? {defects, plural, =0 {Kein Gerät hat einen Mangel.} one {Zu einem Gerät wird ein Mangel gemeldet, sofern noch nicht geschehen.} other {Zu # Geräten wird ein Mangel gemeldet, sofern noch nicht geschehen.}}",
+      "closeHint": "Abschließen kann die Prüfung nur ein Atemschutzwart.",
+      "reopen": "Wieder öffnen",
+      "filterLabel": "Geräte filtern",
+      "filter": {
+        "all": "Alle ({count})",
+        "open": "Offen ({count})",
+        "defect": "Mangel ({count})"
       }
     },
     "filter": {
@@ -5132,7 +5151,7 @@
       },
       "atemschutzwart": {
         "name": "Atemschutzwart",
-        "description": "Erfasst Prüfungen der Atemschutzgeräte und stellt die Prüfarten der Gruppe ein."
+        "description": "Startet Prüfungen der Atemschutzgeräte, schließt sie ab und stellt die Prüfarten der Gruppe ein. An einer laufenden Prüfung arbeitet jedes Mitglied mit."
       },
       "kostenersatz": {
         "name": "Kostenersatz",

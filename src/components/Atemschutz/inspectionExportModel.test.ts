@@ -102,6 +102,19 @@ describe('buildInspectionYearExport', () => {
     ]);
   });
 
+  it('leaves out an inspection that is still open', () => {
+    const [overview, log] = build([{ ...inspection('2026-02-01', true), status: 'open' }]);
+    expect(overview.rows[0].cells.slice(1)).toEqual(['–', '–']);
+    expect(log.rows).toEqual([]);
+  });
+
+  it('names the inspectors of each device', () => {
+    const doc = inspection('2026-02-01', true);
+    doc.devices[0].inspectorNames = ['Eva Beispiel', 'Max Muster'];
+    const [, log] = build([doc]);
+    expect(log.rows[0].cells).toContain('Eva Beispiel, Max Muster');
+  });
+
   it('keeps a device that was retired during the year', () => {
     const [overview] = build([inspection('2026-01-01', true, 'MU-9')], [mask('MU-9', false)]);
     expect(overview.rows.map((r) => r.cells[0])).toEqual(['MU-9 Vollmaske']);

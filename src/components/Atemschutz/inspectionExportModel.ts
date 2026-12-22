@@ -14,7 +14,9 @@ import {
 import {
   checkPointsFor,
   defectSummary,
+  deviceInspectors,
   formatDay,
+  isOpen,
   type InspectedDevice,
   type Inspection,
   type InspectionType,
@@ -45,7 +47,7 @@ export function buildInspectionYearExport(
   input: InspectionYearExportInput,
   t: FuellprotokollTranslate,
 ): FuellprotokollExportModel[] {
-  const inspections = [...input.inspections].sort(
+  const inspections = input.inspections.filter((i) => !isOpen(i)).sort(
     (a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt),
   );
 
@@ -127,7 +129,7 @@ export function buildInspectionYearExport(
           inspection.typeName,
           device.label,
           t(`typ.${device.typ}`),
-          inspection.inspectorName,
+          deviceInspectors(inspection, device).join(', '),
           t(device.passed ? 'pruefung.result.ok' : 'pruefung.result.defect'),
           device.passed ? (device.remark ?? '') : defectSummary(device),
         ],

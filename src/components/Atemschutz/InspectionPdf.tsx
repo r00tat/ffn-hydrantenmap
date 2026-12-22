@@ -1,5 +1,11 @@
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import { formatDay, formatValue, type Inspection } from '../../common/atemschutzInspection';
+import {
+  deviceInspectors,
+  formatDay,
+  formatValue,
+  inspectorsOf,
+  type Inspection,
+} from '../../common/atemschutzInspection';
 import type { PdfLogo } from '../../common/groupStammdaten';
 import type { FuellprotokollTranslate } from './fuellprotokollExportModel';
 
@@ -64,15 +70,19 @@ export default function InspectionPdf({ inspection, sender, logo, photos, t }: I
       </View>
     );
   };
+  const inspectors = inspectorsOf(inspection);
   const meta: [string, string][] = [
     [t('pruefung.type'), inspection.typeName],
     [t('pruefung.date'), formatDay(inspection.date)],
-    [t('pruefung.inspector'), inspection.inspectorName],
+    [t('pruefung.inspector'), inspectors.join(', ')],
     [
       t('pruefung.resultLabel'),
       t(inspection.passed ? 'pruefung.result.ok' : 'pruefung.result.defect'),
     ],
   ];
+  if (inspection.closedByName) {
+    meta.push([t('pruefung.closedBy'), inspection.closedByName]);
+  }
   if (inspection.remark) meta.push([t('pruefung.remark'), inspection.remark]);
 
   return (
@@ -115,10 +125,15 @@ export default function InspectionPdf({ inspection, sender, logo, photos, t }: I
                   {point.value != null ? formatValue(point.value, point.unit) : ''}
                 </Text>
                 <Text style={point.result === 'defect' ? [styles.pointResult, styles.bold] : styles.pointResult}>
-                  {t(`pruefung.result.${point.result}`)}
+                  {t(point.result ? `pruefung.result.${point.result}` : 'pruefung.open')}
                 </Text>
               </View>
             ))}
+            {inspectors.length > 1 && (
+              <Text style={styles.remark}>
+                {`${t('pruefung.inspector')}: ${deviceInspectors(inspection, device).join(', ')}`}
+              </Text>
+            )}
             {!!device.remark && (
               <Text style={styles.remark}>{`${t('pruefung.remark')}: ${device.remark}`}</Text>
             )}
@@ -132,7 +147,9 @@ export default function InspectionPdf({ inspection, sender, logo, photos, t }: I
           </Text>
         )}
         <Text style={styles.signature} wrap={false}>
-          {t('pruefung.export.signature', { name: inspection.inspectorName })}
+          {t('pruefung.export.signature', {
+            name: inspection.closedByName ?? inspectors.join(', '),
+          })}
         </Text>
         <Text
           style={styles.footer}

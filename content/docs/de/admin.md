@@ -61,8 +61,9 @@ Rollen gelten immer **in einer Feuerwehr**. Vergeben werden sie im Abschnitt
 - **Gerätemeister** Fahrtenbuch korrigieren, Fahrzeuge, Personen, Geräte &
   Material
 - **Bekleidungswart** Bekleidung sehen und pflegen
-- **Atemschutzwart** Prüfungen der Atemschutzgeräte erfassen und Prüfarten
-  einstellen (Atemschutz → Atemschutz-Prüfungen)
+- **Atemschutzwart** Prüfungen der Atemschutzgeräte starten und abschließen,
+  Prüfarten einstellen (Atemschutz → Atemschutz-Prüfungen). An einer laufenden
+  Prüfung arbeitet jedes Mitglied mit
 - **Kostenersatz** Kostenersatz an Einsätzen der Feuerwehr, Verrechnung der
   Füllungen
 - **Kennzeichenabfrage** Fahrzeug- und Halterdaten über den ÖBFV-Token der

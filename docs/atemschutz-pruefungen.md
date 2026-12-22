@@ -8,7 +8,8 @@ Pressluftatmern, Masken und Flaschen, als Nachweis für die Inspizierung.
 | Typen, Prüfung der Eingabe, Fälligkeit (rein) | [`src/common/atemschutzInspection.ts`](../src/common/atemschutzInspection.ts) |
 | Server Actions | [`inspectionActions.ts`](../src/components/Atemschutz/inspectionActions.ts) |
 | Jahresbericht als Datenmodell | [`inspectionExportModel.ts`](../src/components/Atemschutz/inspectionExportModel.ts) |
-| Seite und Dialog | [`InspectionPage.tsx`](../src/components/Atemschutz/InspectionPage.tsx), [`InspectionDialog.tsx`](../src/components/Atemschutz/InspectionDialog.tsx) |
+| Übersicht | [`InspectionPage.tsx`](../src/components/Atemschutz/InspectionPage.tsx) |
+| Seite einer Prüfung, `/atemschutz/pruefungen/<Gruppe>/<ID>` | [`InspectionDetailPage.tsx`](../src/components/Atemschutz/InspectionDetailPage.tsx), [`useInspection.ts`](../src/hooks/useInspection.ts) |
 | Prüfarten der Gruppe | [`InspectionTypeSettings.tsx`](../src/components/Atemschutz/admin/InspectionTypeSettings.tsx) |
 
 ## Führendes System
@@ -17,22 +18,56 @@ Sybos kennt für Atemschutz keine Prüfungen. Die Einsatzkarte ist deshalb nicht
 Vorerfassung, sondern der einzige Ort des Nachweises — ein Übertrag nach Sybos
 ist nicht vorgesehen.
 
-## Eine Prüfung, mehrere Geräte
+## Ablauf: starten, gemeinsam prüfen, abschließen
 
-Geprüft wird in einem Durchgang: Gerät, Maske und Flaschen. Ein Dokument unter
-`groups/{groupId}/atemschutzPruefung` trägt Prüfart, Datum, Prüfer und die Liste
-der Geräte. Prüfer ist ein freies Namensfeld mit Vorschlägen aus dem Personal:
-Die Druckprüfung der Flaschen macht eine externe Prüfstelle. Wer erfasst hat,
-steht getrennt davon in `createdBy`.
+Eine Prüfung umfasst viele Geräte, und mehrere Personen arbeiten gleichzeitig
+daran. Sie ist deshalb eine Seite mit eigenem Link und kein Dialog.
+
+1. **Starten** legt das Dokument unter `groups/{groupId}/atemschutzPruefung` mit
+   `status: 'open'` und leerer Geräteliste an.
+2. **Prüfen:** Jedes Gruppenmitglied fügt Geräte hinzu und bewertet. Jede
+   Eingabe wird sofort gespeichert und erscheint live bei den anderen.
+3. **Abschließen** (`status: 'closed'`) macht daraus den Nachweis. Erst dann
+   zählt die Prüfung für Fälligkeit und Jahresbericht, erst dann entstehen die
+   Mängel, und erst dann gibt es ein PDF. Jeder Punkt muss bewertet sein.
+4. **Wieder öffnen** erlaubt Korrekturen. Bis zum neuerlichen Abschluss ist die
+   Prüfung kein Nachweis, das Gerät erscheint also wieder als fällig.
+
+Dokumente ohne `status` gelten als abgeschlossen.
+
+### Gleichzeitig arbeiten
+
+Gesendet wird nie das ganze Dokument, sondern ein einzelner Schritt
+(`InspectionChange`: „Punkt X an Gerät Y ist i.O."). Der Server wendet ihn in
+einer Transaktion auf den **aktuellen** Stand an. Zwei Personen überschreiben
+einander daher nur, wenn sie denselben Punkt bewerten — dann gilt der spätere.
+
+Dieselbe Funktion `applyInspectionChange` läuft im Browser: Die eigene Eingabe
+ist sofort sichtbar und liegt über dem Stand aus dem Snapshot, bis dieser sie
+enthält. Das zeigt `revision`, die mit jeder Änderung steigt. Lehnt der Server
+ab, verschwindet die Eingabe wieder, und die Seite nennt den Grund.
+
+Der Abschluss bricht ab, wenn sich die Prüfung währenddessen geändert hat: Sonst
+stünde im Nachweis etwas, das niemand kontrolliert hat.
+
+### Wer geprüft hat
+
+Der Name steht je Gerät (`inspectorNames`), bei Zusammenarbeit auch mehrere. Er
+kommt aus dem Feld „Ich prüfe als", gespeichert im `localStorage` des Geräts,
+nicht aus der Anmeldung: Mehrere Geräte teilen sich ein Konto, und die
+Druckprüfung macht eine externe Prüfstelle. Wer abgeschlossen hat, steht getrennt
+davon in `closedByName`.
+
+### Kopierte Angaben
 
 **Gerätename und Prüfpunkte werden kopiert.** Ändert jemand später die Prüfart
-oder die Stammdaten, darf sich nicht ändern, was damals geprüft wurde. Beim
-Bearbeiten gelten für bereits enthaltene Geräte die kopierten Punkte, nur neu
-hinzugefügte bekommen die heutigen.
+oder die Stammdaten, darf sich nicht ändern, was damals geprüft wurde. Für
+bereits enthaltene Geräte gelten die kopierten Punkte, nur neu hinzugefügte
+bekommen die heutigen.
 
 Jeder Punkt braucht eine Bewertung; vorbelegt ist nichts. „Offene Punkte i.O."
 setzt den Rest eines Geräts mit einem Klick. Sind alle Punkte „entfällt",
-lehnt der Server ab — sonst gälte ein nicht geprüftes Gerät als bestanden.
+lehnt der Server den Abschluss ab — sonst gälte ein nicht geprüftes Gerät als bestanden.
 
 Geprüft werden nur Geräte der eigenen Gruppe, anders als im Füllprotokoll: Der
 Nachweis gehört zum Eigentümer des Geräts.
@@ -104,34 +139,39 @@ Abfrage hat deshalb kein Limit — die letzte Druckprüfung liegt Jahre zurück.
 ## Mangel
 
 Ein nicht bestandenes Gerät erzeugt einen Mangel in `groups/{groupId}/mangel`,
-im selben Schreibvorgang. Beim Bearbeiten entsteht kein zweiter
-(`mangelId` am Gerät). Fotos werden in den Ordner des Mangels **kopiert**: Wer den
+beim Abschluss und im selben Schreibvorgang. Nach dem Wieder-Öffnen entsteht
+kein zweiter (`mangelId` am Gerät). Fotos werden in den Ordner des Mangels **kopiert**: Wer den
 Mangel löscht, löscht dessen Dateien, und der Nachweis muss seine behalten. Wird
 eine Prüfung gelöscht, bleibt der Mangel bestehen.
 
 ## Rechte und Speichern
 
-Lesen und Ausdrucken darf jedes Mitglied. Erfassen, Ändern, Löschen und die
-Prüfarten brauchen `atemschutz.pruefen` — Rolle Atemschutzwart oder
-Gruppen-Admin (siehe [berechtigungen.md](berechtigungen.md)). Die
-Gerätestammdaten bleiben beim Gruppen-Admin.
+| | Mitglied | `atemschutz.pruefen` |
+| --- | --- | --- |
+| Lesen, ausdrucken | ja | ja |
+| Geräte hinzufügen, bewerten, Bemerkung, Fotos | ja, solange offen | ja, solange offen |
+| Noch nicht bewertetes Gerät entfernen | ja | ja |
+| Bewertetes Gerät entfernen, Datum ändern | nein | ja |
+| Starten, abschließen, wieder öffnen, löschen, Prüfarten | nein | ja |
 
-Geschrieben wird nur über Server Actions, also mit Verbindung. Ein begonnenes
-Formular liegt im `localStorage` des Geräts und wird beim nächsten Öffnen
-wiederhergestellt, ohne Fotos. Löschen setzt `deleted`; Dokument und Fotos
-bleiben erhalten.
+`atemschutz.pruefen` haben die Rollen Atemschutzwart und Gruppen-Admin (siehe
+[berechtigungen.md](berechtigungen.md)). Die Gerätestammdaten bleiben beim
+Gruppen-Admin.
+
+Geschrieben wird nur über Server Actions, also mit Verbindung; ohne Netz sind die
+Felder gesperrt. Löschen setzt `deleted`; Dokument und Fotos bleiben erhalten.
 
 ## Fotos
 
 Bis zu zehn je Prüfung und je Gerät unter
-`groups/{groupId}/atemschutzPruefung/{id}/`. Der Browser vergibt die ID der
-Prüfung vorab, weil die Dateien vor dem Dokument liegen müssen. Gelesen wird über
+`groups/{groupId}/atemschutzPruefung/{id}/`. Hochgeladen
+wird sofort nach der Auswahl. Gelesen wird über
 signierte URLs wie bei den Mangel-Bildern.
 
 ## PDF
 
 - **Einzelprüfung:** Hochformat mit Logo, allen Punkten, Fotos und
-  Unterschriftszeile. Gedruckt werden JPEG und PNG bis 5 MB, höchstens 24 Fotos,
+  Unterschriftszeile, bei mehreren Prüfern mit dem Namen je Gerät. Gedruckt werden JPEG und PNG bis 5 MB, höchstens 24 Fotos,
   weil react-pdf alle zugleich im Speicher hält. Fehlende Fotos nennt das Blatt.
 - **Jahresbericht:** im Tabellenlayout des Füllprotokolls. Zuerst je Gerät Anzahl
   und letzter Stand jeder Prüfart — auch für nie geprüfte Geräte —, mit einer

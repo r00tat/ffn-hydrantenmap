@@ -2,129 +2,110 @@
 
 import DeleteIcon from '@mui/icons-material/Delete';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import {
+  deviceInspectors,
   deviceResult,
+  formatValue,
+  isRated,
   POINT_RESULTS,
-  setOpenPointsOk,
-  type DeviceDraft,
+  type InspectedDevice,
+  type Inspection,
+  type InspectionChange,
   type PointResult,
 } from '../../common/atemschutzInspection';
 import ImagePicker from '../Fahrtenbuch/ImagePicker';
+import AutosaveField from './AutosaveField';
 
 export interface InspectionDeviceCardProps {
-  device: DeviceDraft;
+  inspection: Inspection;
+  device: InspectedDevice;
   urls: Record<string, string>;
-  pending?: File[];
+  /** Photos that are being uploaded. */
+  uploading?: File[];
+  /** Closed inspection: nothing can be changed. */
+  readOnly?: boolean;
+  /** Offline: the fields stay visible but take no input. */
   disabled?: boolean;
-  /** The defect of this device is already reported (editing). */
-  defectReported?: boolean;
-  onChange: (device: DeviceDraft) => void;
-  onPendingChange: (files: File[]) => void;
-  onRemove: () => void;
+  canRemove?: boolean;
+  /** Name that is recorded with a rating. */
+  inspectorName: string;
+  onChange: (change: InspectionChange) => void;
+  onAddImages: (files: File[]) => void;
 }
 
 const RESULT_COLOR = { ok: 'success', defect: 'error', na: 'standard' } as const;
 
-/** Keeps the typed text ("12,") that a plain number would swallow. */
-function ValueField({
-  label,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  value?: number;
-  disabled?: boolean;
-  onChange: (value?: number) => void;
-}) {
-  const [text, setText] = useState(value == null ? '' : String(value).replace('.', ','));
-  const parse = (raw: string) => {
-    const trimmed = raw.trim();
-    return trimmed ? Number(trimmed.replace(',', '.')) : undefined;
-  };
-  const invalid = Number.isNaN(parse(text));
-  return (
-    <TextField
-      size="small"
-      label={label}
-      value={text}
-      error={invalid}
-      disabled={disabled}
-      onChange={(e) => {
-        setText(e.target.value);
-        const next = parse(e.target.value);
-        onChange(Number.isNaN(next) ? undefined : next);
-      }}
-      slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-      sx={{ width: 110 }}
-    />
-  );
+/** `null` for an empty field, `undefined` for something that is no number. */
+function parseValue(raw: string): number | null | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const value = Number(trimmed.replace(',', '.'));
+  return Number.isFinite(value) ? value : undefined;
 }
 
 export default function InspectionDeviceCard({
+  inspection,
   device,
   urls,
-  pending = [],
+  uploading,
+  readOnly,
   disabled,
-  defectReported,
+  canRemove,
+  inspectorName,
   onChange,
-  onPendingChange,
-  onRemove,
+  onAddImages,
 }: InspectionDeviceCardProps) {
   const t = useTranslations('atemschutz');
+  const { geraetId } = device;
   const result = deviceResult(device);
-
-  const patchPoint = (id: string, patch: { result?: PointResult; value?: number }) =>
-    onChange({
-      ...device,
-      points: device.points.map((p) => (p.id === id ? { ...p, ...patch } : p)),
-    });
+  const rated = isRated(device);
+  // Finished devices start closed. Decided once: a card that closes under the
+  // finger with the last rating would take the remark field away.
+  const [expanded, setExpanded] = useState(() => !rated && !readOnly);
+  const inspectors = deviceInspectors(inspection, device);
 
   return (
-    <Card variant="outlined" role="group" aria-label={device.label}>
-      <CardContent>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 1 }}>
+    <Accordion
+      variant="outlined"
+      disableGutters
+      expanded={expanded}
+      onChange={(_, next) => setExpanded(next)}
+      role="group"
+      aria-label={device.label}
+      slotProps={{ transition: { unmountOnExit: true } }}
+    >
+      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', width: '100%', pr: 1 }}>
           <Box sx={{ flexGrow: 1 }}>
-            <Typography variant="subtitle1">{device.label}</Typography>
+            <Typography>{device.label}</Typography>
             <Typography variant="caption" color="text.secondary">
-              {t(`typ.${device.typ}`)}
+              {[t(`typ.${device.typ}`), inspectors.join(', ')].filter(Boolean).join(' · ')}
             </Typography>
           </Box>
+          {!rated && result === 'defect' && (
+            <Chip size="small" label={t('pruefung.open')} />
+          )}
           <Chip
             size="small"
             color={result === 'ok' ? 'success' : result === 'defect' ? 'error' : 'default'}
             label={result === 'open' ? t('pruefung.open') : t(`pruefung.result.${result}`)}
           />
-          <Button
-            size="small"
-            startIcon={<DoneAllIcon />}
-            disabled={disabled || device.points.every((p) => p.result)}
-            onClick={() => onChange(setOpenPointsOk(device))}
-          >
-            {t('pruefung.allOk')}
-          </Button>
-          <IconButton
-            aria-label={t('pruefung.removeDevice', { name: device.label })}
-            disabled={disabled}
-            onClick={onRemove}
-          >
-            <DeleteIcon />
-          </IconButton>
         </Stack>
-
+      </AccordionSummary>
+      <AccordionDetails>
         <Stack spacing={1}>
           {device.points.map((point) => (
             <Stack
@@ -137,61 +118,124 @@ export default function InspectionDeviceCard({
               <Typography variant="body2" sx={{ flexGrow: 1, minWidth: 140 }}>
                 {point.label}
               </Typography>
-              {point.unit && (
-                <ValueField
-                  label={point.unit}
-                  value={point.value}
-                  disabled={disabled}
-                  onChange={(value) => patchPoint(point.id, { value })}
-                />
+              {readOnly ? (
+                <Typography
+                  variant="body2"
+                  color={point.result === 'defect' ? 'error' : 'text.secondary'}
+                >
+                  {[
+                    point.value != null ? formatValue(point.value, point.unit) : '',
+                    point.result ? t(`pruefung.result.${point.result}`) : t('pruefung.open'),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Typography>
+              ) : (
+                <>
+                  {point.unit && (
+                    <AutosaveField
+                      size="small"
+                      label={point.unit}
+                      value={point.value == null ? '' : formatValue(point.value)}
+                      disabled={disabled}
+                      isValid={(text) => parseValue(text) !== undefined}
+                      onSave={(text) =>
+                        onChange({
+                          kind: 'value',
+                          geraetId,
+                          pointId: point.id,
+                          value: parseValue(text) ?? null,
+                          inspectorName,
+                        })
+                      }
+                      slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+                      sx={{ width: 110 }}
+                    />
+                  )}
+                  <ToggleButtonGroup
+                    exclusive
+                    size="small"
+                    aria-label={point.label}
+                    disabled={disabled}
+                    value={point.result ?? null}
+                    onChange={(_, next: PointResult | null) =>
+                      onChange({
+                        kind: 'rate',
+                        geraetId,
+                        pointId: point.id,
+                        result: next,
+                        inspectorName,
+                      })
+                    }
+                  >
+                    {POINT_RESULTS.map((value) => (
+                      <ToggleButton key={value} value={value} color={RESULT_COLOR[value]}>
+                        {t(`pruefung.result.${value}`)}
+                      </ToggleButton>
+                    ))}
+                  </ToggleButtonGroup>
+                </>
               )}
-              <ToggleButtonGroup
-                exclusive
-                size="small"
-                aria-label={point.label}
-                disabled={disabled}
-                value={point.result ?? null}
-                onChange={(_, next: PointResult | null) =>
-                  patchPoint(point.id, { result: next ?? undefined })
-                }
-              >
-                {POINT_RESULTS.map((value) => (
-                  <ToggleButton key={value} value={value} color={RESULT_COLOR[value]}>
-                    {t(`pruefung.result.${value}`)}
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
             </Stack>
           ))}
-        </Stack>
 
-        {result === 'defect' && !defectReported && (
-          <Typography variant="caption" color="error">
-            {t('pruefung.defectHint')}
-          </Typography>
-        )}
-        <TextField
-          fullWidth
-          multiline
-          size="small"
-          label={t('pruefung.remark')}
-          value={device.remark ?? ''}
-          disabled={disabled}
-          onChange={(e) => onChange({ ...device, remark: e.target.value })}
-          sx={{ my: 2 }}
-        />
-        <ImagePicker
-          images={device.images ?? []}
-          urls={urls}
-          pending={pending}
-          disabled={disabled}
-          onAdd={(files) => onPendingChange([...pending, ...files])}
-          onRemovePending={(index) => onPendingChange(pending.filter((_, i) => i !== index))}
-          onRemove={(path) =>
-            onChange({ ...device, images: device.images?.filter((p) => p !== path) })
-          }
-        />
-      </CardContent>
-    </Card>
+          {!readOnly && (
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+              <Button
+                size="small"
+                startIcon={<DoneAllIcon />}
+                disabled={disabled || rated}
+                onClick={() => onChange({ kind: 'rateOpenOk', geraetId, inspectorName })}
+              >
+                {t('pruefung.allOk')}
+              </Button>
+              {canRemove && (
+                <Button
+                  size="small"
+                  color="error"
+                  startIcon={<DeleteIcon />}
+                  disabled={disabled}
+                  onClick={() => onChange({ kind: 'removeDevice', geraetId })}
+                >
+                  {t('pruefung.removeDevice')}
+                </Button>
+              )}
+            </Stack>
+          )}
+          {result === 'defect' && !device.mangelId && !readOnly && (
+            <Typography variant="caption" color="error">
+              {t('pruefung.defectHint')}
+            </Typography>
+          )}
+          {readOnly ? (
+            device.remark && <Typography variant="body2">{device.remark}</Typography>
+          ) : (
+            <Box sx={{ py: 1 }}>
+              <AutosaveField
+                fullWidth
+                multiline
+                size="small"
+                label={t('pruefung.remark')}
+                value={device.remark ?? ''}
+                disabled={disabled}
+                onSave={(remark) => onChange({ kind: 'remark', geraetId, remark })}
+              />
+            </Box>
+          )}
+          {(!readOnly || !!device.images?.length) && (
+            <ImagePicker
+              images={device.images ?? []}
+              urls={urls}
+              pending={uploading}
+              loading={!!uploading?.length}
+              readOnly={readOnly}
+              disabled={disabled || !!uploading?.length}
+              onAdd={onAddImages}
+              onRemove={(path) => onChange({ kind: 'removeImage', geraetId, path })}
+            />
+          )}
+        </Stack>
+      </AccordionDetails>
+    </Accordion>
   );
 }

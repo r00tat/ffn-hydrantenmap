@@ -4,21 +4,21 @@ import { describe, expect, it } from 'vitest';
 import type { AtemschutzGeraet } from './atemschutz';
 import {
   addMonths,
-  buildInspection,
+  applyInspectionChange,
+  closingError,
   computeDueRows,
   DEFAULT_INSPECTION_TYPES,
   defectDescription,
   deviceResult,
-  emptyInspectedDevice,
   INSPECTION_MAX_IMAGES,
   INSPECTION_MAX_IMAGE_BYTES,
   inspectionImagePath,
   sanitizeInspectionImages,
   sanitizeInspectionTypes,
-  setOpenPointsOk,
-  validateInspectionInput,
+  inspectorsOf,
+  startInspection,
   type Inspection,
-  type InspectionInput,
+  type InspectionChange,
   type InspectionType,
 } from './atemschutzInspection';
 
@@ -50,37 +50,23 @@ const MASK: AtemschutzGeraet = {
 
 const ACTOR = { userId: 'u1', userName: 'Max Muster', now: '2026-12-22T10:00:00.000Z' };
 
-function input(over: Partial<InspectionInput> = {}): InspectionInput {
-  return {
-    typeId: 'monat',
-    date: '2026-12-22',
-    inspectorName: ' Max Muster ',
-    devices: [
-      {
-        geraetId: 'm1',
-        points: [
-          { id: 'sicht', result: 'ok' },
-          { id: 'dicht', result: 'ok', value: 3 },
-        ],
-      },
-    ],
-    ...over,
-  };
-}
+const CONTEXT = { groupId: 'ffnd', id: 'p1', type: MONTHLY, geraet: MASK };
+const apply = (start: Inspection, ...changes: InspectionChange[]) =>
+  changes.reduce((state, change) => applyInspectionChange(state, change, CONTEXT), start);
 
-const build = (over: Partial<InspectionInput> = {}) =>
-  buildInspection(input(over), {
-    id: 'p1',
-    groupId: 'ffnd',
-    type: MONTHLY,
-    geraete: new Map([['m1', MASK]]),
-    actor: ACTOR,
-  });
+const started = (date = '2026-12-22') =>
+  apply(startInspection(MONTHLY, date, ACTOR), { kind: 'addDevice', geraetId: 'm1' });
+const rate = (
+  pointId: string,
+  result: 'ok' | 'defect' | 'na' | null,
+  inspectorName = 'Max Muster',
+): InspectionChange => ({ kind: 'rate', geraetId: 'm1', pointId, result, inspectorName });
 
 function inspection(date: string, passed: boolean, over: Partial<Inspection> = {}): Inspection {
-  const base = build({ date });
+  const base = started(date);
   return {
     ...base,
+    status: 'closed',
     id: `${date}-${passed}`,
     devices: [{ ...base.devices[0], passed }],
     passed,
@@ -96,140 +82,121 @@ describe('addMonths', () => {
   });
 });
 
-describe('validateInspectionInput', () => {
-  it('accepts a complete inspection', () => {
-    expect(validateInspectionInput(input(), '2026-12-22')).toEqual([]);
-  });
-
-  it('requires an inspector, a device and a real date that is not in the future', () => {
-    expect(
-      validateInspectionInput(
-        input({ inspectorName: ' ', devices: [], date: '2026-02-30' }),
-        '2026-12-22',
-      ),
-    ).toEqual(['inspectorMissing', 'devicesMissing', 'dateInvalid']);
-    expect(validateInspectionInput(input({ date: '2026-12-24' }), '2026-12-22')).toEqual([
-      'dateInFuture',
-    ]);
-  });
-
-  it('rejects a device that is listed twice', () => {
-    const device = input().devices[0];
-    expect(
-      validateInspectionInput(input({ devices: [device, device] }), '2026-12-22'),
-    ).toEqual(['deviceDuplicate']);
-  });
-});
-
-describe('buildInspection', () => {
-  it('copies labels and units from the inspection type and the device', () => {
-    const doc = build();
-    expect(doc).toMatchObject({
-      typeName: 'Monatsprüfung',
-      inspectorName: 'Max Muster',
-      passed: true,
-      createdBy: 'u1',
-      deleted: false,
-    });
+describe('applyInspectionChange', () => {
+  it('copies label and check points when a device is added', () => {
+    const doc = started();
+    expect(doc).toMatchObject({ status: 'open', typeName: 'Monatsprüfung', createdBy: 'u1' });
+    expect(doc.devices).toHaveLength(1);
     expect(doc.devices[0].label).toContain('MU-1');
     expect(doc.devices[0].points).toEqual([
-      { id: 'sicht', label: 'Sichtprüfung', result: 'ok' },
-      { id: 'dicht', label: 'Dichtheit', unit: 'mbar', result: 'ok', value: 3 },
+      { id: 'sicht', label: 'Sichtprüfung' },
+      { id: 'dicht', label: 'Dichtheit', unit: 'mbar' },
     ]);
   });
 
-  it('fails the inspection when a single point is a defect', () => {
-    const doc = build({
-      devices: [
-        {
-          geraetId: 'm1',
-          points: [
-            { id: 'sicht', result: 'ok' },
-            { id: 'dicht', result: 'defect', value: 12 },
-          ],
-        },
-      ],
+  it('keeps the ratings when a second person scans the same device', () => {
+    const rated = apply(started(), rate('sicht', 'ok'));
+    expect(apply(rated, { kind: 'addDevice', geraetId: 'm1' })).toBe(rated);
+  });
+
+  it('merges the work of two people on one device and records both names', () => {
+    const doc = apply(
+      started(),
+      rate('sicht', 'ok', ' Max Muster '),
+      { kind: 'value', geraetId: 'm1', pointId: 'dicht', value: 3, inspectorName: 'Eva Beispiel' },
+      rate('dicht', 'ok', 'Eva Beispiel'),
+    );
+    expect(doc.devices[0]).toMatchObject({
+      passed: true,
+      inspectorNames: ['Max Muster', 'Eva Beispiel'],
+      points: [{ result: 'ok' }, { result: 'ok', value: 3 }],
     });
-    expect(doc.passed).toBe(false);
+    expect(inspectorsOf(doc)).toEqual(['Max Muster', 'Eva Beispiel']);
+  });
+
+  it('sets only the open points to ok', () => {
+    const doc = apply(started(), rate('dicht', 'defect'), {
+      kind: 'rateOpenOk',
+      geraetId: 'm1',
+      inspectorName: 'Max Muster',
+    });
+    expect(doc.devices[0].points.map((p) => p.result)).toEqual(['ok', 'defect']);
+    expect(deviceResult(doc.devices[0])).toBe('defect');
     expect(doc.devices[0].passed).toBe(false);
   });
 
-  it('rejects missing results, unknown devices and device types without check points', () => {
-    expect(() =>
-      build({ devices: [{ geraetId: 'm1', points: [{ id: 'sicht', result: 'ok' }] }] }),
-    ).toThrow('pointsIncomplete');
-    expect(() => build({ devices: [{ geraetId: 'x', points: [] }] })).toThrow('geraetNotFound');
-    expect(() =>
-      buildInspection(input(), {
-        id: 'p1',
-        groupId: 'ffnd',
-        type: { ...MONTHLY, checks: {} },
-        geraete: new Map([['m1', MASK]]),
-        actor: ACTOR,
-      }),
-    ).toThrow('deviceTypeNotCovered');
+  it('removes the inspector together with the last rating', () => {
+    const doc = apply(started(), rate('sicht', 'ok'), rate('sicht', null));
+    expect(doc.devices[0].inspectorNames).toBeUndefined();
+    expect(doc.devices[0].points[0]).toEqual({ id: 'sicht', label: 'Sichtprüfung' });
   });
 
-  it('does not count a device as passed when every point is not applicable', () => {
-    expect(() =>
-      build({
-        devices: [
-          {
-            geraetId: 'm1',
-            points: [
-              { id: 'sicht', result: 'na' },
-              { id: 'dicht', result: 'na' },
-            ],
-          },
-        ],
-      }),
-    ).toThrow('nothingInspected');
+  it('changes remark and photos of the device or of the inspection', () => {
+    const path = inspectionImagePath('ffnd', 'p1', 'a.jpg');
+    const doc = apply(
+      started(),
+      { kind: 'remark', remark: ' Nach Übung ' },
+      { kind: 'remark', geraetId: 'm1', remark: 'Kratzer' },
+      { kind: 'addImage', geraetId: 'm1', path },
+    );
+    expect(doc.remark).toBe('Nach Übung');
+    expect(doc.devices[0]).toMatchObject({ remark: 'Kratzer', images: [path] });
+    const cleared = apply(
+      doc,
+      { kind: 'remark', remark: '' },
+      { kind: 'removeImage', geraetId: 'm1', path },
+    );
+    // Firestore rejects undefined, the field has to be gone.
+    expect('remark' in cleared).toBe(false);
+    expect(cleared.devices[0].images).toEqual([]);
   });
 
-  it('keeps creator, snapshot and defect link when an inspection is edited', () => {
-    const previous = build();
-    previous.createdBy = 'other';
-    previous.devices[0].mangelId = 'mg1';
-    const doc = buildInspection(input({ remark: 'neu' }), {
-      id: 'p1',
-      groupId: 'ffnd',
-      // The configuration changed in the meantime, the proof must not.
-      type: { ...MONTHLY, name: 'Umbenannt', checks: {} },
-      geraete: new Map(),
-      actor: ACTOR,
-      previous,
-    });
-    expect(doc.createdBy).toBe('other');
-    expect(doc.typeName).toBe('Monatsprüfung');
-    expect(doc.devices[0].label).toBe(previous.devices[0].label);
-    expect(doc.devices[0].mangelId).toBe('mg1');
-    expect(doc.remark).toBe('neu');
+  it('rejects what does not belong to the inspection', () => {
+    const doc = started();
+    expect(() => apply(doc, rate('sicht', 'ok', ' '))).toThrow('inspectorMissing');
+    expect(() => apply(doc, rate('sicht', 'x' as 'ok'))).toThrow('saveFailed');
+    expect(() => apply(doc, { ...rate('sicht', 'ok'), geraetId: 'x' } as InspectionChange)).toThrow(
+      'deviceGone',
+    );
+    expect(() => apply(doc, { kind: 'addDevice', geraetId: 'x' })).toThrow('geraetNotFound');
+    expect(() => apply(doc, { kind: 'addImage', path: 'bugReports/x/a.png' })).toThrow(
+      'saveFailed',
+    );
+    expect(() => apply(doc, { kind: 'date', date: '2026-02-30' })).toThrow('dateInvalid');
+    expect(() => apply(doc, { kind: 'other' } as unknown as InspectionChange)).toThrow(
+      'saveFailed',
+    );
   });
 });
 
-describe('form helpers', () => {
-  it('sets only open points to ok', () => {
-    const device = emptyInspectedDevice(MASK, MONTHLY);
-    expect(deviceResult(device)).toBe('open');
-    device.points[1].result = 'defect';
-    const filled = setOpenPointsOk(device);
-    expect(filled.points.map((p) => p.result)).toEqual(['ok', 'defect']);
-    expect(deviceResult(filled)).toBe('defect');
+describe('closingError', () => {
+  const today = '2026-12-22';
+
+  it('accepts a complete inspection, also with a defect', () => {
+    expect(closingError(apply(started(), rate('sicht', 'ok'), rate('dicht', 'defect')), today)).toBe(
+      undefined,
+    );
   });
 
+  it('names what is missing', () => {
+    expect(closingError(startInspection(MONTHLY, today, ACTOR), today)).toBe('devicesMissing');
+    // A defect does not finish a device: the other points are still open.
+    expect(closingError(apply(started(), rate('sicht', 'defect')), today)).toBe('pointsIncomplete');
+    expect(closingError(started('2026-12-23'), today)).toBe('dateInFuture');
+    expect(closingError(apply(started(), rate('sicht', 'na'), rate('dicht', 'na')), today)).toBe(
+      'nothingInspected',
+    );
+  });
+});
+
+describe('defectDescription', () => {
   it('describes the failed points of a defect', () => {
-    const doc = build({
-      devices: [
-        {
-          geraetId: 'm1',
-          remark: 'Dichtlippe rissig',
-          points: [
-            { id: 'sicht', result: 'ok' },
-            { id: 'dicht', result: 'defect', value: 12.5 },
-          ],
-        },
-      ],
-    });
+    const doc = apply(
+      started(),
+      rate('dicht', 'defect'),
+      { kind: 'value', geraetId: 'm1', pointId: 'dicht', value: 12.5, inspectorName: 'X' },
+      { kind: 'remark', geraetId: 'm1', remark: 'Dichtlippe rissig' },
+    );
     expect(defectDescription(doc, doc.devices[0])).toBe(
       'Monatsprüfung 22.12.2026: Dichtheit (12,5 mbar) – Dichtlippe rissig',
     );
@@ -268,6 +235,10 @@ describe('computeDueRows', () => {
     const failed = inspection('2026-12-10', false, { createdAt: '2026-12-10T08:00:00Z' });
     const passed = inspection('2026-12-10', true, { createdAt: '2026-12-10T09:00:00Z' });
     expect(rows([passed, failed])[0].status).toBe('ok');
+  });
+
+  it('does not count an inspection that is still open', () => {
+    expect(rows([inspection('2026-12-01', true, { status: 'open' })])[0].status).toBe('never');
   });
 
   it('ignores deleted inspections, retired devices and types without an interval', () => {
@@ -318,16 +289,12 @@ describe('cylinder material', () => {
   });
 
   it('rejects a cylinder in the pressure test of the other material', () => {
+    const type = DEFAULT_INSPECTION_TYPES.find((e) => e.id === 'flaschendruck') as InspectionType;
     expect(() =>
-      buildInspection(
-        input({ devices: [{ geraetId: 'f1', points: [{ id: 'druckpruefung', result: 'ok' }] }] }),
-        {
-          id: 'p1',
-          groupId: 'ffnd',
-          type: DEFAULT_INSPECTION_TYPES.find((e) => e.id === 'flaschendruck') as InspectionType,
-          geraete: new Map([['f1', cylinder({ material: 'Stahl' })]]),
-          actor: ACTOR,
-        },
+      applyInspectionChange(
+        startInspection(type, '2026-12-22', ACTOR),
+        { kind: 'addDevice', geraetId: 'f1' },
+        { ...CONTEXT, type, geraet: cylinder({ material: 'Stahl' }) },
       ),
     ).toThrow('deviceTypeNotCovered');
   });

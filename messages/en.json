@@ -317,13 +317,10 @@
         "protokoll": "Log",
         "faelligkeit": "Due"
       },
-      "add": "Record inspection",
-      "edit": "Edit inspection",
       "delete": "Delete inspection",
       "deleteConfirm": "Really delete the {type} of {date}? Reported defects remain.",
-      "empty": "No inspections recorded.",
+      "empty": "No closed inspections.",
       "type": "Inspection type",
-      "typeLocked": "The inspection type is fixed once a device has been added.",
       "allTypes": "All inspection types",
       "year": "Year",
       "date": "Date",
@@ -333,22 +330,19 @@
       "resultLabel": "Result",
       "addDevice": "Add device",
       "addDeviceHint": "Scan or type, confirm with Enter",
-      "removeDevice": "Remove {name}",
+      "removeDevice": "Remove device",
       "deviceNotFound": "No matching device for “{code}” in this inspection type.",
       "deviceAlreadyListed": "{name} is already listed.",
       "deviceCount": "{count, plural, one {One device} other {# devices}}",
       "defectCount": "{count, plural, one {One defect} other {# defects}}",
       "allOk": "Set open points to OK",
-      "measured": "Measured value",
       "open": "open",
       "result": {
         "ok": "OK",
         "defect": "Defect",
         "na": "n/a"
       },
-      "defectHint": "A defect will be reported when you save.",
-      "draftRestored": "An unsaved inspection was restored. You need to add photos again.",
-      "draftDiscard": "Discard",
+      "defectHint": "A defect will be reported when the inspection is closed.",
       "pdf": "PDF",
       "yearPdf": "Annual report {year} (PDF)",
       "settingsLink": "Configure inspection types",
@@ -403,10 +397,9 @@
       },
       "errors": {
         "saveFailed": "Saving failed.",
-        "inspectorMissing": "Please enter who carried out the inspection.",
+        "inspectorMissing": "Please enter a name under “I inspect as”.",
         "devicesMissing": "Please add at least one device.",
         "tooManyDevices": "Too many devices in one inspection.",
-        "deviceDuplicate": "A device is listed twice.",
         "dateInvalid": "The date is invalid.",
         "dateInFuture": "The date is in the future.",
         "typeMissing": "This inspection type no longer exists.",
@@ -423,7 +416,33 @@
         "uploadFailed": "A photo could not be uploaded.",
         "notInGroup": "No access to this fire department.",
         "notPermitted": "You need the role breathing apparatus officer in this group.",
-        "notLoggedIn": "Not signed in or not authorized."
+        "notLoggedIn": "Not signed in or not authorized.",
+        "inspectionClosed": "This inspection is already closed.",
+        "inspectionOpen": "The inspection is not closed yet.",
+        "inspectionChanged": "Somebody has just changed the inspection. Please check it and close it again.",
+        "deviceGone": "This device has been removed from the inspection meanwhile.",
+        "removeNotPermitted": "Only a breathing apparatus officer can remove a device that has been inspected.",
+        "tooManyImages": "No more photos are possible here."
+      },
+      "start": "Start inspection",
+      "running": "Inspections in progress",
+      "statusOpen": "in progress",
+      "progress": "{rated} of {total} devices inspected",
+      "back": "All inspections",
+      "saving": "Saving …",
+      "saved": "Everything saved",
+      "inspectAs": "I inspect as",
+      "closedBy": "Closed by",
+      "remarkGeneral": "Remark on the inspection",
+      "close": "Close inspection",
+      "closeConfirm": "Close the inspection with {devices, plural, one {one device} other {# devices}}? {defects, plural, =0 {No device has a defect.} one {A defect will be reported for one device unless already done.} other {Defects will be reported for # devices unless already done.}}",
+      "closeHint": "Only a breathing apparatus officer can close the inspection.",
+      "reopen": "Reopen",
+      "filterLabel": "Filter devices",
+      "filter": {
+        "all": "All ({count})",
+        "open": "Open ({count})",
+        "defect": "Defect ({count})"
       }
     },
     "filter": {
@@ -5132,7 +5151,7 @@
       },
       "atemschutzwart": {
         "name": "Breathing apparatus officer",
-        "description": "Records inspections of the breathing apparatus and configures the inspection types of the group."
+        "description": "Starts and closes inspections of the breathing apparatus and configures the inspection types of the group. Every member works on an inspection in progress."
       },
       "kostenersatz": {
         "name": "Cost recovery",

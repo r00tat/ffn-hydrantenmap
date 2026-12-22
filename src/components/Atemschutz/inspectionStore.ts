@@ -1,10 +1,12 @@
 import 'server-only';
 
+import type { DocumentSnapshot } from 'firebase-admin/firestore';
 import {
   allInspectionImages,
   DEFAULT_INSPECTION_TYPES,
   INSPECTION_COLLECTION_ID,
   INSPECTION_TYPES_DOC,
+  isOpen,
   type Inspection,
   type InspectionType,
 } from '../../common/atemschutzInspection';
@@ -41,9 +43,12 @@ export async function loadInspectionTypes(groupId: string): Promise<InspectionTy
   return (doc.data()?.types as InspectionType[] | undefined) ?? DEFAULT_INSPECTION_TYPES;
 }
 
-/** The inspection, or an error key: a deleted one counts as missing. */
 export async function loadInspection(groupId: string, id: string): Promise<Inspection> {
-  const doc = await inspectionRef(groupId).doc(id).get();
+  return asInspection(await inspectionRef(groupId).doc(id).get());
+}
+
+/** The inspection, or an error key: a deleted one counts as missing. */
+export function asInspection(doc: DocumentSnapshot): Inspection {
   const data = doc.data() as Inspection | undefined;
   if (!doc.exists || !data || data.deleted) throw new Error('inspectionGone');
   return { ...data, id: doc.id };
@@ -60,7 +65,7 @@ export async function loadInspectionsOfYear(
     .get();
   return snapshot.docs
     .map((d) => ({ ...(d.data() as Inspection), id: d.id }))
-    .filter((i) => !i.deleted);
+    .filter((i) => !i.deleted && !isOpen(i));
 }
 
 /**

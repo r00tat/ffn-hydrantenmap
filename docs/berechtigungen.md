@@ -48,7 +48,7 @@ halten. Umbenennen ist eine Datenmigration.
 | `kostenersatz.use` | Kostenersatz an Einsätzen der Gruppe (Berechnung, PDF, Mail), Füllungen verrechnen, Mailvorlagen |
 | `kennzeichen.query` | ÖBFV-Kennzeichenabfrage mit dem Token der Gruppe (siehe [Kennzeichenabfrage je Gruppe](#kennzeichenabfrage-je-gruppe)) |
 | `risikoobjekte.manage` | Risikoobjekte der Gruppe: anlegen, bearbeiten, an Gruppen freigeben, Unterlagen hochladen und löschen, Texterkennung (siehe [objektplaene.md](objektplaene.md#freigabe-an-gruppen)) |
-| `atemschutz.pruefen` | Prüfungen der Atemschutzgeräte erfassen, ändern und löschen, Prüfarten einstellen (siehe [atemschutz-pruefungen.md](atemschutz-pruefungen.md)) |
+| `atemschutz.pruefen` | Prüfungen der Atemschutzgeräte starten, abschließen, wieder öffnen und löschen, Prüfarten einstellen; an einer offenen Prüfung arbeitet jedes Mitglied mit (siehe [atemschutz-pruefungen.md](atemschutz-pruefungen.md)) |
 | `gruppe.manage` | Stammdaten, Share-Links, Atemschutz-Admin, Wochenbericht, Mängel löschen, PDF-Import, fremde Füllungen korrigieren |
 | `rollen.assign` | Rollen in dieser Gruppe vergeben (siehe [Wer vergibt was](#wer-vergibt-was)) |
 

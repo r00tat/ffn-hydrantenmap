@@ -3,19 +3,30 @@
 import { useEffect, useState } from 'react';
 import { inspectionImageUrls } from './inspectionActions';
 
-/** Signed URLs of the photos; loads only when `inspectionId` is set. */
-export default function useInspectionImageUrls(groupId: string, inspectionId?: string) {
-  const [urls, setUrls] = useState<Record<string, string>>();
+/**
+ * Signed URLs of the photos. Asks again as soon as a path without a URL shows
+ * up — while an inspection is open, others add photos at any time.
+ */
+export default function useInspectionImageUrls(
+  groupId: string,
+  inspectionId: string,
+  paths: string[],
+) {
+  const [urls, setUrls] = useState<Record<string, string>>({});
   const [loadError, setLoadError] = useState(false);
+  const missing = paths.filter((path) => !urls[path]).join('\n');
 
   useEffect(() => {
-    if (!inspectionId) return;
+    if (!missing) return;
     let active = true;
     inspectionImageUrls(groupId, inspectionId)
       .then((result) => {
         if (!active) return;
-        if (result.success && result.urls) setUrls(result.urls);
-        else setLoadError(true);
+        if (result.success && result.urls) {
+          const loaded = result.urls;
+          setUrls((prev) => ({ ...prev, ...loaded }));
+        }
+        setLoadError(!result.success);
       })
       .catch(() => {
         if (active) setLoadError(true);
@@ -23,7 +34,7 @@ export default function useInspectionImageUrls(groupId: string, inspectionId?: s
     return () => {
       active = false;
     };
-  }, [groupId, inspectionId]);
+  }, [groupId, inspectionId, missing]);
 
-  return { urls: urls ?? {}, loading: !!inspectionId && !urls && !loadError, loadError };
+  return { urls, loadError: loadError && !!missing };
 }

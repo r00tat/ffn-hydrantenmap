@@ -147,6 +147,7 @@ export const APP_SHELL_EXCLUDED_ROUTES: Readonly<Record<string, string>> = {
   '/admin': 'Verwaltung über Server Actions, nur mit Netz und nur für Admins.',
   '/undefined': 'Auffangseite für fehlerhafte Links, kein Navigationsziel.',
   '/atemschutz/verrechnung/[rechnungId]': 'Dynamische ID, beim Vorwärmen unbekannt.',
+  '/atemschutz/pruefungen/[groupId]': 'Dynamische IDs, und gespeichert wird nur mit Netz.',
   '/fahrtenbuch/[groupId]': 'Dynamische IDs, beim Vorwärmen unbekannt.',
   '/groups/[groupId]': 'Dynamische ID; „Mitglieder und Rollen“ schreibt nur über Server Actions, also nur mit Netz.',
   '/fahrtenbuch/teilen': 'Gastseite mit Token, NetworkOnly-Regel im Worker.',

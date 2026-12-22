@@ -1,7 +1,8 @@
 /**
  * Recurring inspections of breathing apparatus — types and pure logic.
  *
- * An inspection covers several devices (apparatus, mask, cylinders) and is a
+ * An inspection is started, filled by several people at the same time and then
+ * closed. It covers several devices (apparatus, mask, cylinders) and is a
  * proof for the official audit: device names and check points are copied into
  * the document, so a later change of the master data or the inspection types
  * does not rewrite what was inspected. Background: docs/atemschutz-pruefungen.md.
@@ -54,7 +55,8 @@ export interface InspectionType {
 }
 
 export interface InspectedPoint extends CheckPoint {
-  result: PointResult;
+  /** Missing while nobody has rated the point. */
+  result?: PointResult;
   value?: number;
 }
 
@@ -64,23 +66,35 @@ export interface InspectedDevice {
   label: string;
   points: InspectedPoint[];
   passed: boolean;
+  /** Everyone who rated a point of this device. */
+  inspectorNames?: string[];
   remark?: string;
   images?: string[];
   /** Defect created from this result (`groups/{groupId}/mangel`). */
   mangelId?: string;
 }
 
+export type InspectionStatus = 'open' | 'closed';
+
 export interface Inspection {
   id?: string;
+  /** Only a closed inspection is a proof. Missing: closed. */
+  status?: InspectionStatus;
+  /** Counts the changes; tells a client whether a snapshot contains its own. */
+  revision?: number;
   typeId: string;
   typeName: string;
   /** Calendar day `YYYY-MM-DD`, without a time zone. */
   date: string;
-  inspectorName: string;
+  /** Only in inspections without `inspectorNames` at the devices. */
+  inspectorName?: string;
   remark?: string;
   images?: string[];
   devices: InspectedDevice[];
   passed: boolean;
+  closedAt?: string;
+  closedBy?: string;
+  closedByName?: string;
   /** Soft delete: a proof disappears from the lists, not from the database. */
   deleted: boolean;
   deletedAt?: string;
@@ -92,31 +106,34 @@ export interface Inspection {
   updatedBy: string;
 }
 
-export interface InspectionDeviceInput {
-  geraetId: string;
-  points: { id: string; result?: PointResult; value?: number }[];
-  remark?: string;
-  images?: string[];
-}
-
-export interface InspectionInput {
-  typeId: string;
-  date: string;
-  inspectorName: string;
-  remark?: string;
-  images?: string[];
-  devices: InspectionDeviceInput[];
-}
-
-/** Form state: like `InspectedDevice`, but a point may still be open. */
-export interface DeviceDraft {
-  geraetId: string;
-  typ: AtemschutzGeraetTyp;
-  label: string;
-  points: (CheckPoint & { result?: PointResult; value?: number })[];
-  remark?: string;
-  images?: string[];
-}
+/**
+ * One step of the work on an open inspection. Small steps instead of the whole
+ * document: the server applies each to the current state, so two people never
+ * overwrite each other. `null` clears a rating or a value.
+ */
+export type InspectionChange =
+  | { kind: 'addDevice'; geraetId: string }
+  | { kind: 'removeDevice'; geraetId: string }
+  | {
+      kind: 'rate';
+      geraetId: string;
+      pointId: string;
+      result: PointResult | null;
+      inspectorName: string;
+    }
+  | {
+      kind: 'value';
+      geraetId: string;
+      pointId: string;
+      value: number | null;
+      inspectorName: string;
+    }
+  | { kind: 'rateOpenOk'; geraetId: string; inspectorName: string }
+  /** Without `geraetId`: remark or photo of the inspection itself. */
+  | { kind: 'remark'; geraetId?: string; remark: string }
+  | { kind: 'addImage'; geraetId?: string; path: string }
+  | { kind: 'removeImage'; geraetId?: string; path: string }
+  | { kind: 'date'; date: string };
 
 // Normal and positive pressure masks are one device type: the inspector marks
 // the point of the other variant as not applicable.
@@ -347,40 +364,40 @@ export function checkPointsFor(
 export function emptyInspectedDevice(
   geraet: AtemschutzGeraet,
   type: InspectionType,
-): DeviceDraft {
+): InspectedDevice {
   return {
     geraetId: geraet.id as string,
     typ: geraet.typ,
     label: geraetLabel(geraet),
     points: checkPointsFor(type, geraet).map((point) => ({ ...point })),
+    passed: false,
   };
 }
 
-export function setOpenPointsOk(device: DeviceDraft): DeviceDraft {
-  return {
-    ...device,
-    points: device.points.map((p) => (p.result ? p : { ...p, result: 'ok' as const })),
-  };
-}
-
-export function deviceResult(device: Pick<DeviceDraft, 'points'>): 'open' | 'defect' | 'ok' {
+export function deviceResult(device: Pick<InspectedDevice, 'points'>): 'open' | 'defect' | 'ok' {
   if (device.points.some((p) => p.result === 'defect')) return 'defect';
   return device.points.some((p) => !p.result) ? 'open' : 'ok';
 }
 
-/** Error keys of the header fields; `today` is the latest allowed day. */
-export function validateInspectionInput(input: InspectionInput, today: string): string[] {
-  const errors: string[] = [];
-  if (!input.inspectorName?.trim()) errors.push('inspectorMissing');
-  const devices = Array.isArray(input.devices) ? input.devices : [];
-  if (devices.length === 0) errors.push('devicesMissing');
-  if (devices.length > INSPECTION_MAX_DEVICES) errors.push('tooManyDevices');
-  if (new Set(devices.map((d) => d.geraetId)).size !== devices.length) {
-    errors.push('deviceDuplicate');
-  }
-  if (!isCalendarDay(input.date)) errors.push('dateInvalid');
-  else if (input.date > today) errors.push('dateInFuture');
-  return errors;
+/** Every point is rated, whatever the result. */
+export function isRated(device: Pick<InspectedDevice, 'points'>): boolean {
+  return device.points.every((p) => p.result);
+}
+
+export function isOpen(inspection: Pick<Inspection, 'status'>): boolean {
+  return inspection.status === 'open';
+}
+
+export function deviceInspectors(
+  inspection: Pick<Inspection, 'inspectorName'>,
+  device: Pick<InspectedDevice, 'inspectorNames'>,
+): string[] {
+  return device.inspectorNames ?? (inspection.inspectorName ? [inspection.inspectorName] : []);
+}
+
+/** Everyone who took part, each name once. */
+export function inspectorsOf(inspection: Pick<Inspection, 'inspectorName' | 'devices'>): string[] {
+  return [...new Set(inspection.devices.flatMap((d) => deviceInspectors(inspection, d)))];
 }
 
 export interface InspectionActor {
@@ -389,78 +406,171 @@ export interface InspectionActor {
   now: string;
 }
 
-export interface BuildInspectionContext {
-  id: string;
-  groupId: string;
-  type: InspectionType;
-  geraete: Map<string, AtemschutzGeraet>;
-  actor: InspectionActor;
-  /** The stored document when editing; its snapshots win over today's master data. */
-  previous?: Inspection;
-}
-
-/** Throws an `Error` whose message is an error key. */
-export function buildInspection(
-  input: InspectionInput,
-  { id, groupId, type, geraete, actor, previous }: BuildInspectionContext,
+export function startInspection(
+  type: InspectionType,
+  date: string,
+  actor: InspectionActor,
 ): Inspection {
-  const devices = input.devices.map((deviceInput): InspectedDevice => {
-    const before = previous?.devices.find((d) => d.geraetId === deviceInput.geraetId);
-    const geraet = geraete.get(deviceInput.geraetId);
-    if (!before && !geraet) throw new Error('geraetNotFound');
-    const typ = before?.typ ?? (geraet as AtemschutzGeraet).typ;
-    const checks: CheckPoint[] = before
-      ? before.points.map(({ id: pointId, label, unit }) => ({
-          id: pointId,
-          label,
-          ...(unit ? { unit } : {}),
-        }))
-      : checkPointsFor(type, geraet as AtemschutzGeraet);
-    if (checks.length === 0) throw new Error('deviceTypeNotCovered');
-
-    const points = checks.map((check): InspectedPoint => {
-      const entry = deviceInput.points?.find((p) => p.id === check.id);
-      if (!entry?.result || !POINT_RESULTS.includes(entry.result)) {
-        throw new Error('pointsIncomplete');
-      }
-      const hasValue = check.unit && typeof entry.value === 'number' && Number.isFinite(entry.value);
-      return { ...check, result: entry.result, ...(hasValue ? { value: entry.value } : {}) };
-    });
-    // Only "not applicable" would let an uninspected device count as passed.
-    if (points.every((p) => p.result === 'na')) throw new Error('nothingInspected');
-
-    const remark = deviceInput.remark?.trim();
-    const images = sanitizeInspectionImages(deviceInput.images, groupId, id);
-    return {
-      geraetId: deviceInput.geraetId,
-      typ,
-      label: before?.label ?? geraetLabel(geraet as AtemschutzGeraet),
-      points,
-      passed: points.every((p) => p.result !== 'defect'),
-      ...(remark ? { remark } : {}),
-      ...(images.length > 0 ? { images } : {}),
-      ...(before?.mangelId ? { mangelId: before.mangelId } : {}),
-    };
-  });
-
-  const remark = input.remark?.trim();
-  const images = sanitizeInspectionImages(input.images, groupId, id);
   return {
-    typeId: previous?.typeId ?? type.id,
-    typeName: previous?.typeName ?? type.name,
-    date: input.date,
-    inspectorName: input.inspectorName.trim(),
-    ...(remark ? { remark } : {}),
-    ...(images.length > 0 ? { images } : {}),
-    devices,
-    passed: devices.every((d) => d.passed),
+    status: 'open',
+    revision: 0,
+    typeId: type.id,
+    typeName: type.name,
+    date,
+    devices: [],
+    passed: false,
     deleted: false,
-    createdAt: previous?.createdAt ?? actor.now,
-    createdBy: previous?.createdBy ?? actor.userId,
-    createdByName: previous?.createdByName ?? actor.userName,
+    createdAt: actor.now,
+    createdBy: actor.userId,
+    createdByName: actor.userName,
     updatedAt: actor.now,
     updatedBy: actor.userId,
   };
+}
+
+const MAX_REMARK_LENGTH = 2000;
+const MAX_NAME_LENGTH = 200;
+
+export interface ChangeContext {
+  groupId: string;
+  id: string;
+  /** Needed for `addDevice` only. */
+  type?: InspectionType;
+  geraet?: AtemschutzGeraet;
+}
+
+/**
+ * Applies one change and returns the new state; throws an error key. Used by
+ * the server inside its transaction and by the client to show a change before
+ * the server has answered.
+ */
+export function applyInspectionChange(
+  inspection: Inspection,
+  change: InspectionChange,
+  { groupId, id, type, geraet }: ChangeContext,
+): Inspection {
+  const patchDevice = (
+    geraetId: string,
+    patch: (device: InspectedDevice) => InspectedDevice,
+  ): Inspection => {
+    if (!inspection.devices.some((d) => d.geraetId === geraetId)) throw new Error('deviceGone');
+    return {
+      ...inspection,
+      devices: inspection.devices.map((d) => (d.geraetId === geraetId ? patch(d) : d)),
+    };
+  };
+  const patchPoints = (
+    geraetId: string,
+    rawName: string,
+    patch: (point: InspectedPoint) => InspectedPoint,
+    /** Taking back a rating does not make somebody an inspector. */
+    clearing = false,
+  ): Inspection => {
+    const name = String(rawName ?? '')
+      .trim()
+      .slice(0, MAX_NAME_LENGTH);
+    if (!name) throw new Error('inspectorMissing');
+    return patchDevice(geraetId, (device) => {
+      const { inspectorNames, ...rest } = device;
+      const points = device.points.map(patch);
+      const touched = points.some((p) => p.result || p.value != null);
+      const names = [...new Set([...(inspectorNames ?? []), ...(clearing ? [] : [name])])];
+      return {
+        ...rest,
+        points,
+        passed: deviceResult({ points }) === 'ok',
+        ...(touched ? { inspectorNames: names } : {}),
+      };
+    });
+  };
+  /** Changes remark or photos of a device or of the inspection itself. */
+  const patchNotes = (
+    geraetId: string | undefined,
+    patch: <T extends { remark?: string; images?: string[] }>(target: T) => T,
+  ): Inspection => (geraetId ? patchDevice(geraetId, patch) : patch(inspection));
+
+  switch (change.kind) {
+    case 'addDevice': {
+      // Two people scanned the same device: the first one wins.
+      if (inspection.devices.some((d) => d.geraetId === change.geraetId)) return inspection;
+      if (inspection.devices.length >= INSPECTION_MAX_DEVICES) throw new Error('tooManyDevices');
+      if (!type) throw new Error('typeMissing');
+      if (!geraet || geraet.id !== change.geraetId) throw new Error('geraetNotFound');
+      const device = emptyInspectedDevice(geraet, type);
+      if (device.points.length === 0) throw new Error('deviceTypeNotCovered');
+      // Latest device first: it is the one in the inspector's hands.
+      return { ...inspection, devices: [device, ...inspection.devices] };
+    }
+    case 'removeDevice':
+      return {
+        ...inspection,
+        devices: inspection.devices.filter((d) => d.geraetId !== change.geraetId),
+      };
+    case 'rate': {
+      const { result } = change;
+      if (result !== null && !POINT_RESULTS.includes(result)) throw new Error('saveFailed');
+      return patchPoints(change.geraetId, change.inspectorName, (point) => {
+        if (point.id !== change.pointId) return point;
+        const { result: _old, ...rest } = point;
+        return result ? { ...rest, result } : rest;
+      }, result === null);
+    }
+    case 'value': {
+      const { value } = change;
+      if (value !== null && !Number.isFinite(value)) throw new Error('saveFailed');
+      return patchPoints(change.geraetId, change.inspectorName, (point) => {
+        if (point.id !== change.pointId || !point.unit) return point;
+        const { value: _old, ...rest } = point;
+        return value === null ? rest : { ...rest, value };
+      }, value === null);
+    }
+    case 'rateOpenOk':
+      return patchPoints(change.geraetId, change.inspectorName, (point) =>
+        point.result ? point : { ...point, result: 'ok' },
+      );
+    case 'remark': {
+      const text = String(change.remark ?? '')
+        .trim()
+        .slice(0, MAX_REMARK_LENGTH);
+      return patchNotes(change.geraetId, (target) => {
+        const next = { ...target };
+        delete next.remark;
+        if (text) next.remark = text;
+        return next;
+      });
+    }
+    case 'addImage':
+      return patchNotes(change.geraetId, (target) => {
+        const images = target.images ?? [];
+        if (images.length >= INSPECTION_MAX_IMAGES) throw new Error('tooManyImages');
+        const next = sanitizeInspectionImages([...images, change.path], groupId, id);
+        if (!next.includes(change.path)) throw new Error('saveFailed');
+        return { ...target, images: next };
+      });
+    case 'removeImage':
+      return patchNotes(change.geraetId, (target) => ({
+        ...target,
+        images: (target.images ?? []).filter((path) => path !== change.path),
+      }));
+    case 'date':
+      if (!isCalendarDay(change.date)) throw new Error('dateInvalid');
+      return { ...inspection, date: change.date };
+    default:
+      throw new Error('saveFailed');
+  }
+}
+
+/** Why the inspection cannot be closed yet; `today` is the latest allowed day. */
+export function closingError(inspection: Inspection, today: string): string | undefined {
+  if (inspection.devices.length === 0) return 'devicesMissing';
+  if (!isCalendarDay(inspection.date)) return 'dateInvalid';
+  if (inspection.date > today) return 'dateInFuture';
+  if (!inspection.devices.every(isRated)) return 'pointsIncomplete';
+  // Only "not applicable" would let an uninspected device count as passed.
+  if (inspection.devices.some((d) => d.points.every((p) => p.result === 'na'))) {
+    return 'nothingInspected';
+  }
+  return undefined;
 }
 
 /** "Dichtheit (12,5 mbar), Ventil – remark" */
@@ -512,7 +622,7 @@ export function computeDueRows(
 ): DueRow[] {
   const history = new Map<string, { date: string; passed: boolean }[]>();
   const sorted = inspections
-    .filter((i) => !i.deleted)
+    .filter((i) => !i.deleted && !isOpen(i))
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
   for (const inspection of sorted) {
     for (const device of inspection.devices) {
