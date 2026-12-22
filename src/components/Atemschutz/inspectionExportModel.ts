@@ -12,11 +12,11 @@ import {
   type AtemschutzGeraetTyp,
 } from '../../common/atemschutz';
 import {
-  checkPointsFor,
   defectSummary,
   deviceInspectors,
   formatDay,
   isOpen,
+  isRequired,
   type InspectedDevice,
   type Inspection,
   type InspectionType,
@@ -55,10 +55,10 @@ export function buildInspectionYearExport(
   const typeNames = new Map(input.types.filter((e) => e.active).map((e) => [e.id, e.name]));
   const hits = new Map<string, Hit[]>();
   const devices = new Map<string, Pick<InspectedDevice, 'label' | 'typ'>>();
-  /** Inspection types that apply to a device; decides between "–" and an empty cell. */
+  /** Inspection types a device has to pass; decides between "–" and an empty cell. */
   const covered = new Map<string, Set<string>>();
   for (const geraet of input.geraete) {
-    const applicable = input.types.filter((e) => e.active && checkPointsFor(e, geraet).length > 0);
+    const applicable = input.types.filter((e) => e.active && isRequired(e, geraet));
     if (geraet.active !== false && applicable.length > 0) {
       covered.set(geraet.id as string, new Set(applicable.map((e) => e.id)));
       devices.set(geraet.id as string, { label: geraetLabel(geraet), typ: geraet.typ });

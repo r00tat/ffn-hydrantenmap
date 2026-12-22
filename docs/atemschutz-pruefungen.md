@@ -90,9 +90,9 @@ deren Fristen laut Dokument Dräger, Interspiro und MSA autorisiert haben.
 
 | Prüfart | Intervall | Geräte |
 | --- | --- | --- |
-| Monatsprüfung | 1 Monat | Pressluftatmer, Flaschen |
+| Monatsprüfung | 1 Monat | Pressluftatmer, Flaschen; Masken nur bei Bedarf |
 | Prüfung nach Gebrauch | keines | alle |
-| Jahresprüfung | 12 Monate | Pressluftatmer mit Lungenautomat, Masken |
+| Jahresprüfung | 12 Monate | Pressluftatmer mit Lungenautomat, Masken; Flaschen nur bei Bedarf |
 | O-Ring Hochdruckanschluss | 2 Jahre | Pressluftatmer |
 | Teiletausch Maske und Lungenautomat | 5 Jahre | Masken, Pressluftatmer |
 | Grundüberholung | 10 Jahre | Pressluftatmer |
@@ -115,6 +115,14 @@ Normal- und Überdruck sind kein eigenes Merkmal des Geräts. Die Punkte, die nu
 eine Variante betreffen, tragen sie im Namen; bei der anderen ist „entfällt" zu
 wählen.
 
+### Mitprüfen ohne Frist (`optional`)
+
+Bei einer Prüfung liegen Pressluftatmer, Maske und Flasche zusammen auf dem
+Tisch, ihre Fristen sind aber verschieden: Masken sind jährlich zu prüfen, nicht
+monatlich. Gerätetypen in `optional` lassen sich deshalb hinzufügen und
+bewerten, werden durch diese Prüfart aber nie fällig. Im Jahresbericht bleibt
+ihre Zelle ohne Prüfung leer.
+
 ### Nur bestimmte Geräte (`only`, `except`)
 
 Stahl und Composite sind derselbe Gerätetyp mit verschiedenen Fristen. Eine
@@ -134,7 +142,8 @@ Abfrage hat deshalb kein Limit — die letzte Druckprüfung liegt Jahre zurück.
   eine Prüfung derselben Art besteht. Ein behobener Eintrag in der Mängelliste
   allein genügt nicht.
 - „Bald fällig" beginnt 30 Tage vorher, bei monatlichen Prüfungen 7 Tage.
-- Prüfarten ohne Intervall und ausgeschiedene Geräte erscheinen nicht.
+- Prüfarten ohne Intervall, Gerätetypen in `optional` und ausgeschiedene Geräte
+  erscheinen nicht.
 
 ## Mangel
 
@@ -175,8 +184,8 @@ signierte URLs wie bei den Mangel-Bildern.
   weil react-pdf alle zugleich im Speicher hält. Fehlende Fotos nennt das Blatt.
 - **Jahresbericht:** im Tabellenlayout des Füllprotokolls. Zuerst je Gerät Anzahl
   und letzter Stand jeder Prüfart — auch für nie geprüfte Geräte —, mit einer
-  Tabelle je Gerätetyp („–" heißt nicht geprüft, leer heißt: Prüfart gilt nicht
-  für dieses Gerät), danach alle Prüfungen nach Datum. Er enthält immer das ganze Jahr, unabhängig vom
+  Tabelle je Gerätetyp („–" heißt nicht geprüft, leer heißt: für dieses
+  Gerät nicht vorgeschrieben), danach alle Prüfungen nach Datum. Er enthält immer das ganze Jahr, unabhängig vom
   Filter der Liste.
 
 ## Was fehlt

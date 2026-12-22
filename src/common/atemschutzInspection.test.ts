@@ -5,6 +5,7 @@ import type { AtemschutzGeraet } from './atemschutz';
 import {
   addMonths,
   applyInspectionChange,
+  checkPointsFor,
   closingError,
   computeDueRows,
   DEFAULT_INSPECTION_TYPES,
@@ -261,6 +262,35 @@ describe('computeDueRows', () => {
       ['m1', 'overdue'],
       ['m2', 'never'],
     ]);
+  });
+});
+
+describe('optional device types', () => {
+  const MIXED: InspectionType = {
+    id: 'mixed',
+    name: 'Monatsprüfung',
+    intervalMonths: 1,
+    active: true,
+    checks: { maske: [{ id: 'sicht', label: 'Sichtprüfung' }] },
+    optional: ['maske'],
+  };
+
+  it('can be inspected but never become due', () => {
+    expect(checkPointsFor(MIXED, MASK)).toHaveLength(1);
+    expect(computeDueRows([MASK], [MIXED], [], '2026-12-22')).toEqual([]);
+  });
+
+  it('are kept only for device types with check points', () => {
+    expect(sanitizeInspectionTypes([{ ...MIXED, optional: ['maske', 'flasche'] }])).toEqual([MIXED]);
+  });
+
+  it('let apparatus, mask and cylinder go into one monthly and yearly inspection', () => {
+    for (const id of ['monat', 'gebrauch', 'jahr']) {
+      const type = DEFAULT_INSPECTION_TYPES.find((entry) => entry.id === id);
+      for (const typ of ['pressluftatmer', 'maske', 'flasche'] as const) {
+        expect(checkPointsFor(type, { typ, bezeichnung: 'x' }), `${id}/${typ}`).not.toEqual([]);
+      }
+    }
   });
 });
 

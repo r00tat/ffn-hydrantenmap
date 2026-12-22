@@ -13,6 +13,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
+import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -312,6 +313,7 @@ export default function InspectionDetailPage({ groupId, id }: { groupId: string;
         {open && (
           <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
             <GeraetAutocomplete
+              grouped
               label={t('pruefung.addDevice')}
               helperText={hint ?? t('pruefung.addDeviceHint')}
               value={search}
@@ -408,12 +410,6 @@ export default function InspectionDetailPage({ groupId, id }: { groupId: string;
           />
         )}
 
-        {error && (
-          <Alert severity="error" onClose={() => setError(undefined)}>
-            {error}
-          </Alert>
-        )}
-
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
           {!open && (
             <OnlineOnly>
@@ -471,6 +467,14 @@ export default function InspectionDetailPage({ groupId, id }: { groupId: string;
         )}
       </Stack>
 
+      {/* Fixed on the screen: the rated device may be far away from the page end. */}
+      {error && (
+        <Snackbar open anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+          <Alert severity="error" variant="filled" onClose={() => setError(undefined)}>
+            {error}
+          </Alert>
+        </Snackbar>
+      )}
       {scannerOpen && (
         <BarcodeScannerDialog
           open

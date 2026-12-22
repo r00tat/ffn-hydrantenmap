@@ -5,11 +5,19 @@ import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { useTranslations } from 'next-intl';
 import {
+  ATEMSCHUTZ_GERAET_TYPEN,
   geraetLabel,
   matchGeraete,
   type AtemschutzGeraet,
+  type AtemschutzGeraetTyp,
 } from '../../common/atemschutz';
+
+/** The few apparatus first, the many cylinders after the masks. */
+const GROUP_ORDER = [
+  ...new Set<AtemschutzGeraetTyp>(['pressluftatmer', 'maske', ...ATEMSCHUTZ_GERAET_TYPEN]),
+];
 
 export interface GeraetAutocompleteProps {
   label: string;
@@ -20,6 +28,11 @@ export interface GeraetAutocompleteProps {
   required?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
+  /**
+   * Lists every match under a heading per device type. Without it the list
+   * ends after the first hits, and a type with many devices hides the others.
+   */
+  grouped?: boolean;
   /** Freitext, ohne dass ein Gerät gewählt wurde. */
   onTextChange: (value: string) => void;
   /** Ein Gerät aus der Liste wurde gewählt. */
@@ -45,16 +58,23 @@ export default function GeraetAutocomplete({
   required,
   disabled,
   autoFocus,
+  grouped,
   onTextChange,
   onGeraetChange,
   onSubmit,
 }: GeraetAutocompleteProps) {
+  const t = useTranslations('atemschutz');
   // Die Vorschläge werden hier berechnet und nicht MUI überlassen: Dessen
   // Standardfilter sieht nur den Anzeigetext, also weder Seriennummer noch
   // Feuerwehr. `filterOptions={(o) => o}` schaltet ihn ab.
   const options = useMemo(
-    () => matchGeraete(geraete, value),
-    [geraete, value],
+    () =>
+      grouped
+        ? matchGeraete(geraete, value, geraete.length).sort(
+            (a, b) => GROUP_ORDER.indexOf(a.typ) - GROUP_ORDER.indexOf(b.typ),
+          )
+        : matchGeraete(geraete, value),
+    [geraete, grouped, value],
   );
 
   return (
@@ -63,6 +83,11 @@ export default function GeraetAutocomplete({
       fullWidth
       disabled={disabled}
       options={options}
+      groupBy={
+        grouped
+          ? (option) => (typeof option === 'string' ? '' : t(`typ.${option.typ}`))
+          : undefined
+      }
       filterOptions={(o) => o}
       inputValue={value}
       // `value={null}`: Das Feld führt seinen Text selbst. Gäbe man ein Gerät

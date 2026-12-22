@@ -131,6 +131,24 @@ function TypeForm({ groupId, initial }: { groupId: string; initial: InspectionTy
                       <Typography variant="subtitle2">
                         {`${t('pruefung.settings.points')}: ${t(`typ.${typ}`)}`}
                       </Typography>
+                      {points.length > 0 && !!type.intervalMonths && (
+                        <FormControlLabel
+                          control={
+                            <Switch
+                              size="small"
+                              checked={!type.optional?.includes(typ)}
+                              onChange={(e) =>
+                                patchType(type.id, {
+                                  optional: e.target.checked
+                                    ? type.optional?.filter((entry) => entry !== typ)
+                                    : [...(type.optional ?? []), typ],
+                                })
+                              }
+                            />
+                          }
+                          label={t('pruefung.settings.due')}
+                        />
+                      )}
                       <Stack spacing={1} sx={{ mt: 1 }}>
                         {points.map((point) => (
                           <Stack key={point.id} direction="row" spacing={1}>

@@ -52,6 +52,11 @@ export interface InspectionType {
   except?: string;
   /** A device type is covered when it has at least one check point. */
   checks: Partial<Record<AtemschutzGeraetTyp, CheckPoint[]>>;
+  /**
+   * Device types that may be inspected along with the others but never become
+   * due, e.g. masks in the monthly inspection.
+   */
+  optional?: AtemschutzGeraetTyp[];
 }
 
 export interface InspectedPoint extends CheckPoint {
@@ -166,6 +171,15 @@ const MASK_POINTS: CheckPoint[] = [
   { id: 'anschluss', label: 'Anschlussstück' },
 ];
 
+const CYLINDER_POINTS: CheckPoint[] = [
+  { id: 'sicht', label: 'Sichtprüfung' },
+  {
+    id: 'fuelldruck',
+    label: 'Fülldruck (300-bar-Flasche mind. 270, 200-bar-Flasche mind. 180)',
+    unit: 'bar',
+  },
+];
+
 /**
  * Starting point for a group without its own configuration. Intervals and
  * limits follow the service regulation 3.3.2 (01/24) of the fire service
@@ -184,15 +198,10 @@ export const DEFAULT_INSPECTION_TYPES: InspectionType[] = [
         { id: 'hochdruck', label: 'Hochdruck-Dichtheit: Abfall in 1 min (max. 10)', unit: 'bar' },
         { id: 'warnsignal', label: 'Warnsignal (50–60)', unit: 'bar' },
       ],
-      flasche: [
-        { id: 'sicht', label: 'Sichtprüfung' },
-        {
-          id: 'fuelldruck',
-          label: 'Fülldruck (300-bar-Flasche mind. 270, 200-bar-Flasche mind. 180)',
-          unit: 'bar',
-        },
-      ],
+      maske: MASK_POINTS,
+      flasche: CYLINDER_POINTS,
     },
+    optional: ['maske'],
   },
   {
     id: 'gebrauch',
@@ -207,14 +216,7 @@ export const DEFAULT_INSPECTION_TYPES: InspectionType[] = [
         ...LUNG_DEMAND_VALVE_POINTS,
       ],
       maske: [{ id: 'sauberkeit', label: 'Gereinigt, desinfiziert, getrocknet' }, ...MASK_POINTS],
-      flasche: [
-        { id: 'sicht', label: 'Sichtprüfung' },
-        {
-          id: 'fuelldruck',
-          label: 'Fülldruck (300-bar-Flasche mind. 270, 200-bar-Flasche mind. 180)',
-          unit: 'bar',
-        },
-      ],
+      flasche: CYLINDER_POINTS,
     },
   },
   {
@@ -232,7 +234,9 @@ export const DEFAULT_INSPECTION_TYPES: InspectionType[] = [
         { id: 'dynamisch', label: 'Dynamische Funktionsprüfung am Prüfgerät' },
       ],
       maske: MASK_POINTS,
+      flasche: CYLINDER_POINTS,
     },
+    optional: ['flasche'],
   },
   {
     id: 'oring-hochdruck',
@@ -359,6 +363,11 @@ export function checkPointsFor(
   if (type.only && !matchesWords(geraet, type.only)) return [];
   if (type.except && matchesWords(geraet, type.except)) return [];
   return type.checks[geraet.typ] ?? [];
+}
+
+/** Whether the inspection has to be done on the device, not only may be. */
+export function isRequired(type: InspectionType, geraet: MatchableDevice): boolean {
+  return checkPointsFor(type, geraet).length > 0 && !type.optional?.includes(geraet.typ);
 }
 
 export function emptyInspectedDevice(
@@ -638,7 +647,7 @@ export function computeDueRows(
     const interval = type.intervalMonths;
     if (!type.active || !interval) continue;
     for (const geraet of geraete) {
-      if (geraet.active === false || checkPointsFor(type, geraet).length === 0) continue;
+      if (geraet.active === false || !isRequired(type, geraet)) continue;
       const list = history.get(`${type.id}/${geraet.id}`) ?? [];
       const last = list.at(-1);
       const lastPassed = list.filter((entry) => entry.passed).at(-1)?.date;
@@ -700,6 +709,9 @@ export function sanitizeInspectionTypes(raw: unknown): InspectionType[] {
     }
     if (Object.keys(checks).length === 0) throw new Error('typeWithoutPoints');
 
+    const optional = Array.isArray(entry.optional)
+      ? ATEMSCHUTZ_GERAET_TYPEN.filter((typ) => checks[typ] && entry.optional?.includes(typ))
+      : [];
     const only = String(entry.only ?? '').trim();
     const except = String(entry.except ?? '').trim();
 
@@ -711,6 +723,7 @@ export function sanitizeInspectionTypes(raw: unknown): InspectionType[] {
       ...(only ? { only } : {}),
       ...(except ? { except } : {}),
       checks,
+      ...(optional.length > 0 ? { optional } : {}),
     };
   });
 }

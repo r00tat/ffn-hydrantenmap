@@ -369,6 +369,7 @@
         "onlyHint": "Wörter aus Material oder Bezeichnung, mit Komma getrennt. Leer: alle",
         "except": "Geräte ausnehmen mit",
         "exceptHint": "z.B. Stahl. Leer: keine Ausnahme",
+        "due": "Wird fällig (aus: nur bei Bedarf mitprüfen)",
         "active": "Aktiv",
         "addType": "Prüfart hinzufügen",
         "removeType": "Prüfart entfernen",
@@ -392,7 +393,7 @@
         "cellDefect": "{count}× · Mangel am {date}",
         "defectsRemark": "Mangel / Bemerkung",
         "signature": "Unterschrift {name}",
-        "legend": "– = in diesem Jahr nicht geprüft, leer = Prüfart gilt nicht für dieses Gerät",
+        "legend": "– = in diesem Jahr nicht geprüft, leer = für dieses Gerät nicht vorgeschrieben",
         "photosOmitted": "{count} Fotos sind im Ausdruck nicht enthalten."
       },
       "errors": {

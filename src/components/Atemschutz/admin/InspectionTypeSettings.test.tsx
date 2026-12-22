@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_INSPECTION_TYPES, type InspectionType } from '../../../common/atemschutzInspection';
@@ -23,6 +23,20 @@ describe('InspectionTypeSettings', () => {
     typesMock.mockReturnValue({ types: [], loaded: false });
     renderWithIntl(<InspectionTypeSettings groupId="ffnd" />);
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
+  });
+
+  it('switches whether a device type becomes due', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<InspectionTypeSettings groupId="ffnd" />);
+    await user.click(screen.getByText('Monatsprüfung'));
+    const due = (name: string) =>
+      within(screen.getByRole('group', { name })).getByRole('switch', { name: /Wird fällig/ });
+    expect(due('Atemmaske')).not.toBeChecked();
+    await user.click(due('Atemmaske'));
+    await user.click(due('Atemluftflasche'));
+    await user.click(screen.getByRole('button', { name: 'Speichern' }));
+    const saved = saveMock.mock.calls[0][1] as InspectionType[];
+    expect(saved.find((type) => type.id === 'monat')?.optional).toEqual(['flasche']);
   });
 
   it('changes the interval of a type', async () => {

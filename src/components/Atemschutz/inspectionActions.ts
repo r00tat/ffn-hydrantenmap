@@ -174,6 +174,9 @@ export async function changeInspection(
     await deleteMangelImages(dropped);
     return { success: true, revision };
   } catch (err) {
+    // Without the name and the texts: only what tells one step from another.
+    const { kind, pointId, result, value } = change as Record<string, unknown>;
+    console.error('rejected change', JSON.stringify({ kind, pointId, result, value }));
     return failed('changeInspection', err);
   }
 }

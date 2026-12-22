@@ -2,7 +2,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../test-utils/intlRender';
-import type { AtemschutzGeraet } from '../../common/atemschutz';
+import { MATCH_LIMIT, type AtemschutzGeraet } from '../../common/atemschutz';
 import GeraetAutocomplete from './GeraetAutocomplete';
 
 function geraet(over: Partial<AtemschutzGeraet>): AtemschutzGeraet {
@@ -71,5 +71,29 @@ describe('GeraetAutocomplete', () => {
       target: { value: 'Fremdflasche 7' },
     });
     expect(onTextChange).toHaveBeenCalledWith('Fremdflasche 7');
+  });
+
+  it('lists every device type when grouped, however many cylinders there are', () => {
+    const cylinders = Array.from({ length: MATCH_LIMIT + 5 }, (_, i) => geraet({ id: `f${i}` }));
+    renderWithIntl(
+      <GeraetAutocomplete
+        grouped
+        label="Gerät"
+        value=""
+        geraete={[
+          ...cylinders,
+          geraet({ id: 'm', typ: 'maske', bezeichnung: 'Vollmaske' }),
+          geraet({ id: 'p', typ: 'pressluftatmer', bezeichnung: 'Pressluftatmer' }),
+        ]}
+        onTextChange={vi.fn()}
+        onGeraetChange={vi.fn()}
+      />,
+    );
+    fireEvent.focus(screen.getByLabelText('Gerät'));
+    fireEvent.keyDown(screen.getByLabelText('Gerät'), { key: 'ArrowDown' });
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(cylinders.length + 2);
+    expect(options[0]).toHaveTextContent('Pressluftatmer');
+    expect(options[1]).toHaveTextContent('Vollmaske');
   });
 });
