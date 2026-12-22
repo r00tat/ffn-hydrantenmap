@@ -27,6 +27,14 @@ export type UseFirestoreQueryResult<T> = {
    * vom Cache- zum Server-Stand nicht, wenn sich kein Dokument ändert.
    */
   fromCache: boolean;
+
+  /**
+   * Whether `records` is an actual answer to the current query. `false` until
+   * the first snapshot, after an error, and for an empty result from the cache,
+   * which offline may just mean "never loaded". Check it before treating a
+   * missing record as gone.
+   */
+  settled: boolean;
 };
 
 export interface UseFirestoreQueryOptions {
@@ -59,6 +67,7 @@ export const useFirestoreQuery = <T>(
 ): UseFirestoreQueryResult<T> => {
   const includeMetadataChanges = options.includeMetadataChanges === true;
   const [value, setValue] = useState<QuerySnapshot<T> | undefined>(undefined);
+  const [valueQuery, setValueQuery] = useState<Query<T> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | undefined>(undefined);
 
@@ -77,6 +86,7 @@ export const useFirestoreQuery = <T>(
     })();
     const next = (snapshot: QuerySnapshot<T>) => {
       setValue(snapshot);
+      setValueQuery(query);
       setLoading(false);
     };
     const onError = (err: Error) => {
@@ -116,5 +126,10 @@ export const useFirestoreQuery = <T>(
 
   const fromCache = value?.metadata?.fromCache === true;
 
-  return { value, loading, error, records, fromCache };
+  const settled =
+    !!value &&
+    valueQuery === query &&
+    !(fromCache && value.docs.length === 0);
+
+  return { value, loading, error, records, fromCache, settled };
 };

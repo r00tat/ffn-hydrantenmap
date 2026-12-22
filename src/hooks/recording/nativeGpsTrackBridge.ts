@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { hasNativeServices } from '../../lib/nativeServices';
 import { SampleRateSpec, serializeSampleRateToBridge } from '../radiacode/types';
 import { RadiacodeNotification } from '../radiacode/radiacodeNotification';
 
@@ -17,11 +17,7 @@ export interface NativeGpsTrackOpts {
 const GpsTrack = RadiacodeNotification;
 
 export function isNativeGpsTrackingAvailable(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    Capacitor.isNativePlatform() &&
-    Capacitor.getPlatform() === 'android'
-  );
+  return hasNativeServices();
 }
 
 export async function nativeStartGpsTrack(opts: NativeGpsTrackOpts): Promise<void> {

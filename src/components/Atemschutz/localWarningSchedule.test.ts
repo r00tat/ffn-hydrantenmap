@@ -5,6 +5,7 @@ import {
   earliestLocalWarning,
   nextLocalWarningFor,
   nextLocalWarnings,
+  upcomingLocalWarningsFor,
 } from './localWarningSchedule';
 
 const ABMARSCH = '2026-09-02T10:00:00.000Z';
@@ -89,6 +90,43 @@ describe('nextLocalWarningFor', () => {
       (['drittel', 'zweiDrittel', 'rueckzug'] as const).map((k) => hinweisId('t1', k)),
     );
     expect(nextLocalWarningFor(trupp(), nachAbmarsch(1), { ...opts, gemeldet })).toBeUndefined();
+  });
+});
+
+describe('upcomingLocalWarningsFor', () => {
+  const keys = (t: AtemschutzTrupp, minutes: number, gemeldet?: Set<string>) =>
+    upcomingLocalWarningsFor(t, nachAbmarsch(minutes), { ...opts, gemeldet }).map((p) => p.key);
+
+  it('plans every open warning up to the retreat, in order', () => {
+    const plans = upcomingLocalWarningsFor(trupp(), nachAbmarsch(1), opts);
+    expect(plans.map((p) => p.key)).toEqual(['drittel', 'zweiDrittel', 'rueckzug']);
+    const times = plans.map((p) => p.at.getTime());
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+  });
+
+  it('leaves out what is past or already shown', () => {
+    expect(keys(trupp(), 9)).toEqual(['zweiDrittel', 'rueckzug']);
+    expect(keys(trupp(), 1, new Set([hinweisId('t1', 'zweiDrittel')]))).toEqual([
+      'drittel',
+      'rueckzug',
+    ]);
+  });
+
+  it('moves the retreat with a pressure check', () => {
+    const retreat = (t: AtemschutzTrupp) =>
+      upcomingLocalWarningsFor(t, nachAbmarsch(6), opts).find((p) => p.key === 'rueckzug')!.at;
+    const lowPressure = trupp({
+      abfragen: [{ zeitpunkt: nachAbmarsch(5).toISOString(), druck: 180 }],
+    });
+    expect(retreat(lowPressure).getTime()).toBeLessThan(retreat(trupp()).getTime());
+  });
+
+  it('plans nothing during a pause or after the team is back', () => {
+    const paused = trupp({
+      abfragen: [{ zeitpunkt: nachAbmarsch(5).toISOString(), druck: 250, pause: 'start' }],
+    });
+    expect(keys(paused, 6)).toEqual([]);
+    expect(keys(trupp({ status: 'zurueck' }), 1)).toEqual([]);
   });
 });
 

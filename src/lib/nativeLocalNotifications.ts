@@ -5,7 +5,7 @@ import {
 } from '@capacitor/local-notifications';
 
 /**
- * Geplante Benachrichtigungen beim Betriebssystem — in der Android-App.
+ * Geplante Benachrichtigungen beim Betriebssystem — in der Android- und iOS-App.
  *
  * Im Browser bleibt einer Seite nur der eigene Zeitgeber, und der läuft nur,
  * solange die Seite lebt. Das Betriebssystem dagegen löst eine hinterlegte
@@ -54,9 +54,28 @@ export interface NativeScheduledNotification {
  */
 export type ExactAlarmState = 'granted' | 'denied' | 'prompt' | 'unavailable';
 
+/**
+ * Channels and the exact alarm setting exist on Android only; on iOS the plugin
+ * rejects both calls. iOS always fires on time once notifications are allowed.
+ */
+function isAndroid(): boolean {
+  return Capacitor.getPlatform() === 'android';
+}
+
+/**
+ * Android takes sound and importance from the channel. iOS needs them on each
+ * notification and stays silent without `sound`. `timeSensitive` breaks through
+ * a focus mode (entitlement in `App.entitlements`).
+ */
+const IOS_ALERT = { sound: 'default', interruptionLevel: 'timeSensitive' } as const;
+
 /** Je Gruppe: Schlüssel → Signatur der zuletzt geplanten Benachrichtigung. */
 const scheduled = new Map<string, Map<string, string>>();
 const createdChannels = new Set<string>();
+/** Groups whose leftovers from before the page was (re)loaded are cancelled. */
+const tidiedGroups = new Set<string>();
+/** The last sync of each group; the next one waits for it. */
+const syncQueues = new Map<string, Promise<void>>();
 let exactState: ExactAlarmState | undefined;
 const exactListeners = new Set<() => void>();
 
@@ -107,6 +126,7 @@ function toExactState(value: string | undefined): ExactAlarmState {
  */
 export async function refreshExactAlarmState(): Promise<ExactAlarmState> {
   if (!isNativeLocalNotificationsAvailable()) return setExactState('unavailable');
+  if (!isAndroid()) return setExactState('granted');
   try {
     const { exact_alarm } = await LocalNotifications.checkExactNotificationSetting();
     return setExactState(toExactState(exact_alarm));
@@ -144,6 +164,7 @@ export function subscribeExactAlarmState(listener: () => void): () => void {
  */
 export async function requestExactAlarms(): Promise<ExactAlarmState> {
   if (!isNativeLocalNotificationsAvailable()) return setExactState('unavailable');
+  if (!isAndroid()) return setExactState('granted');
   try {
     const { exact_alarm } = await LocalNotifications.changeExactNotificationSetting();
     const next = setExactState(toExactState(exact_alarm));
@@ -156,7 +177,7 @@ export async function requestExactAlarms(): Promise<ExactAlarmState> {
 }
 
 async function ensureChannel(channel: NativeNotificationChannel): Promise<void> {
-  if (createdChannels.has(channel.id)) return;
+  if (!isAndroid() || createdChannels.has(channel.id)) return;
   // `createChannel` überschreibt auf Android nur Name und Beschreibung eines
   // bestehenden Kanals; Wichtigkeit und Ton bleiben, wie der Benutzer sie
   // eingestellt hat. Erneutes Anlegen bei jedem Start ist deshalb harmlos.
@@ -173,6 +194,29 @@ async function ensureChannel(channel: NativeNotificationChannel): Promise<void> 
 }
 
 /**
+ * After a reload `scheduled` is empty, but the system still holds what the old
+ * page scheduled. Without this a team that has returned meanwhile would still
+ * be warned.
+ */
+async function cancelLeftovers(group: string, keep: Set<number>): Promise<void> {
+  if (tidiedGroups.has(group)) return;
+  tidiedGroups.add(group);
+  try {
+    const { notifications } = await LocalNotifications.getPending();
+    const leftovers = notifications
+      .filter(
+        (n) =>
+          (n.extra as { group?: unknown } | undefined)?.group === group && !keep.has(n.id),
+      )
+      .map(({ id }) => ({ id }));
+    if (leftovers.length > 0) await LocalNotifications.cancel({ notifications: leftovers });
+  } catch (err) {
+    tidiedGroups.delete(group);
+    console.warn('cancelling old notifications failed', err);
+  }
+}
+
+/**
  * Gleicht die geplanten Benachrichtigungen einer Gruppe mit `items` ab:
  * Neues und Geändertes wird geplant, Weggefallenes storniert, Unverändertes
  * nicht angefasst (der Aufrufer ruft das in jedem Sekundentakt auf).
@@ -185,8 +229,23 @@ async function ensureChannel(channel: NativeNotificationChannel): Promise<void> 
  *
  * Fehler des Plugins — fehlende Erlaubnis etwa — werden nur geloggt: Die
  * Warnung steht ohnehin auf der Seite.
+ *
+ * One sync per group at a time: an overtaken one would cancel by its outdated
+ * list what the newer one has just scheduled under the same ID.
  */
-export async function syncNativeNotifications(
+export function syncNativeNotifications(
+  group: string,
+  items: NativeScheduledNotification[],
+  channel: NativeNotificationChannel,
+): Promise<void> {
+  const run = (syncQueues.get(group) ?? Promise.resolve())
+    .then(() => runSync(group, items, channel))
+    .catch((err) => console.warn('native local notifications failed', err));
+  syncQueues.set(group, run);
+  return run;
+}
+
+async function runSync(
   group: string,
   items: NativeScheduledNotification[],
   channel: NativeNotificationChannel,
@@ -208,12 +267,13 @@ export async function syncNativeNotifications(
       title: item.title,
       body: item.body,
       schedule: { at: item.at, allowWhileIdle: true },
-      extra: item.url ? { url: item.url } : undefined,
+      extra: { group, ...(item.url ? { url: item.url } : {}) },
       group,
       channelId: channel.id,
       autoCancel: true,
       foreground: true,
       isExactNotification: exact,
+      ...(isAndroid() ? {} : IOS_ALERT),
     });
   }
   const toCancel = [...previous.keys()]
@@ -221,6 +281,7 @@ export async function syncNativeNotifications(
     .map((key) => ({ id: notificationIdFor(key) }));
 
   scheduled.set(group, next);
+  await cancelLeftovers(group, new Set([...next.keys()].map(notificationIdFor)));
   try {
     if (toCancel.length > 0) {
       await LocalNotifications.cancel({ notifications: toCancel });
@@ -269,6 +330,8 @@ export async function addNativeNotificationTapListener(
 export function resetNativeLocalNotificationsForTests(): void {
   scheduled.clear();
   createdChannels.clear();
+  tidiedGroups.clear();
+  syncQueues.clear();
   exactState = undefined;
   exactListeners.clear();
 }

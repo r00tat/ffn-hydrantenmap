@@ -61,6 +61,11 @@ Builder-Stage startet aus einer frischen Layer und nach unten kopiert werden nur
 `.next/standalone` und `.next/static` — der Cache wäre ~430 MB, die geschrieben und nie
 gelesen werden.
 
+## iOS-Build
+
+Braucht einen Mac mit Xcode: `npm run build:ios`, `npm run test:ios`. Aufbau,
+Unterschiede zu Android und Aktivierung: [ios-app.md](ios-app.md).
+
 ## Android-Build (Capacitor)
 
 **Web auf Capacitor 9, native App auf 8.** Die Pakete im Wurzelverzeichnis sind der

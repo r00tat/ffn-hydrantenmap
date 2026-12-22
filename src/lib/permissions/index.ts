@@ -38,6 +38,24 @@ export const ensureLocation = (): Promise<boolean> => ensure('location');
 export const ensureBluetooth = (): Promise<boolean> => ensure('bluetooth');
 export const ensureNotifications = (): Promise<boolean> => ensure('notifications');
 
+/**
+ * For a measurement in the background. Android runs it as a foreground service,
+ * which needs its notification. iOS measures without one, so there the app asks
+ * once and accepts a refusal.
+ */
+export async function ensureMeasurementNotifications(): Promise<boolean> {
+  if (Capacitor.getPlatform() !== 'ios') return ensureNotifications();
+  try {
+    const { state } = await AppPermissions.checkPermission({ type: 'notifications' });
+    if (state === 'prompt') {
+      await AppPermissions.requestPermission({ type: 'notifications' });
+    }
+  } catch (err) {
+    console.warn('notification permission check failed', err);
+  }
+  return true;
+}
+
 export async function openAppSettings(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   await AppPermissions.openAppSettings();

@@ -1,4 +1,5 @@
-import { Capacitor, PluginListenerHandle } from '@capacitor/core';
+import type { PluginListenerHandle } from '@capacitor/core';
+import { hasNativeServices } from '../../lib/nativeServices';
 import { SampleRatePreset, SampleRateSpec, serializeSampleRateToBridge } from './types';
 import { MarkerWrittenEvent, RadiacodeNotification } from './radiacodeNotification';
 
@@ -20,11 +21,7 @@ const RadiacodeTrack = RadiacodeNotification;
 export type Unsubscribe = () => void;
 
 export function isNativeTrackingAvailable(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    Capacitor.isNativePlatform() &&
-    Capacitor.getPlatform() === 'android'
-  );
+  return hasNativeServices();
 }
 
 export async function nativeStartTrack(opts: NativeTrackOpts): Promise<void> {

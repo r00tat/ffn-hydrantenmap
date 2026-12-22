@@ -15,6 +15,7 @@ document holds the "why" that cannot be derived from the code:
 | Document | When to read |
 | --- | --- |
 | [docs/build-und-toolchain.md](docs/build-und-toolchain.md) | TypeScript 6/7 side by side, Turbopack cache, Android build (JDK 21) |
+| [docs/ios-app.md](docs/ios-app.md) | iOS app (built, not published, no Apple Developer account yet): project layout and Swift package `EinsatzkarteKit`, differences from Android (app-bound domains, settings, widget refresh, no pinning), activation checklist (account, identifiers, Firebase, secrets, `IOS_BUILD_ENABLED`), what is untested, App Review risks, version numbers |
 | [docs/internationalisierung.md](docs/internationalisierung.md) | New UI strings, message catalogs `messages/{de,en}.json`, namespaces and key conventions, `useTranslations`/`getTranslations`, `renderWithIntl` in tests, Markdown docs under `content/docs/` |
 | [docs/deployment.md](docs/deployment.md) | Cloud Run, Terraform, traffic tags, rollback, project base |
 | [docs/releases.md](docs/releases.md) | Creating a release |
@@ -80,6 +81,8 @@ npm run test:watch   # Run Vitest in watch mode
 npm run test:coverage # Run Vitest with coverage report (coverage/)
 npm run check        # Run all checks: typecheck, lint, tests, build
 npm run clean:cache  # Delete Turbopack caches, see docs/build-und-toolchain.md
+npm run test:ios     # Swift tests of the iOS app (Mac with Xcode)
+npm run build:ios    # iOS debug build for the simulator
 npm run tfvars:dev   # Fetch deploy variables for terraform from the running service
 npm run tfvars:prod  # same for prod (see "Deployment")
 NO_COLOR=1 npm run test  # Run tests without ANSI colors (easier to parse output)

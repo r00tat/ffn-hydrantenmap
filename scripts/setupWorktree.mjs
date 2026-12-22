@@ -34,6 +34,7 @@ export const LOCAL_FILES = [
   'config/service_account.json',
   'config/service_account_firebase_sdk.json',
   'capacitor/android/local.properties', // Android SDK path for Gradle
+  'capacitor/ios/App/App/GoogleService-Info.plist', // Firebase configuration of the iOS app
 ];
 
 export const WORKTREES_DIR = '.worktrees';

@@ -3,11 +3,11 @@
  * Renders every app icon from the logo designs in docs/design/:
  *
  * - logo.jpeg     — coloured artwork on white (web, PWA, login page)
- * - launcher.jpeg — white artwork on a blue tile (Android, header bar)
+ * - launcher.jpeg — white artwork on a blue tile (Android, iOS, header bar)
  *
  * Both are cut out of their background with soft edges ("colour to alpha"),
  * so the icons keep the anti-aliasing of the 2048 px originals instead of a
- * hard threshold. Web/PWA gets white background and coloured artwork, Android
+ * hard threshold. Web/PWA gets white background and coloured artwork, Android and iOS
  * blue background and white artwork — so both installs are told apart on one
  * home screen. The Chrome extension uses the Android look, a white
  * tile would be lost in the light Chrome toolbar. The dev environment gets its own web set with a "DEV" band
@@ -28,6 +28,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DESIGN_DIR = join(ROOT, 'docs/design');
 const BRAND_DIR = join(ROOT, 'public/brand');
 const ANDROID_RES = join(ROOT, 'capacitor/android/app/src/main/res');
+const IOS_ASSETS = join(ROOT, 'capacitor/ios/App/App/Assets.xcassets');
 const EXTENSION_ICONS = join(ROOT, 'chrome-extension/public/icons');
 
 type Rgb = [number, number, number];
@@ -339,6 +340,22 @@ async function androidSet(white: Cutout): Promise<void> {
   }
 }
 
+/**
+ * iOS app icon and launch image. Apple rejects an icon with an alpha channel
+ * and rounds the corners itself. The launch image fills the screen, so a phone
+ * shows less than half of its width and the artwork has to stay small.
+ */
+async function iosSet(white: Cutout): Promise<void> {
+  const tile: Background = { kind: 'square', color: PRIMARY_HEX };
+  const opaque = async (size: number, scale: number) =>
+    sharp(await compose(white, size, size, scale, tile))
+      .flatten({ background: PRIMARY_HEX })
+      .png()
+      .toBuffer();
+  await write(join(IOS_ASSETS, 'AppIcon.appiconset/AppIcon-1024.png'), await opaque(1024, 0.74));
+  await write(join(IOS_ASSETS, 'Splash.imageset/splash.png'), await opaque(2732, 0.28));
+}
+
 /** Contact sheet of the generated icons, so a review never looks at stale files. */
 async function previewSheet(): Promise<void> {
   const tile = 240;
@@ -407,6 +424,7 @@ async function main(): Promise<void> {
   await write(join(ROOT, 'public/favicon.ico'), await favicon(colour));
   await extensionSet(white);
   await androidSet(white);
+  await iosSet(white);
   await previewSheet();
 }
 

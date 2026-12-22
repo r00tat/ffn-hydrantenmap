@@ -1,5 +1,5 @@
 import { BleClient } from '@capacitor-community/bluetooth-le';
-import { ensureBluetooth, ensureNotifications } from '../../lib/permissions';
+import { ensureBluetooth, ensureMeasurementNotifications } from '../../lib/permissions';
 import { BleAdapter, Unsubscribe } from './bleAdapter';
 import {
   isNativeAvailable,
@@ -100,7 +100,7 @@ export const capacitorAdapter: BleAdapter = {
       isNativeAvailable(),
     );
     if (isNativeAvailable()) {
-      if (!(await ensureNotifications())) {
+      if (!(await ensureMeasurementNotifications())) {
         throw new Error(
           'Mitteilungen erforderlich für Radiacode-Hintergrundaufzeichnung',
         );

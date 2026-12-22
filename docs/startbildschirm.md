@@ -1,4 +1,4 @@
-# Startbildschirm: Shortcuts und Widgets der Android-App
+# Startbildschirm: Shortcuts und Widgets der App
 
 Die Android-App bietet drei Wege auf den Startbildschirm: App-Shortcuts (lange
 auf das App-Icon tippen), das Widget „Schnellstart" und das Widget
@@ -434,9 +434,39 @@ Auf der Fahrzeugseite im Fahrtenbuch heftet `PinToHomeScreenButton` die Seite
 über `ShortcutManagerCompat.requestPinShortcut` an. Der Knopf erscheint nur in
 der Android-App und nur, wenn der Launcher angeheftete Shortcuts annimmt. Ob der
 Shortcut wirklich entsteht, entscheidet der Launcher mit seiner eigenen Rückfrage.
+In der iOS-App kommt die Seite stattdessen in die Auswahl des Schnellstart-Widgets,
+siehe [iOS-App](#ios-app).
 
 ## Ältere App, neuer Server
 
 Die App lädt ihre Seiten vom Server. Eine installierte App ohne das Plugin
 `HomeScreen` bekommt denselben Web-Code. `src/lib/nativeHomeScreen.ts` prüft
 deshalb `Capacitor.isPluginAvailable`; ohne Plugin ist jeder Aufruf ein No-op.
+
+## iOS-App
+
+Alles oben gilt auch für iOS, soweit hier nichts anderes steht. Dieselben Plugin-
+Methoden, dieselben Zustände vom Server, dieselbe Registrierung (`platform: 'ios'`).
+Die Logik liegt in `capacitor/ios/EinsatzkarteKit/Sources/HomeScreenKit`, die Tests
+entsprechen denen in Kotlin. Der Katalog der Ziele hat damit eine vierte Kopie
+(`LaunchCatalog.swift`), `launchTargets.test.ts` prüft sie mit.
+
+- **App und Widgets sind zwei Prozesse.** Sie teilen den Stand über die App Group
+  `group.at.ffnd.einsatzkarte`. Die Widgets selbst kennen weder Firebase noch das Netz.
+- **Knöpfe ohne Eingabe öffnen die App** (Zusage einteilen, Vorschlag, Zusagen
+  aktualisieren, „Wieder bereit"). iOS hält die Web-Oberfläche im Hintergrund an, die
+  Frist von 4 s würde fast immer ablaufen. Nur „Aktualisieren" beim Einsatz-Status
+  läuft im Hintergrund, es liest Firestore nativ.
+- **Knöpfe mit Eingabe** sind Links (`at.ffnd.einsatzkarte://…`) und öffnen ein Blatt
+  über der App. Links kann jede andere App aufrufen, darum speichert ein Link nie
+  etwas; erst der Knopf im Blatt tut das.
+- **Stille Pushes statt laufender Zustellung.** Das Widget rechnet Zeiten,
+  Farbwechsel und geschätzten Druck für 2 h voraus. Kommt länger nichts, wird „Stand
+  hh:mm" orange.
+- **Kleinste Widget-Größe ohne Knöpfe:** Bei Atemschutz und Zusagen öffnet ein Tippen
+  die Seite. iOS-Widgets lassen sich nicht scrollen, daher kommen Trupps nach
+  Dringlichkeit und unvollständige Fahrzeuge zuerst, der Rest steht als Anzahl da.
+- **Hinzugefügte und entfernte Widgets** meldet iOS nicht. Die App vergleicht beim
+  Öffnen und registriert sich dann neu.
+- **App-Shortcuts:** iOS zeigt höchstens vier. Die Einstellungen fehlen dort, sie
+  liegen in den iOS-Einstellungen.

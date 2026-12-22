@@ -39,15 +39,20 @@ export interface LocalWarningOptions extends WarnungOptionen {
   gemeldet?: ReadonlySet<string>;
 }
 
-const MAX_SKIPS = 3;
+const WARNING_COUNT = 3;
 
-export function nextLocalWarningFor(
+/**
+ * All warnings of a team that are still ahead, in order, as things stand now.
+ * The operating system gets all of them at once: it may suspend the page as soon
+ * as the screen is locked, and then nobody would schedule the next one.
+ */
+export function upcomingLocalWarningsFor(
   trupp: AtemschutzTrupp,
   jetzt: Date,
   opts: LocalWarningOptions = {},
-): LocalWarningPlan | undefined {
+): LocalWarningPlan[] {
   const truppId = trupp.id;
-  if (!truppId) return undefined;
+  if (!truppId) return [];
   const { gemeldet, ...warnOpts } = opts;
 
   const handled: Partial<Record<WarnungKey, string>> = {
@@ -59,17 +64,25 @@ export function nextLocalWarningFor(
     }
   }
 
-  // Höchstens drei Warnungen — nach drei übersprungenen bleibt keine mehr.
-  for (let i = 0; i <= MAX_SKIPS; i++) {
+  const plans: LocalWarningPlan[] = [];
+  for (let i = 0; i < WARNING_COUNT; i++) {
     const plan = naechsteWarnung({ ...trupp, warnungen: handled }, jetzt, warnOpts);
-    if (!plan) return undefined;
+    if (!plan) break;
     const at = new Date(plan.faelligAb);
     if (at.getTime() > jetzt.getTime()) {
-      return { id: hinweisId(truppId, plan.key), truppId, key: plan.key, at };
+      plans.push({ id: hinweisId(truppId, plan.key), truppId, key: plan.key, at });
     }
-    handled[plan.key] = 'vergangen';
+    handled[plan.key] = 'erledigt';
   }
-  return undefined;
+  return plans;
+}
+
+export function nextLocalWarningFor(
+  trupp: AtemschutzTrupp,
+  jetzt: Date,
+  opts: LocalWarningOptions = {},
+): LocalWarningPlan | undefined {
+  return upcomingLocalWarningsFor(trupp, jetzt, opts)[0];
 }
 
 /** Je Trupp der nächste Termin; Trupps ohne Termin fehlen. */

@@ -20,6 +20,8 @@ export interface UseAtemschutzEinsatzdatenResult {
   ausgabeByGeraet: Map<string, AtemschutzAusgabe>;
   /** Trupps oder Ausgaben stammen nur aus dem lokalen Cache (Offline-Hinweis). */
   fromCache: boolean;
+  /** The teams are known; until then an empty list means nothing. */
+  truppsSettled: boolean;
 }
 
 /**
@@ -53,6 +55,7 @@ export default function useAtemschutzEinsatzdaten(
     includeMetadataChanges: true,
   });
   const trupps = truppState.records;
+  const truppsSettled = !!id && truppState.settled;
   const ausgaben = ausgabeState.records;
   const fromCache = truppState.fromCache || ausgabeState.fromCache;
 
@@ -64,6 +67,7 @@ export default function useAtemschutzEinsatzdaten(
       ausgaben: a,
       ausgabeByGeraet: new Map(a.map((x) => [x.geraetId, x])),
       fromCache: !!id && fromCache,
+      truppsSettled,
     };
-  }, [id, trupps, ausgaben, fromCache]);
+  }, [id, trupps, ausgaben, fromCache, truppsSettled]);
 }

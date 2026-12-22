@@ -13,4 +13,8 @@ describe('setupWorktree', () => {
     expect(LOCAL_FILES).toContain('.env.local');
     expect(LOCAL_FILES).toContain('certificates');
   });
+
+  it('copies the Firebase configuration of the iOS app', () => {
+    expect(LOCAL_FILES).toContain('capacitor/ios/App/App/GoogleService-Info.plist');
+  });
 });

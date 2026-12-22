@@ -9,7 +9,7 @@ Blau `#1976d2`, Akzent Rot `#d32f2f`.
 Quellen sind die beiden Entwürfe in [docs/design/](design/):
 
 - `logo.jpeg`: das farbige Motiv auf Weiß (Web, PWA, Login-Seite)
-- `launcher.jpeg`: das weiße Motiv auf blauer Kachel (Android, Kopfleiste)
+- `launcher.jpeg`: das weiße Motiv auf blauer Kachel (Android, iOS, Kopfleiste)
 
 `npm run icons` ([scripts/buildIcons.mts](../scripts/buildIcons.mts)) erzeugt daraus
 mit `sharp` alle Icons. Die Ergebnisse sind eingecheckt, das Skript läuft also nicht
@@ -39,6 +39,9 @@ Erzeugt werden:
   sind im Entwurf weiß und würden freigestellt in einer dunklen Tableiste
   verschwinden.
 - Android: Launcher-, Round- und Adaptive-Vordergrund sowie alle Splash-Größen.
+- iOS: App-Icon (1024 px) und Startbild im Asset-Katalog, blau wie auf Android. Das
+  Icon hat keinen Alphakanal, Apple lehnt es sonst ab, und keine runden Ecken, die
+  schneidet iOS selbst.
 - `chrome-extension/public/icons/icon16/48/128.png`: die Icons der Chrome-Extension
   (Toolbar, Erweiterungsseite, Web Store), weißes Motiv auf blauer, abgerundeter
   Kachel wie der Android-Launcher. Eine weiße Kachel geht in der hellen
@@ -67,7 +70,7 @@ und die Namen sind dort fast gleich. Deshalb sind die Farben vertauscht:
 
 | | Hintergrund | Motiv |
 | --- | --- | --- |
-| Android-App | Blau `#1976d2` | Weiß |
+| Android- und iOS-App | Blau `#1976d2` | Weiß |
 | Web/PWA | Weiß | Blau/Rot |
 
 Der Vordergrund des Adaptive Icons bringt den Rand der Safe-Zone selbst mit (Motiv

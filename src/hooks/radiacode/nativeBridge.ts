@@ -1,4 +1,5 @@
-import { Capacitor, PluginListenerHandle } from '@capacitor/core';
+import type { PluginListenerHandle } from '@capacitor/core';
+import { hasNativeServices } from '../../lib/nativeServices';
 import { RadiacodeMeasurement } from './types';
 import {
   NativeConnectionState,
@@ -19,11 +20,7 @@ const RadiacodeNative = RadiacodeNotification;
 export type Unsubscribe = () => void;
 
 export function isNativeAvailable(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    Capacitor.isNativePlatform() &&
-    Capacitor.getPlatform() === 'android'
-  );
+  return hasNativeServices();
 }
 
 export async function nativeConnect(deviceAddress: string): Promise<void> {

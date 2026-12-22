@@ -1,5 +1,6 @@
 'use client';
 
+import { Capacitor } from '@capacitor/core';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import { useCallback, useState } from 'react';
@@ -24,11 +25,13 @@ export default function NativeLoginPanel() {
     }
   }, []);
 
+  const loginLabel = Capacitor.getPlatform() === 'ios' ? 'iOS Login' : 'Android Login';
+
   return (
     <Stack spacing={2} sx={{ mt: 2 }}>
       <GoogleSignInButton
         onClick={onGoogle}
-        label={isSigningIn ? 'Android Login …' : 'Android Login'}
+        label={isSigningIn ? `${loginLabel} …` : loginLabel}
       />
       {error && <Alert severity="error">{error}</Alert>}
     </Stack>

@@ -48,11 +48,20 @@ function trupp(over: Partial<AtemschutzTrupp> = {}): AtemschutzTrupp {
   };
 }
 
-function Probe({ trupps, jetzt }: { trupps: AtemschutzTrupp[]; jetzt: Date }) {
+function Probe({
+  trupps,
+  jetzt,
+  settled = true,
+}: {
+  trupps: AtemschutzTrupp[];
+  jetzt: Date;
+  settled?: boolean;
+}) {
   useUeberwachungHinweise({
     firecallId: 'f1',
     firecallName: 'Zimmerbrand Hauptstraße',
     trupps,
+    settled,
     jetzt,
     vorgabe: PA_SAETZE.standard300,
   });
@@ -175,7 +184,7 @@ describe('useUeberwachungHinweise — lokaler Termin', () => {
     );
   });
 
-  it('hinterlegt in der App den nächsten Termin je Trupp beim Betriebssystem', () => {
+  it('hinterlegt in der App alle offenen Termine je Trupp beim Betriebssystem', () => {
     native.available = true;
     renderWithIntl(<Probe trupps={[trupp()]} jetzt={nachAbmarsch(1)} />);
 
@@ -193,13 +202,27 @@ describe('useUeberwachungHinweise — lokaler Termin', () => {
       name: 'Atemschutzwarnungen',
       description: expect.stringContaining('Atemschutzüberwachung'),
     });
-    expect(items).toHaveLength(1);
-    expect(items[0].key).toBe('asue-t1');
+    expect(items.map((i) => i.key)).toEqual([
+      'asue-t1-drittel',
+      'asue-t1-zweiDrittel',
+      'asue-t1-rueckzug',
+    ]);
     const minuten =
       (items[0].at.getTime() - new Date(ABMARSCH).getTime()) / 60_000;
     expect(minuten).toBeCloseTo(8.6, 0);
     expect(items[0].title).toMatch(/Trupp 1/);
     expect(items[0].url).toBe('/einsatz/f1/atemschutzueberwachung');
+  });
+
+  it('leaves the scheduled warnings alone until the teams are known', () => {
+    native.available = true;
+    const { rerender } = renderWithIntl(
+      <Probe trupps={[]} settled={false} jetzt={nachAbmarsch(1)} />,
+    );
+    expect(native.sync).not.toHaveBeenCalled();
+
+    rerender(<Probe trupps={[trupp()]} jetzt={nachAbmarsch(1)} />);
+    expect(native.sync).toHaveBeenCalledTimes(1);
   });
 
   it('plant in der App nichts, solange das Plugin fehlt', () => {

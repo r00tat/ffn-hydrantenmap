@@ -28,6 +28,7 @@ import { useSnackbar } from '../providers/SnackbarProvider';
 import {
   earliestLocalWarning,
   nextLocalWarnings,
+  upcomingLocalWarningsFor,
 } from './localWarningSchedule';
 import { buildUeberwachungPush } from './ueberwachungPushModel';
 import {
@@ -41,6 +42,8 @@ export interface UeberwachungHinweiseArgs {
   firecallName?: string;
   /** Die Trupps unter Atemschutz — andere haben keine Frist. */
   trupps: AtemschutzTrupp[];
+  /** The teams are loaded. Until then no scheduled warning is touched. */
+  settled: boolean;
   /** Die laufende Uhr; jeder Tick prüft die Fristen erneut. */
   jetzt: Date;
   vorgabe: Geraetesatz;
@@ -150,15 +153,18 @@ async function zeige(meldung: Meldung): Promise<void> {
  * `localWarningSchedule.ts`): ein Zeitgeber auf genau den nächsten Termin, der
  * die Prüfung auslöst, auch wenn der Sekundentakt im Hintergrund gedrosselt
  * ist; und in der App — sofern das Plugin `@capacitor/local-notifications`
- * vorhanden ist — je Trupp eine beim Betriebssystem hinterlegte
- * Benachrichtigung, die auch den gesperrten Bildschirm erreicht. Doppelt
+ * vorhanden ist — je Trupp alle offenen Warnungen als beim Betriebssystem
+ * hinterlegte Benachrichtigungen, die auch den gesperrten Bildschirm erreichen.
+ * Alle und nicht nur die nächste: iOS hält die Seite an, sobald die App im
+ * Hintergrund ist, und dann plante niemand mehr den Rückzug nach. Doppelt
  * erscheint nichts: Die Benachrichtigung aus der Seite trägt denselben `tag`
- * wie der Push des Servers, die native dieselbe Kennung je Trupp.
+ * wie der Push des Servers, die native dieselbe Kennung je Trupp und Warnung.
  */
 export default function useUeberwachungHinweise({
   firecallId,
   firecallName,
   trupps,
+  settled,
   jetzt,
   vorgabe,
 }: UeberwachungHinweiseArgs): void {
@@ -272,21 +278,24 @@ export default function useUeberwachungHinweise({
     };
   }, []);
 
-  // In der App: je Trupp den nächsten Termin beim Betriebssystem hinterlegen.
+  // In der App: je Trupp alle noch offenen Termine beim Betriebssystem hinterlegen.
   // Der Abgleich plant nur Geändertes neu; was wegfällt (Trupp zurück,
   // Rückzug angetreten), wird storniert. Beim Verlassen der Seite bleiben die
   // Termine bewusst stehen — gerade dann sollen sie ankommen.
   useEffect(() => {
-    if (!isNativeLocalNotificationsAvailable()) return;
+    // While the teams are loading the list is empty, and syncing it would cancel
+    // every warning the system still holds from before a reload.
+    if (!settled || !isNativeLocalNotificationsAvailable()) return;
     const formatClock = (iso: string) =>
       format.dateTime(new Date(iso), { hour: '2-digit', minute: '2-digit' });
     const items: NativeScheduledNotification[] = [];
-    for (const plan of nextLocalWarnings(trupps, checkTime, {
-      vorgabe,
-      gemeldet: gemeldet.current,
-    })) {
-      const trupp = trupps.find((tr) => tr.id === plan.truppId);
-      if (!trupp) continue;
+    const plans = trupps.flatMap((trupp) =>
+      upcomingLocalWarningsFor(trupp, checkTime, {
+        vorgabe,
+        gemeldet: gemeldet.current,
+      }).map((plan) => ({ trupp, plan })),
+    );
+    for (const { trupp, plan } of plans) {
       const truppStatus = berechneStand(trupp, plan.at, { vorgabe });
       if (!truppStatus) continue;
       const push = buildUeberwachungPush({
@@ -299,7 +308,7 @@ export default function useUeberwachungHinweise({
         uhrzeit: formatClock,
       });
       items.push({
-        key: push.tag,
+        key: `${push.tag}-${plan.key}`,
         at: plan.at,
         title: push.title,
         body: push.body,
@@ -311,5 +320,5 @@ export default function useUeberwachungHinweise({
       name: t('push.kanalName'),
       description: t('push.kanalBeschreibung'),
     });
-  }, [firecallId, firecallName, format, checkTime, t, trupps, vorgabe]);
+  }, [firecallId, firecallName, format, checkTime, settled, t, trupps, vorgabe]);
 }

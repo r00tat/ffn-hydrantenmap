@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const capacitor = vi.hoisted(() => ({
   native: true,
+  platform: 'android',
   available: true,
   exact: 'granted' as string,
   schedule: vi.fn(async (..._args: unknown[]) => ({})),
   cancel: vi.fn(async (..._args: unknown[]) => {}),
+  pending: [] as Array<{ id: number; extra?: unknown }>,
+  getPending: vi.fn(async () => ({ notifications: capacitor.pending })),
   createChannel: vi.fn(async (..._args: unknown[]) => {}),
   checkExact: vi.fn(async () => ({ exact_alarm: capacitor.exact })),
   changeExact: vi.fn(async () => ({ exact_alarm: capacitor.exact })),
@@ -16,6 +19,7 @@ const capacitor = vi.hoisted(() => ({
 vi.mock('@capacitor/core', () => ({
   Capacitor: {
     isNativePlatform: () => capacitor.native,
+    getPlatform: () => capacitor.platform,
     isPluginAvailable: (name: string) =>
       capacitor.available && name === 'LocalNotifications',
   },
@@ -25,6 +29,7 @@ vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: {
     schedule: capacitor.schedule,
     cancel: capacitor.cancel,
+    getPending: capacitor.getPending,
     createChannel: capacitor.createChannel,
     checkExactNotificationSetting: capacitor.checkExact,
     changeExactNotificationSetting: capacitor.changeExact,
@@ -60,6 +65,7 @@ type ScheduleArg = { notifications: Array<Record<string, unknown>> };
 describe('nativeLocalNotifications', () => {
   beforeEach(() => {
     capacitor.native = true;
+    capacitor.platform = 'android';
     capacitor.available = true;
     capacitor.exact = 'granted';
     capacitor.schedule.mockClear();
@@ -69,6 +75,7 @@ describe('nativeLocalNotifications', () => {
     capacitor.changeExact.mockClear();
     capacitor.remove.mockClear();
     capacitor.listeners = [];
+    capacitor.pending = [];
     resetNativeLocalNotificationsForTests();
   });
 
@@ -87,6 +94,49 @@ describe('nativeLocalNotifications', () => {
     expect(id).not.toBe(notificationIdFor('asue-t2'));
     expect(id).toBeGreaterThan(0);
     expect(id).toBeLessThanOrEqual(0x7fffffff);
+  });
+
+  it('cancels what the page left behind before a reload', async () => {
+    capacitor.pending = [
+      { id: notificationIdFor('asue-t1'), extra: { group: 'asue' } },
+      { id: 7, extra: { group: 'asue', url: '/x' } },
+      { id: 8, extra: { group: 'other' } },
+      { id: 9 },
+    ];
+    const items = [{ key: 'asue-t1', at: AT, title: 'T', body: 'B' }];
+    await syncNativeNotifications('asue', items, CHANNEL);
+    await syncNativeNotifications('asue', items, CHANNEL);
+    expect(capacitor.cancel).toHaveBeenCalledTimes(1);
+    expect(capacitor.cancel).toHaveBeenCalledWith({ notifications: [{ id: 7 }] });
+  });
+
+  it('never cancels a warning that a later sync has scheduled', async () => {
+    const id = notificationIdFor('asue-t1');
+    capacitor.pending = [{ id, extra: { group: 'asue' } }];
+    let answer = () => {};
+    capacitor.getPending.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ notifications: capacitor.pending });
+        }),
+    );
+    const first = syncNativeNotifications('asue', [], CHANNEL);
+    const second = syncNativeNotifications(
+      'asue',
+      [{ key: 'asue-t1', at: AT, title: 'T', body: 'B' }],
+      CHANNEL,
+    );
+    await vi.waitFor(() => expect(capacitor.getPending).toHaveBeenCalled());
+    // Give the second sync the chance to overtake the first one.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    answer();
+    await Promise.all([first, second]);
+
+    expect(capacitor.cancel).toHaveBeenCalledTimes(1);
+    expect(capacitor.schedule).toHaveBeenCalledTimes(1);
+    expect(capacitor.schedule.mock.invocationCallOrder[0]).toBeGreaterThan(
+      capacitor.cancel.mock.invocationCallOrder[0],
+    );
   });
 
   it('tut ohne Plugin nichts', async () => {
@@ -218,6 +268,33 @@ describe('nativeLocalNotifications', () => {
         CHANNEL,
       ),
     ).resolves.toBeUndefined();
+  });
+
+  describe('on iOS', () => {
+    beforeEach(() => {
+      capacitor.platform = 'ios';
+    });
+
+    it('schedules an audible warning without a channel', async () => {
+      await syncNativeNotifications(
+        'asue',
+        [{ key: 'asue-t1', at: AT, title: 'T', body: 'B' }],
+        CHANNEL,
+      );
+      expect(capacitor.createChannel).not.toHaveBeenCalled();
+      const [arg] = capacitor.schedule.mock.calls[0] as [ScheduleArg];
+      expect(arg.notifications[0]).toMatchObject({
+        sound: 'default',
+        interruptionLevel: 'timeSensitive',
+      });
+    });
+
+    it('needs no permission for exact alarms', async () => {
+      expect(await refreshExactAlarmState()).toBe('granted');
+      expect(await requestExactAlarms()).toBe('granted');
+      expect(capacitor.checkExact).not.toHaveBeenCalled();
+      expect(capacitor.changeExact).not.toHaveBeenCalled();
+    });
   });
 
   describe('Tipp auf die Benachrichtigung', () => {

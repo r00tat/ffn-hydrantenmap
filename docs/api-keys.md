@@ -1,16 +1,17 @@
 # API-Keys und App Check
 
-Warum es diese Datei gibt: die beiden API-Keys des Firebase-Projekts sind von
+Warum es diese Datei gibt: die API-Keys des Firebase-Projekts sind von
 Firebase **automatisch** angelegt worden und wachsen von selbst weiter — jedes
 aktivierte Firebase-Produkt trägt sich neue Dienste in die Freigabeliste ein.
 Der Browser-Key hatte so über die Jahre 63 freigegebene Dienste gesammelt, unter
 anderem Gemini. Diese Datei hält fest, welcher Dienst warum in welchem Key steht,
 damit die Liste beim nächsten Zuwachs gegen etwas geprüft werden kann.
 
-## Die zwei Keys
+## Die drei Keys
 
-Beide sind von Firebase angelegt und heißen entsprechend „Browser key (auto
-created by Firebase)" und „Android key (auto created by Firebase)". Die uids
+Alle sind von Firebase angelegt und heißen entsprechend „Browser key (auto
+created by Firebase)", „Android key (auto created by Firebase)" und „iOS key (auto
+created by Firebase)". Die uids
 stehen absichtlich nicht hier — `gcloud services api-keys list` liefert sie.
 
 Die Kommandos in dieser Datei erwarten die Projekt-ID in `PROJECT`, etwa
@@ -21,6 +22,7 @@ Die Kommandos in dieser Datei erwarten die Projekt-ID in `PROJECT`, etwa
 | --- | --- | --- |
 | Browser key | HTTP-Referrer (18 Einträge) | Web-App, Chrome-Extension und die Android-App (siehe unten) |
 | Android key | Paketname + 3 SHA-1 | nur die **nativen** Firebase-Plugins der Android-App |
+| iOS key | **noch keine**, siehe [unten](#ios-key) | der native Teil der iOS-App |
 
 **Die Android-App benutzt überwiegend den Browser-Key, nicht den Android-Key.**
 Capacitor lädt in `capacitor/capacitor.config.ts` mit `webDir: 'empty'` die
@@ -157,6 +159,34 @@ KI-Modell auf, also sind `firebasevertexai`, `firebaseml` und `mlkit` dort
 entfernt. Damit ist der Gemini-Pfad über diesen Key nicht bloß abgesichert,
 sondern gar nicht vorhanden — das ist die stärkere Aussage und verlangt keine
 laufende Pflege.
+
+## iOS-Key
+
+Entstanden mit der Registrierung der iOS-App, steht in
+`capacitor/ios/App/App/GoogleService-Info.plist`. Die Datei liegt nicht im Repo
+([ios-app.md](ios-app.md#bauen-und-testen)), jede ausgelieferte App enthält den
+Key aber lesbar. Firebase hat ihn mit 27 Diensten
+und **ohne Bindung an die Bundle-ID** angelegt, darunter `firebasevertexai`,
+`firebaseml` und `mlkit`, die der native Teil nicht braucht. Einschränken wie den
+Android-Key:
+
+```bash
+KEY=$(gcloud services api-keys list --project="$PROJECT" --format=json \
+  | jq -r '.[] | select(.displayName | startswith("iOS key")) | .name')
+gcloud services api-keys update "$KEY" --project="$PROJECT" \
+  --allowed-bundle-ids=at.ffnd.einsatzkarte,at.ffnd.einsatzkarte.widgets \
+  --api-target=service=firebase.googleapis.com \
+  --api-target=service=firebaseappcheck.googleapis.com \
+  --api-target=service=firebaseinstallations.googleapis.com \
+  --api-target=service=fcmregistrations.googleapis.com \
+  --api-target=service=firestore.googleapis.com \
+  --api-target=service=identitytoolkit.googleapis.com \
+  --api-target=service=securetoken.googleapis.com
+```
+
+Auch die Bundle-ID schickt der Aufrufer selbst mit. Die Bindung hilft also gegen
+versehentliche Fremdnutzung, der eigentliche Schutz sind Firestore-Regeln und App
+Check.
 
 ## App Check: die Erzwingung hängt an `firebaseml`, nicht an `firebasevertexai`
 

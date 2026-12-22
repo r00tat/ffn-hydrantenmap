@@ -33,6 +33,16 @@ const PAYLOAD_WARN_BYTES = WIDGET_PUSH_MAX_BYTES;
  */
 export const FCM_DATA_MAX_BYTES = 4096;
 
+/**
+ * Silent push for the iOS app: it wakes the app in the background, which then
+ * redraws the widget. Apple requires priority 5 for this type and rejects the
+ * message otherwise. iOS limits how many of them are delivered.
+ */
+const APNS_BACKGROUND = {
+  headers: { 'apns-push-type': 'background', 'apns-priority': '5' },
+  payload: { aps: { contentAvailable: true } },
+};
+
 function chunk<T>(list: T[], size: number): T[][] {
   const chunks: T[][] = [];
   for (let i = 0; i < list.length; i += size) chunks.push(list.slice(i, i + size));
@@ -102,6 +112,7 @@ export async function sendWidgetUpdate(
           tokens: part.map((d) => d.token),
           data,
           android: { priority: 'high' },
+          apns: APNS_BACKGROUND,
         });
         const otherErrors: string[] = [];
         await Promise.all(

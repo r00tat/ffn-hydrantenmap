@@ -191,7 +191,8 @@ export default function UeberwachungPage() {
   const groupId = firecall?.group;
   const { flaschen, activeGeraete, feuerwehren } =
     useAtemschutzGeraete(useAtemschutzSearchGroupIds(groupId));
-  const { trupps, fromCache } = useAtemschutzEinsatzdaten(firecallId);
+  const { trupps, fromCache, truppsSettled } =
+    useAtemschutzEinsatzdaten(firecallId);
   // Für den Sprach-Assistenten: Ohne die Elemente liefen dort `updateItem`,
   // `deleteItem` und `answerQuestion` stillschweigend ins Leere.
   const firecallItems = useFirecallItems();
@@ -358,6 +359,7 @@ export default function UeberwachungPage() {
     firecallId,
     firecallName: firecall?.name,
     trupps: zuUeberwachen,
+    settled: truppsSettled,
     jetzt,
     vorgabe,
   });

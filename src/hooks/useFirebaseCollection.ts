@@ -24,6 +24,8 @@ export interface FirebaseCollectionState<T> {
   loading: boolean;
   /** Ergebnis nur aus dem lokalen Cache, etwa offline (siehe `OfflineListHint`). */
   fromCache: boolean;
+  /** `records` answers the current query, see `useFirestoreQuery`. */
+  settled: boolean;
 }
 
 export default function useFirebaseCollection<T>(
@@ -100,14 +102,14 @@ export function useFirebaseCollectionState<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathKey, constraintsKey, hasFirebaseUser]);
 
-  const { loading, records, fromCache } = useFirestoreQuery<T>(
+  const { loading, records, fromCache, settled } = useFirestoreQuery<T>(
     memoizedQuery,
     filterFn,
     { includeMetadataChanges }
   );
 
   return useMemo(
-    () => ({ records, loading, fromCache }),
-    [records, loading, fromCache]
+    () => ({ records, loading, fromCache, settled }),
+    [records, loading, fromCache, settled]
   );
 }

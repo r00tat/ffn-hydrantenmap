@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - "capacitor/**"
+      - "!capacitor/ios/**"
       - ".github/workflows/android-release.yml"
   release:
     types: [ published ]
