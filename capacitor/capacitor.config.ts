@@ -28,6 +28,14 @@ const config: CapacitorConfig = {
     // physischen Zugriff auf das entsperrte Geraet voraus.
     webContentsDebuggingEnabled: diagnostics,
   },
+  ios: {
+    // Without app-bound domains WKWebView runs no service worker, and with it
+    // offline mode is gone. The domains are listed in Info.plist
+    // (`WKAppBoundDomains`) and in `ServerURLPolicy.swift`.
+    limitsNavigationsToAppBoundDomains: true,
+    // Safari Web Inspector, the counterpart of `chrome://inspect`.
+    webContentsDebuggingEnabled: diagnostics,
+  },
   server: {
     url: 'https://einsatz.ffnd.at',
     cleartext: true,

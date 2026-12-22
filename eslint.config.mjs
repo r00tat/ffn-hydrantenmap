@@ -33,6 +33,11 @@ const eslintConfig = defineConfig([
     'chrome-extension/.output/**',
     // Generated Android/Capacitor build artifacts (native-bridge.js etc.).
     'capacitor/android/app/build/**',
+    // Same for iOS: Xcode output, copied web assets and Swift packages.
+    'capacitor/ios/App/build/**',
+    'capacitor/ios/App/output/**',
+    'capacitor/ios/App/App/public/**',
+    'capacitor/ios/**/.build/**',
   ]),
   {
     files: ['src/**/*.{ts,tsx}'],
