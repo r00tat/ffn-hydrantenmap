@@ -1,7 +1,7 @@
 {
   "name": "ffn-map",
   "description": "Hydrantenkarte der Feuerwehr Neusiedl am See",
-  "license": "MPL-2.0",
+  "license": "GPL-3.0-only",
   "scripts": {
     "dev": "node scripts/copyPdfjsAssets.mjs && next dev",
     "dev:https": "node scripts/copyPdfjsAssets.mjs && next dev --experimental-https",
