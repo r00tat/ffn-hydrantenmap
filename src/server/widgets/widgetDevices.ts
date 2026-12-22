@@ -8,6 +8,8 @@ import { firestore } from '../firebase/admin';
 
 export const WIDGET_DEVICE_COLLECTION_ID = 'widgetDevice';
 
+export type WidgetPlatform = 'android' | 'ios';
+
 export interface WidgetDevice {
   installationId: string;
   uid: string;
@@ -20,7 +22,7 @@ export interface WidgetDevice {
    * `zusagen` unter den Widgets.
    */
   groups?: string[];
-  platform: 'android';
+  platform: WidgetPlatform;
   updatedAt: string;
 }
 

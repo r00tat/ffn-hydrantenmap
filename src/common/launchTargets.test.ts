@@ -30,6 +30,33 @@ function kotlinTargets(): [string, string][] {
   );
 }
 
+/** `[id, path]` from the iOS `LaunchCatalog.swift`, in file order. */
+function swiftTargets(): [string, string][] {
+  const source = readFileSync(
+    path.resolve(
+      __dirname,
+      '../../capacitor/ios/EinsatzkarteKit/Sources/HomeScreenKit/LaunchCatalog.swift',
+    ),
+    'utf8',
+  );
+  return [...source.matchAll(/LaunchMenuItem\(\s*id: "([^"]+)",[\s\S]*?path: "([^"]+)"/g)].map(
+    (m): [string, string] => [m[1], m[2]],
+  );
+}
+
+/** `[title, path]` of the quick actions in the iOS `Info.plist`. */
+function iosQuickActions(): [string, string][] {
+  const plist = readFileSync(
+    path.resolve(__dirname, '../../capacitor/ios/App/App/Info.plist'),
+    'utf8',
+  );
+  return [
+    ...plist.matchAll(
+      /<key>UIApplicationShortcutItemTitle<\/key>\s*<string>([^<]+)<\/string>[\s\S]*?<key>path<\/key>\s*<string>([^<]+)<\/string>/g,
+    ),
+  ].map((m): [string, string] => [m[1], m[2]]);
+}
+
 describe('LAUNCH_TARGETS', () => {
   const expected = LAUNCH_TARGETS.map((t): [string, string] => [t.id, t.path]);
 
@@ -39,6 +66,16 @@ describe('LAUNCH_TARGETS', () => {
 
   it('stimmt mit den Zielen des Schnellstart-Widgets überein', () => {
     expect(kotlinTargets()).toEqual(expected);
+  });
+
+  it('matches the targets of the iOS app', () => {
+    expect(swiftTargets()).toEqual(expected);
+  });
+
+  it('offers the first four as quick actions on iOS, which shows no more', () => {
+    expect(iosQuickActions()).toEqual(
+      LAUNCH_TARGETS.slice(0, 4).map((t) => [t.shortName, t.path]),
+    );
   });
 
   it('nennt nur Startaktionen, die die App kennt', () => {

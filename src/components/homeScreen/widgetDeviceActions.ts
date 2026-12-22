@@ -15,6 +15,8 @@ export interface WidgetDeviceRegistration {
    */
   firecallId: string;
   widgets: string[];
+  /** Missing in calls of a page that was loaded before the iOS app existed. */
+  platform?: string;
 }
 
 /** FCM-Tokens sind deutlich kürzer; die Grenze hält nur Müll aus Firestore. */
@@ -76,7 +78,7 @@ export async function registerWidgetDevice(reg: WidgetDeviceRegistration): Promi
     firecallId: withFirecall ? reg.firecallId : '',
     widgets,
     ...(widgets.includes('zusagen') ? { groups: [...(session.user.groups ?? [])] } : {}),
-    platform: 'android',
+    platform: reg.platform === 'ios' ? 'ios' : 'android',
     updatedAt: new Date().toISOString(),
   });
 }

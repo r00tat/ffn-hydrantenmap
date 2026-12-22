@@ -58,6 +58,15 @@ describe('registerWidgetDevice', () => {
     });
   });
 
+  it.each([
+    ['ios', 'ios'],
+    ['android', 'android'],
+    ['web', 'android'],
+  ])('stores the platform %s as %s', async (platform, stored) => {
+    await registerWidgetDevice({ ...reg, platform });
+    expect(docSet).toHaveBeenCalledWith(expect.objectContaining({ platform: stored }));
+  });
+
   it('löscht die eigene Registrierung ohne Widgets', async () => {
     await registerWidgetDevice({ ...reg, widgets: [] });
     expect(docDelete).toHaveBeenCalled();

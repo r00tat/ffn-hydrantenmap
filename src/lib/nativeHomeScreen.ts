@@ -50,6 +50,8 @@ export interface WidgetRegistration {
   /** Leer, solange FCM noch keinen Token geliefert hat. */
   token: string;
   widgets: string[];
+  /** Sent by the iOS app only; the server takes a missing value as Android. */
+  platform?: string;
 }
 
 interface HomeScreenPlugin {

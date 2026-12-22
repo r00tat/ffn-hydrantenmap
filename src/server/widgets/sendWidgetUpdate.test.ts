@@ -70,6 +70,10 @@ describe('sendWidgetUpdate', () => {
     expect(JSON.parse(write.data.payload)).toEqual({ canWrite: true });
     expect(write.data).toMatchObject({ type: 'atemschutz', firecallId: 'call1', revoked: '' });
     expect(write.android).toEqual({ priority: 'high' });
+    expect(write.apns).toEqual({
+      headers: { 'apns-push-type': 'background', 'apns-priority': '5' },
+      payload: { aps: { contentAvailable: true } },
+    });
     expect(read.tokens).toEqual(['tok-c']);
     expect(JSON.parse(read.data.payload)).toEqual({ canWrite: false });
   });

@@ -5,7 +5,7 @@ import {
 } from '@capacitor/local-notifications';
 
 /**
- * Geplante Benachrichtigungen beim Betriebssystem — in der Android-App.
+ * Geplante Benachrichtigungen beim Betriebssystem — in der Android- und iOS-App.
  *
  * Im Browser bleibt einer Seite nur der eigene Zeitgeber, und der läuft nur,
  * solange die Seite lebt. Das Betriebssystem dagegen löst eine hinterlegte
@@ -53,6 +53,21 @@ export interface NativeScheduledNotification {
  * `unavailable`: kein natives Plugin (Browser oder ältere App).
  */
 export type ExactAlarmState = 'granted' | 'denied' | 'prompt' | 'unavailable';
+
+/**
+ * Channels and the exact alarm setting exist on Android only; on iOS the plugin
+ * rejects both calls. iOS always fires on time once notifications are allowed.
+ */
+function isAndroid(): boolean {
+  return Capacitor.getPlatform() === 'android';
+}
+
+/**
+ * Android takes sound and importance from the channel. iOS needs them on each
+ * notification and stays silent without `sound`. `timeSensitive` breaks through
+ * a focus mode (entitlement in `App.entitlements`).
+ */
+const IOS_ALERT = { sound: 'default', interruptionLevel: 'timeSensitive' } as const;
 
 /** Je Gruppe: Schlüssel → Signatur der zuletzt geplanten Benachrichtigung. */
 const scheduled = new Map<string, Map<string, string>>();
@@ -107,6 +122,7 @@ function toExactState(value: string | undefined): ExactAlarmState {
  */
 export async function refreshExactAlarmState(): Promise<ExactAlarmState> {
   if (!isNativeLocalNotificationsAvailable()) return setExactState('unavailable');
+  if (!isAndroid()) return setExactState('granted');
   try {
     const { exact_alarm } = await LocalNotifications.checkExactNotificationSetting();
     return setExactState(toExactState(exact_alarm));
@@ -144,6 +160,7 @@ export function subscribeExactAlarmState(listener: () => void): () => void {
  */
 export async function requestExactAlarms(): Promise<ExactAlarmState> {
   if (!isNativeLocalNotificationsAvailable()) return setExactState('unavailable');
+  if (!isAndroid()) return setExactState('granted');
   try {
     const { exact_alarm } = await LocalNotifications.changeExactNotificationSetting();
     const next = setExactState(toExactState(exact_alarm));
@@ -156,7 +173,7 @@ export async function requestExactAlarms(): Promise<ExactAlarmState> {
 }
 
 async function ensureChannel(channel: NativeNotificationChannel): Promise<void> {
-  if (createdChannels.has(channel.id)) return;
+  if (!isAndroid() || createdChannels.has(channel.id)) return;
   // `createChannel` überschreibt auf Android nur Name und Beschreibung eines
   // bestehenden Kanals; Wichtigkeit und Ton bleiben, wie der Benutzer sie
   // eingestellt hat. Erneutes Anlegen bei jedem Start ist deshalb harmlos.
@@ -214,6 +231,7 @@ export async function syncNativeNotifications(
       autoCancel: true,
       foreground: true,
       isExactNotification: exact,
+      ...(isAndroid() ? {} : IOS_ALERT),
     });
   }
   const toCancel = [...previous.keys()]

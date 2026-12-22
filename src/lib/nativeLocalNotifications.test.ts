@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const capacitor = vi.hoisted(() => ({
   native: true,
+  platform: 'android',
   available: true,
   exact: 'granted' as string,
   schedule: vi.fn(async (..._args: unknown[]) => ({})),
@@ -16,6 +17,7 @@ const capacitor = vi.hoisted(() => ({
 vi.mock('@capacitor/core', () => ({
   Capacitor: {
     isNativePlatform: () => capacitor.native,
+    getPlatform: () => capacitor.platform,
     isPluginAvailable: (name: string) =>
       capacitor.available && name === 'LocalNotifications',
   },
@@ -60,6 +62,7 @@ type ScheduleArg = { notifications: Array<Record<string, unknown>> };
 describe('nativeLocalNotifications', () => {
   beforeEach(() => {
     capacitor.native = true;
+    capacitor.platform = 'android';
     capacitor.available = true;
     capacitor.exact = 'granted';
     capacitor.schedule.mockClear();
@@ -218,6 +221,33 @@ describe('nativeLocalNotifications', () => {
         CHANNEL,
       ),
     ).resolves.toBeUndefined();
+  });
+
+  describe('on iOS', () => {
+    beforeEach(() => {
+      capacitor.platform = 'ios';
+    });
+
+    it('schedules an audible warning without a channel', async () => {
+      await syncNativeNotifications(
+        'asue',
+        [{ key: 'asue-t1', at: AT, title: 'T', body: 'B' }],
+        CHANNEL,
+      );
+      expect(capacitor.createChannel).not.toHaveBeenCalled();
+      const [arg] = capacitor.schedule.mock.calls[0] as [ScheduleArg];
+      expect(arg.notifications[0]).toMatchObject({
+        sound: 'default',
+        interruptionLevel: 'timeSensitive',
+      });
+    });
+
+    it('needs no permission for exact alarms', async () => {
+      expect(await refreshExactAlarmState()).toBe('granted');
+      expect(await requestExactAlarms()).toBe('granted');
+      expect(capacitor.checkExact).not.toHaveBeenCalled();
+      expect(capacitor.changeExact).not.toHaveBeenCalled();
+    });
   });
 
   describe('Tipp auf die Benachrichtigung', () => {
