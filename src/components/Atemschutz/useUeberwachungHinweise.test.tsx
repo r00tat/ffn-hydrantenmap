@@ -175,7 +175,7 @@ describe('useUeberwachungHinweise — lokaler Termin', () => {
     );
   });
 
-  it('hinterlegt in der App den nächsten Termin je Trupp beim Betriebssystem', () => {
+  it('hinterlegt in der App alle offenen Termine je Trupp beim Betriebssystem', () => {
     native.available = true;
     renderWithIntl(<Probe trupps={[trupp()]} jetzt={nachAbmarsch(1)} />);
 
@@ -193,8 +193,11 @@ describe('useUeberwachungHinweise — lokaler Termin', () => {
       name: 'Atemschutzwarnungen',
       description: expect.stringContaining('Atemschutzüberwachung'),
     });
-    expect(items).toHaveLength(1);
-    expect(items[0].key).toBe('asue-t1');
+    expect(items.map((i) => i.key)).toEqual([
+      'asue-t1-drittel',
+      'asue-t1-zweiDrittel',
+      'asue-t1-rueckzug',
+    ]);
     const minuten =
       (items[0].at.getTime() - new Date(ABMARSCH).getTime()) / 60_000;
     expect(minuten).toBeCloseTo(8.6, 0);

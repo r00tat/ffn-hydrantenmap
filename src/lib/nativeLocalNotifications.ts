@@ -72,6 +72,8 @@ const IOS_ALERT = { sound: 'default', interruptionLevel: 'timeSensitive' } as co
 /** Je Gruppe: Schlüssel → Signatur der zuletzt geplanten Benachrichtigung. */
 const scheduled = new Map<string, Map<string, string>>();
 const createdChannels = new Set<string>();
+/** Groups whose leftovers from before the page was (re)loaded are cancelled. */
+const tidiedGroups = new Set<string>();
 let exactState: ExactAlarmState | undefined;
 const exactListeners = new Set<() => void>();
 
@@ -190,6 +192,29 @@ async function ensureChannel(channel: NativeNotificationChannel): Promise<void> 
 }
 
 /**
+ * After a reload `scheduled` is empty, but the system still holds what the old
+ * page scheduled. Without this a team that has returned meanwhile would still
+ * be warned.
+ */
+async function cancelLeftovers(group: string, keep: Set<number>): Promise<void> {
+  if (tidiedGroups.has(group)) return;
+  tidiedGroups.add(group);
+  try {
+    const { notifications } = await LocalNotifications.getPending();
+    const leftovers = notifications
+      .filter(
+        (n) =>
+          (n.extra as { group?: unknown } | undefined)?.group === group && !keep.has(n.id),
+      )
+      .map(({ id }) => ({ id }));
+    if (leftovers.length > 0) await LocalNotifications.cancel({ notifications: leftovers });
+  } catch (err) {
+    tidiedGroups.delete(group);
+    console.warn('cancelling old notifications failed', err);
+  }
+}
+
+/**
  * Gleicht die geplanten Benachrichtigungen einer Gruppe mit `items` ab:
  * Neues und Geändertes wird geplant, Weggefallenes storniert, Unverändertes
  * nicht angefasst (der Aufrufer ruft das in jedem Sekundentakt auf).
@@ -225,7 +250,7 @@ export async function syncNativeNotifications(
       title: item.title,
       body: item.body,
       schedule: { at: item.at, allowWhileIdle: true },
-      extra: item.url ? { url: item.url } : undefined,
+      extra: { group, ...(item.url ? { url: item.url } : {}) },
       group,
       channelId: channel.id,
       autoCancel: true,
@@ -239,6 +264,7 @@ export async function syncNativeNotifications(
     .map((key) => ({ id: notificationIdFor(key) }));
 
   scheduled.set(group, next);
+  await cancelLeftovers(group, new Set([...next.keys()].map(notificationIdFor)));
   try {
     if (toCancel.length > 0) {
       await LocalNotifications.cancel({ notifications: toCancel });
@@ -287,6 +313,7 @@ export async function addNativeNotificationTapListener(
 export function resetNativeLocalNotificationsForTests(): void {
   scheduled.clear();
   createdChannels.clear();
+  tidiedGroups.clear();
   exactState = undefined;
   exactListeners.clear();
 }

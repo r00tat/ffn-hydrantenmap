@@ -527,8 +527,8 @@ Bausteine. Hintergrund in
   Bildschirm an; nach jeder Rückkehr auf die Seite wird die Sperre neu
   angefordert, weil der Browser sie beim Verbergen freigibt.
 - **Native Benachrichtigung in der App** (`src/lib/nativeLocalNotifications.ts`):
-  je Trupp der nächste Termin beim Betriebssystem hinterlegt, damit er den
-  gesperrten Bildschirm erreicht (`@capacitor/local-notifications`; eine
+  je Trupp alle offenen Warnungen beim Betriebssystem hinterlegt, damit sie den
+  gesperrten Bildschirm erreichen, auch wenn iOS die Seite anhält (`@capacitor/local-notifications`; eine
   ältere App ohne das Plugin übergeht das per Laufzeitprüfung). Pünktlich auf
   die Minute nur mit der Erlaubnis für exakte Alarme, siehe
   [atemschutzueberwachung.md](atemschutzueberwachung.md#offline-warnt-das-gerät-selbst).

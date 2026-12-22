@@ -7,6 +7,7 @@ const capacitor = vi.hoisted(() => ({
   exact: 'granted' as string,
   schedule: vi.fn(async (..._args: unknown[]) => ({})),
   cancel: vi.fn(async (..._args: unknown[]) => {}),
+  pending: [] as Array<{ id: number; extra?: unknown }>,
   createChannel: vi.fn(async (..._args: unknown[]) => {}),
   checkExact: vi.fn(async () => ({ exact_alarm: capacitor.exact })),
   changeExact: vi.fn(async () => ({ exact_alarm: capacitor.exact })),
@@ -27,6 +28,7 @@ vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: {
     schedule: capacitor.schedule,
     cancel: capacitor.cancel,
+    getPending: async () => ({ notifications: capacitor.pending }),
     createChannel: capacitor.createChannel,
     checkExactNotificationSetting: capacitor.checkExact,
     changeExactNotificationSetting: capacitor.changeExact,
@@ -72,6 +74,7 @@ describe('nativeLocalNotifications', () => {
     capacitor.changeExact.mockClear();
     capacitor.remove.mockClear();
     capacitor.listeners = [];
+    capacitor.pending = [];
     resetNativeLocalNotificationsForTests();
   });
 
@@ -90,6 +93,20 @@ describe('nativeLocalNotifications', () => {
     expect(id).not.toBe(notificationIdFor('asue-t2'));
     expect(id).toBeGreaterThan(0);
     expect(id).toBeLessThanOrEqual(0x7fffffff);
+  });
+
+  it('cancels what the page left behind before a reload', async () => {
+    capacitor.pending = [
+      { id: notificationIdFor('asue-t1'), extra: { group: 'asue' } },
+      { id: 7, extra: { group: 'asue', url: '/x' } },
+      { id: 8, extra: { group: 'other' } },
+      { id: 9 },
+    ];
+    const items = [{ key: 'asue-t1', at: AT, title: 'T', body: 'B' }];
+    await syncNativeNotifications('asue', items, CHANNEL);
+    await syncNativeNotifications('asue', items, CHANNEL);
+    expect(capacitor.cancel).toHaveBeenCalledTimes(1);
+    expect(capacitor.cancel).toHaveBeenCalledWith({ notifications: [{ id: 7 }] });
   });
 
   it('tut ohne Plugin nichts', async () => {

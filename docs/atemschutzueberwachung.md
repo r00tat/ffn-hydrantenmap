@@ -885,10 +885,16 @@ offene Seite — und die bekommt dafür vier Ergänzungen (Überblick in
   vorher.
 - **In der App ein Termin beim Betriebssystem**
   ([nativeLocalNotifications.ts](../src/lib/nativeLocalNotifications.ts)): je
-  Trupp der nächste Termin als geplante lokale Benachrichtigung, die auch bei
-  gesperrtem Bildschirm und geschlossener App auslöst. Die Kennung hängt am
-  Trupp (`asue-<truppId>`) wie der `tag` des Pushs, eine neue Planung ersetzt
-  also die alte. Termine bleiben beim Verlassen der Seite stehen — gerade dann
+  Trupp **alle** noch offenen Warnungen als geplante lokale Benachrichtigungen,
+  die auch bei gesperrtem Bildschirm und geschlossener App auslösen. Nur die
+  nächste zu planen reicht nicht: iOS hält die Seite an, sobald die App im
+  Hintergrund ist, und nach dem ersten Drittel plante niemand mehr den Rückzug.
+  Die Kennung ist `asue-<truppId>-<Warnung>`, eine neue Planung ersetzt also die
+  alte. Nach einem Neuladen der Seite storniert der erste Abgleich, was die alte
+  Seite hinterlassen hat und nicht mehr gilt (`extra.group`). **Grenze:** Meldet
+  ein anderes Gerät eine Druckabfrage, während die Seite angehalten ist, bleiben
+  die Termine auf diesem Gerät beim alten Stand, bis die App wieder offen ist.
+  Termine bleiben beim Verlassen der Seite stehen — gerade dann
   sollen sie ankommen; storniert wird, wenn der Trupp aus dem Einsatz ist oder
   den Rückzug angetreten hat. Grundlage ist `@capacitor/local-notifications`.
   Weil die App ihre Seiten vom Server lädt, bekommt auch eine ältere
