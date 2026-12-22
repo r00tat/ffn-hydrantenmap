@@ -87,11 +87,11 @@ async function contributorRequired(
 ): Promise<{ session: Session; canManage: boolean }> {
   try {
     return {
-      session: await actionPermissionRequired(groupId, 'atemschutz.pruefen'),
+      session: await actionPermissionRequired(groupId, 'atemschutz.pruefen', 'atemschutz'),
       canManage: true,
     };
   } catch {
-    return { session: await actionGroupMemberRequired(groupId), canManage: false };
+    return { session: await actionGroupMemberRequired(groupId, 'atemschutz'), canManage: false };
   }
 }
 
@@ -109,7 +109,7 @@ export async function startInspection(
   typeId: string,
 ): Promise<StartInspectionResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen');
+    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen', 'atemschutz');
     const type = (await loadInspectionTypes(groupId)).find((e) => e.id === typeId && e.active);
     if (!type) return { success: false, error: 'typeMissing' };
     const id = uuid();
@@ -191,7 +191,7 @@ export async function closeInspection(
   id: string,
 ): Promise<InspectionActionResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen');
+    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen', 'atemschutz');
     const actor = actorOf(session);
     const inspection = await loadInspection(groupId, id);
     if (!isOpen(inspection)) return { success: false, error: 'inspectionClosed' };
@@ -271,7 +271,7 @@ export async function reopenInspection(
   id: string,
 ): Promise<InspectionActionResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen');
+    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen', 'atemschutz');
     const ref = inspectionRef(groupId).doc(id);
     await firestore.runTransaction(async (transaction) => {
       const current = asInspection(await transaction.get(ref));
@@ -295,7 +295,7 @@ export async function deleteInspection(
   id: string,
 ): Promise<InspectionActionResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen');
+    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen', 'atemschutz');
     await loadInspection(groupId, id);
     await inspectionRef(groupId).doc(id).update({
       deleted: true,
@@ -313,7 +313,7 @@ export async function saveInspectionTypes(
   types: InspectionType[],
 ): Promise<InspectionActionResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen');
+    const session = await actionPermissionRequired(groupId, 'atemschutz.pruefen', 'atemschutz');
     await inspectionTypesRef(groupId).set({
       types: sanitizeInspectionTypes(types),
       updatedAt: new Date().toISOString(),
@@ -335,7 +335,7 @@ export async function inspectionImageUrls(
   id: string,
 ): Promise<InspectionImageUrlsResult> {
   try {
-    await actionGroupMemberRequired(groupId);
+    await actionGroupMemberRequired(groupId, 'atemschutz');
     const inspection = await loadInspection(groupId, id);
     const paths = [inspection.images, ...inspection.devices.map((d) => d.images)].flatMap(
       (images) => sanitizeInspectionImages(images, groupId, id),
@@ -362,7 +362,7 @@ export async function exportInspectionPdf(
   id: string,
 ): Promise<InspectionPdfResult> {
   try {
-    await actionGroupMemberRequired(groupId);
+    await actionGroupMemberRequired(groupId, 'atemschutz');
     const inspection = await loadInspection(groupId, id);
     if (isOpen(inspection)) return { success: false, error: 'inspectionOpen' };
     const [stammdaten, feuerwehrName, photos, t] = await Promise.all([
@@ -394,7 +394,7 @@ export async function exportInspectionYearPdf(
   year: number,
 ): Promise<InspectionPdfResult> {
   try {
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, 'atemschutz');
     if (!Number.isInteger(year) || year < 2000 || year > 2100) {
       return { success: false, error: 'yearInvalid' };
     }

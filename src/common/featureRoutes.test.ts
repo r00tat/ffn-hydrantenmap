@@ -90,6 +90,9 @@ describe('isRouteEnabled', () => {
     expect(enabled('/fahrtenbuch', off, [off, district])).toBe(true);
     expect(enabled('/fahrtenbuch', undefined, [off])).toBe(false);
     expect(enabled('/fahrtenbuch/off/v1', undefined, [off, district])).toBe(false);
+    const noAtemschutz = { id: 'ffa', disabledFeatures: ['atemschutz'] };
+    expect(enabled('/atemschutz/pruefungen/ffa/p1', undefined, [noAtemschutz, district])).toBe(false);
+    expect(enabled('/atemschutz/pruefungen', undefined, [noAtemschutz, district])).toBe(true);
   });
 
   it('asks the lowest own groups for a tool', () => {

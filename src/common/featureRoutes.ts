@@ -147,10 +147,13 @@ export function routeFeature(pathname: string): RouteFeature {
     ...Object.keys(FEATURE_ROUTES),
     ...Object.keys(ALWAYS_ON_ROUTES),
   ]);
-  const groupId =
-    segments[0] === 'fahrtenbuch' && segments[1] && !FAHRTENBUCH_PAGES.includes(segments[1])
-      ? safeDecode(segments[1])
-      : undefined;
+  let groupSegment: string | undefined;
+  if (segments[0] === 'fahrtenbuch' && !FAHRTENBUCH_PAGES.includes(segments[1])) {
+    groupSegment = segments[1];
+  } else if (segments[0] === 'atemschutz' && segments[1] === 'pruefungen') {
+    groupSegment = segments[2];
+  }
+  const groupId = groupSegment ? safeDecode(groupSegment) : undefined;
   return {
     features: (route && FEATURE_ROUTES[route]) || [],
     inFirecall: false,

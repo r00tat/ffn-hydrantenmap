@@ -46,7 +46,7 @@ export default function InspectionPage() {
   const errorText = useInspectionError();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { groups, groupId, setGroupId } = useFahrtenbuchGroup();
+  const { groups, groupId, setGroupId } = useFahrtenbuchGroup(undefined, 'atemschutz');
   const canInspect = useCan(groupId, 'atemschutz.pruefen');
 
   // Only the devices of this group: the proof belongs to their owner.

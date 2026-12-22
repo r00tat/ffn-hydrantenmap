@@ -17,6 +17,7 @@ const GUARDED: Record<string, FeatureId> = {
   'src/app/rettungskarten/rescueActions.ts': 'rettungskarten',
   'src/components/Atemschutz/atemschutzActions.ts': 'atemschutz',
   'src/components/Atemschutz/fuellprotokollActions.ts': 'atemschutz',
+  'src/components/Atemschutz/inspectionActions.ts': 'atemschutz',
   'src/components/Atemschutz/rechnungActions.ts': 'atemschutz',
   'src/components/Bekleidung/bekleidungActions.ts': 'bekleidung',
   'src/components/Fahrtenbuch/fahrtenbuchActions.ts': 'fahrtenbuch',
