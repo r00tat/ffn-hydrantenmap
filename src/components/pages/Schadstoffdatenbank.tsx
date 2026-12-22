@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 import useHazmatDb from '../../hooks/useHazmatDb';
+import GeraeteSchadstoffLink from '../Geraete/einsatz/GeraeteSchadstoffLink';
 
 export default function Schadstoffdatenbank() {
   const t = useTranslations('hazmatDb');
@@ -116,6 +117,7 @@ export default function Schadstoffdatenbank() {
           ))}
         </>
       )}
+      <GeraeteSchadstoffLink />
     </>
   );
 }
