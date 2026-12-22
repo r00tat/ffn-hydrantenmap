@@ -19,7 +19,7 @@ export async function updateRecipientAction(
   }
 
   // Kostenersatz gehört der Gruppe des Einsatzes; Gäste haben dort keine Rolle.
-  await actionFirecallPermissionRequired(firecallId, 'kostenersatz.use');
+  await actionFirecallPermissionRequired(firecallId, 'kostenersatz.use', 'kostenersatz');
 
   try {
     const calculationRef = firestore

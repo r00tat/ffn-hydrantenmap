@@ -741,7 +741,8 @@ export function findSimilar(
 export const MATCH_LIMIT = 30;
 
 /**
- * Suche über *alle* Kennungen, die Bezeichnung und die Feuerwehr.
+ * Suche über *alle* Kennungen, Bezeichnung, Feuerwehr, Hersteller, Material
+ * und Bemerkung.
  *
  * Der Unterschied zu `findByCode`: Dort wird ein vollständiger Code exakt
  * getroffen (ein Scan liefert den ganzen Code), hier reicht ein Teilstück.
@@ -751,6 +752,9 @@ export const MATCH_LIMIT = 30;
  * Kennungen werden normalisiert verglichen (`2-16-19` findet `2.16.19`),
  * Bezeichnung und Feuerwehr dagegen als Klartext ohne Trennzeichenabbau: In
  * „Neusiedl am See" sind die Leerzeichen Teil des Wortes.
+ *
+ * Several words may be spread over different fields and come in any order:
+ * "dräger nova" finds the manufacturer and the name.
  */
 export function matchGeraete(
   geraete: AtemschutzGeraet[],
@@ -761,12 +765,20 @@ export function matchGeraete(
   if (!roh) return geraete.slice(0, limit);
 
   const code = normalizeCode(roh);
-  const text = roh.toLowerCase();
+  const words = roh.toLowerCase().split(/\s+/);
 
   const treffer = geraete.filter((g) => {
-    if (code && lookupKeys(g).some((key) => key.includes(code))) return true;
-    if (g.feuerwehr?.toLowerCase().includes(text)) return true;
-    return g.bezeichnung?.toLowerCase().includes(text);
+    const keys = lookupKeys(g);
+    if (code && keys.some((key) => key.includes(code))) return true;
+    const text = [g.bezeichnung, g.feuerwehr, g.hersteller, g.material, g.bemerkung]
+      .filter(Boolean)
+      .join('\n')
+      .toLowerCase();
+    return words.every((word) => {
+      if (text.includes(word)) return true;
+      const wordCode = normalizeCode(word);
+      return !!wordCode && keys.some((key) => key.includes(wordCode));
+    });
   });
   return treffer.slice(0, limit);
 }

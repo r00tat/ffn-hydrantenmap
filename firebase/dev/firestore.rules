@@ -442,6 +442,15 @@ service cloud.firestore {
           && !('rechnungId' in resource.data);
       }
 
+      // Prüfungen der Atemschutzgeräte: Jedes Mitglied liest sie (Nachweis,
+      // Fälligkeit, Ausdruck). Geschrieben wird nur über Server Actions mit
+      // `atemschutz.pruefen` — dort entstehen die Kopien der Prüfpunkte und
+      // der Mangel im selben Schreibvorgang.
+      match /atemschutzPruefung/{doc} {
+        allow read: if member(groupId);
+        allow create, update, delete: if false;
+      }
+
       // Verrechnung der Füllungen: `kostenersatz.use` in *dieser* Gruppe —
       // wörtlich derselbe Satz wie `actionPermissionRequired(groupId,
       // 'kostenersatz.use')` in den Server Actions. Vorher galt die

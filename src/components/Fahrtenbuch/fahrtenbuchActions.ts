@@ -357,7 +357,7 @@ export async function firecallRoundTripDistance(
   firecallId: string,
 ): Promise<FirecallDistanceResult> {
   try {
-    await actionGroupMemberRequired(groupId);
+    await actionGroupMemberRequired(groupId, 'fahrtenbuch');
     const standort = await loadGroupStandort(groupId);
     const distance = await resolveFirecallDistance(
       groupId,
@@ -477,7 +477,7 @@ export async function createFahrtenbuchEntry(
   options: EntryWriteOptions = {},
 ): Promise<ActionResult> {
   try {
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, 'fahrtenbuch');
     const vehicle = await loadVehicle(groupId, input.vehicleId);
 
     const actor = {
@@ -588,7 +588,7 @@ export async function getFahrtenbuchCountersForAssistant(
     if (!group) {
       return { success: false, error: 'firecallWithoutGroup', message: NO_GROUP_MESSAGE };
     }
-    await actionGroupMemberRequired(group.groupId);
+    await actionGroupMemberRequired(group.groupId, 'fahrtenbuch');
 
     const vehicles = await loadActiveVehicles(group.groupId);
     const query = queryAssistantVehicles(fahrzeug, vehicles);
@@ -651,7 +651,7 @@ export async function createFahrtenbuchEntryFromAssistant(
     }
     const { groupId, firecall } = group;
 
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, 'fahrtenbuch');
     const [vehicles, persons] = await Promise.all([
       loadActiveVehicles(groupId),
       loadPersons(groupId),
@@ -721,7 +721,7 @@ export async function syncFirecallEntryCount(
   firecallId: string,
 ): Promise<ActionResult> {
   try {
-    await actionGroupMemberRequired(groupId);
+    await actionGroupMemberRequired(groupId, 'fahrtenbuch');
     await refreshFirecallEntryCount(groupId, firecallId);
     return { success: true };
   } catch (err) {
@@ -781,7 +781,7 @@ export async function createFahrtenbuchEntries(
   inputs: FahrtenbuchEntryInput[],
 ): Promise<CreateEntriesResult> {
   try {
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, 'fahrtenbuch');
     // Ein Firestore-Batch fasst maximal 500 Schreibvorgänge; 400 lässt Luft.
     if (inputs.length > 400) {
       return {
@@ -1018,7 +1018,7 @@ export async function importFahrtenbuchEntries(
   inputs: FahrtenbuchEntryInput[],
 ): Promise<ImportEntriesResult> {
   try {
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, 'fahrtenbuch');
     if (inputs.length > 1000) {
       return {
         success: false,
@@ -1174,7 +1174,7 @@ export async function updateFahrtenbuchEntry(
   options: EntryWriteOptions = {},
 ): Promise<ActionResult> {
   try {
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, 'fahrtenbuch');
     const existingDoc = await entriesRef(groupId).doc(entryId).get();
     if (!existingDoc.exists) {
       return { success: false, error: 'entry not found' };
@@ -1276,7 +1276,7 @@ export async function deleteFahrtenbuchEntry(
   entryId: string,
 ): Promise<ActionResult> {
   try {
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, 'fahrtenbuch');
     const existingDoc = await entriesRef(groupId).doc(entryId).get();
     if (!existingDoc.exists) {
       return { success: false, error: 'entry not found' };

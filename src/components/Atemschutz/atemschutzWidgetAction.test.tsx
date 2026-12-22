@@ -19,6 +19,8 @@ vi.mock('../firebase/firebase', () => ({ firestore: {} }));
 
 let firecallId = 'call1';
 let canWrite = true;
+let hasFeature = true;
+vi.mock('../../hooks/useFeature', () => ({ useFirecallFeature: () => hasFeature }));
 vi.mock('../../hooks/useFirecall', () => ({ useFirecallId: () => firecallId }));
 vi.mock('../../hooks/useFirecallWriteAccess', () => ({ default: () => canWrite }));
 
@@ -83,6 +85,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   firecallId = 'call1';
   canWrite = true;
+  hasFeature = true;
   getDoc.mockResolvedValue(snapOf(trupp));
   getDocs.mockResolvedValue({ docs: [{ data: () => trupp }] });
   for (const fn of Object.values(actions)) fn.mockResolvedValue(undefined);
@@ -113,6 +116,17 @@ describe('useAtemschutzWidgetAction', () => {
     const { result } = setup();
     await expect(
       result.current(request({ action: 'anlegen', targetId: '', values: { feuerwehr: 'FF', mitglieder: [' '] } })),
+    ).rejects.toThrow();
+    expect(actions.anlegen).not.toHaveBeenCalled();
+  });
+
+  it('rejects a new team when the group has the module switched off', async () => {
+    hasFeature = false;
+    const { result } = renderHook(() => useAtemschutzWidgetAction(), { wrapper: IntlWrapper });
+    await expect(
+      result.current(
+        request({ action: 'anlegen', targetId: '', values: { feuerwehr: 'FF', mitglieder: ['Max Muster'] } }),
+      ),
     ).rejects.toThrow();
     expect(actions.anlegen).not.toHaveBeenCalled();
   });

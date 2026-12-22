@@ -111,4 +111,16 @@ describe('drawerItems', () => {
     };
     expect(monitorEntry()).toBeUndefined();
   });
+
+  it('hides the items of a module only when no own group has it', () => {
+    const ids = () => {
+      const { groups, isVisible } = renderItems();
+      return groups.flatMap((g) => g.children.filter(isVisible).map((c) => c.href));
+    };
+    const off = { id: 'ffa', name: 'A', disabledFeatures: ['fahrtenbuch'] };
+    login.current = { ...login.current, myGroups: [off, { id: 'ffb', name: 'B' }] };
+    expect(ids()).toContain('/fahrtenbuch');
+    login.current = { ...login.current, myGroups: [off] };
+    expect(ids()).not.toContain('/fahrtenbuch');
+  });
 });

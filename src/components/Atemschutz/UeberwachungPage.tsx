@@ -101,6 +101,7 @@ import {
 import useTruppActions, { ignoreTransition } from './useTruppActions';
 import useTruppTagebuch from './useTruppTagebuch';
 import AiAssistantButton from '../Map/AiAssistantButton';
+import { useFirecallFeature } from '../../hooks/useFeature';
 import { useFirecallItems } from '../firebase/firestoreHooks';
 import useUeberwachungHinweise from './useUeberwachungHinweise';
 import useReplanWarningsOnReconnect from './useReplanWarningsOnReconnect';
@@ -174,6 +175,8 @@ export default function UeberwachungPage() {
   // Ohne Einsatz kein Schreiben: `firecallId` ist dann die Platzhalter-ID
   // `unknown`, und jeder Schreibvorgang darauf endet in permission-denied.
   const canWrite = useFirecallWriteAccess() && hatEinsatz;
+  // Switched off: running teams can be finished, new ones cannot be added.
+  const canAddTeam = useFirecallFeature('atemschutz') && canWrite;
   // Trupps, deren letzte Änderung (etwa eine Druckabfrage) erst auf dem Gerät
   // liegt — für das Synchronisations-Symbol an der Karte.
   const pendingTruppIds = usePendingDocIds(
@@ -786,7 +789,7 @@ export default function UeberwachungPage() {
           ))}
         </TextField>
         <Box sx={{ flexGrow: 1 }} />
-        {canWrite && (
+        {canAddTeam && (
           <Button
             variant="contained"
             startIcon={<AddIcon />}
@@ -863,7 +866,7 @@ export default function UeberwachungPage() {
         />
       )}
 
-      {canWrite && (
+      {canAddTeam && (
         <Fab
           color="primary"
           sx={{ position: 'fixed', bottom: 24, right: 24 }}

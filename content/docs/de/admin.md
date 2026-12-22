@@ -55,11 +55,15 @@ Rollen gelten immer **in einer Feuerwehr**. Vergeben werden sie im Abschnitt
 „Mitglieder und Rollen" auf der Detailseite der Feuerwehr:
 
 - **Gruppen-Admin** Verwaltung der Feuerwehr: Einstellungen, Freigabe-Links,
-  Atemschutz-Verwaltung; schließt Gerätemeister und Bekleidungswart ein, nicht
+  Atemschutz-Verwaltung; schließt Gerätemeister, Bekleidungswart und
+  Atemschutzwart ein, nicht
   aber Kostenersatz und Kennzeichenabfrage
 - **Gerätemeister** Fahrtenbuch korrigieren, Fahrzeuge, Personen, Geräte &
   Material
 - **Bekleidungswart** Bekleidung sehen und pflegen
+- **Atemschutzwart** Prüfungen der Atemschutzgeräte starten und abschließen,
+  Prüfarten einstellen (Atemschutz → Atemschutz-Prüfungen). An einer laufenden
+  Prüfung arbeitet jedes Mitglied mit
 - **Kostenersatz** Kostenersatz an Einsätzen der Feuerwehr, Verrechnung der
   Füllungen
 - **Kennzeichenabfrage** Fahrzeug- und Halterdaten über den ÖBFV-Token der

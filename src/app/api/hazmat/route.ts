@@ -3,6 +3,7 @@ import userRequired from '../../../server/auth/userRequired';
 import { queryHazmatDb } from '../../../server/hazmat-db';
 import { ApiException } from '../errors';
 import { isDynamicServerError } from 'next/dist/client/components/hooks-server-context';
+import { assertToolFeature } from '../../../server/groups/featureCheck';
 
 export interface ErrorMessage {
   error: string;
@@ -10,7 +11,8 @@ export interface ErrorMessage {
 
 export async function GET(req: NextRequest) {
   try {
-    await userRequired(req);
+    const user = await userRequired(req);
+    await assertToolFeature(user.groups ?? [], 'schadstoff');
 
     const unNumber = req.nextUrl.searchParams.get('unnumber');
     const name = req.nextUrl.searchParams.get('name');

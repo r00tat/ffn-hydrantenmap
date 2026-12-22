@@ -125,7 +125,7 @@ export async function exportFuellprotokollPdf(
 ): Promise<FuellprotokollExportResult> {
   try {
     const { groupId, from, to, firecallId, firecallName, zweck, nurVerrechnen } = request;
-    const session = await actionGroupMemberRequired(groupId);
+    const session = await actionGroupMemberRequired(groupId, 'atemschutz');
 
     // Action-Argumente sind Client-Eingabe: Tage und Zeitzone werden geprüft,
     // bevor daraus Abfragegrenzen und ein Dateiname entstehen.
@@ -267,7 +267,7 @@ export async function updateFremdeFuellung(
   patch: FuellungAdminPatch,
 ): Promise<FuellungAdminResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'gruppe.manage');
+    const session = await actionPermissionRequired(groupId, 'gruppe.manage', 'atemschutz');
 
     const ref = fuellungRef(groupId).doc(fuellungId);
     const doc = await ref.get();
@@ -309,7 +309,7 @@ export async function deleteFremdeFuellung(
   fuellungId: string,
 ): Promise<FuellungAdminResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'gruppe.manage');
+    const session = await actionPermissionRequired(groupId, 'gruppe.manage', 'atemschutz');
 
     const ref = fuellungRef(groupId).doc(fuellungId);
     const doc = await ref.get();
@@ -383,7 +383,7 @@ export async function previewFuellungImport(
   zeilen: FuellungImportZeile[],
 ): Promise<FuellungImportPreviewResult> {
   try {
-    await actionPermissionRequired(groupId, 'gruppe.manage');
+    await actionPermissionRequired(groupId, 'gruppe.manage', 'atemschutz');
     if (!Array.isArray(zeilen) || zeilen.length === 0) {
       return { success: false, error: 'fileEmpty' };
     }
@@ -432,7 +432,7 @@ export async function importFuellungen(
   zeilen: FuellungImportZeile[],
 ): Promise<FuellungImportResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'gruppe.manage');
+    const session = await actionPermissionRequired(groupId, 'gruppe.manage', 'atemschutz');
     if (!Array.isArray(zeilen) || zeilen.length === 0) {
       return { success: false, error: 'fileEmpty' };
     }

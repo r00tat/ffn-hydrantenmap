@@ -9,6 +9,8 @@ import {
   searchRescueSheets,
 } from '../../server/rescue/rescueSheetLookup';
 import { actionUserRequired } from '../auth';
+import { memberGroupIds } from '../../common/permissions';
+import { assertToolFeature } from '../../server/groups/featureCheck';
 
 export interface RescueSearchResult {
   sheets: RescueSheetView[];
@@ -30,7 +32,8 @@ async function activeLocale() {
 export async function searchRescueSheetsAction(
   term: string,
 ): Promise<RescueSearchResult> {
-  await actionUserRequired();
+  const session = await actionUserRequired();
+  await assertToolFeature(memberGroupIds(session.user), 'rettungskarten');
   try {
     return { sheets: await searchRescueSheets(term, await activeLocale()) };
   } catch (err) {
@@ -41,7 +44,8 @@ export async function searchRescueSheetsAction(
 
 /** Alle Marken des Katalogs als Einstieg in die Suche. */
 export async function loadRescueMakesAction(): Promise<RescueMakesResult> {
-  await actionUserRequired();
+  const session = await actionUserRequired();
+  await assertToolFeature(memberGroupIds(session.user), 'rettungskarten');
   try {
     return { makes: await listRescueMakes() };
   } catch (err) {

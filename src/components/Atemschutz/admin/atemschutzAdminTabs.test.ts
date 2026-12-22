@@ -33,18 +33,24 @@ describe('visibleAdminTabs', () => {
   it('zeigt die Verrechnung nur mit kostenersatz.use', () => {
     // Die Einstellungen liegen in `atemschutzConfig`, das die Regeln nur mit
     // `kostenersatz.use` lesen lassen — ohne das Recht bliebe der Reiter leer.
-    expect(visibleAdminTabs({ canManage: true, canBill: false })).toEqual([
+    expect(visibleAdminTabs({ canManage: true, canBill: false, canInspect: false })).toEqual([
       'geraete',
       'stammdaten',
     ]);
-    expect(visibleAdminTabs({ canManage: true, canBill: true })).toEqual([
+    expect(visibleAdminTabs({ canManage: true, canBill: true, canInspect: true })).toEqual([
       ...ATEMSCHUTZ_ADMIN_TABS,
     ]);
   });
 
   it('zeigt mit kostenersatz.use allein nur die Verrechnung', () => {
-    expect(visibleAdminTabs({ canManage: false, canBill: true })).toEqual(['rechnung']);
-    expect(visibleAdminTabs({ canManage: false, canBill: false })).toEqual([]);
+    expect(visibleAdminTabs({ canManage: false, canBill: true, canInspect: false })).toEqual(['rechnung']);
+    expect(visibleAdminTabs({ canManage: false, canBill: false, canInspect: false })).toEqual([]);
+  });
+
+  it('shows only the inspection types with atemschutz.pruefen alone', () => {
+    expect(visibleAdminTabs({ canManage: false, canBill: false, canInspect: true })).toEqual([
+      'pruefarten',
+    ]);
   });
 });
 

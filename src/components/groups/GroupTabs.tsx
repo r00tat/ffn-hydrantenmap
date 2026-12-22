@@ -10,11 +10,12 @@ import { isTenantGroupId } from '../../common/tenantGroups';
 import { useCan } from '../../hooks/usePermissions';
 
 /** Unterseiten einer Gruppe, in der Reihenfolge der Reiter. */
-export const GROUP_SECTIONS = ['', 'monitor', 'standort', 'archiv'] as const;
+export const GROUP_SECTIONS = ['', 'funktionen', 'monitor', 'standort', 'archiv'] as const;
 export type GroupSection = (typeof GROUP_SECTIONS)[number];
 
 const LABEL_KEYS = {
   '': 'overview',
+  funktionen: 'funktionen',
   monitor: 'monitor',
   standort: 'standort',
   archiv: 'archiv',
@@ -29,7 +30,7 @@ export function sectionFromPath(pathname: string | null, groupId: string): Group
 }
 
 /**
- * Reiter der Gruppenverwaltung: Mitglieder, Monitor, Standort und Archiv als
+ * Reiter der Gruppenverwaltung: Mitglieder, Funktionen, Monitor, Standort und Archiv als
  * Teile einer Seite statt als Knöpfe im Kopf der Gruppe. Jeder Reiter bleibt
  * eine eigene Adresse, damit Lesezeichen und Links aus der Doku weiter gehen.
  * Die Unterseiten verlangen `gruppe.manage`; ohne das Recht — und bei

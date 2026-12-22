@@ -7,6 +7,7 @@ import {
 } from '../../common/fahrtenbuchShare';
 import { assertFahrtenbuchGroup } from '../../components/Fahrtenbuch/authGuards';
 import { firestore } from '../firebase/admin';
+import { groupHasFeature } from '../groups/featureCheck';
 
 export interface ResolvedShareLink {
   token: string;
@@ -61,6 +62,9 @@ export async function resolveFahrtenbuchShareLink(
       // widerrufenen Link unterscheidbar machen.
       throw invalid();
     }
+
+    // Switched off, not revoked: the link works again once the module is on.
+    if (!(await groupHasFeature(data.groupId, 'fahrtenbuch'))) throw invalid();
 
     return { token, groupId: data.groupId, linkId: data.linkId };
   } catch (err) {

@@ -1,11 +1,13 @@
 import 'server-only';
 
+import type { FeatureRequirement } from '../../common/features';
 import { can, type Permission } from '../../common/permissions';
 import {
   Firecall,
   FIRECALL_COLLECTION_ID,
 } from '../../components/firebase/firestore';
 import { firestore } from '../../server/firebase/admin';
+import { assertGroupFeature } from '../../server/groups/featureCheck';
 import { ApiException } from '../api/errors';
 import { actionUserRequired } from '../auth';
 import { assertTenantGroup } from './groupTypes';
@@ -17,6 +19,9 @@ import { assertTenantGroup } from './groupTypes';
  * `assertTenantGroup` sperrt die Pseudo-Gruppen auch für den Admin: Ein Recht
  * „in allUsers" gälte für jeden Benutzer.
  *
+ * With `feature` the group must also have the module switched on
+ * (docs/gruppen-funktionen.md). This applies to global admins as well.
+ *
  * Eigenes Modul statt in `auth.ts`: Dort hängen NextAuth und das
  * Firebase Admin SDK am Import, und diese Sicherheitsgrenze soll für sich
  * testbar sein. `auth.ts` reicht beide Guards weiter.
@@ -24,6 +29,7 @@ import { assertTenantGroup } from './groupTypes';
 export async function actionPermissionRequired(
   groupId: string,
   perm: Permission,
+  feature?: FeatureRequirement,
 ) {
   const session = await actionUserRequired();
   assertTenantGroup(groupId);
@@ -32,6 +38,7 @@ export async function actionPermissionRequired(
       status: 403,
     });
   }
+  if (feature) await assertGroupFeature(groupId, feature);
   return session;
 }
 
@@ -56,6 +63,7 @@ export async function actionPermissionRequired(
 export async function actionFirecallPermissionRequired(
   firecallId: string,
   perm: Permission,
+  feature?: FeatureRequirement,
 ) {
   const session = await actionUserRequired();
   const snapshot = await firestore
@@ -81,5 +89,6 @@ export async function actionFirecallPermissionRequired(
       { status: 403 },
     );
   }
+  if (feature) await assertGroupFeature(groupId, feature);
   return { session, firecall: { ...data, id: snapshot.id } as Firecall & { id: string } };
 }

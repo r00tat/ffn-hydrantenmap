@@ -10,6 +10,7 @@ import {
 import { firestore } from '../../../../server/firebase/admin';
 import { assertTenantGroup } from '../../../groups/groupTypes';
 import { ApiException } from '../../errors';
+import { assertGroupFeature } from '../../../../server/groups/featureCheck';
 
 /**
  * Darf der Benutzer den Kostenersatz dieses Einsatzes als PDF holen? Das
@@ -61,5 +62,6 @@ export async function requireKostenersatzForFirecall(
       { status: 403 },
     );
   }
+  await assertGroupFeature(groupId, 'kostenersatz');
   return { ...firecall, id: firecallDoc.id } as Firecall;
 }

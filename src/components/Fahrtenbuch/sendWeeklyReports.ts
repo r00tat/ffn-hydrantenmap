@@ -22,6 +22,7 @@ import { GROUP_COLLECTION_ID } from '../firebase/firestore';
 import { buildWeeklyReportEmail } from './buildWeeklyReportEmail';
 import { buildWeeklyReportModel } from './weeklyReportModel';
 import type { ReportPeriod } from './weeklyReportPeriod';
+import { groupHasFeature } from '../../server/groups/featureCheck';
 
 /**
  * Der Versand der Wochenberichte über alle Gruppen.
@@ -341,7 +342,11 @@ export async function sendWeeklyReports({
     const recipients = recipientsOf(doc.data() as FahrtenbuchConfig | undefined);
     // Eine leere Empfängerliste ist die vorgesehene Abschaltung und kein
     // Fehler — dieselbe Auslegung wie in `notifyMangel`.
-    if (recipients.length === 0) {
+    // The same applies to a group that has switched the module off.
+    if (
+      recipients.length === 0 ||
+      !(await groupHasFeature(groupId, 'fahrtenbuch'))
+    ) {
       results.push({
         groupId,
         status: 'skipped',

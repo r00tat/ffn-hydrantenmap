@@ -6,6 +6,7 @@ import { buildZusagenWidgetState, emptyZusagenWidgetState } from '../../common/z
 import useEinteilungRules from '../../hooks/useEinteilungRules';
 import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
 import { useFirebaseCollectionState } from '../../hooks/useFirebaseCollection';
+import { useGroupFeature } from '../../hooks/useFeature';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useLastFirecall } from '../../hooks/useFirecall';
 import useGroupCrewFunktionen from '../../hooks/useGroupCrewFunktionen';
@@ -34,8 +35,10 @@ function ZusagenWidgetSender() {
     firecall.id !== 'unknown' && firecall.group && (groups ?? []).includes(firecall.group)
       ? firecall.group
       : undefined;
+  // With the assignment module switched off the widget shows its empty state.
+  const hasFeature = useGroupFeature(groupId, 'einteilung');
   // Auch ein älterer Einsatz bleibt stehen, bis ein neuer kommt.
-  const running = !!groupId && firecall.deleted !== true;
+  const running = !!groupId && hasFeature && firecall.deleted !== true;
   const firecallId = running ? firecall.id! : '';
 
   const { records: crew, loading: crewLoading } = useFirebaseCollectionState<CrewAssignment>({

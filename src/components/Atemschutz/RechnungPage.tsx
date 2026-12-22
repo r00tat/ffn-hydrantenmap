@@ -56,7 +56,7 @@ export default function RechnungPage({ rechnungId }: RechnungPageProps) {
   const { isAuthorized } = useFirebaseLogin();
   // Dieselbe Gruppenwahl wie auf der Verrechnung, von der aus die Seite
   // geöffnet wird.
-  const { groupId } = useFahrtenbuchGroup('kostenersatz.use');
+  const { groupId } = useFahrtenbuchGroup('kostenersatz.use', 'atemschutz');
   const canVerrechnen = useCan(groupId, 'kostenersatz.use');
 
   // Kein eigener Dokument-Hook: Die Liste ist auf dieser Seite ohnehin

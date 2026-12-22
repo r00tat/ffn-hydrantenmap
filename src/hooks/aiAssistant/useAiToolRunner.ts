@@ -6,6 +6,9 @@ import {
   getFahrtenbuchCountersForAssistant,
 } from '../../components/Fahrtenbuch/fahrtenbuchActions';
 import useTruppAssistant from '../../components/Atemschutz/useTruppAssistant';
+import { isFeatureEnabled } from '../../common/features';
+import { useFirecallFeatureGroup } from '../useFeature';
+import { TOOL_DISABLED_MESSAGE, TOOL_FEATURES } from './toolFeatures';
 import { queryClusters } from '../../components/firebase/clusterQuery';
 import { FirecallItem } from '../../components/firebase/firestore';
 import { usePositionContext } from '../../components/providers/PositionProvider';
@@ -174,8 +177,14 @@ export default function useAiToolRunner(existingItems: FirecallItem[]): AiToolRu
     [firecall.id],
   );
 
+  const firecallGroup = useFirecallFeatureGroup();
+
   const executeTool = useCallback(
     async (call: FunctionCall): Promise<AiAssistantResult> => {
+      const feature = TOOL_FEATURES[call.name];
+      if (feature && !isFeatureEnabled(firecallGroup, feature)) {
+        return { success: false, message: TOOL_DISABLED_MESSAGE };
+      }
       const result = await executeToolCall(call, {
         resolvePosition,
         addFirecallItem,
@@ -214,6 +223,7 @@ export default function useAiToolRunner(existingItems: FirecallItem[]): AiToolRu
       addFirecallItem,
       createFahrtenbuchEntry,
       existingItems,
+      firecallGroup,
       getFahrtenbuchCounters,
       lastCreatedItem,
       lastSelectedLayer,

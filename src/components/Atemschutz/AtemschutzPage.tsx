@@ -67,6 +67,7 @@ import FuellprotokollTab from './FuellprotokollTab';
 import TruppsTab from './TruppsTab';
 import { planWarningOrQueue } from './ueberwachungWarnungQueue';
 import useTruppTagebuch from './useTruppTagebuch';
+import { useFirecallFeature } from '../../hooks/useFeature';
 
 export default function AtemschutzPage() {
   const t = useTranslations('atemschutz');
@@ -74,6 +75,7 @@ export default function AtemschutzPage() {
   const firecall = useFirecall();
   const fleet = useOwnFleet();
   const canWrite = useFirecallWriteAccess();
+  const featureOn = useFirecallFeature('atemschutz');
   const {
     email,
     displayName,
@@ -432,6 +434,7 @@ export default function AtemschutzPage() {
           personSuggestions={suggestions}
           entsendetAnVorschlaege={entsendetAnVorschlaege}
           canWrite={canWrite}
+          canAdd={canWrite && featureOn}
           onSave={handleSaveTrupp}
           onPatch={handlePatchTrupp}
           onWiederBereit={handleWiederBereit}

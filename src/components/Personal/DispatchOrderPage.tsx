@@ -27,7 +27,7 @@ import VehicleOrderTab from './einteilung/VehicleOrderTab';
  */
 export default function DispatchOrderPage() {
   const t = useTranslations('dispatchOrderPage');
-  const { groups: allGroups, groupId, setGroupId } = useFahrtenbuchGroup();
+  const { groups: allGroups, groupId, setGroupId } = useFahrtenbuchGroup(undefined, 'einteilung');
   const { isAdmin, groupRoles } = useFirebaseLogin();
   const canManageAny = useCanAny('personal.manage');
   const [tab, setTab] = useState<'order' | 'rules' | 'ranks' | 'funktionen' | 'hidden'>('order');

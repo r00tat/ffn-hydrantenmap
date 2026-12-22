@@ -51,7 +51,8 @@ function withRenderSlot<T>(run: () => Promise<T>): Promise<T> {
 }
 
 export async function renderFuellprotokollPdf(
-  model: FuellprotokollExportModel,
+  /** Several models become consecutive tables, each starting on a new page. */
+  model: FuellprotokollExportModel | FuellprotokollExportModel[],
   pageLabel: (page: number, total: number) => string,
   options: RenderFuellprotokollPdfOptions = {},
 ): Promise<Uint8Array> {
@@ -60,7 +61,10 @@ export async function renderFuellprotokollPdf(
   return withRenderSlot(async () => {
     const merged = await PDFDocument.create();
 
-    for (const chunk of chunkFuellprotokollExport(model, rowsPerDocument)) {
+    const chunks = [model]
+      .flat()
+      .flatMap((part) => chunkFuellprotokollExport(part, rowsPerDocument));
+    for (const chunk of chunks) {
       const part = await PDFDocument.load(
         await renderToBuffer(FuellprotokollPdf({ model: chunk })),
       );

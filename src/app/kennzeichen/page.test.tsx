@@ -23,6 +23,11 @@ vi.mock('../../hooks/useFirecall', () => ({
   useFirecallId: () => firecallId.current,
 }));
 
+const features = { rescueSheets: true };
+vi.mock('../../hooks/useFeature', () => ({
+  useRouteEnabled: () => () => features.rescueSheets,
+}));
+
 const addFirecallItem = vi.fn(async (item: FirecallItem) => item);
 vi.mock('../../hooks/useFirecallItemAdd', () => ({
   __esModule: true,

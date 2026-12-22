@@ -65,6 +65,7 @@
       "showInactive": "Ausgeschiedene anzeigen",
       "tabs": {
         "geraete": "Ausrüstung",
+        "pruefarten": "Prüfarten",
         "rechnung": "Rechnungen",
         "stammdaten": "Stammdaten"
       }
@@ -309,6 +310,141 @@
       "title": "Füllprotokoll",
       "group": "Gruppe",
       "gastHinweis": "Das Füllprotokoll ist den Mitgliedern der Feuerwehr vorbehalten."
+    },
+    "pruefung": {
+      "title": "Atemschutz-Prüfungen",
+      "tabs": {
+        "protokoll": "Protokoll",
+        "faelligkeit": "Fälligkeit"
+      },
+      "delete": "Prüfung löschen",
+      "deleteConfirm": "Soll die {type} vom {date} wirklich gelöscht werden? Gemeldete Mängel bleiben bestehen.",
+      "empty": "Keine abgeschlossenen Prüfungen.",
+      "type": "Prüfart",
+      "allTypes": "Alle Prüfarten",
+      "year": "Jahr",
+      "date": "Datum",
+      "inspector": "Geprüft von",
+      "remark": "Bemerkung",
+      "device": "Gerät",
+      "resultLabel": "Ergebnis",
+      "addDevice": "Gerät hinzufügen",
+      "addDeviceHint": "Scannen oder suchen: Nummer, Bezeichnung, Hersteller, Bemerkung",
+      "removeDevice": "Gerät entfernen",
+      "deviceNotFound": "Zu „{code}“ gibt es kein passendes Gerät für diese Prüfart.",
+      "deviceAlreadyListed": "{name} ist bereits eingetragen.",
+      "deviceCount": "{count, plural, one {Ein Gerät} other {# Geräte}}",
+      "defectCount": "{count, plural, one {Ein Mangel} other {# Mängel}}",
+      "allOk": "Offene Punkte i.O.",
+      "open": "offen",
+      "result": {
+        "ok": "i.O.",
+        "defect": "Mangel",
+        "na": "entfällt"
+      },
+      "defectHint": "Beim Abschließen der Prüfung wird dazu ein Mangel gemeldet.",
+      "pdf": "PDF",
+      "yearPdf": "Jahresbericht {year} (PDF)",
+      "settingsLink": "Prüfarten einstellen",
+      "due": {
+        "empty": "Keine wiederkehrenden Prüfungen für die Geräte dieser Gruppe.",
+        "status": {
+          "defect": "Mangel",
+          "overdue": "überfällig",
+          "due": "bald fällig",
+          "never": "noch nie geprüft",
+          "ok": "in Ordnung"
+        },
+        "last": "Zuletzt bestanden: {date}",
+        "failed": "Nicht bestanden am {date}",
+        "next": "Fällig am {date}",
+        "all": "Alle"
+      },
+      "settings": {
+        "intro": "Prüfarten dieser Gruppe. Ein Gerätetyp gehört zu einer Prüfart, sobald er mindestens einen Prüfpunkt hat. Bereits erfasste Prüfungen ändern sich nicht.",
+        "name": "Bezeichnung",
+        "interval": "Intervall (Monate)",
+        "intervalHint": "Leer: keine wiederkehrende Prüfung",
+        "only": "Nur Geräte mit",
+        "onlyHint": "Wörter aus Material oder Bezeichnung, mit Komma getrennt. Leer: alle",
+        "except": "Geräte ausnehmen mit",
+        "exceptHint": "z.B. Stahl. Leer: keine Ausnahme",
+        "due": "Wird fällig (aus: nur bei Bedarf mitprüfen)",
+        "active": "Aktiv",
+        "addType": "Prüfart hinzufügen",
+        "removeType": "Prüfart entfernen",
+        "newType": "Neue Prüfart",
+        "points": "Prüfpunkte",
+        "point": "Prüfpunkt",
+        "unit": "Einheit",
+        "unitHint": "z.B. bar, nur bei Messwerten",
+        "addPoint": "Prüfpunkt hinzufügen",
+        "removePoint": "Prüfpunkt {name} entfernen",
+        "save": "Speichern",
+        "saved": "Die Prüfarten sind gespeichert."
+      },
+      "export": {
+        "singleTitle": "Prüfprotokoll Atemschutz",
+        "yearTitle": "Atemschutz-Prüfungen {year}",
+        "overview": "Übersicht je Gerät",
+        "log": "Prüfungen nach Datum",
+        "summary": "{inspections} Prüfungen · {devices} geprüfte Geräte · {defects} mit Mangel",
+        "cellOk": "{count}× · zuletzt {date}",
+        "cellDefect": "{count}× · Mangel am {date}",
+        "defectsRemark": "Mangel / Bemerkung",
+        "signature": "Unterschrift {name}",
+        "legend": "– = in diesem Jahr nicht geprüft, leer = für dieses Gerät nicht vorgeschrieben",
+        "photosOmitted": "{count} Fotos sind im Ausdruck nicht enthalten."
+      },
+      "errors": {
+        "saveFailed": "Speichern fehlgeschlagen.",
+        "inspectorMissing": "Bitte bei „Ich prüfe als“ einen Namen eintragen.",
+        "devicesMissing": "Bitte mindestens ein Gerät eintragen.",
+        "tooManyDevices": "Zu viele Geräte in einer Prüfung.",
+        "dateInvalid": "Das Datum ist ungültig.",
+        "dateInFuture": "Das Datum liegt in der Zukunft.",
+        "typeMissing": "Diese Prüfart gibt es nicht mehr.",
+        "geraetNotFound": "Ein Gerät gibt es nicht mehr.",
+        "deviceTypeNotCovered": "Für einen Gerätetyp hat diese Prüfart keine Prüfpunkte.",
+        "pointsIncomplete": "Bitte jeden Prüfpunkt bewerten.",
+        "nothingInspected": "Bei einem Gerät sind alle Prüfpunkte auf „entfällt“ gesetzt.",
+        "inspectionGone": "Diese Prüfung gibt es nicht mehr.",
+        "typeNameMissing": "Jede Prüfart braucht eine Bezeichnung.",
+        "typeWithoutPoints": "Jede Prüfart braucht mindestens einen Prüfpunkt.",
+        "typeDuplicate": "Eine Prüfart ist doppelt vorhanden.",
+        "intervalInvalid": "Das Intervall muss zwischen 1 und 240 Monaten liegen.",
+        "yearInvalid": "Das Jahr ist ungültig.",
+        "uploadFailed": "Ein Foto konnte nicht hochgeladen werden.",
+        "notInGroup": "Kein Zugriff auf diese Feuerwehr.",
+        "notPermitted": "Dafür brauchst du die Rolle Atemschutzwart in dieser Gruppe.",
+        "notLoggedIn": "Nicht angemeldet oder nicht freigeschaltet.",
+        "inspectionClosed": "Diese Prüfung ist bereits abgeschlossen.",
+        "inspectionOpen": "Die Prüfung ist noch nicht abgeschlossen.",
+        "inspectionChanged": "Jemand hat die Prüfung gerade geändert. Bitte kontrollieren und nochmals abschließen.",
+        "deviceGone": "Dieses Gerät wurde inzwischen aus der Prüfung entfernt.",
+        "removeNotPermitted": "Ein bereits geprüftes Gerät kann nur ein Atemschutzwart entfernen.",
+        "tooManyImages": "Mehr Fotos sind hier nicht möglich."
+      },
+      "start": "Prüfung starten",
+      "running": "Laufende Prüfungen",
+      "statusOpen": "läuft",
+      "progress": "{rated} von {total} Geräten geprüft",
+      "back": "Alle Prüfungen",
+      "saving": "Wird gespeichert …",
+      "saved": "Alles gespeichert",
+      "inspectAs": "Ich prüfe als",
+      "closedBy": "Abgeschlossen von",
+      "remarkGeneral": "Bemerkung zur Prüfung",
+      "close": "Prüfung abschließen",
+      "closeConfirm": "Prüfung mit {devices, plural, one {einem Gerät} other {# Geräten}} abschließen? {defects, plural, =0 {Kein Gerät hat einen Mangel.} one {Zu einem Gerät wird ein Mangel gemeldet, sofern noch nicht geschehen.} other {Zu # Geräten wird ein Mangel gemeldet, sofern noch nicht geschehen.}}",
+      "closeHint": "Abschließen kann die Prüfung nur ein Atemschutzwart.",
+      "reopen": "Wieder öffnen",
+      "filterLabel": "Geräte filtern",
+      "filter": {
+        "all": "Alle ({count})",
+        "open": "Offen ({count})",
+        "defect": "Mangel ({count})"
+      }
     },
     "filter": {
       "einsatz": "Einsatz",
@@ -1273,6 +1409,7 @@
     "adminPermissions": "Berechtigungen (Migration)",
     "memberRoles": "Mitglieder und Rollen",
     "fuellprotokoll": "Füllprotokoll",
+    "atemschutzPruefungen": "Atemschutz-Prüfungen",
     "sybos": "Sybos-Übertrag",
     "personal": "Personal",
     "ausrueckeordnung": "Ausrückeordnung",
@@ -3928,6 +4065,7 @@
       "gruppenadmin": "Gruppen-Admin",
       "geraetemeister": "Gerätemeister",
       "bekleidungswart": "Bekleidungswart",
+      "atemschutzwart": "Atemschutzwart",
       "kostenersatz": "Kostenersatz",
       "kennzeichenabfrage": "Kennzeichenabfrage"
     }
@@ -5012,6 +5150,10 @@
         "name": "Bekleidungswart",
         "description": "Sieht und verwaltet die Bekleidung der Gruppe: Lagerstand, Ausgabe, Wäschen."
       },
+      "atemschutzwart": {
+        "name": "Atemschutzwart",
+        "description": "Startet Prüfungen der Atemschutzgeräte, schließt sie ab und stellt die Prüfarten der Gruppe ein. An einer laufenden Prüfung arbeitet jedes Mitglied mit."
+      },
       "kostenersatz": {
         "name": "Kostenersatz",
         "description": "Erstellt Kostenersatz-Berechnungen an Einsätzen der Gruppe und die Verrechnung der Flaschenfüllungen."
@@ -5049,6 +5191,9 @@
       },
       "risikoobjekte": {
         "manage": "Risikoobjekte und Pläne pflegen"
+      },
+      "atemschutz": {
+        "pruefen": "Atemschutz-Prüfungen erfassen"
       }
     },
     "errors": {
@@ -5727,7 +5872,8 @@
       "noRules": "Für die Gruppe sind keine Einteilungsregeln hinterlegt.",
       "noVehicles": "Kein Fahrzeug in der Einteilung aktiv.",
       "rejected": "Der Server hat die Änderung abgelehnt."
-    }
+    },
+    "featureDisabled": "Atemschutz ist für diese Gruppe nicht aktiviert"
   },
   "archiv": {
     "readOnlyChip": "Nur lesen",
@@ -5847,6 +5993,89 @@
     "monitor": "Monitor",
     "standort": "Standort",
     "archiv": "Archiv",
-    "label": "Bereiche der Gruppe"
+    "label": "Bereiche der Gruppe",
+    "funktionen": "Funktionen"
+  },
+  "groupFeatures": {
+    "title": "Funktionen",
+    "intro": "Schalte ab, was deine Gruppe nicht verwendet. Menü und Seiten zeigen dann nur noch die aktiven Funktionen. Vorhandene Daten bleiben erhalten und sind nach dem Einschalten wieder da.",
+    "parentHint": "Übergeordnete Gruppen werden getrennt geschaltet. Andere Geräte übernehmen eine Änderung, sobald sie ihre Gruppen neu laden.",
+    "noAccess": "Funktionen schalten nur Gruppen-Admins.",
+    "loadFailed": "Die Funktionen konnten nicht geladen werden.",
+    "saveFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "disabledTitle": "Für diese Gruppe nicht aktiviert",
+    "disabledText": "Diese Funktion ist abgeschaltet. Ein Gruppen-Admin kann sie in der Gruppenverwaltung unter „Funktionen“ einschalten.",
+    "runningTeams": "Atemschutz ist für diese Gruppe abgeschaltet. Laufende Trupps kannst du noch zu Ende führen, neue lassen sich nicht erfassen.",
+    "scopes": {
+      "group": "Gruppe",
+      "firecall": "Einsatz",
+      "tool": "Werkzeuge"
+    },
+    "features": {
+      "fahrtenbuch": {
+        "name": "Fahrtenbuch",
+        "description": "Fahrten, Statistik, Wochenbericht und Fahrzeugmängel"
+      },
+      "atemschutz": {
+        "name": "Atemschutz",
+        "description": "Überwachung, Sammelplatz, Füllprotokoll und Verrechnung"
+      },
+      "geraete": {
+        "name": "Geräte & Material",
+        "description": "Lagerstand, Chargen und Verwendung im Einsatz"
+      },
+      "bekleidung": {
+        "name": "Bekleidung",
+        "description": "Ausgabe, Lagerstand und Wäsche"
+      },
+      "einteilung": {
+        "name": "Einteilung",
+        "description": "Fahrzeugeinteilung, Vorschlag und Ausrückeordnung"
+      },
+      "kennzeichen": {
+        "name": "Kennzeichenabfrage",
+        "description": "Fahrzeug- und Halterdaten"
+      },
+      "risikoobjekte": {
+        "name": "Risikoobjekte",
+        "description": "Objekte und ihre Unterlagen"
+      },
+      "kostenersatz": {
+        "name": "Kostenersatz",
+        "description": "Berechnung und Versand am Einsatz"
+      },
+      "geschaeftsbuch": {
+        "name": "Geschäftsbuch",
+        "description": "Einträge der Einsatzleitung"
+      },
+      "chat": {
+        "name": "Chat",
+        "description": "Nachrichten zum Einsatz"
+      },
+      "sybos": {
+        "name": "Sybos-Übertrag",
+        "description": "Einsatzdaten zum Übertragen nach Sybos"
+      },
+      "loeschwasser": {
+        "name": "Löschwasserversorgung",
+        "description": "Förderstrecke und Pendelverkehr"
+      },
+      "hochwasser": {
+        "name": "Hochwasser & Dammbau",
+        "description": "Wasserstandsmodell und Sandsackbedarf"
+      },
+      "schadstoff": {
+        "name": "Schadstoff",
+        "description": "Datenbank, Strahlenschutz und Messungen"
+      },
+      "rettungskarten": {
+        "name": "Rettungskarten",
+        "description": "Rettungsdatenblätter von Fahrzeugen"
+      },
+      "ki": {
+        "name": "KI-Assistent",
+        "description": "Sprachassistent und KI-Seite"
+      }
+    }
   }
 }

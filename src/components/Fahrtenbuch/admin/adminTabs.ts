@@ -1,3 +1,4 @@
+import { isFeatureEnabled, type FeatureGroup } from '../../../common/features';
 import {
   can,
   canAny,
@@ -29,15 +30,20 @@ const ADMIN_PAGE_PERMISSIONS = [
   ...new Set(TAB_PERMISSIONS.map(([, perm]) => perm)),
 ];
 
+/** Tabs that only make sense with the logbook; vehicles serve other modules too. */
+const LOGBOOK_TABS: readonly AdminTabKey[] = ['shareLink', 'pdfImport'];
+
 /** Die Reiter, die der Benutzer in dieser Gruppe sieht. */
 export function fahrtenbuchAdminTabs(
   user: PermissionUser,
   groupId: string | undefined,
+  group?: FeatureGroup,
 ): AdminTabKey[] {
   if (!groupId) return [];
-  return TAB_PERMISSIONS.filter(([, perm]) => can(user, groupId, perm)).map(
-    ([tab]) => tab,
-  );
+  const hasLogbook = isFeatureEnabled(group, 'fahrtenbuch');
+  return TAB_PERMISSIONS.filter(([, perm]) => can(user, groupId, perm))
+    .map(([tab]) => tab)
+    .filter((tab) => hasLogbook || !LOGBOOK_TABS.includes(tab));
 }
 
 /** Hat der Benutzer in irgendeiner Gruppe einen Reiter? Für den Seitenschutz. */

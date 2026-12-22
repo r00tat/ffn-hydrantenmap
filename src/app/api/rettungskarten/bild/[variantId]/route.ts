@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '../../../../auth';
 import { loadRescueCatalog } from '../../../../../server/rescue/euroRescueCatalog';
 import { fetchRescuePicture } from '../../../../../server/rescue/rescuePicture';
+import { memberGroupIds } from '../../../../../common/permissions';
+import { toolIsEnabled } from '../../../../../server/groups/featureCheck';
 
 /**
  * Das Fahrzeugbild einer Katalogvariante, über den eigenen Origin.
@@ -24,6 +26,10 @@ export async function GET(
   const session = await auth();
   if (!session?.user?.isAuthorized) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (!(await toolIsEnabled(memberGroupIds(session.user), 'rettungskarten'))) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   const { variantId } = await params;

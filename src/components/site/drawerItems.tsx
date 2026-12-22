@@ -9,6 +9,7 @@ import AirIcon from '@mui/icons-material/Air';
 import ApartmentIcon from '@mui/icons-material/Apartment';
 import ApiIcon from '@mui/icons-material/Api';
 import BadgeIcon from '@mui/icons-material/Badge';
+import FactCheckIcon from '@mui/icons-material/FactCheck';
 import FireTruckIcon from '@mui/icons-material/FireTruck';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
@@ -68,6 +69,7 @@ import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useFirecall } from '../../hooks/useFirecall';
 import { selectDefaultGroupId } from '../../common/homeGroup';
 import { can, memberGroupIds } from '../../common/permissions';
+import { useRouteEnabled } from '../../hooks/useFeature';
 import { useCan, useCanAny } from '../../hooks/usePermissions';
 import { useBugReport } from '../bugReport/BugReportProvider';
 
@@ -139,9 +141,13 @@ export function useDrawerItems(): {
   const canPersonalAdmin = useCanAny('personal.manage');
   const canGroupAdmin = useCanAny('gruppe.manage');
   const canBillAnyGroup = useCanAny('kostenersatz.use');
+  const canInspectAnyGroup = useCanAny('atemschutz.pruefen');
   const canBekleidung = useCanAny('bekleidung.read');
   const canKennzeichen = useCanAny('kennzeichen.query');
-  const canKostenersatz = useCan(useFirecall().group, 'kostenersatz.use');
+  const { id: firecallId, group: firecallGroupId } = useFirecall();
+  const canKostenersatz = useCan(firecallGroupId, 'kostenersatz.use');
+  const isRouteEnabled = useRouteEnabled();
+  const hasFirecall = !!firecallId && firecallId !== 'unknown';
   // „Mitglieder und Rollen" liegt je Gruppe; der Eintrag führt in die erste
   // eigene Gruppe mit `rollen.assign`, dort schaltet die Seite selbst um. Ein
   // Admin ohne Mitgliedschaft erreicht die Ansicht über „Gruppen".
@@ -357,6 +363,13 @@ export function useDrawerItems(): {
           text: t('fuellprotokoll'),
           icon: <PropaneTankIcon />,
           href: '/atemschutz/fuellprotokoll',
+        },
+        {
+          // Like the filling log: device work without a firecall.
+          id: 'atemschutzPruefungen',
+          text: t('atemschutzPruefungen'),
+          icon: <FactCheckIcon />,
+          href: '/atemschutz/pruefungen',
         },
         {
           id: 'adminAtemschutz',
@@ -709,21 +722,31 @@ export function useDrawerItems(): {
 
   const isVisible = useCallback(
     (item: DrawerLink) =>
+      // The module follows from the address, so no item can forget it.
+      isRouteEnabled(
+        hasFirecall && item.einsatzSection
+          ? `/einsatz/${firecallId}/${item.einsatzSection}`
+          : (item.launchPath ?? item.href),
+      ) &&
       (isAdmin || !item.admin) &&
       (!item.fahrtenbuchAdmin || canFahrtenbuchAdmin) &&
       (!item.personalAdmin || canPersonalAdmin) &&
-      (!item.atemschutzAdmin || canGroupAdmin || canBillAnyGroup) &&
+      (!item.atemschutzAdmin || canGroupAdmin || canBillAnyGroup || canInspectAnyGroup) &&
       (!item.bekleidung || canBekleidung) &&
       (!item.kennzeichen || canKennzeichen) &&
       (!item.kostenersatz || canKostenersatz) &&
       (isSignedIn || !item.signedInOnly),
     [
+      isRouteEnabled,
+      hasFirecall,
+      firecallId,
       isAdmin,
       isSignedIn,
       canFahrtenbuchAdmin,
       canPersonalAdmin,
       canGroupAdmin,
       canBillAnyGroup,
+      canInspectAnyGroup,
       canBekleidung,
       canKennzeichen,
       canKostenersatz,

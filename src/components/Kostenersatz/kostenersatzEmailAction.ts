@@ -63,7 +63,7 @@ export async function sendKostenersatzEmailAction(
   // Kostenersatz-Recht in der Gruppe des Einsatzes — Gäste kommen nie durch.
   const { session, firecall } = await actionFirecallPermissionRequired(
     firecallId,
-    'kostenersatz.use',
+    'kostenersatz.use', 'kostenersatz',
   );
 
   // Validate Gmail API is configured

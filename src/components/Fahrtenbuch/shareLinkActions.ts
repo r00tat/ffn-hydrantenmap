@@ -95,7 +95,7 @@ export async function getFahrtenbuchShareLink(
 export async function createFahrtenbuchShareLink(
   groupId: string,
 ): Promise<ShareLinkInfo> {
-  const session = await actionPermissionRequired(groupId, 'gruppe.manage');
+  const session = await actionPermissionRequired(groupId, 'gruppe.manage', 'fahrtenbuch');
 
   const now = new Date().toISOString();
   const batch = firestore.batch();

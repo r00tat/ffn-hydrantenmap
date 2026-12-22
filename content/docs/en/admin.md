@@ -59,6 +59,9 @@ Roles always apply **within one fire brigade**. They are assigned in the
 - **Equipment officer** Correct the trip log, vehicles, people, equipment &
   material
 - **Clothing officer** View and maintain clothing
+- **Breathing apparatus officer** Start and close inspections of the breathing
+  apparatus and configure the inspection types. Every member works on an
+  inspection in progress
 - **Cost recovery** Cost recovery for the brigade's operations, billing of
   cylinder fillings
 - **Licence plate lookup** Look up vehicle and owner data with the brigade's

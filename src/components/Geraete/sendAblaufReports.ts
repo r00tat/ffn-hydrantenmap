@@ -14,6 +14,7 @@ import { mailSender, sendRawMail } from '../../server/mail/sendRawMail';
 import { GROUP_COLLECTION_ID } from '../firebase/firestore';
 import { buildAblaufEmail } from './buildAblaufEmail';
 import { mangelRecipients } from './notifyNachbestellung';
+import { isFeatureEnabled } from '../../common/features';
 
 /**
  * Die wöchentliche Sammelmail zu abgelaufenen und bald ablaufenden Chargen,
@@ -139,8 +140,9 @@ export async function sendAblaufReports({
   // Fehler einer Gruppe wird in `reportForGroup` zum Ergebnis und hält die
   // übrigen nicht auf.
   for (const doc of groups.docs) {
-    const name = (doc.data() as Group | undefined)?.name;
-    const result = await reportForGroup(doc.id, name, todayIso, baseUrl, dryRun);
+    const group = doc.data() as Group | undefined;
+    if (!isFeatureEnabled(group, 'geraete')) continue;
+    const result = await reportForGroup(doc.id, group?.name, todayIso, baseUrl, dryRun);
     if (result) results.push(result);
   }
   return results;

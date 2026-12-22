@@ -31,6 +31,7 @@ import MangelDialog from './MangelDialog';
 import MangelList from './MangelList';
 import { deleteMangel } from './mangelActions';
 import { vehicleSelectItems } from './vehicleSelectItems';
+import { MANGEL_FEATURES } from '../../common/features';
 
 /**
  * Der Statusfilter. `'openAll'` ist kein einzelner Status, sondern die
@@ -77,7 +78,7 @@ export default function MangelPage() {
   const t = useTranslations('fahrtenbuch.maengel');
   const tFahrtenbuch = useTranslations('fahrtenbuch');
   const { isAuthorized } = useFirebaseLogin();
-  const { groups, groupId, setGroupId } = useFahrtenbuchGroup();
+  const { groups, groupId, setGroupId } = useFahrtenbuchGroup(undefined, MANGEL_FEATURES);
   const canDelete = useCan(groupId, 'gruppe.manage');
   const { vehicles, activeVehicles } = useFahrtenbuchVehicles(groupId);
   const [itemTypeFilter, setItemTypeFilter] = useState<MangelItemType | 'alle'>(

@@ -28,12 +28,14 @@ import useFirecall, { useFirecallId } from '../../hooks/useFirecall';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { selectDefaultGroupId } from '../../common/homeGroup';
+import { useRouteEnabled } from '../../hooks/useFeature';
 
 /** Outcome of writing the query result to the Einsatztagebuch. */
 type DiaryStatus = 'written' | 'failed' | 'no-firecall';
 
 const KennzeichenPage = () => {
   const t = useTranslations('kennzeichen');
+  const showRescueSheets = useRouteEnabled()('/rettungskarten');
   const tRescue = useTranslations('rettungskarten');
   const firecall = useFirecall();
   const firecallId = useFirecallId();
@@ -274,9 +276,11 @@ const KennzeichenPage = () => {
                         ))}
                       </TableBody>
                     </Table>
-                    <RescueSheetMatches
-                      sheets={result.rescueSheets[idx] ?? []}
-                    />
+                    {showRescueSheets && (
+                      <RescueSheetMatches
+                        sheets={result.rescueSheets[idx] ?? []}
+                      />
+                    )}
                   </Box>
                 ))}
             </Box>

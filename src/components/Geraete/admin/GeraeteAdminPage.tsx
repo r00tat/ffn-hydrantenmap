@@ -80,7 +80,7 @@ export default function GeraeteAdminPage() {
   const t = useTranslations('geraete');
   const format = useFormatter();
   const { isAuthorized } = useFirebaseLogin();
-  const { groups, groupId, setGroupId } = useFahrtenbuchGroup();
+  const { groups, groupId, setGroupId } = useFahrtenbuchGroup(undefined, 'geraete');
   const { geraete, bestaende, bestaendeByGeraet, loading, fromCache } = useGeraete(groupId);
   const { sets } = useGeraetSets(groupId);
   const containers = useMemo(() => geraete.filter(isContainer), [geraete]);

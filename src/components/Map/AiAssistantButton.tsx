@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useAudioRecorder from '../../hooks/useAudioRecorder';
 import useAiAssistant from '../../hooks/useAiAssistant';
+import { useFirecallFeature } from '../../hooks/useFeature';
 import useAiLiveAssistant from '../../hooks/aiAssistant/useAiLiveAssistant';
 import { useHoseLineDraft } from '../../hooks/useHoseLineDraft';
 import { FirecallItem } from '../firebase/firestore';
@@ -69,7 +70,12 @@ function playStopBeep() {
   setTimeout(() => playBeep(660, 0.15), 100); // Then higher - two-tone for stop
 }
 
-export default function AiAssistantButton({ firecallItems, containerSx }: AiAssistantButtonProps) {
+/** Shown only when the firecall's group has the AI module switched on. */
+export default function AiAssistantButton(props: AiAssistantButtonProps) {
+  return useFirecallFeature('ki') ? <EnabledAiAssistantButton {...props} /> : null;
+}
+
+function EnabledAiAssistantButton({ firecallItems, containerSx }: AiAssistantButtonProps) {
   const t = useTranslations('ai');
   const firecallId = useFirecallId();
   const { state: recorderState, startRecording, stopRecording, error: recorderError } = useAudioRecorder();

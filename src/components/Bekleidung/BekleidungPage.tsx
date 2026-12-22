@@ -55,7 +55,7 @@ type OpenDialog =
 export default function BekleidungPage() {
   const t = useTranslations('bekleidung');
   const { isAuthorized } = useFirebaseLogin();
-  const { groups, groupId, setGroupId } = useFahrtenbuchGroup();
+  const { groups, groupId, setGroupId } = useFahrtenbuchGroup(undefined, 'bekleidung');
   const permitted = useCan(groupId, 'bekleidung.read');
   const canManage = useCan(groupId, 'bekleidung.manage');
   // Der Reiter verweist nur noch auf die Rollenansicht der Gruppe — zeigen
