@@ -33,6 +33,15 @@ auf einer Seite ändert, ändert es auf der anderen mit.
 
 Nötig ist ein Mac mit Xcode, ein Account ist es nicht.
 
+`capacitor/ios/App/App/GoogleService-Info.plist` liegt **nicht im Repo**. Einmal
+erzeugen (braucht Zugriff auf das Firebase-Projekt), neue Worktrees bekommen die
+Datei dann über `npm run worktree` aus dem Haupt-Checkout:
+
+```bash
+npx firebase-tools apps:sdkconfig IOS --project ffn-utils \
+  -o capacitor/ios/App/App/GoogleService-Info.plist
+```
+
 ```bash
 npm run test:ios     # Swift-Tests von EinsatzkarteKit, ohne Simulator
 npm run build:ios    # Debug-Build für den Simulator
@@ -71,13 +80,27 @@ xcrun simctl spawn booted defaults write at.ffnd.einsatzkarte server_url_overrid
   das Widget rechnet sie selbst. **Für Warnungen im Atemschutz ist das Widget
   deshalb nicht gedacht**, die kommen als geplante Benachrichtigung.
 - **Atemschutzwarnungen** plant die App als lokale Benachrichtigung mit Ton und
-  Stufe „dringend" (`nativeLocalNotifications.ts`). iOS hält höchstens 64 geplante
+  Stufe „dringend" (`nativeLocalNotifications.ts`), und zwar alle offenen Warnungen
+  eines Trupps auf einmal, weil iOS die Seite im Hintergrund anhält. iOS hält höchstens 64 geplante
   Benachrichtigungen je App. Am Stummschalter kommen sie nicht vorbei, dafür bräuchte es Apples Sondergenehmigung für
   „Critical Alerts".
 - **Hinweis während einer Messung:** Statt der dauerhaften Benachrichtigung gibt es
   einen Hinweis, sobald die App im Hintergrund liegt. Er nennt nur den Zustand und
   keine Messwerte, denn iOS lässt sie nicht laufend ändern und ein alter Wert sähe
   aktuell aus. Ohne Erlaubnis für Mitteilungen fehlt er, gemessen wird trotzdem.
+- **„Aufzeichnung unterbrochen":** Beendet iOS die App, kann sie ihren Hinweis nicht
+  zurücknehmen. Deshalb liegt während einer Aufzeichnung immer eine zweite
+  Benachrichtigung fünf Minuten in der Zukunft, die die laufende App jede Minute
+  weiterschiebt. Sie erscheint also nur, wenn niemand mehr aufzeichnet.
+- **GPS-Spur ohne Netz:** Punkte warten in der App, bis sich die Linie lesen lässt,
+  und werden dann gesammelt angehängt. Beendet iOS die App vorher, sind die
+  wartenden Punkte verloren.
+- **Nur mit genauem Standort.** Ist „Genauer Standort" aus, liefert iOS Positionen,
+  die um Kilometer danebenliegen. Die App fragt beim Start einmal nach und verwirft
+  ungenaue Positionen; ohne Zustimmung entstehen weder Messpunkte noch Live-Standort.
+- **`nip.io` nur für Entwicklung.** Unter `nip.io` kann jeder eine Seite anbieten.
+  Solche Adressen öffnet die App in Safari, außer sie ist selbst auf einen Server
+  dort eingestellt.
 - **Im Hintergrund hält der Standort die App wach.** Ohne Standortfreigabe kann iOS
   sie anhalten; dann stocken Messung und Wiederverbinden. Das Gasmessgerät nutzt
   ihn wie auf Android nur während der Aufzeichnung.
@@ -85,7 +108,8 @@ xcrun simctl spawn booted defaults write at.ffnd.einsatzkarte server_url_overrid
   Seite im Hintergrund schlafen kann.
 - **Kopplung des Gasmessgeräts:** iOS fragt den Zahlencode beim ersten geschützten
   Lesezugriff ab. Bricht die allererste Kopplung ab, versucht die App es nicht von
-  selbst erneut.
+  selbst erneut. Bei einem schon gekoppelten Gerät gibt sie erst nach drei
+  Verschlüsselungsfehlern in Folge auf, am Rand der Reichweite kommen sie vor.
 - **Absturz der Web-View:** iOS beendet ihren Prozess bei Speichermangel. Die App
   lädt die Seite neu und meldet den Fall an Crashlytics.
 
@@ -120,7 +144,9 @@ Unter „Certificates, Identifiers & Profiles":
 
 ### 3. Firebase
 
-Die App ist im Projekt schon registriert, `GoogleService-Info.plist` liegt im Repo.
+Die App ist im Projekt schon registriert. `GoogleService-Info.plist` erzeugt man
+wie unter [Bauen und testen](#bauen-und-testen) und hinterlegt sie in GitHub als
+Secret (Schritt 5).
 
 - [ ] Projekteinstellungen → Cloud Messaging: APNs-Schlüssel hochladen. Ohne ihn
       kommen keine Widget-Nachrichten an.
@@ -141,6 +167,7 @@ Dateien als Base64, etwa mit `base64 -i datei | pbcopy`.
 
 | Art | Name | Inhalt |
 | --- | --- | --- |
+| Secret | `IOS_GOOGLE_SERVICE_INFO_BASE64` | `GoogleService-Info.plist` |
 | Secret | `IOS_DISTRIBUTION_CERTIFICATE_BASE64` | `.p12` |
 | Secret | `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD` | Passwort dazu |
 | Secret | `IOS_PROFILE_APP_BASE64` | Profil der App |
@@ -151,6 +178,8 @@ Dateien als Base64, etwa mit `base64 -i datei | pbcopy`.
 | Variable | `APPLE_TEAM_ID` | Team-ID |
 | Variable | `IOS_BUILD_ENABLED` | `true`, **zuletzt setzen** |
 
+`ios-ci.yml` braucht keine Secrets, dort genügt eine leere Plist zum Übersetzen.
+
 Zertifikat und Profile laufen nach einem Jahr ab und müssen dann neu hinterlegt
 werden.
 
@@ -160,6 +189,8 @@ Das alles geht weder im Simulator noch ohne Account und ist **ungetestet**:
 
 - [ ] Radiacode und Gasmessgerät verbinden, Aufzeichnung bei gesperrtem Bildschirm
 - [ ] Live-Standort und GPS-Spur im Hintergrund, auch nach Verlust der Verbindung
+- [ ] „Aufzeichnung unterbrochen" nach einem erzwungenen Ende der App
+- [ ] Aufzeichnung mit ausgeschaltetem „Genauer Standort"
 - [ ] Widgets nach einer stillen Push-Nachricht
 - [ ] Atemschutzwarnung bei gesperrtem Bildschirm und im Fokus-Modus
 - [ ] Passkey-Anmeldung in der App

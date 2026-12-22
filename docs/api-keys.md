@@ -163,7 +163,9 @@ laufende Pflege.
 ## iOS-Key
 
 Entstanden mit der Registrierung der iOS-App, steht in
-`capacitor/ios/App/App/GoogleService-Info.plist`. Firebase hat ihn mit 27 Diensten
+`capacitor/ios/App/App/GoogleService-Info.plist`. Die Datei liegt nicht im Repo
+([ios-app.md](ios-app.md#bauen-und-testen)), jede ausgelieferte App enthält den
+Key aber lesbar. Firebase hat ihn mit 27 Diensten
 und **ohne Bindung an die Bundle-ID** angelegt, darunter `firebasevertexai`,
 `firebaseml` und `mlkit`, die der native Teil nicht braucht. Einschränken wie den
 Android-Key:

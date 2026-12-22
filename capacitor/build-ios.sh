@@ -22,6 +22,13 @@ PROJECT="ios/App/App.xcodeproj"
 OUTPUT="ios/App/output"
 DERIVED="ios/App/build/DerivedData"
 
+FIREBASE_CONFIG="ios/App/App/GoogleService-Info.plist"
+if [[ ! -f "$FIREBASE_CONFIG" ]]; then
+  echo "$FIREBASE_CONFIG is missing. It is not in the repository, create it with:" >&2
+  echo "  npx firebase-tools apps:sdkconfig IOS --project ffn-utils -o capacitor/$FIREBASE_CONFIG" >&2
+  exit 1
+fi
+
 case "$BUILD_TYPE" in
   simulator)
     # Safari Web Inspector and console output only here, see capacitor.config.ts.

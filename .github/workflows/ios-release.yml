@@ -38,6 +38,7 @@ jobs:
 
       - name: Check configuration
         env:
+          FIREBASE_CONFIG: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_BASE64 }}
           CERTIFICATE: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
           CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
           PROFILE_APP: ${{ secrets.IOS_PROFILE_APP_BASE64 }}
@@ -48,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           MISSING=0
-          for NAME in APPLE_TEAM_ID CERTIFICATE CERTIFICATE_PASSWORD PROFILE_APP PROFILE_WIDGETS \
+          for NAME in APPLE_TEAM_ID FIREBASE_CONFIG CERTIFICATE CERTIFICATE_PASSWORD PROFILE_APP PROFILE_WIDGETS \
             API_KEY API_KEY_ID API_ISSUER_ID; do
             if [[ -z "${!NAME}" ]]; then
               echo "::error::${NAME} is not set, see docs/ios-app.md"
@@ -95,6 +96,19 @@ jobs:
       - name: Run Swift tests
         working-directory: capacitor
         run: npm run test:ios
+
+      - name: Create Firebase configuration
+        env:
+          FIREBASE_CONFIG: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_BASE64 }}
+        run: |
+          set -euo pipefail
+          FILE=capacitor/ios/App/App/GoogleService-Info.plist
+          echo "${FIREBASE_CONFIG}" | base64 --decode > "${FILE}"
+          BUNDLE_ID=$(plutil -extract BUNDLE_ID raw "${FILE}")
+          if [[ "${BUNDLE_ID}" != "at.ffnd.einsatzkarte" ]]; then
+            echo "::error::GoogleService-Info.plist belongs to ${BUNDLE_ID}"
+            exit 1
+          fi
 
       - name: Install certificate and provisioning profiles
         env:

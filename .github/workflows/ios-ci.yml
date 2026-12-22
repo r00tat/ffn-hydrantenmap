@@ -42,6 +42,11 @@ jobs:
         working-directory: capacitor
         run: npm run test:ios
 
+      # The app is only compiled, not started. A placeholder is enough and keeps
+      # the job working for pull requests without access to the secrets.
+      - name: Create placeholder Firebase configuration
+        run: plutil -create xml1 capacitor/ios/App/App/GoogleService-Info.plist
+
       - name: Build for the simulator (unsigned)
         working-directory: capacitor
         run: npm run build:ios
