@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { isSimulationAvailable } from '../../common/simulation';
 import { updateDemo } from '../../hooks/gasdetector/demoDevice';
 import useGasDemo from '../../hooks/gasdetector/useGasDemo';
+import { useRadiacodeDemo } from '../../hooks/radiacode/radiacodeDemo';
 import {
   updatePositionSimulation,
   usePositionSimulation,
@@ -19,7 +20,9 @@ export default function SimulationFab() {
   const t = useTranslations('simulation');
   const gas = useGasDemo();
   const gps = usePositionSimulation();
-  if (!isSimulationAvailable() || gas.enabled || gps.enabled) return null;
+  const radiacode = useRadiacodeDemo();
+  const open = gas.enabled || gps.enabled || radiacode.enabled;
+  if (open || !isSimulationAvailable()) return null;
   return (
     <Box
       sx={{

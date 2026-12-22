@@ -17,6 +17,12 @@ import {
   formatDoseRate,
   LEVEL_COLOR,
 } from '../../common/doseFormat';
+import { isSimulationAvailable } from '../../common/simulation';
+import { updateDemo } from '../../hooks/gasdetector/demoDevice';
+import {
+  radiacodeDemo,
+  useRadiacodeDemo,
+} from '../../hooks/radiacode/radiacodeDemo';
 import { RadiacodeStatus } from '../../hooks/radiacode/useRadiacodeDevice';
 import { useRadiacode } from '../providers/RadiacodeProvider';
 import RadiacodeSettingsDialog from './RadiacodeSettingsDialog';
@@ -63,6 +69,8 @@ function batteryColor(pct: number): 'default' | 'warning' | 'error' {
 
 export default function RadiacodeConnectionControls() {
   const t = useTranslations('radiacode');
+  const tSimulation = useTranslations('simulation');
+  const { enabled: simulated } = useRadiacodeDemo();
   const statusLabel = useStatusLabel();
   const {
     status,
@@ -108,6 +116,16 @@ export default function RadiacodeConnectionControls() {
           >
             {t('connect')}
           </Button>
+          {!simulated && isSimulationAvailable() && (
+            <Button
+              onClick={() => {
+                updateDemo({ minimized: false });
+                radiacodeDemo.update({ enabled: true });
+              }}
+            >
+              {tSimulation('start')}
+            </Button>
+          )}
           {status === 'unavailable' && (
             // Gescheiterter Aufbau: Der native Dienst versucht im Hintergrund
             // weiter, bis getrennt wird.

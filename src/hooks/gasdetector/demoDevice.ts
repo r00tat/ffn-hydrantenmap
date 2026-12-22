@@ -1,8 +1,5 @@
-import { isSimulationAvailable } from '../../common/simulation';
+import { createSimulationStore } from '../simulationStore';
 import { GasChannelReading, GasReading } from './types';
-
-/** `?gasDemo=1` turns the simulation on for this tab, `?gasDemo=0` off. */
-const DEMO_KEY = 'gasDemo';
 
 export const DEMO_DEVICE = { id: 'demo', name: 'X-am 2800 (Simulation)' };
 
@@ -73,47 +70,13 @@ const INITIAL: DemoState = {
   values: CALM,
 };
 
-// Module state instead of React state: panel and adapter share it, and it
-// survives changing the page.
-let state = INITIAL;
-const listeners = new Set<() => void>();
-
-export function subscribeDemo(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-export const getDemoState = (): DemoState => state;
-export const getServerDemoState = (): DemoState => INITIAL;
-
-export function updateDemo(patch: Partial<DemoState>): void {
-  const enabled = (patch.enabled ?? state.enabled) && isSimulationAvailable();
-  if (patch.enabled !== undefined) {
-    try {
-      window.sessionStorage.setItem(DEMO_KEY, enabled ? '1' : '0');
-    } catch {
-      // Storage blocked: the simulation then ends with a reload.
-    }
-  }
-  state = { ...state, ...patch, enabled };
-  listeners.forEach((l) => l());
-}
-
-/** Reads the URL switch and what this tab remembered. */
-export function restoreDemo(): void {
-  try {
-    const wanted =
-      new URLSearchParams(window.location.search).get(DEMO_KEY) ??
-      window.sessionStorage.getItem(DEMO_KEY);
-    if (wanted !== null && (wanted === '1') !== state.enabled) {
-      updateDemo({ enabled: wanted === '1' });
-    }
-  } catch {
-    // Storage blocked: stays off.
-  }
-}
+/** `?gasDemo=1` turns the simulation on for this tab, `?gasDemo=0` off. */
+const store = createSimulationStore<DemoState>('gasDemo', INITIAL);
+export const subscribeDemo = store.subscribe;
+export const getDemoState = store.get;
+export const getServerDemoState = store.getInitial;
+export const updateDemo = store.update;
+export const restoreDemo = store.restore;
 
 export function demoReading(demo: DemoState, now: number): GasReading {
   return {

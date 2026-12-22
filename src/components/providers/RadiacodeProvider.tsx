@@ -26,6 +26,13 @@ import {
 import { pushAndPrune, RadiacodeSample } from '../../hooks/radiacode/history';
 import { SpectrumSnapshot } from '../../hooks/radiacode/protocol';
 import {
+  createRadiacodeDemoClient,
+  RADIACODE_DEMO_DEVICE,
+  radiacodeDemo,
+  radiacodeDemoAdapter,
+  useRadiacodeDemo,
+} from '../../hooks/radiacode/radiacodeDemo';
+import {
   NotificationState,
   RadiacodeNativeState,
   RadiacodeNotification,
@@ -130,19 +137,21 @@ const NULL_ADAPTER: BleAdapter = {
   write: async () => {},
 };
 
+const defaultClientFactory = (adapter: BleAdapter, deviceId: string) =>
+  adapter === radiacodeDemoAdapter
+    ? createRadiacodeDemoClient()
+    : new RadiacodeClient(adapter, deviceId);
+
 export function RadiacodeProvider({
   children,
   adapter: providedAdapter,
   feedMeasurement,
-  clientFactory,
+  clientFactory = defaultClientFactory,
 }: ProviderProps) {
   const [adapter, setAdapter] = useState<BleAdapter>(
     providedAdapter ?? NULL_ADAPTER,
   );
-  useEffect(() => {
-    if (providedAdapter) return;
-    getBleAdapter().then(setAdapter);
-  }, [providedAdapter]);
+  const isDemo = adapter === radiacodeDemoAdapter;
 
   const {
     status: rawStatus,
@@ -166,6 +175,29 @@ export function RadiacodeProvider({
   const measurement = latest;
   const lastSampleTimestamp = latest?.timestamp ?? null;
   const [deviceInfo, setDeviceInfo] = useState<RadiacodeDeviceInfo | null>(null);
+
+  const { enabled: demoEnabled } = useRadiacodeDemo();
+  useEffect(() => radiacodeDemo.restore(), []);
+  const demoActiveRef = useRef(false);
+  useEffect(() => {
+    if (providedAdapter) return;
+    let cancelled = false;
+    (async () => {
+      if (demoActiveRef.current !== demoEnabled) {
+        // Simulation and real device must not mix: end the previous one first.
+        demoActiveRef.current = demoEnabled;
+        await disconnectRaw();
+        setHistory([]);
+      }
+      const next = demoEnabled ? radiacodeDemoAdapter : await getBleAdapter();
+      if (!cancelled) setAdapter(next);
+    })().catch((err) =>
+      console.error('[RadiacodeProvider] adapter failed', err),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [providedAdapter, demoEnabled, disconnectRaw]);
 
   // Fetch device info once we're connected and the client is ready. Clears on
   // disconnect so the UI doesn't show stale info for a different device.
@@ -495,20 +527,25 @@ export function RadiacodeProvider({
   // scan + save default device
   const scanAndSave = useCallback(async () => {
     const scanned = await scan();
-    if (scanned) {
+    // The simulation must not replace the remembered real device.
+    if (scanned && !isDemo) {
       await saveDefaultDevice(scanned);
     }
     return scanned;
-  }, [scan]);
+  }, [scan, isDemo]);
 
   // Wer bewusst verbindet, bekommt die automatische Verbindung beim Start
   // zurück; wer trennt oder einen laufenden Aufbau abbricht, startet die App
   // danach ohne. Die automatische Verbindung selbst ändert die Einstellung nie.
-  const rememberAutoConnect = useCallback((enabled: boolean) => {
-    return saveAutoConnect(enabled).catch((err) => {
-      console.warn('[RadiacodeProvider] saveAutoConnect failed', err);
-    });
-  }, []);
+  const rememberAutoConnect = useCallback(
+    async (enabled: boolean) => {
+      if (isDemo) return;
+      await saveAutoConnect(enabled).catch((err) => {
+        console.warn('[RadiacodeProvider] saveAutoConnect failed', err);
+      });
+    },
+    [isDemo],
+  );
 
   // scan + connect combined (convenience for Dosimetrie page)
   const connect = useCallback(async () => {
@@ -520,10 +557,17 @@ export function RadiacodeProvider({
 
   const connectDevice = useCallback(
     async (d: RadiacodeDeviceRef) => {
+      if (isDemo) {
+        // Whatever device the caller remembers: only the simulated one exists.
+        if (rawStatusRef.current !== 'connected') {
+          await connectRaw(RADIACODE_DEMO_DEVICE);
+        }
+        return;
+      }
       await rememberAutoConnect(true);
       await connectRaw(d);
     },
-    [connectRaw, rememberAutoConnect],
+    [connectRaw, rememberAutoConnect, isDemo],
   );
 
   const disconnect = useCallback(async () => {
@@ -542,6 +586,7 @@ export function RadiacodeProvider({
   // echter Connect zum gespeicherten Default-Device angestoßen, falls
   // weder Native noch der Hook bereits verbunden sind.
   useEffect(() => {
+    if (adapter === radiacodeDemoAdapter) return;
     let cancelled = false;
     const isAlreadyAdopted = (): boolean => {
       const s: RadiacodeStatus = rawStatusRef.current;

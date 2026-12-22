@@ -19,12 +19,17 @@ import { demoReading, updateDemo } from '../../hooks/gasdetector/demoDevice';
 import { AlarmLevel, alarmLevel } from '../../hooks/gasdetector/reading';
 import useGasDemo from '../../hooks/gasdetector/useGasDemo';
 import {
+  radiacodeDemo,
+  useRadiacodeDemo,
+} from '../../hooks/radiacode/radiacodeDemo';
+import {
   updatePositionSimulation,
   usePositionSimulation,
 } from '../../hooks/positionSimulation';
 import { mapPosition } from '../../hooks/useMapPosition';
 import GasSimulationSection, { LEVEL_COLOR } from './GasSimulationSection';
 import GpsSimulationSection from './GpsSimulationSection';
+import RadiacodeSimulationSection from './RadiacodeSimulationSection';
 
 function SectionSwitch({
   label,
@@ -51,16 +56,17 @@ function SectionSwitch({
 }
 
 /**
- * Controls the simulated position and gas detector. Lives in AppProviders, so
- * it stays open when the page changes; open while either of them is on.
+ * Controls the simulated position and devices. Lives in AppProviders, so it
+ * stays open when the page changes; open while at least one of them is on.
  */
 export default function SimulationPanel() {
   const t = useTranslations('simulation');
   const demo = useGasDemo();
   const gps = usePositionSimulation();
+  const radiacode = useRadiacodeDemo();
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ x: number; y: number } | null>(null);
-  if (!demo.enabled && !gps.enabled) return null;
+  if (!demo.enabled && !gps.enabled && !radiacode.enabled) return null;
 
   const levels = demo.enabled
     ? demoReading(demo, 0).channels.map(alarmLevel)
@@ -153,6 +159,7 @@ export default function SimulationPanel() {
           <IconButton size="small" onClick={() => {
               updateDemo({ enabled: false });
               updatePositionSimulation({ enabled: false });
+              radiacodeDemo.update({ enabled: false });
             }}>
             <CloseIcon />
           </IconButton>
@@ -179,6 +186,13 @@ export default function SimulationPanel() {
           onChange={(enabled) => updateDemo({ enabled })}
         />
         {demo.enabled && <GasSimulationSection />}
+        <Divider sx={{ my: 1 }} />
+        <SectionSwitch
+          label={t('radiacode.title')}
+          checked={radiacode.enabled}
+          onChange={(enabled) => radiacodeDemo.update({ enabled })}
+        />
+        {radiacode.enabled && <RadiacodeSimulationSection />}
       </Box>
     </Paper>
   );

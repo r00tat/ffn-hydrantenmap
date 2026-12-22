@@ -112,11 +112,11 @@ export default function GasSimulationSection() {
       })}
 
       <Typography variant="body2">
-        {tGas('battery', { percent: demo.battery })}
+        {t('batteryValue', { percent: demo.battery })}
       </Typography>
       <Slider
         size="small"
-        aria-label={t('gas.battery')}
+        aria-label={t('battery')}
         value={demo.battery}
         onChange={(_, value) => updateDemo({ battery: value as number })}
       />
@@ -128,7 +128,7 @@ export default function GasSimulationSection() {
             onChange={(_, inRange) => updateDemo({ inRange })}
           />
         }
-        label={t('gas.inRange')}
+        label={t('inRange')}
       />
       <FormControlLabel
         control={

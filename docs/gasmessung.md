@@ -69,12 +69,14 @@ Aktualisieren auf.
 
 In dev und lokal gibt es eine Simulation: „Simulation starten" auf der Seite
 (oder `?gasDemo=1`) schaltet ein virtuelles X-am ein, der Knopf mit dem Kolben
-auf der Karte eine virtuelle GPS-Position. Beide liegen in einem Fenster
-(`src/components/simulation/`), sind einzeln schaltbar und bleiben beim
-Seitenwechsel aktiv, weil ihr Zustand außerhalb von React liegt.
+auf der Karte eine virtuelle GPS-Position. Ein Radiacode gibt es ebenso. Alles
+liegt in einem Fenster (`src/components/simulation/`), ist einzeln schaltbar und bleibt beim
+Seitenwechsel aktiv, weil der Zustand außerhalb von React liegt.
 
 - **Gasmessgerät** (`demoDevice.ts`): Werte je Gas, Sensor ohne Messwert, Akku,
   Gerätefehler, Reichweite. Die Alarmschwellen sind nur Beispielwerte.
+- **Radiacode** (`radiacodeDemo.ts`): Dosisleistung, Spektrum mit Cs-137 oder
+  Co-60, Akku, Reichweite. Das gemerkte echte Gerät bleibt unverändert.
 - **Position** (`positionSimulation.ts`): Richtung, Geschwindigkeit,
   Genauigkeit, Marker auf der Karte ziehen. `PositionProvider` tauscht sie an
   einer Stelle aus. Sie gilt daher für alles, was die Position verwendet, auch

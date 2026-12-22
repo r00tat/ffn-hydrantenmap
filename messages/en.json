@@ -2125,6 +2125,8 @@
     "relatedFirecallAdded": "Alert added to the operation “{name}”."
   },
   "firecallItem": {
+    "createdAt": "Created: {time}",
+    "updatedAt": "Last changed: {time}",
     "uploadTitle": "Upload file to the operation",
     "uploadDescription": "Upload a file or photo directly to the operation.",
     "editTitle": "Edit {name}",
@@ -2359,6 +2361,14 @@
     }
   },
   "simulation": {
+    "battery": "Battery",
+    "batteryValue": "Battery {percent, number} %",
+    "inRange": "In range",
+    "radiacode": {
+      "title": "Radiacode",
+      "background": "Background",
+      "doseRate": "Dose rate"
+    },
     "title": "Simulation",
     "start": "Start simulation",
     "startGps": "Simulate position",
@@ -2388,8 +2398,6 @@
     "gas": {
       "title": "Gas detector X-am",
       "sensorOn": "Reports a value",
-      "battery": "Battery",
-      "inRange": "In range",
       "deviceError": "Device error",
       "preset": {
         "calm": "Calm",

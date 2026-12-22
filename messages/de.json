@@ -2125,6 +2125,8 @@
     "relatedFirecallAdded": "Alarmierung zum Einsatz „{name}“ hinzugefügt."
   },
   "firecallItem": {
+    "createdAt": "Angelegt: {time}",
+    "updatedAt": "Zuletzt geändert: {time}",
     "uploadTitle": "Datei zum Einsatz hochladen",
     "uploadDescription": "Datei oder Foto direkt zum Einsatz hochladen.",
     "editTitle": "{name} bearbeiten",
@@ -2359,6 +2361,14 @@
     }
   },
   "simulation": {
+    "battery": "Akku",
+    "batteryValue": "Akku {percent, number} %",
+    "inRange": "In Reichweite",
+    "radiacode": {
+      "title": "Radiacode",
+      "background": "Hintergrund",
+      "doseRate": "Dosisleistung"
+    },
     "title": "Simulation",
     "start": "Simulation starten",
     "startGps": "Position simulieren",
@@ -2388,8 +2398,6 @@
     "gas": {
       "title": "Gasmessgerät X-am",
       "sensorOn": "Liefert Messwert",
-      "battery": "Akku",
-      "inRange": "In Reichweite",
       "deviceError": "Gerätefehler",
       "preset": {
         "calm": "Ruhe",

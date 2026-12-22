@@ -8,8 +8,11 @@ import {
 } from '../../hooks/positionSimulation';
 import { renderWithIntl as render } from '../../test-utils/intlRender';
 import { GasDetectorProvider, useGasDetector } from '../providers/GasDetectorProvider';
+import { radiacodeDemo } from '../../hooks/radiacode/radiacodeDemo';
+import { RadiacodeProvider } from '../providers/RadiacodeProvider';
 import SimulationPanel from './SimulationPanel';
 
+vi.mock('../../hooks/useFirecallItemAdd', () => ({ default: () => vi.fn() }));
 vi.mock('../../hooks/gasdetector/devicePreference', () => ({
   loadAutoConnectDevice: vi.fn(async () => null),
   rememberDevice: vi.fn(async () => {}),
@@ -39,6 +42,7 @@ describe('SimulationPanel', () => {
     act(() => {
       updateDemo({ enabled: false });
       updatePositionSimulation({ enabled: false });
+      radiacodeDemo.update({ enabled: false });
     });
     vi.unstubAllEnvs();
   });
@@ -80,6 +84,22 @@ describe('SimulationPanel', () => {
     expect(getPositionSimulation().moving).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Simulation beenden' }));
     expect(getPositionSimulation().enabled).toBe(false);
+  });
+
+  it('controls the Radiacode', async () => {
+    updateDemo({ enabled: false });
+    radiacodeDemo.update({ enabled: true });
+    render(<RadiacodeProvider>{app}</RadiacodeProvider>);
+    await act(async () => {});
+    fireEvent.click(screen.getByText('Cs-137'));
+    expect(radiacodeDemo.get().source).toBe('Cs-137');
+    fireEvent.change(screen.getByRole('slider', { name: 'Dosisleistung' }), {
+      target: { value: 2 },
+    });
+    expect(radiacodeDemo.get().doseRate).toBeCloseTo(100);
+    fireEvent.click(screen.getByRole('button', { name: 'Simulation beenden' }));
+    await act(async () => {});
+    expect(radiacodeDemo.get().enabled).toBe(false);
   });
 
   it('shows nothing while the simulation is off', () => {

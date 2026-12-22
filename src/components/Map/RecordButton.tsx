@@ -5,6 +5,10 @@ import Tooltip from '@mui/material/Tooltip';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createGasLayer } from '../../hooks/gasdetector/reading';
 import { loadDefaultDevice } from '../../hooks/radiacode/devicePreference';
+import {
+  RADIACODE_DEMO_DEVICE,
+  useRadiacodeDemo,
+} from '../../hooks/radiacode/radiacodeDemo';
 import { createRadiacodeLayer } from '../../hooks/radiacode/layerFactory';
 import { RadiacodeDeviceRef } from '../../hooks/radiacode/types';
 import { useFirecallId } from '../../hooks/useFirecall';
@@ -60,6 +64,7 @@ export default function RecordButton() {
   }, [isPositionSet, pendingDialogOpen, isPositionPending]);
 
   const { status: radiacodeStatus, scan, connectDevice } = useRadiacode();
+  const { enabled: radiacodeSimulated } = useRadiacodeDemo();
 
   const existingRadiacodeLayers = useMemo(
     () => sortedLayers.filter((l) => l.layerType === 'radiacode'),
@@ -205,7 +210,9 @@ export default function RecordButton() {
         onClose={() => setDialogOpen(false)}
         onStart={handleStart}
         existingRadiacodeLayers={existingRadiacodeLayers}
-        defaultDevice={defaultDevice}
+        defaultDevice={
+          radiacodeSimulated ? RADIACODE_DEMO_DEVICE : defaultDevice
+        }
         onRequestDevice={handleRequestDevice}
         radiacodeStatus={radiacodeStatus}
         gas={{
