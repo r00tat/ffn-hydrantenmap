@@ -42,6 +42,13 @@ export interface InspectionType {
   /** Missing: no recurring inspection, the type never becomes due. */
   intervalMonths?: number;
   active: boolean;
+  /**
+   * Comma separated words, compared with material and name of the device:
+   * steel and composite cylinders are one device type with different periods.
+   * `only` keeps the devices with one of the words, `except` drops them.
+   */
+  only?: string;
+  except?: string;
   /** A device type is covered when it has at least one check point. */
   checks: Partial<Record<AtemschutzGeraetTyp, CheckPoint[]>>;
 }
@@ -111,9 +118,42 @@ export interface DeviceDraft {
   images?: string[];
 }
 
+// Normal and positive pressure masks are one device type: the inspector marks
+// the point of the other variant as not applicable.
+const LUNG_DEMAND_VALVE_POINTS: CheckPoint[] = [
+  {
+    id: 'la-dicht',
+    label: 'Lungenautomat dicht: Änderung in 1 min bei 10 mbar (max. 1)',
+    unit: 'mbar',
+  },
+  {
+    id: 'la-oeffnung',
+    label: 'Lungenautomat Normaldruck: Unterdruck beim Öffnen (0,5–3,5)',
+    unit: 'mbar',
+  },
+  {
+    id: 'la-statisch',
+    label: 'Lungenautomat Überdruck: statischer Druck (1,0–3,9)',
+    unit: 'mbar',
+  },
+];
+
+const MASK_POINTS: CheckPoint[] = [
+  { id: 'sicht', label: 'Sichtprüfung (Maskenkörper, Scheibe, Ventile, Sprechmembran)' },
+  { id: 'dichtheit', label: 'Dichtheit: Änderung in 1 min bei 10 mbar Unterdruck (max. 1)', unit: 'mbar' },
+  {
+    id: 'ausatemventil',
+    label: 'Überdruckmaske: Öffnungsdruck Ausatemventil (4,2–6)',
+    unit: 'mbar',
+  },
+  { id: 'anschluss', label: 'Anschlussstück' },
+];
+
 /**
- * Starting point for a group without its own configuration. Not a statement
- * about any standard — each group adapts names, intervals and points.
+ * Starting point for a group without its own configuration. Intervals and
+ * limits follow the service regulation 3.3.2 (01/24) of the fire service
+ * association of Lower Austria; the manufacturer's manual takes precedence.
+ * Sources and open questions: docs/atemschutz-pruefungen.md.
  */
 export const DEFAULT_INSPECTION_TYPES: InspectionType[] = [
   {
@@ -123,21 +163,40 @@ export const DEFAULT_INSPECTION_TYPES: InspectionType[] = [
     active: true,
     checks: {
       pressluftatmer: [
-        { id: 'sicht', label: 'Sichtprüfung' },
-        { id: 'hochdruck', label: 'Hochdruck-Dichtheit', unit: 'bar' },
-        { id: 'warnsignal', label: 'Warnsignal', unit: 'bar' },
-        { id: 'lungenautomat', label: 'Lungenautomat' },
-      ],
-      maske: [
-        { id: 'sicht', label: 'Sichtprüfung' },
-        { id: 'dichtheit', label: 'Dichtheit' },
-        { id: 'ausatemventil', label: 'Ausatemventil' },
-        { id: 'sauberkeit', label: 'Sauberkeit' },
+        { id: 'sicht', label: 'Sichtprüfung (O-Ring, Tragevorrichtung, Lungenautomat)' },
+        { id: 'hochdruck', label: 'Hochdruck-Dichtheit: Abfall in 1 min (max. 10)', unit: 'bar' },
+        { id: 'warnsignal', label: 'Warnsignal (50–60)', unit: 'bar' },
       ],
       flasche: [
         { id: 'sicht', label: 'Sichtprüfung' },
-        { id: 'fuelldruck', label: 'Fülldruck', unit: 'bar' },
-        { id: 'ventil', label: 'Ventil' },
+        {
+          id: 'fuelldruck',
+          label: 'Fülldruck (300-bar-Flasche mind. 270, 200-bar-Flasche mind. 180)',
+          unit: 'bar',
+        },
+      ],
+    },
+  },
+  {
+    id: 'gebrauch',
+    name: 'Prüfung nach Gebrauch',
+    active: true,
+    checks: {
+      pressluftatmer: [
+        { id: 'sauberkeit', label: 'Gereinigt, desinfiziert, getrocknet' },
+        { id: 'sicht', label: 'Sichtprüfung (O-Ring, Tragevorrichtung)' },
+        { id: 'hochdruck', label: 'Hochdruck-Dichtheit: Abfall in 1 min (max. 10)', unit: 'bar' },
+        { id: 'warnsignal', label: 'Warnsignal (50–60)', unit: 'bar' },
+        ...LUNG_DEMAND_VALVE_POINTS,
+      ],
+      maske: [{ id: 'sauberkeit', label: 'Gereinigt, desinfiziert, getrocknet' }, ...MASK_POINTS],
+      flasche: [
+        { id: 'sicht', label: 'Sichtprüfung' },
+        {
+          id: 'fuelldruck',
+          label: 'Fülldruck (300-bar-Flasche mind. 270, 200-bar-Flasche mind. 180)',
+          unit: 'bar',
+        },
       ],
     },
   },
@@ -148,34 +207,76 @@ export const DEFAULT_INSPECTION_TYPES: InspectionType[] = [
     active: true,
     checks: {
       pressluftatmer: [
-        { id: 'sicht', label: 'Sichtprüfung' },
-        { id: 'hochdruck', label: 'Hochdruck-Dichtheit', unit: 'bar' },
-        { id: 'mitteldruck', label: 'Mitteldruck', unit: 'bar' },
-        { id: 'warnsignal', label: 'Warnsignal', unit: 'bar' },
-        { id: 'lungenautomat', label: 'Lungenautomat' },
-        { id: 'bebaenderung', label: 'Bebänderung' },
+        { id: 'sicht', label: 'Sichtprüfung (O-Ring, Tragevorrichtung, Lungenautomat)' },
+        { id: 'hochdruck', label: 'Hochdruck-Dichtheit: Abfall in 1 min (max. 10)', unit: 'bar' },
+        { id: 'warnsignal', label: 'Warnsignal (50–60)', unit: 'bar' },
+        { id: 'mitteldruck', label: 'Mitteldruck (laut Hersteller)', unit: 'bar' },
+        ...LUNG_DEMAND_VALVE_POINTS,
+        { id: 'dynamisch', label: 'Dynamische Funktionsprüfung am Prüfgerät' },
+      ],
+      maske: MASK_POINTS,
+    },
+  },
+  {
+    id: 'oring-hochdruck',
+    name: 'O-Ring Hochdruckanschluss tauschen',
+    intervalMonths: 24,
+    active: true,
+    checks: { pressluftatmer: [{ id: 'oring', label: 'O-Ring im Hochdruckanschluss getauscht' }] },
+  },
+  {
+    id: 'teiletausch',
+    name: 'Teiletausch Maske und Lungenautomat',
+    intervalMonths: 60,
+    active: true,
+    checks: {
+      pressluftatmer: [
+        { id: 'membran', label: 'Membran des Lungenautomaten getauscht' },
+        { id: 'oring', label: 'O-Ring am Lungenautomaten getauscht (falls vorhanden)' },
       ],
       maske: [
-        { id: 'sicht', label: 'Sichtprüfung' },
-        { id: 'dichtheit', label: 'Dichtheit', unit: 'mbar' },
-        { id: 'ausatemventil', label: 'Ausatemventil' },
-        { id: 'sprechmembran', label: 'Sprechmembran' },
-        { id: 'sauberkeit', label: 'Sauberkeit' },
-      ],
-      flasche: [
-        { id: 'sicht', label: 'Sichtprüfung' },
-        { id: 'fuelldruck', label: 'Fülldruck', unit: 'bar' },
-        { id: 'ventil', label: 'Ventil' },
-        { id: 'gewinde', label: 'Gewinde' },
+        { id: 'ventilscheibe', label: 'Ausatemventilscheibe getauscht' },
+        { id: 'sprechmembran', label: 'Sprechmembran samt O-Ring getauscht' },
+        { id: 'oring', label: 'O-Ring am Anschlussstück getauscht (falls vorhanden)' },
       ],
     },
   },
   {
+    id: 'grundueberholung',
+    name: 'Grundüberholung Pressluftatmer',
+    intervalMonths: 120,
+    active: true,
+    checks: {
+      pressluftatmer: [
+        { id: 'geraet', label: 'Druckminderer grundüberholt' },
+        { id: 'lungenautomat', label: 'Lungenautomat grundüberholt' },
+      ],
+    },
+  },
+  {
+    // Everything that is not known to be steel gets the shorter interval, so a
+    // cylinder without a material never waits ten years by accident.
     id: 'flaschendruck',
-    name: 'Flaschen-Druckprüfung',
+    name: 'Druckprüfung Composite-Flaschen',
     intervalMonths: 60,
+    except: 'Stahl',
     active: true,
     checks: { flasche: [{ id: 'druckpruefung', label: 'Druckprüfung bestanden' }] },
+  },
+  {
+    id: 'flaschendruck-stahl',
+    name: 'Druckprüfung Stahlflaschen',
+    intervalMonths: 120,
+    only: 'Stahl',
+    active: true,
+    checks: { flasche: [{ id: 'druckpruefung', label: 'Druckprüfung bestanden' }] },
+  },
+  {
+    id: 'ventilservice',
+    name: 'Ventilservice Flaschen',
+    intervalMonths: 120,
+    active: true,
+    checks: { flasche: [{ id: 'spindel', label: 'Ober- und Unterspindel getauscht' }] },
   },
 ];
 
@@ -221,11 +322,26 @@ export function formatValue(value: number, unit?: string): string {
   return unit ? `${text} ${unit}` : text;
 }
 
+function matchesWords(geraet: MatchableDevice, words: string): boolean {
+  const text = `${geraet.material ?? ''} ${geraet.bezeichnung}`.toLowerCase();
+  return words
+    .toLowerCase()
+    .split(',')
+    .map((word) => word.trim())
+    .some((word) => word !== '' && text.includes(word));
+}
+
+type MatchableDevice = Pick<AtemschutzGeraet, 'typ' | 'bezeichnung' | 'material'>;
+
+/** Check points of a device; empty when the inspection type does not cover it. */
 export function checkPointsFor(
   type: InspectionType | undefined,
-  typ: AtemschutzGeraetTyp,
+  geraet: MatchableDevice,
 ): CheckPoint[] {
-  return type?.checks[typ] ?? [];
+  if (!type) return [];
+  if (type.only && !matchesWords(geraet, type.only)) return [];
+  if (type.except && matchesWords(geraet, type.except)) return [];
+  return type.checks[geraet.typ] ?? [];
 }
 
 export function emptyInspectedDevice(
@@ -236,7 +352,7 @@ export function emptyInspectedDevice(
     geraetId: geraet.id as string,
     typ: geraet.typ,
     label: geraetLabel(geraet),
-    points: checkPointsFor(type, geraet.typ).map((point) => ({ ...point })),
+    points: checkPointsFor(type, geraet).map((point) => ({ ...point })),
   };
 }
 
@@ -299,7 +415,7 @@ export function buildInspection(
           label,
           ...(unit ? { unit } : {}),
         }))
-      : checkPointsFor(type, typ);
+      : checkPointsFor(type, geraet as AtemschutzGeraet);
     if (checks.length === 0) throw new Error('deviceTypeNotCovered');
 
     const points = checks.map((check): InspectedPoint => {
@@ -412,7 +528,7 @@ export function computeDueRows(
     const interval = type.intervalMonths;
     if (!type.active || !interval) continue;
     for (const geraet of geraete) {
-      if (geraet.active === false || checkPointsFor(type, geraet.typ).length === 0) continue;
+      if (geraet.active === false || checkPointsFor(type, geraet).length === 0) continue;
       const list = history.get(`${type.id}/${geraet.id}`) ?? [];
       const last = list.at(-1);
       const lastPassed = list.filter((entry) => entry.passed).at(-1)?.date;
@@ -474,11 +590,16 @@ export function sanitizeInspectionTypes(raw: unknown): InspectionType[] {
     }
     if (Object.keys(checks).length === 0) throw new Error('typeWithoutPoints');
 
+    const only = String(entry.only ?? '').trim();
+    const except = String(entry.except ?? '').trim();
+
     return {
       id,
       name,
       ...(interval != null ? { intervalMonths: interval } : {}),
       active: entry.active !== false,
+      ...(only ? { only } : {}),
+      ...(except ? { except } : {}),
       checks,
     };
   });

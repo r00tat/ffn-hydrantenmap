@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InspectionInput } from '../../common/atemschutzInspection';
+import { TEST_INSPECTION_TYPES } from '../../test-utils/inspectionTypes';
 
 vi.mock('server-only', () => ({}));
 
@@ -62,6 +63,7 @@ import {
 
 const ID = '11111111-2222-4333-8444-555555555555';
 const DOC = `groups/ffnd/atemschutzPruefung/${ID}`;
+const TYPES_DOC = 'groups/ffnd/groupConfig/atemschutzPruefarten';
 const PHOTO = `${DOC}/a.jpg`;
 
 function input(result: 'ok' | 'defect' = 'ok', images?: string[]): InspectionInput {
@@ -85,6 +87,7 @@ function input(result: 'ok' | 'defect' = 'ok', images?: string[]): InspectionInp
 beforeEach(() => {
   vi.clearAllMocks();
   docs.clear();
+  docs.set(TYPES_DOC, { types: TEST_INSPECTION_TYPES });
   const session = { user: { id: 'u1', name: 'Paula Beispiel' } };
   permissionMock.mockResolvedValue(session);
   memberMock.mockResolvedValue(session);

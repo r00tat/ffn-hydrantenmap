@@ -5,7 +5,8 @@ vi.mock('server-only', () => ({}));
 
 import messages from '../../../messages/de.json';
 import type { AtemschutzGeraet } from '../../common/atemschutz';
-import { DEFAULT_INSPECTION_TYPES, type Inspection } from '../../common/atemschutzInspection';
+import type { Inspection, InspectionType } from '../../common/atemschutzInspection';
+import { TEST_INSPECTION_TYPES } from '../../test-utils/inspectionTypes';
 import type { FuellprotokollTranslate } from './fuellprotokollExportModel';
 import { buildInspectionYearExport } from './inspectionExportModel';
 import { renderFuellprotokollPdf } from './renderFuellprotokollPdf';
@@ -54,13 +55,17 @@ function inspection(date: string, passed: boolean, geraetId = 'MU-1'): Inspectio
   };
 }
 
-const build = (inspections: Inspection[], geraete = [mask('MU-1'), mask('MU-2')]) =>
+const build = (
+  inspections: Inspection[],
+  geraete = [mask('MU-1'), mask('MU-2')],
+  types: InspectionType[] = TEST_INSPECTION_TYPES,
+) =>
   buildInspectionYearExport(
     {
       year: 2026,
       inspections,
       geraete,
-      types: DEFAULT_INSPECTION_TYPES,
+      types,
       groupName: 'FF Musterdorf',
       generatedOn: '2026-12-22',
       generatedBy: 'Max Muster',
@@ -72,9 +77,29 @@ describe('buildInspectionYearExport', () => {
   it('lists every device, also the ones that were never inspected', () => {
     const [overview] = build([inspection('2026-02-01', true), inspection('2026-01-01', false)]);
     expect(overview.columns.map((c) => c.label)).toContain('Jahresprüfung');
-    expect(overview.rows[0].cells.slice(2)).toEqual(['2× · zuletzt 01.02.2026', '–', '–']);
+    expect(overview.rows[0].cells.slice(1)).toEqual(['2× · zuletzt 01.02.2026', '–']);
     expect(overview.rows[0].mangel).toBeUndefined();
-    expect(overview.rows[1].cells.slice(2)).toEqual(['–', '–', '–']);
+    expect(overview.rows[1].cells.slice(1)).toEqual(['–', '–']);
+  });
+
+  it('prints one overview per device type and leaves inapplicable cells empty', () => {
+    const cylinder = (id: string, material: string) =>
+      ({ ...mask(id), typ: 'flasche', bezeichnung: 'Flasche', material }) as AtemschutzGeraet;
+    const pressure = TEST_INSPECTION_TYPES[2];
+    const models = build(
+      [],
+      [cylinder('F-1', 'CFK'), cylinder('F-2', 'Stahl'), mask('MU-1')],
+      [
+        TEST_INSPECTION_TYPES[0],
+        { ...pressure, except: 'Stahl' },
+        { ...pressure, id: 'stahl', name: 'Stahl-Druckprüfung', only: 'Stahl' },
+      ],
+    );
+    expect(models.map((m) => m.columns.length)).toEqual([4, 2, 7]);
+    expect(models[0].rows.map((r) => r.cells.slice(1))).toEqual([
+      ['–', '–', ''],
+      ['–', '', '–'],
+    ]);
   });
 
   it('keeps a device that was retired during the year', () => {

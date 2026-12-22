@@ -371,6 +371,10 @@
         "name": "Name",
         "interval": "Interval (months)",
         "intervalHint": "Empty: not a recurring inspection",
+        "only": "Only devices with",
+        "onlyHint": "Words from material or name, separated by commas. Empty: all",
+        "except": "Exclude devices with",
+        "exceptHint": "e.g. Stahl (steel). Empty: no exception",
         "active": "Active",
         "addType": "Add inspection type",
         "removeType": "Remove inspection type",
@@ -394,6 +398,7 @@
         "cellDefect": "{count}× · defect on {date}",
         "defectsRemark": "Defect / remark",
         "signature": "Signature {name}",
+        "legend": "– = not inspected in this year, empty = inspection type does not apply to this device",
         "photosOmitted": "{count} photos are not included in the printout."
       },
       "errors": {

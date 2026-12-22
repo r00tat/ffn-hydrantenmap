@@ -2,7 +2,7 @@
 import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_INSPECTION_TYPES } from '../../../common/atemschutzInspection';
+import { DEFAULT_INSPECTION_TYPES, type InspectionType } from '../../../common/atemschutzInspection';
 
 const { saveMock, typesMock } = vi.hoisted(() => ({ saveMock: vi.fn(), typesMock: vi.fn() }));
 vi.mock('../inspectionActions', () => ({ saveInspectionTypes: saveMock }));
@@ -28,16 +28,19 @@ describe('InspectionTypeSettings', () => {
   it('changes the interval of a type', async () => {
     const user = userEvent.setup();
     renderWithIntl(<InspectionTypeSettings groupId="ffnd" />);
-    await user.click(screen.getByText('Flaschen-Druckprüfung'));
+    await user.click(screen.getByText('Druckprüfung Composite-Flaschen'));
     const interval = screen.getByLabelText('Intervall (Monate)');
     await user.clear(interval);
-    await user.type(interval, '120');
+    await user.type(interval, '36');
+    await user.type(screen.getByLabelText('Geräte ausnehmen mit'), ', Alu');
     await user.click(screen.getByRole('button', { name: 'Speichern' }));
 
     expect(saveMock.mock.calls[0][0]).toBe('ffnd');
-    expect(saveMock.mock.calls[0][1][2]).toMatchObject({
+    const saved = saveMock.mock.calls[0][1] as InspectionType[];
+    expect(saved.find((type) => type.id === 'flaschendruck')).toMatchObject({
       id: 'flaschendruck',
-      intervalMonths: 120,
+      intervalMonths: 36,
+      except: 'Stahl, Alu',
     });
     expect(await screen.findByText('Die Prüfarten sind gespeichert.')).toBeInTheDocument();
   });

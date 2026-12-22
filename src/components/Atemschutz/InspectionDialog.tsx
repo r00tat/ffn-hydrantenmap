@@ -111,7 +111,7 @@ export default function InspectionDialog({
 
   const type = types.find((entry) => entry.id === draft.typeId);
   const covered = useMemo(
-    () => geraete.filter((g) => g.active !== false && checkPointsFor(type, g.typ).length > 0),
+    () => geraete.filter((g) => g.active !== false && checkPointsFor(type, g).length > 0),
     [geraete, type],
   );
   const listed = new Set(draft.devices.map((d) => d.geraetId));

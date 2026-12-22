@@ -106,6 +106,18 @@ function TypeForm({ groupId, initial }: { groupId: string; initial: InspectionTy
                     label={t('pruefung.settings.active')}
                   />
                 </Stack>
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                  {(['only', 'except'] as const).map((field) => (
+                    <TextField
+                      key={field}
+                      fullWidth
+                      label={t(`pruefung.settings.${field}`)}
+                      helperText={t(`pruefung.settings.${field}Hint`)}
+                      value={type[field] ?? ''}
+                      onChange={(e) => patchType(type.id, { [field]: e.target.value })}
+                    />
+                  ))}
+                </Stack>
                 {ATEMSCHUTZ_GERAET_TYPEN.map((typ) => {
                   const points = type.checks[typ] ?? [];
                   const patchPoint = (id: string, patch: Partial<CheckPoint>) =>

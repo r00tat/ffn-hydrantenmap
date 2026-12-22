@@ -3,7 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AtemschutzGeraet } from '../../common/atemschutz';
-import { DEFAULT_INSPECTION_TYPES, type Inspection } from '../../common/atemschutzInspection';
+import type { Inspection } from '../../common/atemschutzInspection';
 import type { GroupRoles } from '../../common/permissions';
 
 const { search, roles, inspections, saveMock, uploadMock, deleteMock, pdfMock, downloadMock } =
@@ -36,7 +36,7 @@ vi.mock('../../hooks/useAtemschutzGeraete', () => {
 });
 vi.mock('../../hooks/useAtemschutzInspections', () => ({
   default: () => ({ inspections: inspections.value, loading: false }),
-  useInspectionTypes: () => ({ types: DEFAULT_INSPECTION_TYPES, loaded: true }),
+  useInspectionTypes: () => ({ types: TEST_INSPECTION_TYPES, loaded: true }),
 }));
 vi.mock('../../hooks/useFahrtenbuchGroup', () => ({
   default: () => ({
@@ -68,6 +68,7 @@ vi.mock('./uploadInspectionImage', () => ({ uploadInspectionImage: uploadMock })
 vi.mock('../firebase/download', () => ({ downloadBlob: downloadMock }));
 vi.mock('./BarcodeScannerDialog', () => ({ default: () => null }));
 
+import { TEST_INSPECTION_TYPES } from '../../test-utils/inspectionTypes';
 import { renderWithIntl } from '../../test-utils/intlRender';
 import InspectionPage from './InspectionPage';
 

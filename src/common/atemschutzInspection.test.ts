@@ -293,9 +293,58 @@ describe('computeDueRows', () => {
   });
 });
 
+describe('cylinder material', () => {
+  const cylinder = (over: Partial<AtemschutzGeraet>): AtemschutzGeraet => ({
+    ...MASK,
+    id: 'f1',
+    typ: 'flasche',
+    bezeichnung: 'Atemluftflasche 6 l',
+    ...over,
+  });
+  const pressureTests = (geraet: AtemschutzGeraet) =>
+    computeDueRows([geraet], DEFAULT_INSPECTION_TYPES, [], '2026-12-22')
+      .filter((row) => row.type.id.startsWith('flaschendruck'))
+      .map((row) => row.type.intervalMonths);
+
+  it('gives steel cylinders ten years and composite cylinders five', () => {
+    expect(pressureTests(cylinder({ material: 'Stahl' }))).toEqual([120]);
+    expect(pressureTests(cylinder({ bezeichnung: 'Stahlflasche 6 l' }))).toEqual([120]);
+    expect(pressureTests(cylinder({ material: 'CFK' }))).toEqual([60]);
+    expect(pressureTests(cylinder({ material: 'Composite' }))).toEqual([60]);
+  });
+
+  it('uses the shorter interval when the material is unknown', () => {
+    expect(pressureTests(cylinder({}))).toEqual([60]);
+  });
+
+  it('rejects a cylinder in the pressure test of the other material', () => {
+    expect(() =>
+      buildInspection(
+        input({ devices: [{ geraetId: 'f1', points: [{ id: 'druckpruefung', result: 'ok' }] }] }),
+        {
+          id: 'p1',
+          groupId: 'ffnd',
+          type: DEFAULT_INSPECTION_TYPES.find((e) => e.id === 'flaschendruck') as InspectionType,
+          geraete: new Map([['f1', cylinder({ material: 'Stahl' })]]),
+          actor: ACTOR,
+        },
+      ),
+    ).toThrow('deviceTypeNotCovered');
+  });
+
+  it('ignores empty words', () => {
+    const type = { ...MONTHLY, only: ' Vollmaske , ', except: ' , ' };
+    expect(computeDueRows([MASK], [type], [], '2026-12-22')).toHaveLength(1);
+  });
+});
+
 describe('sanitizeInspectionTypes', () => {
   it('accepts the defaults unchanged', () => {
     expect(sanitizeInspectionTypes(DEFAULT_INSPECTION_TYPES)).toEqual(DEFAULT_INSPECTION_TYPES);
+  });
+
+  it('prints: the PDF font has no minus sign U+2212', () => {
+    expect(JSON.stringify(DEFAULT_INSPECTION_TYPES)).not.toContain('\u2212');
   });
 
   it('drops empty points and rejects unusable types', () => {
