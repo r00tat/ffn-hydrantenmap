@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import MeasurementKit
 import os
@@ -29,7 +30,8 @@ final class GasDetectorService {
     private var reconnect: DispatchWorkItem?
     private var policy = GasConnectionPolicy()
     private var recorder: GasTrackRecorder?
-    private var position: LatLng?
+    private var lastFix: CLLocation?
+    private var position: LatLng? { lastFix?.current(for: .measuringPoint)?.latLng }
 
     private(set) var state = State.disconnected
     private(set) var deviceAddress: String?
@@ -206,10 +208,10 @@ final class GasDetectorService {
     private func updateLocation() {
         guard policy.needsLocation else {
             MeasurementLocation.shared.release(Self.locationOwner)
-            position = nil
+            lastFix = nil
             return
         }
-        MeasurementLocation.shared.acquire(Self.locationOwner) { [weak self] in self?.position = $0.latLng }
+        MeasurementLocation.shared.acquire(Self.locationOwner) { [weak self] in self?.lastFix = $0 }
     }
 
     private func updateNotification() {

@@ -1,5 +1,5 @@
 import { BleClient } from '@capacitor-community/bluetooth-le';
-import { ensureBluetooth, ensureNotifications } from '../../lib/permissions';
+import { ensureBluetooth, ensureMeasurementNotifications } from '../../lib/permissions';
 import { GasDetectorAdapter } from './adapter';
 import {
   GasDetector,
@@ -62,7 +62,7 @@ export const nativeGasDetectorAdapter: GasDetectorAdapter = {
     if (!(await ensureBluetooth())) {
       throw new Error('Bluetooth-Berechtigung erforderlich');
     }
-    if (!(await ensureNotifications())) {
+    if (!(await ensureMeasurementNotifications())) {
       throw new Error(
         'Mitteilungen erforderlich für die Gasmessung im Hintergrund',
       );

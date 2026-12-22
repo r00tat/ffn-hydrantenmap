@@ -99,6 +99,9 @@ final class MeasurementLocation: NSObject, CLLocationManagerDelegate {
 extension CLLocation {
     var latLng: LatLng { LatLng(lat: coordinate.latitude, lng: coordinate.longitude) }
 
+    /// `nil` once the fix is too old for this use.
+    func current(for use: FixAge) -> CLLocation? { use.accepts(timestamp) ? self : nil }
+
     /// Core Location marks unknown values as negative.
     var liveSample: LiveLocationSample {
         LiveLocationSample(

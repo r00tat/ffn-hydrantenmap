@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@capacitor/core', () => ({
-  Capacitor: { isNativePlatform: vi.fn() },
+  Capacitor: { isNativePlatform: vi.fn(), getPlatform: vi.fn(() => 'android') },
   registerPlugin: vi.fn(() => ({
     checkPermission: vi.fn(),
     requestPermission: vi.fn(),
@@ -14,6 +14,7 @@ import { AppPermissions } from './AppPermissions';
 import {
   ensureBluetooth,
   ensureLocation,
+  ensureMeasurementNotifications,
   ensureNotifications,
 } from './index';
 import { subscribeSettingsDialog } from './settingsDialog';
@@ -77,5 +78,49 @@ describe('ensureLocation/Bluetooth/Notifications', () => {
     subscribeSettingsDialog(listener);
     expect(await ensureLocation()).toBe(false);
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe('ensureMeasurementNotifications', () => {
+  const platform = Capacitor.getPlatform as unknown as ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    isNative.mockReturnValue(true);
+  });
+
+  it('is required on Android', async () => {
+    platform.mockReturnValue('android');
+    check.mockResolvedValue({ state: 'permanentlyDenied' });
+    expect(await ensureMeasurementNotifications()).toBe(false);
+  });
+
+  it('asks on iOS but accepts a refusal', async () => {
+    platform.mockReturnValue('ios');
+    check.mockResolvedValue({ state: 'prompt' });
+    request.mockResolvedValue({ state: 'permanentlyDenied' });
+    const listener = vi.fn();
+    const unsubscribe = subscribeSettingsDialog(listener);
+    expect(await ensureMeasurementNotifications()).toBe(true);
+    expect(request).toHaveBeenCalledWith({ type: 'notifications' });
+    expect(listener).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
+  it('does not nag on iOS once refused', async () => {
+    platform.mockReturnValue('ios');
+    check.mockResolvedValue({ state: 'permanentlyDenied' });
+    const listener = vi.fn();
+    const unsubscribe = subscribeSettingsDialog(listener);
+    expect(await ensureMeasurementNotifications()).toBe(true);
+    expect(request).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
+  it('measures on iOS even if the check itself fails', async () => {
+    platform.mockReturnValue('ios');
+    check.mockRejectedValue(new Error('no plugin'));
+    expect(await ensureMeasurementNotifications()).toBe(true);
   });
 });

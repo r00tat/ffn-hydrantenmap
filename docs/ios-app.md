@@ -92,6 +92,10 @@ xcrun simctl spawn booted defaults write at.ffnd.einsatzkarte server_url_overrid
   zurücknehmen. Deshalb liegt während einer Aufzeichnung immer eine zweite
   Benachrichtigung fünf Minuten in der Zukunft, die die laufende App jede Minute
   weiterschiebt. Sie erscheint also nur, wenn niemand mehr aufzeichnet.
+- **GPS-Ausfall während einer Messung:** Messpunkte entstehen nur mit einer Position,
+  die höchstens 30 Sekunden alt ist, der Live-Standort wird höchstens fünf Minuten
+  lang mit der letzten Position fortgeschrieben (`FixAge.swift`). Die längere Grenze
+  gilt, weil ein still liegendes Telefon oft keine neuen Positionen bekommt.
 - **GPS-Spur ohne Netz:** Punkte warten in der App, bis sich die Linie lesen lässt,
   und werden dann gesammelt angehängt. Beendet iOS die App vorher, sind die
   wartenden Punkte verloren.

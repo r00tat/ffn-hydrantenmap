@@ -94,14 +94,8 @@ final class BackgroundMeasurementService {
             RadiacodeNotificationPlugin.emitConnectionState(attempt.radiaCode == nil ? "reconnecting" : "connected")
             return
         }
-        if deviceAddress != nil && deviceAddress != address {
-            if isBleConnected {
-                teardownSession()
-            } else {
-                attempt?.close()
-                attempt = nil
-            }
-        }
+        // Also while reconnecting: values and recording belong to the old device.
+        if deviceAddress != nil && deviceAddress != address { teardownSession() }
         openSession(address)
     }
 
@@ -216,7 +210,7 @@ final class BackgroundMeasurementService {
             temperatureC: cachedTemperatureC, chargePct: cachedChargePct,
             dosisleistungErrPct: m.dosisleistungErrPct, cpsErrPct: m.cpsErrPct
         ))
-        trackRecorder?.onMeasurement(m, lastFix?.latLng)
+        trackRecorder?.onMeasurement(m, lastFix?.current(for: .measuringPoint)?.latLng)
     }
 
     /// Ends the current attempt and tries again until the user disconnects.
@@ -306,14 +300,14 @@ final class BackgroundMeasurementService {
         livePusher = pusher
         liveFirecallName = firecallName
         startLocation()
-        if let lastFix { pusher.onLocation(lastFix.liveSample) }
+        if let lastFix = lastFix?.current(for: .liveLocation) { pusher.onLocation(lastFix.liveSample) }
 
         // Core Location is no clock: a phone lying still may get no updates, and
         // the others would see the marker vanish after a few minutes.
         let timer = DispatchSource.makeTimerSource(queue: state)
         timer.schedule(deadline: .now() + Timing.liveHeartbeat, repeating: Timing.liveHeartbeat)
         timer.setEventHandler { [weak self] in
-            guard let self, let fix = self.lastFix else { return }
+            guard let self, let fix = self.lastFix?.current(for: .liveLocation) else { return }
             self.livePusher?.onLocation(fix.liveSample)
         }
         liveHeartbeat = timer
