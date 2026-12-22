@@ -6,6 +6,8 @@ import { buildLiveTokenRequest } from '../../common/aiLiveToken';
 import { AI_SYSTEM_PROMPT, AI_TOOL_DECLARATIONS } from '../../components/firebase/aiTools';
 import { consumeLiveTokenQuota } from '../../server/ai/liveTokenQuota';
 import { actionUserRequired } from '../auth';
+import { memberGroupIds } from '../../common/permissions';
+import { assertToolFeature } from '../../server/groups/featureCheck';
 
 /**
  * Prägt das kurzlebige Token für eine Live-Sitzung.
@@ -65,6 +67,7 @@ export async function reportLiveFailure(detail: string): Promise<void> {
 
 export async function createLiveToken(): Promise<LiveTokenResult> {
   const session = await actionUserRequired();
+  await assertToolFeature(memberGroupIds(session.user), 'ki');
 
   const apiKey = process.env.GEMINI_LIVE_API_KEY;
   if (!apiKey) {

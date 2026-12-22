@@ -103,7 +103,7 @@ export default function FuellprotokollPage() {
   const searchParams = useSearchParams();
   const { email, displayName, uid } = useFirebaseLogin();
 
-  const { groups, groupId, setGroupId } = useFahrtenbuchGroup();
+  const { groups, groupId, setGroupId } = useFahrtenbuchGroup(undefined, 'atemschutz');
   const eigeneFeuerwehr = useGroupFeuerwehrName(groupId);
   const { flaschen, fuellstationen, feuerwehren } = useAtemschutzGeraete(
     useAtemschutzSearchGroupIds(groupId),

@@ -24,6 +24,7 @@ import ChatMessageDisplay from '../chat/chat-message';
 import FirebaseUserProvider from '../firebase/FirebaseUserProvider';
 import DynamicLogin from '../pages/LoginUi';
 import AppDrawer from '../site/AppDrawer';
+import FeatureGate from '../site/FeatureGate';
 import HeaderBar from '../site/HeaderBar';
 import CapacitorBackButton from './CapacitorBackButton';
 import ConnectivityProvider from './ConnectivityProvider';
@@ -173,7 +174,7 @@ function LogedinApp({ children }: AppProps) {
                             className="print-content-root"
                             sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}
                           >
-                            {children}
+                            <FeatureGate>{children}</FeatureGate>
                           </Box>
                         </HoseLineDraftProvider>
                       </FirecallLayerProvider>

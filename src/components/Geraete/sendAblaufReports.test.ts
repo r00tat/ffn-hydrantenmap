@@ -110,6 +110,12 @@ describe('sendAblaufReports', () => {
     state.configs = { ffnd: { mangelEmails: ['zeugwart@example.at', 'kaputt', 'kdt@example.at'] } };
   });
 
+  it('skips a group that has switched the module off', async () => {
+    state.groups = [{ id: 'ffnd', data: { name: 'FF Muster', disabledFeatures: ['geraete'] } }];
+    await expect(sendAblaufReports({ dryRun: false, now })).resolves.toEqual([]);
+    expect(sendRawMailMock).not.toHaveBeenCalled();
+  });
+
   it('verschickt je Gruppe eine Sammelmail an die Mängel-Empfänger', async () => {
     const results = await sendAblaufReports({ dryRun: false, now });
     expect(results).toEqual([{ groupId: 'ffnd', status: 'sent', count: 2 }]);

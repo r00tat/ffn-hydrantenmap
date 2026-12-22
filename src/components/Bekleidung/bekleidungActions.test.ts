@@ -403,7 +403,7 @@ describe('Guard', () => {
     await failsWith(
       issue('ffnd', { personId: 'p1', datum: '2026-10-08', stueckIds: ['s1'], mengen: [] }),
     );
-    expect(guard).toHaveBeenCalledWith('ffnd', 'bekleidung.manage');
+    expect(guard).toHaveBeenCalledWith('ffnd', 'bekleidung.manage', 'bekleidung');
     expect(fake.docs.size).toBe(before);
     expect(get('bekleidungStueck/s1')?.status).toBe('lager');
   });

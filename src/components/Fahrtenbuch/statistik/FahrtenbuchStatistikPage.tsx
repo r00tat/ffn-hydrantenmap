@@ -99,7 +99,7 @@ export default function FahrtenbuchStatistikPage({
   const format = useFormatter();
   const locale = useLocale();
   const { isAuthorized } = useFirebaseLogin();
-  const { groups, groupId, setGroupId } = useFahrtenbuchGroup();
+  const { groups, groupId, setGroupId } = useFahrtenbuchGroup(undefined, 'fahrtenbuch');
 
   const timeZone = useMemo(() => browserTimeZone(), []);
   const today = useMemo(

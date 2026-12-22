@@ -28,6 +28,7 @@ import { isMember } from '../../common/permissions';
 import { firestore } from '../../server/firebase/admin';
 import { GROUP_COLLECTION_ID } from '../firebase/firestore';
 import { geraeteRef, loadGeraet, loadGeraete } from './atemschutzStammdaten';
+import { assertGroupFeature } from '../../server/groups/featureCheck';
 
 export interface AtemschutzActionResult {
   success: boolean;
@@ -150,7 +151,7 @@ export async function saveAtemschutzGeraet(
   input: GeraetInput,
 ): Promise<AtemschutzActionResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'gruppe.manage');
+    const session = await actionPermissionRequired(groupId, 'gruppe.manage', 'atemschutz');
     const now = new Date().toISOString();
     const payload = {
       ...buildGeraetPayload(input),
@@ -179,7 +180,7 @@ export async function deleteAtemschutzGeraet(
   geraetId: string,
 ): Promise<AtemschutzActionResult> {
   try {
-    await actionPermissionRequired(groupId, 'gruppe.manage');
+    await actionPermissionRequired(groupId, 'gruppe.manage', 'atemschutz');
     await geraeteRef(groupId).doc(geraetId).delete();
     return { success: true, id: geraetId };
   } catch (err) {
@@ -202,7 +203,7 @@ export async function addAtemschutzBarcode(
   code: string,
 ): Promise<AtemschutzActionResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'gruppe.manage');
+    const session = await actionPermissionRequired(groupId, 'gruppe.manage', 'atemschutz');
     const trimmedCode = code.trim();
     if (!trimmedCode) {
       return { success: false, error: 'codeMissing' };
@@ -279,7 +280,7 @@ export async function previewAtemschutzImport(
   formData: FormData,
 ): Promise<ImportPreviewResult> {
   try {
-    await actionPermissionRequired(groupId, 'gruppe.manage');
+    await actionPermissionRequired(groupId, 'gruppe.manage', 'atemschutz');
 
     const file = formData.get('file');
     if (!(file instanceof File)) {
@@ -328,7 +329,7 @@ export async function importAtemschutzGeraete(
   plan: ImportPlanZeile[],
 ): Promise<ImportResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'gruppe.manage');
+    const session = await actionPermissionRequired(groupId, 'gruppe.manage', 'atemschutz');
     if (!Array.isArray(plan) || plan.length > IMPORT_MAX_ZEILEN) {
       return { success: false, error: 'tooManyRows' };
     }
@@ -396,6 +397,7 @@ export async function createAtemschutzMangel(
     if (!isMember({ groupRoles: session.user.groupRoles }, groupId)) {
       return { success: false, error: 'notInGroup' };
     }
+    await assertGroupFeature(groupId, 'atemschutz');
 
     // Lädt das Gerät auch, um seinen Namen ins Dokument zu kopieren: Die
     // Mängelliste soll ohne Join lesbar sein — dieselbe Bauweise wie

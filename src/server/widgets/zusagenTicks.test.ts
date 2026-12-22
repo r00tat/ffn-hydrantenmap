@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+const { groupHasFeature } = vi.hoisted(() => ({ groupHasFeature: vi.fn() }));
+vi.mock('../groups/featureCheck', () => ({ groupHasFeature }));
+
 const {
   getAccessToken,
   devicesForGroup,
@@ -78,6 +81,7 @@ function taskBody(call = 0) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  groupHasFeature.mockResolvedValue(true);
   process.env.ATEMSCHUTZ_TASKS_QUEUE = QUEUE;
   process.env.ATEMSCHUTZ_TASKS_INVOKER = 'invoker@demo-project.iam.gserviceaccount.com';
   getAccessToken.mockResolvedValue('test-token');
@@ -171,6 +175,16 @@ describe('scheduleZusagenTick', () => {
 });
 
 describe('runZusagenTick', () => {
+  it('ends when the group has the assignment switched off', async () => {
+    groupHasFeature.mockResolvedValue(false);
+    await expect(runZusagenTick({ firecallId: 'call1', alarmAt: ALARM }, min(1))).resolves.toEqual({
+      status: 'ended',
+      reason: 'disabled',
+    });
+    expect(sendZusagenWidgetUpdate).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('gleicht ab, versendet und plant den nächsten Tick', async () => {
     const result = await runZusagenTick({ firecallId: 'call1', alarmAt: ALARM }, min(3));
     expect(result).toEqual({ status: 'continued', schedule: { status: 'planned' } });

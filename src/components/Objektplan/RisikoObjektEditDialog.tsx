@@ -96,7 +96,10 @@ export default function RisikoObjektEditDialog({
 }: Props) {
   const t = useTranslations('risikoobjekte');
   const { isAdmin, groupRoles } = useFirebaseLogin();
-  const { groups: createGroups, groupId: defaultGroupId } = useFahrtenbuchGroup(RISIKOOBJEKT_MANAGE);
+  const { groups: createGroups, groupId: defaultGroupId } = useFahrtenbuchGroup(
+    RISIKOOBJEKT_MANAGE,
+    'risikoobjekte',
+  );
   const isNew = !objekt;
   const linkOnly = !!objekt && objekt.quelle !== 'app' && !isAdmin;
 

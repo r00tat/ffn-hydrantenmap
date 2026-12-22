@@ -520,7 +520,10 @@ describe('deleteMangel', () => {
     actionGroupAdminRequiredMock.mockRejectedValue(new Error('forbidden'));
     const result = await deleteMangel('ffnd', 'm1');
     expect(result.success).toBe(false);
-    expect(actionGroupAdminRequiredMock).toHaveBeenCalledWith('ffnd', 'gruppe.manage');
+    expect(actionGroupAdminRequiredMock).toHaveBeenCalledWith('ffnd', 'gruppe.manage', [
+      'fahrtenbuch',
+      'atemschutz',
+    ]);
     expect(mangelDocDeleteMock).not.toHaveBeenCalled();
   });
 
@@ -636,7 +639,11 @@ describe('migrateDefectsToMangel', () => {
   it('verlangt Admin-Rechte', async () => {
     actionGroupAdminRequiredMock.mockRejectedValue(new Error('group admin required'));
     const result = await migrateDefectsToMangel('ffnd');
-    expect(actionGroupAdminRequiredMock).toHaveBeenCalledWith('ffnd', 'gruppe.manage');
+    expect(actionGroupAdminRequiredMock).toHaveBeenCalledWith(
+      'ffnd',
+      'gruppe.manage',
+      'fahrtenbuch',
+    );
     expect(result.success).toBe(false);
     expect(batchCommitMock).not.toHaveBeenCalled();
   });

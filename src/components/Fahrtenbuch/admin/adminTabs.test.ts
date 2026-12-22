@@ -65,3 +65,14 @@ describe('canOpenFahrtenbuchAdmin', () => {
     expect(canOpenFahrtenbuchAdmin({})).toBe(false);
   });
 });
+
+describe('switched-off logbook', () => {
+  it('keeps the vehicles, they are master data of several modules', () => {
+    expect(
+      fahrtenbuchAdminTabs({ isAdmin: true, groupRoles: {} }, 'ffnd', {
+        id: 'ffnd',
+        disabledFeatures: ['fahrtenbuch'],
+      }),
+    ).toEqual(['vehicles', 'settings']);
+  });
+});

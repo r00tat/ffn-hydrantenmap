@@ -11,6 +11,8 @@ import { loadFirecallItems, loadFirecallLayers } from './firecallData';
 import { createServerToolDeps, McpWriteForbiddenError } from './serverToolDeps';
 import { errorResult, jsonResult } from './toolResult';
 import type { McpUser } from './userAccess';
+import { TOOL_DISABLED_MESSAGE, TOOL_FEATURES } from '../../hooks/aiAssistant/toolFeatures';
+import { groupHasFeature } from '../groups/featureCheck';
 
 /**
  * Schreibende Tools (Scope `einsatz:write`).
@@ -148,6 +150,10 @@ export function registerWriteTools(
       prepared = await prepare(id);
     } catch (err) {
       return errorResult(authorizationMessage(err));
+    }
+    const feature = TOOL_FEATURES[name];
+    if (feature && !(await groupHasFeature(prepared.firecall.group, feature))) {
+      return errorResult(TOOL_DISABLED_MESSAGE);
     }
 
     try {

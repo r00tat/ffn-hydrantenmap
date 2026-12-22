@@ -49,7 +49,7 @@ export async function sendWeeklyReportNow({
   dryRun = false,
 }: SendWeeklyReportNowInput): Promise<SendWeeklyReportNowResult> {
   try {
-    const session = await actionPermissionRequired(groupId, 'gruppe.manage');
+    const session = await actionPermissionRequired(groupId, 'gruppe.manage', 'fahrtenbuch');
 
     // Dieselbe Prüfung wie beim Pflegen der Empfänger: gleiche Höchstzahl,
     // gleiche Fehlerschlüssel, gleiches Entdoppeln.

@@ -11,6 +11,7 @@ import { loadOebfvToken } from './tokenStore';
 import { parseFx, parseVehicleResult, Vehicle } from './parseVehicleData';
 import { writeKennzeichenLog } from './queryLog';
 import { KennzeichenSystem } from './logEntry';
+import { groupHasFeature } from '../../server/groups/featureCheck';
 
 const BASE_URL = 'https://www.feuerwehrapp.at/int';
 
@@ -113,7 +114,9 @@ export async function queryKennzeichen(
 
   // Ein Recht in der Gruppe, deren Token abgefragt wird — nicht schon die
   // Mitgliedschaft: Halterdaten sieht nur, wer dafür freigeschaltet ist.
-  const authorized = can(session.user, groupId, 'kennzeichen.query');
+  const authorized =
+    can(session.user, groupId, 'kennzeichen.query') &&
+    (await groupHasFeature(groupId, 'kennzeichen'));
 
   const logBase = {
     user: session.user.email ?? 'unknown',

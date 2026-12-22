@@ -7,6 +7,9 @@ vi.mock('../../app/auth', () => ({ actionUserRequired: vi.fn() }));
 
 const { linkGetMock } = vi.hoisted(() => ({ linkGetMock: vi.fn() }));
 
+const { groupHasFeature } = vi.hoisted(() => ({ groupHasFeature: vi.fn(async () => true) }));
+vi.mock('../groups/featureCheck', () => ({ groupHasFeature }));
+
 vi.mock('../firebase/admin', () => ({
   firestore: {
     collection: () => ({ doc: () => ({ get: linkGetMock }) }),
@@ -22,6 +25,15 @@ const linkDoc = (data: Record<string, unknown> | undefined) => ({
 
 describe('resolveFahrtenbuchShareLink', () => {
   beforeEach(() => linkGetMock.mockReset());
+
+  it('rejects a link while the group has the logbook switched off', async () => {
+    groupHasFeature.mockResolvedValueOnce(false);
+    linkGetMock.mockResolvedValue(linkDoc({ groupId: 'ffnd', linkId: 'abc123def456' }));
+    await expect(resolveFahrtenbuchShareLink('tok')).rejects.toMatchObject({
+      status: 404,
+      message: 'share link invalid',
+    });
+  });
 
   it('liefert Token, Gruppe und linkId für einen gültigen Link', async () => {
     linkGetMock.mockResolvedValue(

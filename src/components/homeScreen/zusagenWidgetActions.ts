@@ -2,6 +2,7 @@
 
 import { actionUserAuthorizedForFirecall } from '../../app/auth';
 import { sendZusagenWidgetUpdate } from '../../server/widgets/zusagenWidgetUpdate';
+import { assertGroupFeature } from '../../server/groups/featureCheck';
 
 /**
  * Schickt den Stand der Einteilung eines Einsatzes sofort an alle
@@ -16,6 +17,7 @@ export async function pushZusagenWidget(firecallId: string): Promise<void> {
   if (typeof firecallId !== 'string' || !firecallId || firecallId.includes('/')) {
     throw new Error('invalid firecall');
   }
-  await actionUserAuthorizedForFirecall(firecallId, { requireGroupMember: true });
+  const firecall = await actionUserAuthorizedForFirecall(firecallId, { requireGroupMember: true });
+  await assertGroupFeature(firecall.group, 'einteilung');
   await sendZusagenWidgetUpdate(firecallId);
 }

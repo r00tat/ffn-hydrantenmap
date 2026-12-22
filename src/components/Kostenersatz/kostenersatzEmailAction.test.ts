@@ -147,7 +147,11 @@ describe('sendKostenersatzEmailAction', () => {
 
     await sendKostenersatzEmailAction(baseRequest);
 
-    expect(actionAuthMock).toHaveBeenCalledWith('fc1', 'kostenersatz.use');
+    expect(actionAuthMock).toHaveBeenCalledWith(
+      'fc1',
+      'kostenersatz.use',
+      'kostenersatz',
+    );
   });
 
   it('sendet nichts, wenn der Guard ablehnt', async () => {

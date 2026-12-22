@@ -3,12 +3,14 @@
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import Chip from '@mui/material/Chip';
 import { useTranslations } from 'next-intl';
+import { useGroupFeature } from '../../../hooks/useFeature';
 import { Firecall } from '../../firebase/firestore';
 import FirecallLink from '../../site/FirecallLink';
 
 /** Statusmarken eines Einsatzes: Art, Nur lesen, Archiv, Fahrtenbuch. */
 export default function EinsatzChips({ einsatz }: { einsatz: Firecall }) {
   const t = useTranslations();
+  const hasFahrtenbuch = useGroupFeature(einsatz.group, 'fahrtenbuch');
   return (
     <>
       {einsatz.art && einsatz.art !== 'einsatz' && (
@@ -48,7 +50,7 @@ export default function EinsatzChips({ einsatz }: { einsatz: Firecall }) {
           Zählung gälte, dessen Fahrten längst im Fahrtenbuch stehen.
           Fehlender Chip heißt „nichts bekannt", nicht „keine Fahrten".
           Nachgezogen wird der Zähler beim Öffnen der Einsatzseite. */}
-      {!!einsatz.fahrtenbuchEntryCount && (
+      {hasFahrtenbuch && !!einsatz.fahrtenbuchEntryCount && (
         <Chip
           component={FirecallLink}
           href={`/einsatz/${einsatz.id}/fahrtenbuch`}

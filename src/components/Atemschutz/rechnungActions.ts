@@ -95,7 +95,7 @@ export async function createFuellungRechnung(
 ): Promise<RechnungActionResult> {
   try {
     const { groupId, positionen, empfaengerId, datum, bemerkung } = request;
-    const session = await actionPermissionRequired(groupId, 'kostenersatz.use');
+    const session = await actionPermissionRequired(groupId, 'kostenersatz.use', 'atemschutz');
 
     if (!Array.isArray(positionen) || positionen.length === 0) {
       return { success: false, error: 'rechnungNoPositions' };
@@ -245,7 +245,7 @@ export async function updateFuellungRechnung(
 ): Promise<RechnungActionResult> {
   try {
     const { groupId, rechnungId, empfaengerId, datum, bemerkung, tarife } = request;
-    const session = await actionPermissionRequired(groupId, 'kostenersatz.use');
+    const session = await actionPermissionRequired(groupId, 'kostenersatz.use', 'atemschutz');
 
     const rechnung = await loadRechnung(groupId, rechnungId);
     if (rechnung.status !== 'draft') {
@@ -364,7 +364,7 @@ export async function renderFuellungRechnungPdf(request: {
 }): Promise<RechnungPdfResult> {
   try {
     const { groupId, rechnungId } = request;
-    await actionPermissionRequired(groupId, 'kostenersatz.use');
+    await actionPermissionRequired(groupId, 'kostenersatz.use', 'atemschutz');
     const rechnung = await loadRechnung(groupId, rechnungId);
     const config = await loadRechnungConfig(groupId);
     const pdf = await baueRechnungPdf(groupId, rechnung, config);
@@ -398,7 +398,7 @@ export async function buildFuellungRechnungMail(request: {
 }): Promise<RechnungMailVorschau> {
   try {
     const { groupId, rechnungId } = request;
-    await actionPermissionRequired(groupId, 'kostenersatz.use');
+    await actionPermissionRequired(groupId, 'kostenersatz.use', 'atemschutz');
     const rechnung = await loadRechnung(groupId, rechnungId);
     const config = await loadRechnungConfig(groupId);
     // Auch für die Mail: Der Anhang ist die Rechnung, und die entsteht nicht
@@ -435,7 +435,7 @@ export async function sendFuellungRechnung(
 ): Promise<RechnungActionResult> {
   try {
     const { groupId, rechnungId, to, cc, subject, body } = request;
-    const session = await actionPermissionRequired(groupId, 'kostenersatz.use');
+    const session = await actionPermissionRequired(groupId, 'kostenersatz.use', 'atemschutz');
 
     if (!trimmed(to)) return { success: false, error: 'rechnungNoEmail' };
     if (!trimmed(subject) || !trimmed(body)) {
@@ -493,7 +493,7 @@ export async function setFuellungRechnungBezahlt(request: {
 }): Promise<RechnungActionResult> {
   try {
     const { groupId, rechnungId } = request;
-    const session = await actionPermissionRequired(groupId, 'kostenersatz.use');
+    const session = await actionPermissionRequired(groupId, 'kostenersatz.use', 'atemschutz');
     const rechnung = await loadRechnung(groupId, rechnungId);
     if (!rechnungStatusErlaubt(rechnung.status, 'paid')) {
       return { success: false, error: 'rechnungStatusInvalid' };
@@ -528,7 +528,7 @@ export async function cancelFuellungRechnung(request: {
 }): Promise<RechnungActionResult> {
   try {
     const { groupId, rechnungId } = request;
-    const session = await actionPermissionRequired(groupId, 'kostenersatz.use');
+    const session = await actionPermissionRequired(groupId, 'kostenersatz.use', 'atemschutz');
     const rechnung = await loadRechnung(groupId, rechnungId);
     if (!rechnungStatusErlaubt(rechnung.status, 'cancelled')) {
       return { success: false, error: 'rechnungStatusInvalid' };
@@ -580,7 +580,7 @@ export async function saveAtemschutzEmpfaenger(request: {
 }): Promise<RechnungActionResult> {
   try {
     const { groupId, empfaengerId, input } = request;
-    const session = await actionPermissionRequired(groupId, 'kostenersatz.use');
+    const session = await actionPermissionRequired(groupId, 'kostenersatz.use', 'atemschutz');
 
     // Action-Argumente sind Client-Eingabe, der `Pick<>`-Typ ist zur Laufzeit
     // weg — deshalb bereinigen statt roh zu speichern.
@@ -630,7 +630,7 @@ export async function deleteAtemschutzEmpfaenger(request: {
 }): Promise<RechnungActionResult> {
   try {
     const { groupId, empfaengerId } = request;
-    await actionPermissionRequired(groupId, 'kostenersatz.use');
+    await actionPermissionRequired(groupId, 'kostenersatz.use', 'atemschutz');
     await empfaengerRef(groupId).doc(empfaengerId).delete();
     return { success: true, id: empfaengerId };
   } catch (err) {
@@ -649,7 +649,7 @@ export async function saveAtemschutzRechnungConfig(request: {
 }): Promise<RechnungActionResult> {
   try {
     const { groupId, config } = request;
-    const session = await actionPermissionRequired(groupId, 'kostenersatz.use');
+    const session = await actionPermissionRequired(groupId, 'kostenersatz.use', 'atemschutz');
     const now = new Date().toISOString();
     await rechnungConfigRef(groupId).set(
       {

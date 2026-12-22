@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+const { groupHasFeature } = vi.hoisted(() => ({ groupHasFeature: vi.fn(async () => true) }));
+vi.mock('../../server/groups/featureCheck', () => ({ groupHasFeature }));
+
 const { sendRawMailMock, mailSenderMock, firestoreState } = vi.hoisted(() => ({
   sendRawMailMock: vi.fn(),
   mailSenderMock: vi.fn(),
@@ -164,6 +167,13 @@ describe('sendWeeklyReports', () => {
     expect(sendRawMailMock.mock.calls[0][0]).toContain(
       'Cc: kommandant@example.at',
     );
+  });
+
+  it('skips a group that has switched the logbook off', async () => {
+    groupHasFeature.mockResolvedValueOnce(false);
+    const results = await sendWeeklyReports({ period });
+    expect(results).toMatchObject([{ groupId: 'ffnd', status: 'skipped' }]);
+    expect(sendRawMailMock).not.toHaveBeenCalled();
   });
 
   it('überspringt eine Gruppe ohne gepflegte Empfänger', async () => {

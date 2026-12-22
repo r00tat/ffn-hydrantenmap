@@ -49,7 +49,7 @@ export async function saveEinteilungRules(request: {
 }): Promise<EinteilungActionResult> {
   try {
     const { groupId, rules } = request;
-    const session = await actionPermissionRequired(groupId, 'personal.manage');
+    const session = await actionPermissionRequired(groupId, 'personal.manage', 'einteilung');
     // Nur Stufen und Fahrzeuge: die Ausrückeordnungen pflegt ein eigener
     // Reiter (`saveDispatchOrders`), ein älterer Stand hier darf sie nicht überschreiben.
     const { stages, vehicles } = toStoredEinteilungRules(rules);
@@ -75,7 +75,7 @@ export async function saveDispatchOrders(request: {
 }): Promise<EinteilungActionResult> {
   try {
     const { groupId } = request;
-    const session = await actionPermissionRequired(groupId, 'personal.manage');
+    const session = await actionPermissionRequired(groupId, 'personal.manage', 'einteilung');
     // Bereinigt ohne `undefined`-Felder, also direkt schreibbar.
     const dispatchOrders = sanitizeDispatchOrders(request.dispatchOrders);
     await einteilungRulesRef(groupId).set(
@@ -104,7 +104,7 @@ export async function saveHiddenRecipients(request: {
 }): Promise<EinteilungActionResult> {
   try {
     const { groupId } = request;
-    const session = await actionPermissionRequired(groupId, 'personal.manage');
+    const session = await actionPermissionRequired(groupId, 'personal.manage', 'einteilung');
     const names = sanitizeHiddenRecipients(request.names);
     await einteilungRulesRef(groupId).set(
       {
@@ -136,7 +136,7 @@ export async function savePersonQualificationRanks(request: {
 }): Promise<EinteilungActionResult> {
   try {
     const { groupId, ranks } = request;
-    const session = await actionPermissionRequired(groupId, 'personal.manage');
+    const session = await actionPermissionRequired(groupId, 'personal.manage', 'einteilung');
     const batch = newBatch();
     const now = new Date().toISOString();
     for (const entry of Array.isArray(ranks) ? ranks : []) {
@@ -166,7 +166,7 @@ export async function savePersonQualificationRanks(request: {
 export async function loadBlaulichtSmsQualifications(
   groupId: string,
 ): Promise<QualificationCatalog & { error?: string }> {
-  await actionPermissionRequired(groupId, 'personal.manage');
+  await actionPermissionRequired(groupId, 'personal.manage', 'einteilung');
   try {
     return buildQualificationCatalog(await fetchBlaulichtSmsAlarmsCached(groupId));
   } catch (err) {
@@ -186,7 +186,7 @@ const MAX_FIRECALL_SAMPLES = 20;
 export async function loadFirecallSamples(
   groupId: string,
 ): Promise<{ firecalls: FirecallCrewSample[]; error?: string }> {
-  await actionPermissionRequired(groupId, 'personal.manage');
+  await actionPermissionRequired(groupId, 'personal.manage', 'einteilung');
   try {
     return { firecalls: await loadFirecallCrewSamples(groupId, MAX_FIRECALL_SAMPLES) };
   } catch (err) {

@@ -9,6 +9,7 @@ import { syncFirecallCrewFromBlaulichtSms } from '../crew/syncFirecallCrew';
 import { firestore } from '../firebase/admin';
 import { devicesForGroup } from './widgetDevices';
 import { sendZusagenWidgetUpdate } from './zusagenWidgetUpdate';
+import { groupHasFeature } from '../groups/featureCheck';
 
 /**
  * Die Kette des Zusagen-Widgets am Server (docs/startbildschirm.md,
@@ -103,6 +104,7 @@ export async function startZusagenChain({
   try {
     const devices = await devicesForGroup(groupId, 'zusagen');
     if (devices.length === 0) return;
+    if (!(await groupHasFeature(groupId, 'einteilung'))) return;
     await scheduleZusagenTick(firecallId, alarmAt, now);
   } catch (err) {
     console.warn(`Zusagen-Widget: Start der Kette für ${firecallId} fehlgeschlagen`, err);
@@ -111,7 +113,7 @@ export async function startZusagenChain({
 
 export type ZusagenTickResult =
   | { status: 'continued'; schedule: ZusagenScheduleResult; failed?: true }
-  | { status: 'ended'; reason: 'expired' | 'noFirecall' | 'noDevice' };
+  | { status: 'ended'; reason: 'expired' | 'noFirecall' | 'noDevice' | 'disabled' };
 
 /**
  * Ein Tick der Kette. Endet ohne Folge-Task, wenn der Alarm älter als 20
@@ -138,6 +140,9 @@ export async function runZusagenTick(
     }
     const devices = await devicesForGroup(firecall.group, 'zusagen');
     if (devices.length === 0) return { status: 'ended', reason: 'noDevice' };
+    if (!(await groupHasFeature(firecall.group, 'einteilung'))) {
+      return { status: 'ended', reason: 'disabled' };
+    }
   } catch (err) {
     console.warn(`Zusagen-Widget: Tick für ${firecallId} konnte nicht lesen, plane den nächsten`, err);
     return {

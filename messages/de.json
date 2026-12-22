@@ -5872,7 +5872,8 @@
       "noRules": "Für die Gruppe sind keine Einteilungsregeln hinterlegt.",
       "noVehicles": "Kein Fahrzeug in der Einteilung aktiv.",
       "rejected": "Der Server hat die Änderung abgelehnt."
-    }
+    },
+    "featureDisabled": "Atemschutz ist für diese Gruppe nicht aktiviert"
   },
   "archiv": {
     "readOnlyChip": "Nur lesen",
@@ -5992,6 +5993,89 @@
     "monitor": "Monitor",
     "standort": "Standort",
     "archiv": "Archiv",
-    "label": "Bereiche der Gruppe"
+    "label": "Bereiche der Gruppe",
+    "funktionen": "Funktionen"
+  },
+  "groupFeatures": {
+    "title": "Funktionen",
+    "intro": "Schalte ab, was deine Gruppe nicht verwendet. Menü und Seiten zeigen dann nur noch die aktiven Funktionen. Vorhandene Daten bleiben erhalten und sind nach dem Einschalten wieder da.",
+    "parentHint": "Übergeordnete Gruppen werden getrennt geschaltet. Andere Geräte übernehmen eine Änderung, sobald sie ihre Gruppen neu laden.",
+    "noAccess": "Funktionen schalten nur Gruppen-Admins.",
+    "loadFailed": "Die Funktionen konnten nicht geladen werden.",
+    "saveFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "disabledTitle": "Für diese Gruppe nicht aktiviert",
+    "disabledText": "Diese Funktion ist abgeschaltet. Ein Gruppen-Admin kann sie in der Gruppenverwaltung unter „Funktionen“ einschalten.",
+    "runningTeams": "Atemschutz ist für diese Gruppe abgeschaltet. Laufende Trupps kannst du noch zu Ende führen, neue lassen sich nicht erfassen.",
+    "scopes": {
+      "group": "Gruppe",
+      "firecall": "Einsatz",
+      "tool": "Werkzeuge"
+    },
+    "features": {
+      "fahrtenbuch": {
+        "name": "Fahrtenbuch",
+        "description": "Fahrten, Statistik, Wochenbericht und Fahrzeugmängel"
+      },
+      "atemschutz": {
+        "name": "Atemschutz",
+        "description": "Überwachung, Sammelplatz, Füllprotokoll und Verrechnung"
+      },
+      "geraete": {
+        "name": "Geräte & Material",
+        "description": "Lagerstand, Chargen und Verwendung im Einsatz"
+      },
+      "bekleidung": {
+        "name": "Bekleidung",
+        "description": "Ausgabe, Lagerstand und Wäsche"
+      },
+      "einteilung": {
+        "name": "Einteilung",
+        "description": "Fahrzeugeinteilung, Vorschlag und Ausrückeordnung"
+      },
+      "kennzeichen": {
+        "name": "Kennzeichenabfrage",
+        "description": "Fahrzeug- und Halterdaten"
+      },
+      "risikoobjekte": {
+        "name": "Risikoobjekte",
+        "description": "Objekte und ihre Unterlagen"
+      },
+      "kostenersatz": {
+        "name": "Kostenersatz",
+        "description": "Berechnung und Versand am Einsatz"
+      },
+      "geschaeftsbuch": {
+        "name": "Geschäftsbuch",
+        "description": "Einträge der Einsatzleitung"
+      },
+      "chat": {
+        "name": "Chat",
+        "description": "Nachrichten zum Einsatz"
+      },
+      "sybos": {
+        "name": "Sybos-Übertrag",
+        "description": "Einsatzdaten zum Übertragen nach Sybos"
+      },
+      "loeschwasser": {
+        "name": "Löschwasserversorgung",
+        "description": "Förderstrecke und Pendelverkehr"
+      },
+      "hochwasser": {
+        "name": "Hochwasser & Dammbau",
+        "description": "Wasserstandsmodell und Sandsackbedarf"
+      },
+      "schadstoff": {
+        "name": "Schadstoff",
+        "description": "Datenbank, Strahlenschutz und Messungen"
+      },
+      "rettungskarten": {
+        "name": "Rettungskarten",
+        "description": "Rettungsdatenblätter von Fahrzeugen"
+      },
+      "ki": {
+        "name": "KI-Assistent",
+        "description": "Sprachassistent und KI-Seite"
+      }
+    }
   }
 }

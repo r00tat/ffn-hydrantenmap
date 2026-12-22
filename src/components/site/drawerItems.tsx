@@ -69,6 +69,7 @@ import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useFirecall } from '../../hooks/useFirecall';
 import { selectDefaultGroupId } from '../../common/homeGroup';
 import { can, memberGroupIds } from '../../common/permissions';
+import { useRouteEnabled } from '../../hooks/useFeature';
 import { useCan, useCanAny } from '../../hooks/usePermissions';
 import { useBugReport } from '../bugReport/BugReportProvider';
 
@@ -143,7 +144,10 @@ export function useDrawerItems(): {
   const canInspectAnyGroup = useCanAny('atemschutz.pruefen');
   const canBekleidung = useCanAny('bekleidung.read');
   const canKennzeichen = useCanAny('kennzeichen.query');
-  const canKostenersatz = useCan(useFirecall().group, 'kostenersatz.use');
+  const { id: firecallId, group: firecallGroupId } = useFirecall();
+  const canKostenersatz = useCan(firecallGroupId, 'kostenersatz.use');
+  const isRouteEnabled = useRouteEnabled();
+  const hasFirecall = !!firecallId && firecallId !== 'unknown';
   // „Mitglieder und Rollen" liegt je Gruppe; der Eintrag führt in die erste
   // eigene Gruppe mit `rollen.assign`, dort schaltet die Seite selbst um. Ein
   // Admin ohne Mitgliedschaft erreicht die Ansicht über „Gruppen".
@@ -718,6 +722,12 @@ export function useDrawerItems(): {
 
   const isVisible = useCallback(
     (item: DrawerLink) =>
+      // The module follows from the address, so no item can forget it.
+      isRouteEnabled(
+        hasFirecall && item.einsatzSection
+          ? `/einsatz/${firecallId}/${item.einsatzSection}`
+          : (item.launchPath ?? item.href),
+      ) &&
       (isAdmin || !item.admin) &&
       (!item.fahrtenbuchAdmin || canFahrtenbuchAdmin) &&
       (!item.personalAdmin || canPersonalAdmin) &&
@@ -727,6 +737,9 @@ export function useDrawerItems(): {
       (!item.kostenersatz || canKostenersatz) &&
       (isSignedIn || !item.signedInOnly),
     [
+      isRouteEnabled,
+      hasFirecall,
+      firecallId,
       isAdmin,
       isSignedIn,
       canFahrtenbuchAdmin,

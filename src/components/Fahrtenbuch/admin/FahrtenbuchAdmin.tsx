@@ -25,6 +25,7 @@ import MangelNotificationSettings from './MangelNotificationSettings';
 import ShareLinkSection from './ShareLinkSection';
 import VehicleAdmin from './VehicleAdmin';
 import WeeklyReportSendSection from './WeeklyReportSendSection';
+import { isFeatureEnabled } from '../../../common/features';
 
 const TAB_LABEL_KEYS = {
   vehicles: 'admin.vehicles',
@@ -55,14 +56,16 @@ export default function FahrtenbuchAdmin() {
   // Die Reiter hängen an der *gewählten* Gruppe: Wer in einer Gruppe
   // Gruppen-Admin und in einer anderen nur Gerätemeister ist, sieht beim
   // Umschalten unterschiedliche Reiter.
-  const tabs = fahrtenbuchAdminTabs({ isAdmin, groupRoles }, groupId);
+  const group = groups.find((g) => g.id === groupId);
+  const tabs = fahrtenbuchAdminTabs({ isAdmin, groupRoles }, groupId, group);
+  const hasLogbook = isFeatureEnabled(group, 'fahrtenbuch');
   const [tab, setTab] = useState<AdminTabKey>('vehicles');
   // Beim Wechsel auf eine Gruppe mit weniger Reitern zeigte `tab` sonst auf
   // einen, den es dort nicht gibt — die Seite bliebe leer.
   const activeTab = tabs.includes(tab) ? tab : tabs[0];
   // Fällt eine Gruppe aus den Claims, ohne dass die Auswahl nachzieht, ist die
   // ID immer noch besser als ein leerer Name.
-  const groupName = groups.find((g) => g.id === groupId)?.name ?? groupId ?? '';
+  const groupName = group?.name ?? groupId ?? '';
 
   return (
     <FahrtenbuchAdminGuard>
@@ -153,8 +156,8 @@ export default function FahrtenbuchAdmin() {
                 {/* Folgt den Empfängern, weil der Versand sie vorbelegt: Die
                     Nachbarschaft macht den Unterschied zwischen einmaliger
                     Überschreibung und dauerhafter Pflege sichtbar. */}
-                <WeeklyReportSendSection groupId={groupId} />
-                <MangelMigration groupId={groupId} />
+                {hasLogbook && <WeeklyReportSendSection groupId={groupId} />}
+                {hasLogbook && <MangelMigration groupId={groupId} />}
               </Box>
             )}
             {activeTab === 'shareLink' && (

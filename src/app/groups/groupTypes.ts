@@ -38,6 +38,11 @@ export interface Group {
    * keine Elterngruppe. Siehe `src/common/groupHierarchy.ts`.
    */
   parentId?: string | null;
+  /**
+   * Modules this group has switched off (`FeatureId`). Missing means all are
+   * on. Read only through `src/common/features.ts`.
+   */
+  disabledFeatures?: string[];
 }
 
 // Die Sperrliste steht in `common/`, damit die reine Berechtigungslogik sie

@@ -8,6 +8,7 @@ import { firestore } from '../../../server/firebase/admin';
 import { isDynamicServerError } from 'next/dist/client/components/hooks-server-context';
 import { FIRECALL_COLLECTION_ID } from '../../../components/firebase/firestore';
 import { ApiException } from '../errors';
+import { assertGroupFeature } from '../../../server/groups/featureCheck';
 
 export interface UsersResponse {
   // user: UserRecordExtended;
@@ -69,9 +70,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    await verifyUserAuthorizedForFirecall(authData, firecallId, {
+    const firecall = await verifyUserAuthorizedForFirecall(authData, firecallId, {
       requireWrite: true,
     });
+    await assertGroupFeature(firecall.group, 'chat');
     const result = await newChatMessage(authData, firecallId, message);
 
     return NextResponse.json(result);
