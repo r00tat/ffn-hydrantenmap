@@ -29,6 +29,7 @@ import HeaderBar from '../site/HeaderBar';
 import CapacitorBackButton from './CapacitorBackButton';
 import ConnectivityProvider from './ConnectivityProvider';
 import ErrorBoundary from './ErrorBoundary';
+import GasLayerSchemaSync from '../Map/GasLayerSchemaSync';
 import FirecallLayerProvider from './FirecallLayerProvider';
 import FirecallProvider from './FirecallProvider';
 import HotkeyProvider from '../hotkeys/HotkeyProvider';
@@ -42,6 +43,9 @@ const PositionProvider = dynamic(() => import('./PositionProvider'), {
   ssr: false,
 });
 const RadiacodeProvider = dynamic(() => import('./RadiacodeProvider'), {
+  ssr: false,
+});
+const GasDetectorProvider = dynamic(() => import('./GasDetectorProvider'), {
   ssr: false,
 });
 const GpsProvider = dynamic(() => import('./GpsProvider'), {
@@ -146,43 +150,46 @@ function LogedinApp({ children }: AppProps) {
       <FirecallProvider>
         <PositionProvider>
           <RadiacodeProvider>
-            <GpsProvider>
-              <LiveLocationProvider>
-                <DebugLoggingProvider>
-                  <BugReportProvider>
-                    <MapEditorProvider>
-                      <FirecallLayerProvider>
-                        <HoseLineDraftProvider>
-                          <AppDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} />
+            <GasDetectorProvider>
+              <GpsProvider>
+                <LiveLocationProvider>
+                  <DebugLoggingProvider>
+                    <BugReportProvider>
+                      <MapEditorProvider>
+                        <FirecallLayerProvider>
+                          <HoseLineDraftProvider>
+                            <AppDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} />
 
-                          <HeaderBar
-                            isDrawerOpen={isDrawerOpen}
-                            setIsDrawerOpen={setIsDrawerOpen}
-                          />
-                          <ChatMessageDisplay />
-                          <NativeNotificationTaps />
-                          <OfflineWarmup />
-                          <GlobalHotkeys />
-                          <LaunchActions />
-                          <EinsatzWidgetSync />
-                          <LaunchMenuSync />
-                          <WidgetDeviceSync />
-                          <AtemschutzWidgetSync />
-                          <ZusagenWidgetSync />
-                          <WidgetActionHost />
-                          <Box
-                            className="print-content-root"
-                            sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}
-                          >
-                            <FeatureGate>{children}</FeatureGate>
-                          </Box>
-                        </HoseLineDraftProvider>
-                      </FirecallLayerProvider>
-                    </MapEditorProvider>
-                  </BugReportProvider>
-                </DebugLoggingProvider>
-              </LiveLocationProvider>
-            </GpsProvider>
+                            <HeaderBar
+                              isDrawerOpen={isDrawerOpen}
+                              setIsDrawerOpen={setIsDrawerOpen}
+                            />
+                            <ChatMessageDisplay />
+                            <NativeNotificationTaps />
+                            <OfflineWarmup />
+                            <GasLayerSchemaSync />
+                            <GlobalHotkeys />
+                            <LaunchActions />
+                            <EinsatzWidgetSync />
+                            <LaunchMenuSync />
+                            <WidgetDeviceSync />
+                            <AtemschutzWidgetSync />
+                            <ZusagenWidgetSync />
+                            <WidgetActionHost />
+                            <Box
+                              className="print-content-root"
+                              sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}
+                            >
+                              <FeatureGate>{children}</FeatureGate>
+                            </Box>
+                          </HoseLineDraftProvider>
+                        </FirecallLayerProvider>
+                      </MapEditorProvider>
+                    </BugReportProvider>
+                  </DebugLoggingProvider>
+                </LiveLocationProvider>
+              </GpsProvider>
+            </GasDetectorProvider>
           </RadiacodeProvider>
         </PositionProvider>
       </FirecallProvider>

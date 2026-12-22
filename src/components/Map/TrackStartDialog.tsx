@@ -17,6 +17,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { formatTimestamp } from '../../common/time-format';
 import { FirecallLayer } from '../firebase/firestore';
@@ -29,7 +30,7 @@ import {
 } from '../../hooks/radiacode/types';
 import { RadiacodeStatus } from '../../hooks/radiacode/useRadiacodeDevice';
 
-export type TrackMode = 'gps' | 'radiacode';
+export type TrackMode = 'gps' | 'radiacode' | 'gas';
 
 export type LayerChoice =
   | { type: 'existing'; id: string }
@@ -50,7 +51,25 @@ export interface TrackStartDialogProps {
   defaultDevice?: RadiacodeDeviceRef | null;
   onRequestDevice?: () => void;
   radiacodeStatus?: RadiacodeStatus;
+  gas?: GasTrackProps;
 }
+
+export interface GasTrackProps {
+  layers: FirecallLayer[];
+  /** Connected and at least one reading received. */
+  ready: boolean;
+  /** Connection attempt running, so the connect button rests. */
+  busy: boolean;
+  deviceName?: string;
+  onConnect: () => void;
+}
+
+const NO_GAS: GasTrackProps = {
+  layers: [],
+  ready: false,
+  busy: false,
+  onConnect: () => {},
+};
 
 const RADIACODE_STATUS_LABEL: Record<RadiacodeStatus, string> = {
   idle: 'Nicht verbunden',
@@ -87,13 +106,21 @@ export default function TrackStartDialog({
   defaultDevice = null,
   onRequestDevice,
   radiacodeStatus = 'idle',
+  gas = NO_GAS,
 }: TrackStartDialogProps) {
+  const t = useTranslations('gasmessung');
   const [mode, setMode] = useState<TrackMode>('gps');
+  const existingLayers = mode === 'gas' ? gas.layers : existingRadiacodeLayers;
 
   const defaultNewLayerName = useMemo(
     () => `Messung ${formatTimestamp(new Date())}`,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [open],
+  );
+  const defaultGasLayerName = useMemo(
+    () => t('defaultLayerName', { time: formatTimestamp(new Date()) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open, t],
   );
 
   const [layerSelection, setLayerSelection] = useState<string>(NEW_LAYER_VALUE);
@@ -103,6 +130,15 @@ export default function TrackStartDialog({
   const [customInterval, setCustomInterval] = useState<string>('');
   const [customDistance, setCustomDistance] = useState<string>('');
   const [customDose, setCustomDose] = useState<string>('');
+
+  const handleModeChange = (value: TrackMode) => {
+    setMode(value);
+    // The layers of one measuring device do not fit the other.
+    setLayerSelection(NEW_LAYER_VALUE);
+    setNewLayerName(
+      value === 'gas' ? defaultGasLayerName : defaultNewLayerName,
+    );
+  };
 
   const handleRateKindChange = (value: RateKind) => {
     setRateKind(value);
@@ -125,7 +161,7 @@ export default function TrackStartDialog({
       setCustomDistance('');
       setCustomDose('');
     } else {
-      const chosen = existingRadiacodeLayers.find((l) => l.id === value);
+      const chosen = existingLayers.find((l) => l.id === value);
       if (chosen?.sampleRate) {
         if (isCustomSampleRate(chosen.sampleRate)) {
           setRateKind('custom');
@@ -176,9 +212,14 @@ export default function TrackStartDialog({
   };
 
   const buildLayerChoice = (): LayerChoice | null => {
-    if (mode !== 'radiacode') return null;
+    if (mode === 'gps') return null;
     if (layerSelection === NEW_LAYER_VALUE) {
-      return { type: 'new', name: newLayerName.trim() || defaultNewLayerName };
+      return {
+        type: 'new',
+        name:
+          newLayerName.trim() ||
+          (mode === 'gas' ? defaultGasLayerName : defaultNewLayerName),
+      };
     }
     return { type: 'existing', id: layerSelection };
   };
@@ -199,9 +240,12 @@ export default function TrackStartDialog({
     (mode !== 'radiacode' || customDose.trim() === '');
   const radiacodeGate =
     mode === 'radiacode' && radiacodeStatus !== 'connected';
-  const startDisabled = radiacodeGate || customEmpty;
+  const gasGate = mode === 'gas' && !gas.ready;
+  const startDisabled = radiacodeGate || gasGate || customEmpty;
   const startDisabledTooltip = radiacodeGate
     ? 'Radiacode nicht verbunden — bitte zuerst verbinden'
+    : gasGate
+      ? t('notConnected')
     : customEmpty
       ? 'Mindestens ein Schwellwert erforderlich'
       : '';
@@ -216,7 +260,7 @@ export default function TrackStartDialog({
             <RadioGroup
               aria-labelledby="track-mode-label"
               value={mode}
-              onChange={(e) => setMode(e.target.value as TrackMode)}
+              onChange={(e) => handleModeChange(e.target.value as TrackMode)}
             >
               <FormControlLabel
                 value="gps"
@@ -228,10 +272,15 @@ export default function TrackStartDialog({
                 control={<Radio />}
                 label="Strahlenmessung (Radiacode)"
               />
+              <FormControlLabel
+                value="gas"
+                control={<Radio />}
+                label={t('trackMode')}
+              />
             </RadioGroup>
           </FormControl>
 
-          {mode === 'radiacode' && (
+          {mode !== 'gps' && (
             <>
               <FormControl fullWidth>
                 <InputLabel id="track-layer-label">Layer</InputLabel>
@@ -241,7 +290,7 @@ export default function TrackStartDialog({
                   value={layerSelection}
                   onChange={(e) => handleLayerChange(e.target.value)}
                 >
-                  {existingRadiacodeLayers.map((l) => (
+                  {existingLayers.map((l) => (
                     <MenuItem key={l.id} value={l.id}>
                       {l.name}
                     </MenuItem>
@@ -353,6 +402,37 @@ export default function TrackStartDialog({
               <Button onClick={() => onRequestDevice?.()} variant="outlined">
                 Wechseln
               </Button>
+            </Box>
+          )}
+
+          {mode === 'gas' && (
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 2,
+              }}
+            >
+              <Box>
+                <Typography variant="body2" color="text.secondary">
+                  {t('deviceLabel')}
+                </Typography>
+                <Typography variant="body1">
+                  {gas.ready
+                    ? gas.deviceName
+                    : t(gas.busy ? 'status.connecting' : 'noDevice')}
+                </Typography>
+              </Box>
+              {!gas.ready && (
+                <Button
+                  onClick={gas.onConnect}
+                  disabled={gas.busy}
+                  variant="outlined"
+                >
+                  {t('connect')}
+                </Button>
+              )}
             </Box>
           )}
         </Stack>

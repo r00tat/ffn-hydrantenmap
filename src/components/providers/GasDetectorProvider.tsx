@@ -1,0 +1,183 @@
+'use client';
+
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  GasDetectorAdapter,
+  GasDetectorSupport,
+  getGasDetectorAdapter,
+} from '../../hooks/gasdetector/adapter';
+import {
+  disableAutoConnect,
+  loadAutoConnectDevice,
+  rememberDevice,
+} from '../../hooks/gasdetector/devicePreference';
+import { channelFieldKeys } from '../../hooks/gasdetector/reading';
+import {
+  GasDetectorDeviceRef,
+  GasDetectorStatus,
+  GasReading,
+} from '../../hooks/gasdetector/types';
+
+const HISTORY_WINDOW_MS = 5 * 60_000;
+
+/** Values by field key, see `channelFieldKeys`. */
+export interface GasSample {
+  t: number;
+  values: Record<string, number | null>;
+}
+
+export interface GasDetectorContextValue {
+  /** `null` until the platform check has finished. */
+  support: GasDetectorSupport | null;
+  status: GasDetectorStatus;
+  device: GasDetectorDeviceRef | null;
+  /** Only set while connected, so that no outdated number looks current. */
+  reading: GasReading | null;
+  history: GasSample[];
+  error: string | null;
+  /** Opens the device picker and connects. */
+  connect: () => Promise<void>;
+  disconnect: () => Promise<void>;
+}
+
+export const GasDetectorContext =
+  createContext<GasDetectorContextValue | null>(null);
+
+export function useGasDetector(): GasDetectorContextValue {
+  const ctx = useContext(GasDetectorContext);
+  if (!ctx) {
+    throw new Error('useGasDetector must be used within a GasDetectorProvider');
+  }
+  return ctx;
+}
+
+function toSample(reading: GasReading): GasSample {
+  const keys = channelFieldKeys(reading.channels);
+  return {
+    t: reading.timestamp,
+    values: Object.fromEntries(
+      reading.channels.map((c, i) => [keys[i], c.value]),
+    ),
+  };
+}
+
+export function GasDetectorProvider({
+  children,
+  adapter: providedAdapter,
+}: {
+  children: ReactNode;
+  /** For tests. */
+  adapter?: GasDetectorAdapter;
+}) {
+  const [adapter, setAdapter] = useState<GasDetectorAdapter | null>(
+    providedAdapter ?? null,
+  );
+  const [status, setStatus] = useState<GasDetectorStatus>('idle');
+  const [device, setDevice] = useState<GasDetectorDeviceRef | null>(null);
+  const [lastReading, setLastReading] = useState<GasReading | null>(null);
+  const [history, setHistory] = useState<GasSample[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  // A user action during the asynchronous start check wins over auto-connect.
+  const userActedRef = useRef(false);
+
+  useEffect(() => {
+    if (providedAdapter) return;
+    getGasDetectorAdapter()
+      .then(setAdapter)
+      .catch((err) => console.error('[GasDetector] adapter failed', err));
+  }, [providedAdapter]);
+
+  useEffect(() => {
+    if (!adapter) return;
+    return adapter.subscribe({
+      onStatus: setStatus,
+      onReading: (reading) => {
+        setLastReading(reading);
+        setHistory((prev) => [
+          ...prev.filter((s) => s.t >= reading.timestamp - HISTORY_WINDOW_MS),
+          toSample(reading),
+        ]);
+      },
+    });
+  }, [adapter]);
+
+  useEffect(() => {
+    if (!adapter || adapter.support() !== 'supported') return;
+    let cancelled = false;
+    (async () => {
+      const active = await adapter.getActiveDevice();
+      if (cancelled) return;
+      if (active) {
+        setDevice(active);
+        return;
+      }
+      if (!adapter.canAutoConnect) return;
+      const saved = await loadAutoConnectDevice();
+      if (!saved || cancelled || userActedRef.current) return;
+      setDevice(saved);
+      await adapter.connect(saved);
+    })().catch((err) =>
+      console.warn('[GasDetector] resuming the connection failed', err),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [adapter]);
+
+  const connect = useCallback(async () => {
+    if (!adapter) return;
+    userActedRef.current = true;
+    setError(null);
+    try {
+      const picked = await adapter.requestDevice();
+      if (!picked) return;
+      setDevice(picked);
+      setLastReading(null);
+      setHistory([]);
+      await adapter.connect(picked);
+      await rememberDevice(picked);
+    } catch (err) {
+      console.error('[GasDetector] connect failed', err);
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }, [adapter]);
+
+  const disconnect = useCallback(async () => {
+    if (!adapter) return;
+    userActedRef.current = true;
+    setError(null);
+    await disableAutoConnect();
+    await adapter.disconnect();
+  }, [adapter]);
+
+  const value = useMemo<GasDetectorContextValue>(
+    () => ({
+      support: adapter?.support() ?? null,
+      status,
+      device,
+      reading: status === 'connected' ? lastReading : null,
+      history,
+      error,
+      connect,
+      disconnect,
+    }),
+    [adapter, status, device, lastReading, history, error, connect, disconnect],
+  );
+
+  return (
+    <GasDetectorContext.Provider value={value}>
+      {children}
+    </GasDetectorContext.Provider>
+  );
+}
+
+export default GasDetectorProvider;

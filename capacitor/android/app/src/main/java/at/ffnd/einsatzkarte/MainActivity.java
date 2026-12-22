@@ -112,6 +112,7 @@ public class MainActivity extends BridgeActivity {
 
         registerPlugin(RadiacodeNotificationPlugin.class);
         registerPlugin(AppPermissionsPlugin.class);
+        registerPlugin(at.ffnd.einsatzkarte.gasdetector.GasDetectorPlugin.class);
         registerPlugin(at.ffnd.einsatzkarte.homescreen.HomeScreenPlugin.class);
 
         super.onCreate(savedInstanceState);

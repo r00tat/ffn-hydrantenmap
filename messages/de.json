@@ -1401,6 +1401,7 @@
     "profile": "Profil",
     "radiationCalculator": "Strahlenschutz-Rechner",
     "radiationMeasurement": "Strahlenmessung",
+    "gasMeasurement": "Gasmessung",
     "tokens": "Tokens",
     "units": "Einsatzmittel",
     "users": "Users",
@@ -2356,6 +2357,39 @@
       "legendMeasLine": "Schritt 1 (Messung)",
       "legendPrimeLine": "Schritt 2 (andere Zeit)"
     }
+  },
+  "gasmessung": {
+    "title": "Gasmessung",
+    "safetyNotice": "Die Anzeige ersetzt nicht den Alarm am Gerät. Über Funk können Werte und Alarme verspätet oder gar nicht ankommen.",
+    "unsupported": "Dieser Browser unterstützt kein Bluetooth. Verwende die Android-App oder Chrome bzw. Edge.",
+    "appOutdated": "Diese App-Version kann das Gasmessgerät noch nicht verbinden. Aktualisiere die App.",
+    "status": {
+      "idle": "Getrennt",
+      "scanning": "Suche Gerät …",
+      "connecting": "Verbindet …",
+      "connected": "Verbunden",
+      "reconnecting": "Verbinde neu …",
+      "error": "Verbindung fehlgeschlagen"
+    },
+    "connectedTo": "Verbunden — {name}",
+    "connect": "Verbinden",
+    "disconnect": "Trennen",
+    "cancel": "Abbrechen",
+    "battery": "Akku {percent} %",
+    "serial": "Seriennummer {serial}",
+    "pairingHint": "Beim ersten Mal: Vergleiche den Zahlencode auf beiden Geräten und bestätige ihn.",
+    "deviceError": "Das Messgerät meldet einen Gerätefehler.",
+    "deviceWarning": "Das Messgerät meldet eine Gerätewarnung.",
+    "noValue": "Kein gültiger Messwert",
+    "noData": "Keine Messdaten — Gerät verbinden",
+    "noConnection": "Keine Verbindung zum Messgerät",
+    "seconds": "Sekunden",
+    "recordHint": "Zum Aufzeichnen auf der Karte den Aufnahme-Knopf drücken und „Gasmessung“ wählen.",
+    "trackMode": "Gasmessung (Dräger X-am)",
+    "deviceLabel": "Gerät",
+    "noDevice": "Kein Gerät verbunden",
+    "notConnected": "Gasmessgerät nicht verbunden — bitte zuerst verbinden",
+    "defaultLayerName": "Gasmessung {time}"
   },
   "dosimetrie": {
     "title": "Strahlenmessung",

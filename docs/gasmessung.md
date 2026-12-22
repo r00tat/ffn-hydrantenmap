@@ -1,0 +1,88 @@
+# Gasmessung (Dräger X-am über Bluetooth)
+
+Die Einsatzkarte liest die Messwerte eines Dräger X-am über Bluetooth LE, zeigt
+sie live an und schreibt sie auf Wunsch als Messpunkte in eine Ebene auf der
+Karte. Bedienung und Aufbau folgen dem Radiacode.
+
+**Stand:** Gebaut nach der Schnittstellenbeschreibung des Herstellers und mit
+nachgebildeten Daten getestet. **Mit einem echten Gerät ist noch nichts
+geprüft**, siehe [Offen](#offen).
+
+## Die Anzeige ist kein Alarm
+
+Funk kann ausfallen oder verzögert sein. Maßgeblich bleibt der Alarm am Gerät;
+der Hinweis dazu steht auf der Seite. Daraus folgen drei Regeln:
+
+- **Kein Messwert ist nie 0.** Ein ungültiger Wert bleibt leer, in der Anzeige,
+  über die Capacitor-Brücke (Feld fehlt) und am Messpunkt.
+- **Alte Werte verfallen.** Nach 15 s ohne Bestätigung gilt ein Kanal als ohne
+  Messwert. Schweigt ein Kanal 5 s, liest die App ihn aktiv nach, denn das Gerät
+  meldet nur Änderungen: Stille heißt „unverändert" oder „abgerissen".
+- **Alarme warten nicht auf den Takt.** Ändert sich der Status, entsteht sofort
+  ein Messpunkt (frühestens nach 1 s), auch zwischen zwei regulären Punkten.
+
+## Ein Feld je Gas und Einheit
+
+Datenfelder heißen `co_ppm`, `ch4_ueg`, `ch4_vol`. Dasselbe Gas kann im Betrieb
+von %UEG auf Vol% wechseln; ein gemeinsames Feld würde Zahlen mischen, die um
+Größenordnungen auseinanderliegen. Welche Gase es gibt, weiß erst das Gerät.
+Darum ergänzt `GasLayerSchemaSync` die Felder der Ebene während der Aufzeichnung.
+
+Feldnamen, Status- und Punkttexte entstehen in TypeScript (`reading.ts`) **und**
+Kotlin (`GasReading.kt`) und müssen gleich sein, weil beide in dieselben Ebenen
+schreiben. Wer eine Seite ändert, ändert die andere samt Test mit.
+
+## Warum ein eigenes Android-Plugin
+
+Alle Gaskanäle haben dieselbe Characteristic-UUID und unterscheiden sich nur im
+Deskriptor. `@capacitor-community/bluetooth-le` adressiert allein über die UUID
+und käme immer nur an den ersten Kanal. Es liefert daher nur den Gerätedialog;
+Verbindung und Aufzeichnung liegen im Plugin `GasDetector`.
+
+`GasDetectorService` ist bewusst vom `RadiacodeForegroundService` getrennt: Beide
+Geräte können gleichzeitig verbunden sein, und ein Fehler im neuen Teil kann die
+Strahlenmessung nicht mitreißen. Aufzeichnen kann nur eines zur selben Zeit.
+
+- Reißt die Verbindung ab, verbindet der Service nach 1,5/5/15/30 s neu, bis
+  jemand trennt.
+- **Scheitert die Kopplung, versucht er es nicht erneut** — jeder Versuch öffnet
+  den Systemdialog mit dem Zahlencode.
+- Jeder Versuch hat einen eigenen Thread. So beendet „Trennen" auch einen
+  wartenden Kopplungsdialog.
+- Messwerte gibt er erst weiter, wenn alle Kanäle gelesen sind; ein halb
+  gelesenes Gerät sähe aus, als fehlten Gase.
+- „Trennen" in der Benachrichtigung schaltet auch das automatische Verbinden ab.
+
+## Was wo läuft
+
+| | Android-App | Chrome/Edge | Safari/iOS |
+| --- | --- | --- | --- |
+| Anzeige | ja | ja | nein (kein Web Bluetooth) |
+| Aufzeichnung | auch bei gesperrtem Bildschirm | nur bei offener Seite | nein |
+| Automatisch verbinden | ja | nein | nein |
+| Seriennummer | ja | nein, vom Browser gesperrt | nein |
+
+Ältere App-Versionen kennen das Plugin nicht; die Seite fordert dann zum
+Aktualisieren auf.
+
+## Voraussetzungen am Gerät
+
+Das Gerät braucht die Open-GATT-Lizenz des Herstellers und eingeschaltetes
+Bluetooth. Ohne Lizenz fehlen die Gaskanäle, die Verbindung kommt nicht zustande
+(Log: `no gas channels`). Beim ersten Verbinden vergleicht man auf beiden
+Geräten einen Zahlencode. Die Schnittstelle kann nur lesen: Die App kann weder
+Alarme quittieren noch etwas verstellen.
+
+## Nicht ins Repository
+
+Das Repository ist öffentlich. Die Schnittstellenbeschreibung, Auszüge und
+Bilder daraus, Lizenzschlüssel und Seriennummern gehören nicht hinein.
+
+## Offen
+
+Mit dem ersten echten Gerät zu prüfen:
+
+- Kopplung und Wiederverbinden, auch nach Aus- und Einschalten des Geräts
+- Schreibweise der Gase und Einheiten (`ch4`/`CH4`, `%UEG`/`%LEL`)
+- wie oft das Gerät meldet und wie sich das auf den Akku auswirkt
+- Verhalten bei Alarm, Kanalfehler und Wechsel der Einheit

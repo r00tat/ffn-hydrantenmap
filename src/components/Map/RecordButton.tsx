@@ -3,15 +3,18 @@ import Box from '@mui/material/Box';
 import Fab from '@mui/material/Fab';
 import Tooltip from '@mui/material/Tooltip';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createGasLayer } from '../../hooks/gasdetector/reading';
 import { loadDefaultDevice } from '../../hooks/radiacode/devicePreference';
 import { createRadiacodeLayer } from '../../hooks/radiacode/layerFactory';
 import { RadiacodeDeviceRef } from '../../hooks/radiacode/types';
 import { useFirecallId } from '../../hooks/useFirecall';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
 import { useFirecallLayersSorted } from '../../hooks/useFirecallLayers';
+import { useGasDetector } from '../providers/GasDetectorProvider';
 import { useGpsProvider } from '../providers/GpsProvider';
 import { usePositionContext } from '../providers/PositionProvider';
 import { useRadiacode } from '../providers/RadiacodeProvider';
+import GasLiveWidget from './GasLiveWidget';
 import RadiacodeLiveWidget from './RadiacodeLiveWidget';
 import TrackStartDialog, { TrackStartConfig } from './TrackStartDialog';
 
@@ -23,6 +26,7 @@ export default function RecordButton() {
     mode,
     startGpsRecording,
     startRadiacodeRecording,
+    startGasRecording,
     stopRecording,
   } = useGpsProvider();
 
@@ -62,6 +66,19 @@ export default function RecordButton() {
     [sortedLayers],
   );
 
+  const {
+    status: gasStatus,
+    device: gasDevice,
+    reading: gasReading,
+    support: gasSupport,
+    connect: connectGas,
+  } = useGasDetector();
+  const gasLayers = useMemo(
+    () => sortedLayers.filter((l) => l.layerType === 'gas'),
+    [sortedLayers],
+  );
+  const gasReady = !!gasReading?.channels.length;
+
   const handleRequestDevice = useCallback(async () => {
     const scanned = await scan();
     if (scanned) {
@@ -77,6 +94,26 @@ export default function RecordButton() {
           config.layer?.type === 'existing' ? config.layer.id : '',
           config.sampleRate,
         );
+        return;
+      }
+      if (config.mode === 'gas') {
+        if (!config.layer) return;
+        try {
+          let gasLayerId: string;
+          if (config.layer.type === 'new') {
+            const layer = createGasLayer(
+              config.layer.name,
+              gasReading?.channels ?? [],
+            );
+            layer.sampleRate = config.sampleRate;
+            gasLayerId = (await addFirecallItem(layer)).id;
+          } else {
+            gasLayerId = config.layer.id;
+          }
+          await startGasRecording(gasLayerId, config.sampleRate);
+        } catch (err) {
+          console.error('[GasDetector] starting the recording failed', err);
+        }
         return;
       }
       // radiacode mode
@@ -109,6 +146,8 @@ export default function RecordButton() {
       addFirecallItem,
       startGpsRecording,
       startRadiacodeRecording,
+      startGasRecording,
+      gasReading,
     ],
   );
 
@@ -160,6 +199,7 @@ export default function RecordButton() {
         </Tooltip>
       </Box>
       <RadiacodeLiveWidget visible={isRecording && mode === 'radiacode'} />
+      <GasLiveWidget visible={isRecording && mode === 'gas'} />
       <TrackStartDialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
@@ -168,6 +208,15 @@ export default function RecordButton() {
         defaultDevice={defaultDevice}
         onRequestDevice={handleRequestDevice}
         radiacodeStatus={radiacodeStatus}
+        gas={{
+          layers: gasLayers,
+          ready: gasReady,
+          busy:
+            gasSupport !== 'supported' ||
+            (gasStatus !== 'idle' && gasStatus !== 'error'),
+          deviceName: gasDevice?.name,
+          onConnect: () => void connectGas(),
+        }}
       />
     </>
   );

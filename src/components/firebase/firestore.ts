@@ -135,7 +135,7 @@ export interface FirecallLayer extends FirecallItem {
   defaultVisible?: string;
   dataSchema?: DataSchemaField[];
   heatmapConfig?: HeatmapConfig;
-  layerType?: 'generic' | 'radiacode';
+  layerType?: 'generic' | 'radiacode' | 'gas';
   sampleRate?: SampleRateSpec;
 }
 

@@ -37,6 +37,7 @@ export const APP_SHELL_PAGES: readonly string[] = [
   '/schadstoff',
   '/schadstoff/datenbank',
   '/schadstoff/dosimetrie',
+  '/schadstoff/gasmessung',
   '/schadstoff/energiespektrum',
   '/schadstoff/strahlenschutz',
   '/kostenersatz',
@@ -133,6 +134,7 @@ export const APP_SHELL_FIRECALL_PATHS: readonly string[] = [
   '/schadstoff',
   '/schadstoff/datenbank',
   '/schadstoff/dosimetrie',
+  '/schadstoff/gasmessung',
   '/schadstoff/energiespektrum',
   '/schadstoff/strahlenschutz',
 ];

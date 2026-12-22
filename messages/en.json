@@ -1401,6 +1401,7 @@
     "profile": "Profile",
     "radiationCalculator": "Radiation calculator",
     "radiationMeasurement": "Radiation measurement",
+    "gasMeasurement": "Gas measurement",
     "tokens": "Tokens",
     "units": "Resources",
     "users": "Users",
@@ -2356,6 +2357,39 @@
       "legendMeasLine": "Step 1 (measurement)",
       "legendPrimeLine": "Step 2 (other time)"
     }
+  },
+  "gasmessung": {
+    "title": "Gas measurement",
+    "safetyNotice": "This display does not replace the alarm on the device. Values and alarms may arrive late over radio, or not at all.",
+    "unsupported": "This browser does not support Bluetooth. Use the Android app, Chrome or Edge.",
+    "appOutdated": "This app version cannot connect to the gas detector yet. Update the app.",
+    "status": {
+      "idle": "Disconnected",
+      "scanning": "Searching for device …",
+      "connecting": "Connecting …",
+      "connected": "Connected",
+      "reconnecting": "Reconnecting …",
+      "error": "Connection failed"
+    },
+    "connectedTo": "Connected — {name}",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "cancel": "Cancel",
+    "battery": "Battery {percent} %",
+    "serial": "Serial number {serial}",
+    "pairingHint": "First time: compare the number code on both devices and confirm it.",
+    "deviceError": "The detector reports a device error.",
+    "deviceWarning": "The detector reports a device warning.",
+    "noValue": "No valid reading",
+    "noData": "No measurement data — connect a device",
+    "noConnection": "No connection to the detector",
+    "seconds": "Seconds",
+    "recordHint": "To record on the map, press the record button and choose “Gas measurement”.",
+    "trackMode": "Gas measurement (Dräger X-am)",
+    "deviceLabel": "Device",
+    "noDevice": "No device connected",
+    "notConnected": "Gas detector not connected — please connect it first",
+    "defaultLayerName": "Gas measurement {time}"
   },
   "dosimetrie": {
     "title": "Radiation measurement",

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { renderWithIntl as render } from '../../test-utils/intlRender';
 import TrackStartDialog from './TrackStartDialog';
 
 describe('TrackStartDialog — Grundgerüst + Mode-Radio', () => {
@@ -377,5 +378,46 @@ describe('TrackStartDialog — Custom-Modus', () => {
         sampleRate: { kind: 'custom', distanceM: 7, intervalSec: 20 },
       }),
     );
+  });
+});
+
+describe('TrackStartDialog — gas measurement', () => {
+  const gas = {
+    layers: [{ id: 'g1', type: 'layer', name: 'Gas alt', layerType: 'gas' as const }],
+    ready: true,
+    busy: false,
+    deviceName: 'X-am 2800',
+    onConnect: vi.fn(),
+  };
+
+  it('starts a gas recording in a new layer', () => {
+    const onStart = vi.fn();
+    render(<TrackStartDialog open onClose={vi.fn()} onStart={onStart} gas={gas} />);
+    fireEvent.click(screen.getByLabelText(/Gasmessung/));
+    expect(screen.getByText('X-am 2800')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Starten' }));
+    expect(onStart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mode: 'gas',
+        sampleRate: 'normal',
+        layer: { type: 'new', name: expect.stringMatching(/^Gasmessung /) },
+      }),
+    );
+  });
+
+  it('cannot start without a connection, but offers to connect', () => {
+    const onConnect = vi.fn();
+    render(
+      <TrackStartDialog
+        open
+        onClose={vi.fn()}
+        onStart={vi.fn()}
+        gas={{ ...gas, ready: false, onConnect }}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText(/Gasmessung/));
+    expect(screen.getByRole('button', { name: 'Starten' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Verbinden' }));
+    expect(onConnect).toHaveBeenCalled();
   });
 });

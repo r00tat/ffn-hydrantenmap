@@ -53,6 +53,7 @@ import PrintIcon from '@mui/icons-material/Print';
 import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
 import PropaneTankIcon from '@mui/icons-material/PropaneTank';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import GasMeterIcon from '@mui/icons-material/GasMeter';
 import SensorsIcon from '@mui/icons-material/Sensors';
 import ShowChartIcon from '@mui/icons-material/ShowChart';
 import SmsIcon from '@mui/icons-material/Sms';
@@ -492,6 +493,13 @@ export function useDrawerItems(): {
           icon: <SensorsIcon />,
           href: '/schadstoff/dosimetrie',
           einsatzSection: 'schadstoff/dosimetrie',
+        },
+        {
+          id: 'gasMeasurement',
+          text: t('gasMeasurement'),
+          icon: <GasMeterIcon />,
+          href: '/schadstoff/gasmessung',
+          einsatzSection: 'schadstoff/gasmessung',
         },
         {
           id: 'nuclideIdentification',

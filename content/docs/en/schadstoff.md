@@ -12,6 +12,7 @@ The hazmat database contains information about dangerous substances and how to h
 - **View protective suit parameters** Resistance level, time resistance, damage
 - Radiation protection calculator (own tab)
 - **Energy spectrum analysis (own tab)** Gamma spectroscopy
+- Gas measurement with a Dräger X-am via Bluetooth
 
 ## Instructions
 
@@ -55,4 +56,21 @@ The complete instructions with formulas, examples and notes on the reference val
 
 :::info
 A detailed guide for peak detection, nuclide identification and chart usage can be found in [Energy spectrum](/docs/energiespektrum).
+:::
+
+### 6. Gas measurement with the Dräger X-am
+
+1. Switch on Bluetooth on the detector
+2. Open "Gas measurement" in the menu and press **Connect**
+3. The first time, compare the number code on both devices and confirm it
+4. To record on the map, press the record button and choose "Gas measurement (Dräger X-am)"
+
+In the Android app the recording continues while the screen is locked. On a computer you need Chrome or Edge, and the page has to stay open. It does not work on iPhone and iPad.
+
+:::warning
+The display does not replace the alarm on the device. Values and alarms sent by radio can arrive late or not at all.
+:::
+
+:::info
+The detector needs the Open GATT licence from Dräger. "No valid reading" does not mean 0, it means that there is no current value.
 :::
