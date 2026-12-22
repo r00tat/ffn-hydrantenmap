@@ -891,7 +891,11 @@ offene Seite — und die bekommt dafür vier Ergänzungen (Überblick in
   Hintergrund ist, und nach dem ersten Drittel plante niemand mehr den Rückzug.
   Die Kennung ist `asue-<truppId>-<Warnung>`, eine neue Planung ersetzt also die
   alte. Nach einem Neuladen der Seite storniert der erste Abgleich, was die alte
-  Seite hinterlassen hat und nicht mehr gilt (`extra.group`). **Grenze:** Meldet
+  Seite hinterlassen hat und nicht mehr gilt (`extra.group`). Er wartet, bis die
+  Trupps geladen sind (`settled` in `useFirestoreQuery`): Eine noch leere Liste
+  würde sonst alle Warnungen stornieren. Offline zählt eine leere Liste aus dem
+  Cache ebenfalls als unbekannt. Je Gruppe läuft immer nur ein Abgleich.
+  **Grenze:** Meldet
   ein anderes Gerät eine Druckabfrage, während die Seite angehalten ist, bleiben
   die Termine auf diesem Gerät beim alten Stand, bis die App wieder offen ist.
   Termine bleiben beim Verlassen der Seite stehen — gerade dann

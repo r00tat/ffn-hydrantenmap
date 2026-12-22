@@ -74,6 +74,8 @@ const scheduled = new Map<string, Map<string, string>>();
 const createdChannels = new Set<string>();
 /** Groups whose leftovers from before the page was (re)loaded are cancelled. */
 const tidiedGroups = new Set<string>();
+/** The last sync of each group; the next one waits for it. */
+const syncQueues = new Map<string, Promise<void>>();
 let exactState: ExactAlarmState | undefined;
 const exactListeners = new Set<() => void>();
 
@@ -227,8 +229,23 @@ async function cancelLeftovers(group: string, keep: Set<number>): Promise<void> 
  *
  * Fehler des Plugins — fehlende Erlaubnis etwa — werden nur geloggt: Die
  * Warnung steht ohnehin auf der Seite.
+ *
+ * One sync per group at a time: an overtaken one would cancel by its outdated
+ * list what the newer one has just scheduled under the same ID.
  */
-export async function syncNativeNotifications(
+export function syncNativeNotifications(
+  group: string,
+  items: NativeScheduledNotification[],
+  channel: NativeNotificationChannel,
+): Promise<void> {
+  const run = (syncQueues.get(group) ?? Promise.resolve())
+    .then(() => runSync(group, items, channel))
+    .catch((err) => console.warn('native local notifications failed', err));
+  syncQueues.set(group, run);
+  return run;
+}
+
+async function runSync(
   group: string,
   items: NativeScheduledNotification[],
   channel: NativeNotificationChannel,
@@ -314,6 +331,7 @@ export function resetNativeLocalNotificationsForTests(): void {
   scheduled.clear();
   createdChannels.clear();
   tidiedGroups.clear();
+  syncQueues.clear();
   exactState = undefined;
   exactListeners.clear();
 }

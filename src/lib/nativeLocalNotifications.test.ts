@@ -8,6 +8,7 @@ const capacitor = vi.hoisted(() => ({
   schedule: vi.fn(async (..._args: unknown[]) => ({})),
   cancel: vi.fn(async (..._args: unknown[]) => {}),
   pending: [] as Array<{ id: number; extra?: unknown }>,
+  getPending: vi.fn(async () => ({ notifications: capacitor.pending })),
   createChannel: vi.fn(async (..._args: unknown[]) => {}),
   checkExact: vi.fn(async () => ({ exact_alarm: capacitor.exact })),
   changeExact: vi.fn(async () => ({ exact_alarm: capacitor.exact })),
@@ -28,7 +29,7 @@ vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: {
     schedule: capacitor.schedule,
     cancel: capacitor.cancel,
-    getPending: async () => ({ notifications: capacitor.pending }),
+    getPending: capacitor.getPending,
     createChannel: capacitor.createChannel,
     checkExactNotificationSetting: capacitor.checkExact,
     changeExactNotificationSetting: capacitor.changeExact,
@@ -107,6 +108,35 @@ describe('nativeLocalNotifications', () => {
     await syncNativeNotifications('asue', items, CHANNEL);
     expect(capacitor.cancel).toHaveBeenCalledTimes(1);
     expect(capacitor.cancel).toHaveBeenCalledWith({ notifications: [{ id: 7 }] });
+  });
+
+  it('never cancels a warning that a later sync has scheduled', async () => {
+    const id = notificationIdFor('asue-t1');
+    capacitor.pending = [{ id, extra: { group: 'asue' } }];
+    let answer = () => {};
+    capacitor.getPending.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ notifications: capacitor.pending });
+        }),
+    );
+    const first = syncNativeNotifications('asue', [], CHANNEL);
+    const second = syncNativeNotifications(
+      'asue',
+      [{ key: 'asue-t1', at: AT, title: 'T', body: 'B' }],
+      CHANNEL,
+    );
+    await vi.waitFor(() => expect(capacitor.getPending).toHaveBeenCalled());
+    // Give the second sync the chance to overtake the first one.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    answer();
+    await Promise.all([first, second]);
+
+    expect(capacitor.cancel).toHaveBeenCalledTimes(1);
+    expect(capacitor.schedule).toHaveBeenCalledTimes(1);
+    expect(capacitor.schedule.mock.invocationCallOrder[0]).toBeGreaterThan(
+      capacitor.cancel.mock.invocationCallOrder[0],
+    );
   });
 
   it('tut ohne Plugin nichts', async () => {

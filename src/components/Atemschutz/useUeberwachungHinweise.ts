@@ -42,6 +42,8 @@ export interface UeberwachungHinweiseArgs {
   firecallName?: string;
   /** Die Trupps unter Atemschutz — andere haben keine Frist. */
   trupps: AtemschutzTrupp[];
+  /** The teams are loaded. Until then no scheduled warning is touched. */
+  settled: boolean;
   /** Die laufende Uhr; jeder Tick prüft die Fristen erneut. */
   jetzt: Date;
   vorgabe: Geraetesatz;
@@ -162,6 +164,7 @@ export default function useUeberwachungHinweise({
   firecallId,
   firecallName,
   trupps,
+  settled,
   jetzt,
   vorgabe,
 }: UeberwachungHinweiseArgs): void {
@@ -280,7 +283,9 @@ export default function useUeberwachungHinweise({
   // Rückzug angetreten), wird storniert. Beim Verlassen der Seite bleiben die
   // Termine bewusst stehen — gerade dann sollen sie ankommen.
   useEffect(() => {
-    if (!isNativeLocalNotificationsAvailable()) return;
+    // While the teams are loading the list is empty, and syncing it would cancel
+    // every warning the system still holds from before a reload.
+    if (!settled || !isNativeLocalNotificationsAvailable()) return;
     const formatClock = (iso: string) =>
       format.dateTime(new Date(iso), { hour: '2-digit', minute: '2-digit' });
     const items: NativeScheduledNotification[] = [];
@@ -315,5 +320,5 @@ export default function useUeberwachungHinweise({
       name: t('push.kanalName'),
       description: t('push.kanalBeschreibung'),
     });
-  }, [firecallId, firecallName, format, checkTime, t, trupps, vorgabe]);
+  }, [firecallId, firecallName, format, checkTime, settled, t, trupps, vorgabe]);
 }

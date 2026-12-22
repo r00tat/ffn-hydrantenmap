@@ -48,11 +48,20 @@ function trupp(over: Partial<AtemschutzTrupp> = {}): AtemschutzTrupp {
   };
 }
 
-function Probe({ trupps, jetzt }: { trupps: AtemschutzTrupp[]; jetzt: Date }) {
+function Probe({
+  trupps,
+  jetzt,
+  settled = true,
+}: {
+  trupps: AtemschutzTrupp[];
+  jetzt: Date;
+  settled?: boolean;
+}) {
   useUeberwachungHinweise({
     firecallId: 'f1',
     firecallName: 'Zimmerbrand Hauptstraße',
     trupps,
+    settled,
     jetzt,
     vorgabe: PA_SAETZE.standard300,
   });
@@ -203,6 +212,17 @@ describe('useUeberwachungHinweise — lokaler Termin', () => {
     expect(minuten).toBeCloseTo(8.6, 0);
     expect(items[0].title).toMatch(/Trupp 1/);
     expect(items[0].url).toBe('/einsatz/f1/atemschutzueberwachung');
+  });
+
+  it('leaves the scheduled warnings alone until the teams are known', () => {
+    native.available = true;
+    const { rerender } = renderWithIntl(
+      <Probe trupps={[]} settled={false} jetzt={nachAbmarsch(1)} />,
+    );
+    expect(native.sync).not.toHaveBeenCalled();
+
+    rerender(<Probe trupps={[trupp()]} jetzt={nachAbmarsch(1)} />);
+    expect(native.sync).toHaveBeenCalledTimes(1);
   });
 
   it('plant in der App nichts, solange das Plugin fehlt', () => {

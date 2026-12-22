@@ -115,6 +115,46 @@ describe('useFirestoreQuery', () => {
     expect(result.current.fromCache).toBe(true);
   });
 
+  describe('settled', () => {
+    const cached = { metadata: { fromCache: true } };
+
+    it('is false until the first snapshot arrives', () => {
+      onSnapshotMock.mockImplementation(() => unsubscribeMock);
+      const { result } = renderHook(() => useFirestoreQuery<Layer>(query));
+      expect(result.current.settled).toBe(false);
+    });
+
+    it('is false without a query', () => {
+      const { result } = renderHook(() => useFirestoreQuery<Layer>(null));
+      expect(result.current.settled).toBe(false);
+    });
+
+    it.each([
+      ['server result', snapshot, true],
+      ['empty server result', { docs: [] }, true],
+      ['cached documents', { ...snapshot, ...cached }, true],
+      ['empty cache, which may just be unknown', { docs: [], ...cached }, false],
+    ])('for %s', (_label, value, expected) => {
+      onSnapshotMock.mockImplementation((_q, next) => {
+        next(value);
+        return unsubscribeMock;
+      });
+      const { result } = renderHook(() => useFirestoreQuery<Layer>(query));
+      expect(result.current.settled).toBe(expected);
+    });
+
+    it('is false while the records still belong to the previous query', () => {
+      const { result, rerender } = renderHook(
+        ({ q }: { q: never }) => useFirestoreQuery<Layer>(q),
+        { initialProps: { q: query } },
+      );
+      expect(result.current.settled).toBe(true);
+      onSnapshotMock.mockImplementation(() => unsubscribeMock);
+      rerender({ q: { __query: 'other' } as never });
+      expect(result.current.settled).toBe(false);
+    });
+  });
+
   it('subscribes with includeMetadataChanges only when asked', () => {
     onSnapshotMock.mockImplementation((...args: unknown[]) => {
       const next = args.find((a) => typeof a === 'function') as (
