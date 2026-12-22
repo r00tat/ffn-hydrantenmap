@@ -36,9 +36,9 @@ export default function useLocationDiary() {
   const lastTimeRef = useRef(0);
 
   return useCallback(
-    (name: string, beschreibung?: string) => {
+    (name: string, beschreibung?: string, at = Date.now()) => {
       const nummer = diaryCounterRef.current++;
-      const time = Math.max(Date.now(), lastTimeRef.current + 1);
+      const time = Math.max(at, lastTimeRef.current + 1);
       lastTimeRef.current = time;
       return addFirecallItem({
         type: 'diary',

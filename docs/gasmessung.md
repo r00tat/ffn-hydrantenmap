@@ -21,6 +21,25 @@ der Hinweis dazu steht auf der Seite. Daraus folgen drei Regeln:
 - **Alarme warten nicht auf den Takt.** Ändert sich der Status, entsteht sofort
   ein Messpunkt (frühestens nach 1 s), auch zwischen zwei regulären Punkten.
 
+## Alarm in der App und im Tagebuch
+
+Meldet das Gerät eine Alarmschwelle (A1, A2, A3, STEL, TWA), zeigt
+`GasAlarmWatcher` das auf jeder Seite an und schreibt einen Eintrag ins
+Einsatztagebuch, auch ohne laufende Aufzeichnung. Die Schwellen kommen immer vom
+Gerät, die App rechnet keine eigenen. Regeln in `gasAlarms.ts`:
+
+- **Jede Stufe nur einmal** bis zur Entwarnung, auch wenn der Wert pendelt.
+- **Entwarnung erst nach 10 s ohne Alarm.** Der Eintrag trägt die Zeit, zu der
+  der Alarm endete, nicht die nach der Wartezeit.
+- **Kein Messwert ist keine Entwarnung.** Bei abgerissener Verbindung bleibt der
+  Alarm mit einem Hinweis stehen. Wer bewusst trennt, beendet die Überwachung;
+  dann gibt es keinen Eintrag zur Entwarnung.
+- Sensorfehler lösen keinen Alarm aus, sie stehen nur auf der Seite.
+
+Das läuft in der Web-Oberfläche. Ist die Android-App im Hintergrund oder der
+Bildschirm gesperrt, kann die Meldung erst beim Öffnen kommen; der native
+Service schreibt nur Messpunkte und keine Tagebucheinträge.
+
 ## Ein Feld je Gas und Einheit
 
 Datenfelder heißen `co_ppm`, `ch4_ueg`, `ch4_vol`. Dasselbe Gas kann im Betrieb
@@ -29,7 +48,8 @@ Größenordnungen auseinanderliegen. Welche Gase es gibt, weiß erst das Gerät.
 Darum ergänzt `GasLayerSchemaSync` die Felder der Ebene während der Aufzeichnung.
 
 Neue Gas-Ebenen haben „Labels anzeigen" aus: Mit mehreren Gasen sind die
-Beschriftungen so breit, dass sie die Spur verdecken.
+Beschriftungen so breit, dass sie die Spur verdecken. „Werte im Label" an der
+Ebene (`labelFields`) beschränkt sie auf einzelne Gase.
 
 Feldnamen, Status- und Punkttexte entstehen in TypeScript (`reading.ts`) **und**
 Kotlin (`GasReading.kt`) und müssen gleich sein, weil beide in dieselben Ebenen

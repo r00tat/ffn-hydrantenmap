@@ -2417,6 +2417,14 @@
     }
   },
   "gasmessung": {
+    "alarm": {
+      "title": "Gasalarm",
+      "raised": "Gasalarm {stage}: {value}",
+      "cleared": "Gasalarm beendet: {value}",
+      "diaryDetails": "{device}, alle Messwerte: {values}",
+      "connectionLost": "Verbindung zum Messgerät verloren, aktueller Wert unbekannt.",
+      "hide": "Ausblenden"
+    },
     "title": "Gasmessung",
     "safetyNotice": "Die Anzeige ersetzt nicht den Alarm am Gerät. Über Funk können Werte und Alarme verspätet oder gar nicht ankommen.",
     "unsupported": "Dieser Browser unterstützt kein Bluetooth. Verwende die Android-App oder Chrome bzw. Edge.",

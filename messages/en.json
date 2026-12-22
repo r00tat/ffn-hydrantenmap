@@ -2417,6 +2417,14 @@
     }
   },
   "gasmessung": {
+    "alarm": {
+      "title": "Gas alarm",
+      "raised": "Gas alarm {stage}: {value}",
+      "cleared": "Gas alarm ended: {value}",
+      "diaryDetails": "{device}, all readings: {values}",
+      "connectionLost": "Connection to the detector lost, current value unknown.",
+      "hide": "Hide"
+    },
     "title": "Gas measurement",
     "safetyNotice": "This display does not replace the alarm on the device. Values and alarms may arrive late over radio, or not at all.",
     "unsupported": "This browser does not support Bluetooth. Use the Android app, Chrome or Edge.",

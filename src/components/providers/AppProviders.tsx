@@ -57,6 +57,9 @@ const SimulationPanel = dynamic(() => import('../simulation/SimulationPanel'), {
 const GasLayerSchemaSync = dynamic(() => import('../Map/GasLayerSchemaSync'), {
   ssr: false,
 });
+const GasAlarmWatcher = dynamic(() => import('../Map/GasAlarmWatcher'), {
+  ssr: false,
+});
 const DebugLoggingProvider = dynamic(() => import('./DebugLoggingProvider'), {
   ssr: false,
 });
@@ -174,6 +177,7 @@ function LogedinApp({ children }: AppProps) {
                             <NativeNotificationTaps />
                             <OfflineWarmup />
                             <GasLayerSchemaSync />
+                            <GasAlarmWatcher />
                             <SimulationPanel />
                             <GlobalHotkeys />
                             <LaunchActions />
