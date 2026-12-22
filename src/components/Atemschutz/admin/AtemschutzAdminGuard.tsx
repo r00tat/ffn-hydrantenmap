@@ -29,8 +29,10 @@ export default function AtemschutzAdminGuard({
   const { isAuthorized } = useFirebaseLogin();
   const canManageAnyGroup = useCanAny('gruppe.manage');
   const canBillAnyGroup = useCanAny('kostenersatz.use');
+  // The Atemschutzwart only sees the tab with the inspection types.
+  const canInspectAnyGroup = useCanAny('atemschutz.pruefen');
 
-  if (!isAuthorized || !(canManageAnyGroup || canBillAnyGroup)) {
+  if (!isAuthorized || !(canManageAnyGroup || canBillAnyGroup || canInspectAnyGroup)) {
     return (
       <Container maxWidth="md" sx={{ py: 4 }}>
         <Typography>{t('admin.noPermission')}</Typography>

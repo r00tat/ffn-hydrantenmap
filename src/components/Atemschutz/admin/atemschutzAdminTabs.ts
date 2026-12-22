@@ -1,4 +1,4 @@
-export const ATEMSCHUTZ_ADMIN_TABS = ['geraete', 'rechnung', 'stammdaten'] as const;
+export const ATEMSCHUTZ_ADMIN_TABS = ['geraete', 'pruefarten', 'rechnung', 'stammdaten'] as const;
 
 export type AtemschutzAdminTabKey = (typeof ATEMSCHUTZ_ADMIN_TABS)[number];
 
@@ -39,9 +39,15 @@ export function adminTabFromParam(
 export function visibleAdminTabs({
   canManage,
   canBill,
+  canInspect,
 }: {
   canManage: boolean;
   canBill: boolean;
+  /** `atemschutz.pruefen`: the inspection types, nothing else. */
+  canInspect: boolean;
 }): AtemschutzAdminTabKey[] {
-  return ATEMSCHUTZ_ADMIN_TABS.filter((key) => (key === 'rechnung' ? canBill : canManage));
+  return ATEMSCHUTZ_ADMIN_TABS.filter((key) => {
+    if (key === 'rechnung') return canBill;
+    return key === 'pruefarten' ? canInspect : canManage;
+  });
 }

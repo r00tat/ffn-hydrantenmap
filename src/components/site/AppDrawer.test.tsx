@@ -461,6 +461,7 @@ describe('AppDrawer Atemschutz', () => {
       'ATS-Überwachung',
       'ATS-Sammelplatz',
       'Füllprotokoll',
+      'Atemschutz-Prüfungen',
       'ATS-Ausrüstung',
     ];
     const start = links.indexOf(ats[0]);

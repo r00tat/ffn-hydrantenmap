@@ -99,6 +99,7 @@ describe('assignableRoles', () => {
       gruppenadmin: true,
       geraetemeister: true,
       bekleidungswart: true,
+      atemschutzwart: true,
       kostenersatz: true,
       kennzeichenabfrage: true,
     });
@@ -111,6 +112,7 @@ describe('assignableRoles', () => {
       gruppenadmin: false,
       geraetemeister: true,
       bekleidungswart: true,
+      atemschutzwart: true,
       kostenersatz: false,
       kennzeichenabfrage: false,
     });
@@ -121,6 +123,6 @@ describe('assignableRoles', () => {
       Object.values(
         assignableRoles({ groupRoles: { ffnd: ['geraetemeister'] } }, 'ffnd'),
       ),
-    ).toEqual([false, false, false, false, false]);
+    ).toEqual([false, false, false, false, false, false]);
   });
 });

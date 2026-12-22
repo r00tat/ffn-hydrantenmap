@@ -114,6 +114,7 @@ describe('getMemberRolesAction', () => {
       gruppenadmin: false,
       geraetemeister: true,
       bekleidungswart: true,
+      atemschutzwart: true,
       kostenersatz: false,
       kennzeichenabfrage: false,
     });

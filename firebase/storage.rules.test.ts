@@ -138,3 +138,23 @@ describe('Storage: gefahrobjekt', () => {
     );
   });
 });
+
+describe('Storage: atemschutzPruefung', () => {
+  const PATH = 'groups/ffnd/atemschutzPruefung/p1/a.jpg';
+  const JPEG = { contentType: 'image/jpeg' };
+
+  it('lets a member upload a photo, but not read or replace it', async () => {
+    const photo = ref(storageAs(memberToken('m@example.com', ['ffnd'])), PATH);
+    await assertSucceeds(uploadBytes(photo, PDF, JPEG));
+    await assertFails(getBytes(photo));
+    await assertFails(uploadBytes(photo, PDF, JPEG));
+    await assertFails(deleteObject(photo));
+  });
+
+  it('rejects other groups and files that are no image', async () => {
+    const other = storageAs(memberToken('m@example.com', ['fremd']));
+    await assertFails(uploadBytes(ref(other, PATH), PDF, JPEG));
+    const member = storageAs(memberToken('m@example.com', ['ffnd']));
+    await assertFails(uploadBytes(ref(member, PATH), PDF, { contentType: 'application/pdf' }));
+  });
+});

@@ -51,6 +51,7 @@ import GeraetDialog from './GeraetDialog';
 import GeraetImportDialog from './GeraetImportDialog';
 import GeraetQrDialog from './GeraetQrDialog';
 import StammdatenSettings from '../../groups/StammdatenSettings';
+import InspectionTypeSettings from './InspectionTypeSettings';
 import RechnungSettings from './RechnungSettings';
 import {
   adminTabFromParam,
@@ -84,7 +85,8 @@ export default function AtemschutzAdmin() {
       allGroups.filter(
         (g) =>
           can({ isAdmin, groupRoles }, g.id, 'gruppe.manage') ||
-          can({ isAdmin, groupRoles }, g.id, 'kostenersatz.use'),
+          can({ isAdmin, groupRoles }, g.id, 'kostenersatz.use') ||
+          can({ isAdmin, groupRoles }, g.id, 'atemschutz.pruefen'),
       ),
     [allGroups, isAdmin, groupRoles],
   );
@@ -96,6 +98,7 @@ export default function AtemschutzAdmin() {
   const visibleTabs = visibleAdminTabs({
     canManage,
     canBill: !!groupId && can({ isAdmin, groupRoles }, groupId, 'kostenersatz.use'),
+    canInspect: !!groupId && can({ isAdmin, groupRoles }, groupId, 'atemschutz.pruefen'),
   });
   // Der aktive Reiter steht in der URL, nicht im State — dasselbe Muster wie
   // am Sammelplatz: Sonst landet die Zurück-Taste auf der vorigen Seite statt
@@ -170,6 +173,10 @@ export default function AtemschutzAdmin() {
                 />
               ))}
             </Tabs>
+
+            {tab === 'pruefarten' && (
+              <InspectionTypeSettings key={groupId} groupId={groupId} />
+            )}
 
             {tab === 'rechnung' && <RechnungSettings groupId={groupId} />}
 

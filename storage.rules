@@ -66,6 +66,25 @@ service firebase.storage {
       allow read, update, delete: if false;
     }
 
+    // Fotos zu einer Atemschutz-Prüfung (docs/atemschutz-pruefungen.md).
+    //
+    // Wie bei den Mangel-Bildern: nur anlegen, gelesen wird über signierte
+    // URLs aus `inspectionImageUrls`. Die Mitgliedschaft steht als Claim im
+    // Token; das Recht `atemschutz.pruefen` prüft `saveInspection`, ohne das
+    // eine hochgeladene Datei in keinem Dokument auftaucht.
+    //
+    // `resource == null`: `create` gilt für jedes Schreiben von Inhalt, auch
+    // über eine vorhandene Datei. Das Foto eines Nachweises darf niemand
+    // ersetzen.
+    match /groups/{groupId}/atemschutzPruefung/{inspectionId}/{fileName} {
+      allow create: if authorizedUser()
+        && resource == null
+        && groupId in request.auth.token.groups
+        && request.resource.size < 15 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow read, update, delete: if false;
+    }
+
     // Logo einer Gruppe für Rechnungen und Kostenersatz-Belege.
     //
     // Lesen ist wie bei den Mangel-Bildern auch für angemeldete Benutzer
