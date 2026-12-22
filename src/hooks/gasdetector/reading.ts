@@ -169,6 +169,8 @@ export function createGasLayer(
     name,
     layerType: 'gas',
     defaultVisible: 'true',
+    // With several gases the labels are so wide that they cover the track.
+    showLabels: 'false',
     sampleRate: 'normal',
     dataSchema: [...fields, ...META_FIELDS],
     ...(heatmapField && {

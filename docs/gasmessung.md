@@ -28,6 +28,9 @@ von %UEG auf Vol% wechseln; ein gemeinsames Feld würde Zahlen mischen, die um
 Größenordnungen auseinanderliegen. Welche Gase es gibt, weiß erst das Gerät.
 Darum ergänzt `GasLayerSchemaSync` die Felder der Ebene während der Aufzeichnung.
 
+Neue Gas-Ebenen haben „Labels anzeigen" aus: Mit mehreren Gasen sind die
+Beschriftungen so breit, dass sie die Spur verdecken.
+
 Feldnamen, Status- und Punkttexte entstehen in TypeScript (`reading.ts`) **und**
 Kotlin (`GasReading.kt`) und müssen gleich sein, weil beide in dieselben Ebenen
 schreiben. Wer eine Seite ändert, ändert die andere samt Test mit.

@@ -141,6 +141,7 @@ describe('layer schema', () => {
   it('uses a combustible or toxic gas for the heatmap, not oxygen', () => {
     const layer = createGasLayer('Gas', [o2, ch4, channel()]);
     expect(layer.layerType).toBe('gas');
+    expect(layer.showLabels).toBe('false');
     expect(layer.heatmapConfig?.activeKey).toBe('ch4_ueg');
     expect(layer.dataSchema?.map((f) => f.key)).toEqual([
       'o2_vol',
