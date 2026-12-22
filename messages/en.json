@@ -65,6 +65,7 @@
       "showInactive": "Show retired items",
       "tabs": {
         "geraete": "Equipment",
+        "pruefarten": "Inspection types",
         "rechnung": "Invoicing",
         "stammdaten": "Master data"
       }
@@ -309,6 +310,116 @@
       "title": "Filling log",
       "group": "Group",
       "gastHinweis": "The filling log is reserved for members of the fire brigade."
+    },
+    "pruefung": {
+      "title": "Breathing apparatus inspections",
+      "tabs": {
+        "protokoll": "Log",
+        "faelligkeit": "Due"
+      },
+      "add": "Record inspection",
+      "edit": "Edit inspection",
+      "delete": "Delete inspection",
+      "deleteConfirm": "Really delete the {type} of {date}? Reported defects remain.",
+      "empty": "No inspections recorded.",
+      "type": "Inspection type",
+      "typeLocked": "The inspection type is fixed once a device has been added.",
+      "allTypes": "All inspection types",
+      "year": "Year",
+      "date": "Date",
+      "inspector": "Inspected by",
+      "remark": "Remark",
+      "device": "Device",
+      "resultLabel": "Result",
+      "addDevice": "Add device",
+      "addDeviceHint": "Scan or type, confirm with Enter",
+      "removeDevice": "Remove {name}",
+      "deviceNotFound": "No matching device for “{code}” in this inspection type.",
+      "deviceAlreadyListed": "{name} is already listed.",
+      "deviceCount": "{count, plural, one {One device} other {# devices}}",
+      "defectCount": "{count, plural, one {One defect} other {# defects}}",
+      "allOk": "Set open points to OK",
+      "measured": "Measured value",
+      "open": "open",
+      "result": {
+        "ok": "OK",
+        "defect": "Defect",
+        "na": "n/a"
+      },
+      "defectHint": "A defect will be reported when you save.",
+      "draftRestored": "An unsaved inspection was restored. You need to add photos again.",
+      "draftDiscard": "Discard",
+      "pdf": "PDF",
+      "yearPdf": "Annual report {year} (PDF)",
+      "settingsLink": "Configure inspection types",
+      "due": {
+        "empty": "No recurring inspections for the devices of this group.",
+        "status": {
+          "defect": "defect",
+          "overdue": "overdue",
+          "due": "due soon",
+          "never": "never inspected",
+          "ok": "in order"
+        },
+        "last": "Last passed: {date}",
+        "failed": "Failed on {date}",
+        "next": "Due on {date}",
+        "all": "All"
+      },
+      "settings": {
+        "intro": "Inspection types of this group. A device type belongs to an inspection type as soon as it has at least one check point. Recorded inspections do not change.",
+        "name": "Name",
+        "interval": "Interval (months)",
+        "intervalHint": "Empty: not a recurring inspection",
+        "active": "Active",
+        "addType": "Add inspection type",
+        "removeType": "Remove inspection type",
+        "newType": "New inspection type",
+        "points": "Check points",
+        "point": "Check point",
+        "unit": "Unit",
+        "unitHint": "e.g. bar, only for measured values",
+        "addPoint": "Add check point",
+        "removePoint": "Remove check point {name}",
+        "save": "Save",
+        "saved": "The inspection types have been saved."
+      },
+      "export": {
+        "singleTitle": "Breathing apparatus inspection record",
+        "yearTitle": "Breathing apparatus inspections {year}",
+        "overview": "Overview per device",
+        "log": "Inspections by date",
+        "summary": "{inspections} inspections · {devices} inspected devices · {defects} with a defect",
+        "cellOk": "{count}× · last {date}",
+        "cellDefect": "{count}× · defect on {date}",
+        "defectsRemark": "Defect / remark",
+        "signature": "Signature {name}",
+        "photosOmitted": "{count} photos are not included in the printout."
+      },
+      "errors": {
+        "saveFailed": "Saving failed.",
+        "inspectorMissing": "Please enter who carried out the inspection.",
+        "devicesMissing": "Please add at least one device.",
+        "tooManyDevices": "Too many devices in one inspection.",
+        "deviceDuplicate": "A device is listed twice.",
+        "dateInvalid": "The date is invalid.",
+        "dateInFuture": "The date is in the future.",
+        "typeMissing": "This inspection type no longer exists.",
+        "geraetNotFound": "A device no longer exists.",
+        "deviceTypeNotCovered": "This inspection type has no check points for one of the device types.",
+        "pointsIncomplete": "Please rate every check point.",
+        "nothingInspected": "All check points of a device are set to “n/a”.",
+        "inspectionGone": "This inspection no longer exists.",
+        "typeNameMissing": "Every inspection type needs a name.",
+        "typeWithoutPoints": "Every inspection type needs at least one check point.",
+        "typeDuplicate": "An inspection type exists twice.",
+        "intervalInvalid": "The interval must be between 1 and 240 months.",
+        "yearInvalid": "The year is invalid.",
+        "uploadFailed": "A photo could not be uploaded.",
+        "notInGroup": "No access to this fire department.",
+        "notPermitted": "You need the role breathing apparatus officer in this group.",
+        "notLoggedIn": "Not signed in or not authorized."
+      }
     },
     "filter": {
       "einsatz": "Operation",
@@ -1273,6 +1384,7 @@
     "adminPermissions": "Permissions (migration)",
     "memberRoles": "Members and roles",
     "fuellprotokoll": "Filling log",
+    "atemschutzPruefungen": "Apparatus inspections",
     "sybos": "Sybos transfer",
     "personal": "Personnel",
     "ausrueckeordnung": "Dispatch order",
@@ -3928,6 +4040,7 @@
       "gruppenadmin": "Group admin",
       "geraetemeister": "Equipment officer",
       "bekleidungswart": "Clothing officer",
+      "atemschutzwart": "Breathing apparatus officer",
       "kostenersatz": "Cost recovery",
       "kennzeichenabfrage": "Licence plate lookup"
     }
@@ -5012,6 +5125,10 @@
         "name": "Clothing officer",
         "description": "Sees and manages the group's clothing: stock, issues, washes."
       },
+      "atemschutzwart": {
+        "name": "Breathing apparatus officer",
+        "description": "Records inspections of the breathing apparatus and configures the inspection types of the group."
+      },
       "kostenersatz": {
         "name": "Cost recovery",
         "description": "Creates cost recovery calculations for the group's operations and the billing of cylinder fillings."
@@ -5049,6 +5166,9 @@
       },
       "risikoobjekte": {
         "manage": "Manage high-risk sites and plans"
+      },
+      "atemschutz": {
+        "pruefen": "Record breathing apparatus inspections"
       }
     },
     "errors": {

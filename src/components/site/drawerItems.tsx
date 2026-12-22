@@ -9,6 +9,7 @@ import AirIcon from '@mui/icons-material/Air';
 import ApartmentIcon from '@mui/icons-material/Apartment';
 import ApiIcon from '@mui/icons-material/Api';
 import BadgeIcon from '@mui/icons-material/Badge';
+import FactCheckIcon from '@mui/icons-material/FactCheck';
 import FireTruckIcon from '@mui/icons-material/FireTruck';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
@@ -139,6 +140,7 @@ export function useDrawerItems(): {
   const canPersonalAdmin = useCanAny('personal.manage');
   const canGroupAdmin = useCanAny('gruppe.manage');
   const canBillAnyGroup = useCanAny('kostenersatz.use');
+  const canInspectAnyGroup = useCanAny('atemschutz.pruefen');
   const canBekleidung = useCanAny('bekleidung.read');
   const canKennzeichen = useCanAny('kennzeichen.query');
   const canKostenersatz = useCan(useFirecall().group, 'kostenersatz.use');
@@ -357,6 +359,13 @@ export function useDrawerItems(): {
           text: t('fuellprotokoll'),
           icon: <PropaneTankIcon />,
           href: '/atemschutz/fuellprotokoll',
+        },
+        {
+          // Like the filling log: device work without a firecall.
+          id: 'atemschutzPruefungen',
+          text: t('atemschutzPruefungen'),
+          icon: <FactCheckIcon />,
+          href: '/atemschutz/pruefungen',
         },
         {
           id: 'adminAtemschutz',
@@ -712,7 +721,7 @@ export function useDrawerItems(): {
       (isAdmin || !item.admin) &&
       (!item.fahrtenbuchAdmin || canFahrtenbuchAdmin) &&
       (!item.personalAdmin || canPersonalAdmin) &&
-      (!item.atemschutzAdmin || canGroupAdmin || canBillAnyGroup) &&
+      (!item.atemschutzAdmin || canGroupAdmin || canBillAnyGroup || canInspectAnyGroup) &&
       (!item.bekleidung || canBekleidung) &&
       (!item.kennzeichen || canKennzeichen) &&
       (!item.kostenersatz || canKostenersatz) &&
@@ -724,6 +733,7 @@ export function useDrawerItems(): {
       canPersonalAdmin,
       canGroupAdmin,
       canBillAnyGroup,
+      canInspectAnyGroup,
       canBekleidung,
       canKennzeichen,
       canKostenersatz,

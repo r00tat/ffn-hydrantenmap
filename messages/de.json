@@ -65,6 +65,7 @@
       "showInactive": "Ausgeschiedene anzeigen",
       "tabs": {
         "geraete": "Ausrüstung",
+        "pruefarten": "Prüfarten",
         "rechnung": "Rechnungen",
         "stammdaten": "Stammdaten"
       }
@@ -309,6 +310,116 @@
       "title": "Füllprotokoll",
       "group": "Gruppe",
       "gastHinweis": "Das Füllprotokoll ist den Mitgliedern der Feuerwehr vorbehalten."
+    },
+    "pruefung": {
+      "title": "Atemschutz-Prüfungen",
+      "tabs": {
+        "protokoll": "Protokoll",
+        "faelligkeit": "Fälligkeit"
+      },
+      "add": "Prüfung erfassen",
+      "edit": "Prüfung bearbeiten",
+      "delete": "Prüfung löschen",
+      "deleteConfirm": "Soll die {type} vom {date} wirklich gelöscht werden? Gemeldete Mängel bleiben bestehen.",
+      "empty": "Keine Prüfungen erfasst.",
+      "type": "Prüfart",
+      "typeLocked": "Die Prüfart steht fest, sobald ein Gerät eingetragen ist.",
+      "allTypes": "Alle Prüfarten",
+      "year": "Jahr",
+      "date": "Datum",
+      "inspector": "Geprüft von",
+      "remark": "Bemerkung",
+      "device": "Gerät",
+      "resultLabel": "Ergebnis",
+      "addDevice": "Gerät hinzufügen",
+      "addDeviceHint": "Scannen oder tippen, mit Enter übernehmen",
+      "removeDevice": "{name} entfernen",
+      "deviceNotFound": "Zu „{code}“ gibt es kein passendes Gerät für diese Prüfart.",
+      "deviceAlreadyListed": "{name} ist bereits eingetragen.",
+      "deviceCount": "{count, plural, one {Ein Gerät} other {# Geräte}}",
+      "defectCount": "{count, plural, one {Ein Mangel} other {# Mängel}}",
+      "allOk": "Offene Punkte i.O.",
+      "measured": "Messwert",
+      "open": "offen",
+      "result": {
+        "ok": "i.O.",
+        "defect": "Mangel",
+        "na": "entfällt"
+      },
+      "defectHint": "Beim Speichern wird dazu ein Mangel gemeldet.",
+      "draftRestored": "Eine nicht gespeicherte Prüfung wurde wiederhergestellt. Fotos musst du neu hinzufügen.",
+      "draftDiscard": "Verwerfen",
+      "pdf": "PDF",
+      "yearPdf": "Jahresbericht {year} (PDF)",
+      "settingsLink": "Prüfarten einstellen",
+      "due": {
+        "empty": "Keine wiederkehrenden Prüfungen für die Geräte dieser Gruppe.",
+        "status": {
+          "defect": "Mangel",
+          "overdue": "überfällig",
+          "due": "bald fällig",
+          "never": "noch nie geprüft",
+          "ok": "in Ordnung"
+        },
+        "last": "Zuletzt bestanden: {date}",
+        "failed": "Nicht bestanden am {date}",
+        "next": "Fällig am {date}",
+        "all": "Alle"
+      },
+      "settings": {
+        "intro": "Prüfarten dieser Gruppe. Ein Gerätetyp gehört zu einer Prüfart, sobald er mindestens einen Prüfpunkt hat. Bereits erfasste Prüfungen ändern sich nicht.",
+        "name": "Bezeichnung",
+        "interval": "Intervall (Monate)",
+        "intervalHint": "Leer: keine wiederkehrende Prüfung",
+        "active": "Aktiv",
+        "addType": "Prüfart hinzufügen",
+        "removeType": "Prüfart entfernen",
+        "newType": "Neue Prüfart",
+        "points": "Prüfpunkte",
+        "point": "Prüfpunkt",
+        "unit": "Einheit",
+        "unitHint": "z.B. bar, nur bei Messwerten",
+        "addPoint": "Prüfpunkt hinzufügen",
+        "removePoint": "Prüfpunkt {name} entfernen",
+        "save": "Speichern",
+        "saved": "Die Prüfarten sind gespeichert."
+      },
+      "export": {
+        "singleTitle": "Prüfprotokoll Atemschutz",
+        "yearTitle": "Atemschutz-Prüfungen {year}",
+        "overview": "Übersicht je Gerät",
+        "log": "Prüfungen nach Datum",
+        "summary": "{inspections} Prüfungen · {devices} geprüfte Geräte · {defects} mit Mangel",
+        "cellOk": "{count}× · zuletzt {date}",
+        "cellDefect": "{count}× · Mangel am {date}",
+        "defectsRemark": "Mangel / Bemerkung",
+        "signature": "Unterschrift {name}",
+        "photosOmitted": "{count} Fotos sind im Ausdruck nicht enthalten."
+      },
+      "errors": {
+        "saveFailed": "Speichern fehlgeschlagen.",
+        "inspectorMissing": "Bitte eintragen, wer geprüft hat.",
+        "devicesMissing": "Bitte mindestens ein Gerät eintragen.",
+        "tooManyDevices": "Zu viele Geräte in einer Prüfung.",
+        "deviceDuplicate": "Ein Gerät ist doppelt eingetragen.",
+        "dateInvalid": "Das Datum ist ungültig.",
+        "dateInFuture": "Das Datum liegt in der Zukunft.",
+        "typeMissing": "Diese Prüfart gibt es nicht mehr.",
+        "geraetNotFound": "Ein Gerät gibt es nicht mehr.",
+        "deviceTypeNotCovered": "Für einen Gerätetyp hat diese Prüfart keine Prüfpunkte.",
+        "pointsIncomplete": "Bitte jeden Prüfpunkt bewerten.",
+        "nothingInspected": "Bei einem Gerät sind alle Prüfpunkte auf „entfällt“ gesetzt.",
+        "inspectionGone": "Diese Prüfung gibt es nicht mehr.",
+        "typeNameMissing": "Jede Prüfart braucht eine Bezeichnung.",
+        "typeWithoutPoints": "Jede Prüfart braucht mindestens einen Prüfpunkt.",
+        "typeDuplicate": "Eine Prüfart ist doppelt vorhanden.",
+        "intervalInvalid": "Das Intervall muss zwischen 1 und 240 Monaten liegen.",
+        "yearInvalid": "Das Jahr ist ungültig.",
+        "uploadFailed": "Ein Foto konnte nicht hochgeladen werden.",
+        "notInGroup": "Kein Zugriff auf diese Feuerwehr.",
+        "notPermitted": "Dafür brauchst du die Rolle Atemschutzwart in dieser Gruppe.",
+        "notLoggedIn": "Nicht angemeldet oder nicht freigeschaltet."
+      }
     },
     "filter": {
       "einsatz": "Einsatz",
@@ -1273,6 +1384,7 @@
     "adminPermissions": "Berechtigungen (Migration)",
     "memberRoles": "Mitglieder und Rollen",
     "fuellprotokoll": "Füllprotokoll",
+    "atemschutzPruefungen": "Atemschutz-Prüfungen",
     "sybos": "Sybos-Übertrag",
     "personal": "Personal",
     "ausrueckeordnung": "Ausrückeordnung",
@@ -3928,6 +4040,7 @@
       "gruppenadmin": "Gruppen-Admin",
       "geraetemeister": "Gerätemeister",
       "bekleidungswart": "Bekleidungswart",
+      "atemschutzwart": "Atemschutzwart",
       "kostenersatz": "Kostenersatz",
       "kennzeichenabfrage": "Kennzeichenabfrage"
     }
@@ -5012,6 +5125,10 @@
         "name": "Bekleidungswart",
         "description": "Sieht und verwaltet die Bekleidung der Gruppe: Lagerstand, Ausgabe, Wäschen."
       },
+      "atemschutzwart": {
+        "name": "Atemschutzwart",
+        "description": "Erfasst Prüfungen der Atemschutzgeräte und stellt die Prüfarten der Gruppe ein."
+      },
       "kostenersatz": {
         "name": "Kostenersatz",
         "description": "Erstellt Kostenersatz-Berechnungen an Einsätzen der Gruppe und die Verrechnung der Flaschenfüllungen."
@@ -5049,6 +5166,9 @@
       },
       "risikoobjekte": {
         "manage": "Risikoobjekte und Pläne pflegen"
+      },
+      "atemschutz": {
+        "pruefen": "Atemschutz-Prüfungen erfassen"
       }
     },
     "errors": {

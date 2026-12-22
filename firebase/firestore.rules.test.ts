@@ -352,6 +352,20 @@ describe('Monitor-Links (monitorLink/{token})', () => {
   });
 });
 
+describe('Atemschutz inspections', () => {
+  const PATH = 'groups/ffnd/atemschutzPruefung/p1';
+
+  it('every member reads, other groups do not', async () => {
+    await assertSucceeds(read(db(USERS.mitglied), PATH));
+    await assertFails(read(db(USERS.fremd), PATH));
+  });
+
+  it('nobody but an admin writes directly', async () => {
+    await assertFails(write(db(USERS.mitglied), PATH));
+    await assertFails(write(db(USERS.gruppenadmin), PATH));
+  });
+});
+
 describe('Bekleidung (bekleidung.read)', () => {
   it.each(BEKLEIDUNG)('%s: Bekleidungswart und Gruppen-Admin lesen', async (c) => {
     await assertSucceeds(read(db(USERS.bekleidungswart), `groups/ffnd/${c}/d1`));

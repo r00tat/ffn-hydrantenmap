@@ -20,6 +20,7 @@ export const APP_SHELL_PAGES: readonly string[] = [
   '/tagebuch',
   '/atemschutz',
   '/atemschutz/fuellprotokoll',
+  '/atemschutz/pruefungen',
   '/atemschutz/verrechnung',
   '/atemschutzueberwachung',
   '/einsatzmittel',
