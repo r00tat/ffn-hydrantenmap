@@ -3,10 +3,10 @@ export const IOS_BUNDLE_ID = 'at.ffnd.einsatzkarte';
 
 /**
  * Team ID of the Apple Developer account, ten characters. Not a secret: it is
- * part of every signed app. Empty until the account exists, see
+ * part of every signed app. The Xcode project carries the same value, see
  * docs/ios-app.md.
  */
-export const APPLE_TEAM_ID: string = '';
+export const APPLE_TEAM_ID: string = 'HF2P6AC8KF';
 
 export interface AppleAppSiteAssociation {
   webcredentials: { apps: string[] };
