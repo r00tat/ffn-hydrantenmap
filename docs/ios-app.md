@@ -1,8 +1,8 @@
 # iOS-App
 
-Die iOS-App ist gebaut, aber **nicht veröffentlicht**: Es gibt noch keinen
-Apple-Developer-Account. Diese Datei beschreibt, wie sie aufgebaut ist, was sich
-gegenüber Android unterscheidet und welche Schritte sie aktiv schalten.
+Die iOS-App ist gebaut, aber noch **nicht veröffentlicht**. Diese Datei beschreibt,
+wie sie aufgebaut ist, was sich gegenüber Android unterscheidet und welche Schritte
+sie aktiv schalten.
 
 Wie auf Android ist die App eine Capacitor-Hülle, die ihre Seiten vom Server lädt
 (`server.url`). Nativ ist nur, was ein Browser nicht kann: Messgeräte über
@@ -52,6 +52,19 @@ man in den iOS-Einstellungen unter „FFN Einsatzkarte" ein oder im Simulator mi
 
 ```bash
 xcrun simctl spawn booted defaults write at.ffnd.einsatzkarte server_url_override https://einsatz-dev.ffnd.at
+```
+
+### Auf dem eigenen iPhone
+
+Dafür muss die Apple-ID des Teams in Xcode hinterlegt (Settings → Accounts) und am
+iPhone der Entwicklermodus eingeschaltet sein. Zertifikat und Profile legt Xcode
+selbst an, die Schritte unter [Aktivieren](#aktivieren) braucht es dafür nicht.
+
+```bash
+cd capacitor
+npm ci --ignore-scripts
+CAP_DIAGNOSTICS=1 npx cap sync ios
+open ios/App/App.xcodeproj   # Schema „App" und das iPhone wählen, dann ⌘R
 ```
 
 ## Was anders ist als auf Android
@@ -126,11 +139,12 @@ starten. Die Reihenfolge unten ist die nötige.
 
 ### 1. Account
 
-- [ ] Apple Developer Program beitreten (99 USD im Jahr). Als Organisation braucht
+- [x] Apple Developer Program beitreten (99 USD im Jahr). Als Organisation braucht
       es eine D-U-N-S-Nummer, dafür steht dann die Feuerwehr als Anbieter im Store.
       Apple erlässt gemeinnützigen Organisationen in manchen Ländern die Gebühr;
       ob das hier geht, vorher prüfen.
-- [ ] Team-ID in `APPLE_TEAM_ID` in [iosApp.ts](../src/common/iosApp.ts) eintragen.
+- [x] Team-ID in `APPLE_TEAM_ID` in [iosApp.ts](../src/common/iosApp.ts) und als
+      `DEVELOPMENT_TEAM` im Xcode-Projekt eintragen, ein Test hält beide gleich.
       Danach liefert der Server `/.well-known/apple-app-site-association` aus,
       Passkeys in der App hängen davon ab.
 
