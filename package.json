@@ -182,6 +182,9 @@
     "@grpc/grpc-js": "^1.14.6",
     "zod": "$zod",
     "glob": "14.0.7",
-    "cross-spawn": "^7.1.2"
+    "cross-spawn": "^7.1.2",
+    "@serwist/turbopack": {
+      "semver": "^7.8.6"
+    }
   }
 }
