@@ -59,7 +59,7 @@
     "@google-cloud/secret-manager": "^8.1.0",
     "@google-cloud/text-to-speech": "^7.3.0",
     "@google-cloud/vertexai": "^1.12.0",
-    "@googleapis/drive": "^27.1.0",
+    "@googleapis/drive": "^28.0.0",
     "@googleapis/gmail": "^22.2.0",
     "@googleapis/sheets": "^18.3.0",
     "@mapbox/togeojson": "^0.16.2",
