@@ -1861,6 +1861,17 @@ export function buildDruckabfrage(
 }
 
 /**
+ * Whether a report with exactly this time (milliseconds included) is already
+ * recorded. Requests of the watch may arrive on two ways (docs/wear-os.md).
+ */
+export function hasReportAt(
+  trupp: Pick<AtemschutzTrupp, 'abfragen'>,
+  zeitpunkt: string,
+): boolean {
+  return !!trupp.abfragen?.some((a) => a.zeitpunkt === zeitpunkt);
+}
+
+/**
  * Eine erfasste Meldung korrigieren.
  *
  * Gebaut wie eine neue Meldung aus der Eingabe des Dialogs — was dort geleert

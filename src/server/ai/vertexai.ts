@@ -1,6 +1,13 @@
 import 'server-only';
 
-import { SchemaType, VertexAI } from '@google-cloud/vertexai';
+import {
+  SchemaType,
+  VertexAI,
+  type Content,
+  type GenerateContentResponse,
+  type GenerationConfig,
+  type Tool,
+} from '@google-cloud/vertexai';
 import { GEMINI_MODEL } from '../../common/ai';
 import { getGcpProjectId } from '../firebase/project';
 
@@ -137,6 +144,31 @@ async function getGeminiModel() {
       responseSchema: einsatzResponseSchema,
     },
   });
+}
+
+export interface AssistantModelRequest {
+  systemInstruction: string;
+  contents: Content[];
+  tools: Tool[];
+}
+
+/** One call of the assistant's model. Short thinking, as in the browser. */
+export async function generateAssistantContent({
+  systemInstruction,
+  contents,
+  tools,
+}: AssistantModelRequest): Promise<GenerateContentResponse> {
+  const model = (await getVertexAI()).getGenerativeModel({
+    model: GEMINI_MODEL,
+    // The SDK passes the field on, its types just do not know it yet.
+    generationConfig: { thinkingConfig: { thinkingLevel: 'LOW' } } as GenerationConfig,
+  });
+  const { response } = await model.generateContent({
+    systemInstruction: { role: 'system', parts: [{ text: systemInstruction }] },
+    contents,
+    tools,
+  });
+  return response;
 }
 
 /**

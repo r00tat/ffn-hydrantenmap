@@ -52,6 +52,12 @@ describe('createServerToolDeps', () => {
     expect(d.lastCreatedItem).toBeNull();
   });
 
+  it('uses the position of the user if the caller knows it', async () => {
+    const userPosition = { lat: 47.9, lng: 16.8 };
+    const origin = await deps({ userPosition }).resolveOrigin({ type: 'userPosition' });
+    expect(origin).toMatchObject({ ...userPosition, type: 'userPosition' });
+  });
+
   it('löst auto auf den Einsatzort auf, weil es keinen Standort gibt', async () => {
     const origin = await deps().resolveOrigin({ type: 'auto' });
     expect(origin).toMatchObject({

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef } from 'react';
 import {
   ATEMSCHUTZ_TRUPP_COLLECTION_ID,
+  hasReportAt,
   MAX_DRUCK_BAR,
   rueckkehrPatch,
   truppLabel,
@@ -145,7 +146,9 @@ export default function useAtemschutzWidgetAction() {
           if (fehler.length > 0) {
             throw new Error(tw('atemschutz.druckInvalid', { max: MAX_DRUCK_BAR }));
           }
-          await run.druckabfrage(trupp, input);
+          // The watch falls back to the server when this page answers late
+          // (docs/wear-os.md); the report must not be recorded twice.
+          if (!hasReportAt(trupp, zeitpunkt)) await run.druckabfrage(trupp, input);
           break;
         }
         case 'abmarsch':

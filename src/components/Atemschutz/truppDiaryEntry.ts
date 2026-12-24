@@ -1,3 +1,4 @@
+import type { useTranslations } from 'next-intl';
 import type {
   AtemschutzTrupp,
   Druckabfrage,
@@ -44,6 +45,38 @@ export interface TruppDiaryLabels {
   abmarschdruck: (bar: number) => string;
   /** „Einsatzdauer: 22 min" */
   einsatzdauer: (minuten: number) => string;
+}
+
+/** The labels from the message catalog, for the page and for the server. */
+export function truppDiaryLabels(
+  t: ReturnType<typeof useTranslations<'atemschutz'>>,
+): TruppDiaryLabels {
+  return {
+    auftrag: ({ trupp: name, auftrag, ziel }) =>
+      auftrag && ziel
+        ? t('tagebuch.auftragMitZiel', { trupp: name, auftrag, ziel })
+        : auftrag
+          ? t('tagebuch.auftragNurAuftrag', { trupp: name, auftrag })
+          : ziel
+            ? t('tagebuch.auftragNurZiel', { trupp: name, ziel })
+            : t('tagebuch.auftragOhne', { trupp: name }),
+    amZiel: ({ trupp: name, ziel }) =>
+      ziel
+        ? t('tagebuch.amZielMitZiel', { trupp: name, ziel })
+        : t('tagebuch.amZielOhne', { trupp: name }),
+    rueckzug: ({ trupp: name }) => t('tagebuch.rueckzug', { trupp: name }),
+    rueckkehr: ({ trupp: name, einheit }) =>
+      einheit
+        ? t('tagebuch.rueckkehrMitEinheit', { trupp: name, einheit })
+        : t('tagebuch.rueckkehrOhne', { trupp: name }),
+    meldung: ({ trupp: name, text }) =>
+      text
+        ? t('tagebuch.meldung', { trupp: name, text })
+        : t('tagebuch.meldungOhneText', { trupp: name }),
+    druck: (bar) => t('tagebuch.druck', { druck: bar }),
+    abmarschdruck: (bar) => t('tagebuch.abmarschdruck', { druck: bar }),
+    einsatzdauer: (minuten) => t('tagebuch.einsatzdauer', { minuten }),
+  };
 }
 
 export interface TruppDiaryInput {
