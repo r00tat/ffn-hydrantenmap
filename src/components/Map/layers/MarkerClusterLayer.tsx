@@ -3,9 +3,12 @@ import {
   LeafletContextInterface,
 } from '@react-leaflet/core';
 import L from 'leaflet';
-import { MarkerClusterGroup } from 'leaflet.markercluster';
+import {
+  MarkerCluster,
+  MarkerClusterGroup,
+  type MarkerClusterGroupOptions,
+} from 'leaflet.markercluster';
 import { LayerGroupProps } from 'react-leaflet';
-import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { escapeHtml } from '../../../common/html';
 
@@ -122,7 +125,7 @@ function bindPermanentTooltips(instance: any, direction: string) {
 }
 
 /** Resolve clusterMode preset to MarkerClusterGroup options */
-const CLUSTER_PRESETS: Record<string, Record<string, unknown>> = {
+const CLUSTER_PRESETS: Record<ClusterMode, Partial<MarkerClusterGroupOptions>> = {
   normal: { maxClusterRadius: 60 },
   wenig: { maxClusterRadius: 30 },
   viel: { maxClusterRadius: 120 },
@@ -133,7 +136,14 @@ function createMarkerClusterLayer(
   ctx: LeafletContextInterface
 ) {
   const clusterOptions = CLUSTER_PRESETS[clusterMode || 'normal'] || {};
-  const instance = new MarkerClusterGroup(clusterOptions);
+  const cluster = new MarkerClusterGroup({
+    ...clusterOptions,
+    // The default "N markers" is English; the count alone fits every language.
+    clusterLabel: (cluster: MarkerCluster) => `${cluster.getChildCount()}`,
+  });
+  // The plugin's types extend the generics of Leaflet 2, which @types/leaflet 1.9
+  // does not know. The inherited Leaflet methods are therefore missing there.
+  const instance = cluster as unknown as L.FeatureGroup;
 
   if (summaryPosition === 'hover') {
     instance.on('clustermouseover', (event: L.LeafletEvent) => {
@@ -155,7 +165,7 @@ function createMarkerClusterLayer(
 }
 
 const MarkerClusterLayer = createLayerComponent<
-  MarkerClusterGroup,
+  L.FeatureGroup,
   MarkerClusterLayerOptions
 >(createMarkerClusterLayer);
 

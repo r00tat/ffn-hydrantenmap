@@ -47,3 +47,9 @@ updates:
       # https://github.com/vitest-dev/vitest/pull/11300
       - dependency-name: 'jsdom'
         versions: ['>=30.1.0']
+      # typescript-eslint unterstützt TypeScript 7 noch nicht (Peer-Range
+      # <6.1.0), das Linten bricht damit ab. Der Typecheck läuft bereits über den
+      # Alias typescript7. Pin auflösen, sobald typescript-eslint so weit ist:
+      # docs/build-und-toolchain.md
+      - dependency-name: 'typescript'
+        versions: ['>=7.0.0']
