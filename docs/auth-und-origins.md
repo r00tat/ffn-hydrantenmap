@@ -301,10 +301,26 @@ freigeschaltet sind. Deshalb prüft die Server-Action
   Benutzer noch anmelden und es wiederholen.
 - **Abgelehnt** werden Einsatz-Gäste, weil sich mehrere Personen den Zugang teilen,
   und Administratoren, damit die App nicht versehentlich den letzten verliert.
-- **Keine Wiederkehr:** Das Sitzungs-Cookie überlebt das Konto. Bevor
-  `autoProvisionInternalUser` ein Benutzerdokument anlegt, prüft es deshalb, ob es
-  die Firebase-Anmeldung noch gibt.
+- **Keine Wiederkehr:** Das Sitzungs-Cookie überlebt das Konto. Vor der
+  automatischen Freischaltung fragt `hasVerifiedInternalEmail` das Firebase-Konto ab
+  und scheitert, wenn es nicht mehr existiert.
 - **Apple-Zugriff widerrufen:** Apple verlangt das beim Löschen, und es braucht einen
   frischen Code. Verknüpfte Benutzer bestätigen in der iOS-App daher noch einmal mit
   Apple. Schließen sie den Dialog, wird nichts gelöscht; scheitert nur der Widerruf,
   wird das Konto trotzdem gelöscht. Im Web und auf Android entfällt der Widerruf.
+
+## Automatische Freischaltung interner Benutzer
+
+Wer sich mit einer Adresse der eigenen Domains anmeldet (`INTERNAL_EMAIL_DOMAINS`),
+bekommt beim ersten Mal ein Benutzerdokument und die Mitgliedschaft in `ffnd`,
+aber nur mit **bestätigter E-Mail-Adresse**
+([verifiedInternalEmail.ts](../src/server/auth/verifiedInternalEmail.ts)). Die
+Domain allein belegt nichts, weil sich jeder mit jeder Adresse registrieren kann.
+
+- **Das Firebase-Konto entscheidet, nicht das ID-Token.** Ein Token von vor der
+  Bestätigung meldet noch bis zu einer Stunde „nicht bestätigt".
+- **Google und E-Mail-Link** bestätigen die Adresse von selbst. Wer sich mit Passwort
+  registriert, bekommt eine Mail. Ist sie verloren, bestätigt auch „Passwort
+  vergessen" die Adresse.
+- **Ein bestehendes Benutzerdokument hat Vorrang.** Wer schon freigeschaltet ist,
+  behält den Zugang auch ohne bestätigte Adresse.
