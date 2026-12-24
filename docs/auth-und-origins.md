@@ -263,3 +263,19 @@ Eine Anzeige in der Oberfläche gibt es dafür bewusst nicht — der Logout
 navigiert unmittelbar danach auf `/login` und verwirft dabei jeden Zustand, der
 sie tragen könnte. Die Absicherung ist die dauerhafte Sperre, die Meldung ist
 für die Fehlersuche.
+
+## Automatische Freischaltung interner Benutzer
+
+Wer sich mit einer Adresse der eigenen Domains anmeldet (`INTERNAL_EMAIL_DOMAINS`),
+bekommt beim ersten Mal ein Benutzerdokument und die Mitgliedschaft in `ffnd`,
+aber nur mit **bestätigter E-Mail-Adresse**
+([verifiedInternalEmail.ts](../src/server/auth/verifiedInternalEmail.ts)). Die
+Domain allein belegt nichts, weil sich jeder mit jeder Adresse registrieren kann.
+
+- **Das Firebase-Konto entscheidet, nicht das ID-Token.** Ein Token von vor der
+  Bestätigung meldet noch bis zu einer Stunde „nicht bestätigt".
+- **Google und E-Mail-Link** bestätigen die Adresse von selbst. Wer sich mit Passwort
+  registriert, bekommt eine Mail. Ist sie verloren, bestätigt auch „Passwort
+  vergessen" die Adresse.
+- **Ein bestehendes Benutzerdokument hat Vorrang.** Wer schon freigeschaltet ist,
+  behält den Zugang auch ohne bestätigte Adresse.

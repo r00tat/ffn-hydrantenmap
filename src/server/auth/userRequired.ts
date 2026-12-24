@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server';
 import { ApiException } from '../../app/api/errors';
 import { firestore, firebaseAuth } from '../firebase/admin';
 import { USER_COLLECTION_ID } from '../../components/firebase/firestore';
-import { isInternalEmail } from '../../common/internalDomains';
+import { hasVerifiedInternalEmail } from './verifiedInternalEmail';
 
 const userRequired = async (req: NextRequest): Promise<DecodedIdToken> => {
   const authorization = req.headers.get('authorization');
@@ -35,9 +35,9 @@ const userRequired = async (req: NextRequest): Promise<DecodedIdToken> => {
       }
       return decodedToken;
     }
-    // No user doc yet: internal users are auto-provisioned on first login,
-    // so allow them through. Everyone else is unauthorized.
-    if (isInternalEmail(decodedToken.email)) {
+    // No user doc yet: internal users with a confirmed address are
+    // auto-provisioned on first login, so allow them through. Everyone else is unauthorized.
+    if (await hasVerifiedInternalEmail(decodedToken.sub, decodedToken.email)) {
       return decodedToken;
     }
     throw new ApiException('your user is not authorized', { status: 403 });

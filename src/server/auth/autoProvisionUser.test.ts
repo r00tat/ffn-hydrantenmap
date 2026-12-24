@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { userGetMock, userSetMock, recomputeMock, writeUserRolesMock, claimsMock } =
+const { userGetMock, userSetMock, recomputeMock, writeUserRolesMock, claimsMock, getUserMock } =
   vi.hoisted(() => ({
     userGetMock: vi.fn(),
     userSetMock: vi.fn(),
     recomputeMock: vi.fn(),
     writeUserRolesMock: vi.fn(),
     claimsMock: vi.fn(),
+    getUserMock: vi.fn(),
   }));
 
 vi.mock('server-only', () => ({}));
@@ -14,7 +15,7 @@ vi.mock('../firebase/admin', () => ({
   firestore: {
     collection: () => ({ doc: () => ({ get: userGetMock, set: userSetMock }) }),
   },
-  firebaseAuth: { setCustomUserClaims: claimsMock },
+  firebaseAuth: { setCustomUserClaims: claimsMock, getUser: getUserMock },
 }));
 vi.mock('./userRoles', () => ({
   recomputeUserPermissions: (uid: string) => recomputeMock(uid),
@@ -23,7 +24,7 @@ vi.mock('./userRoles', () => ({
 }));
 
 import { ROLES_CATALOG_VERSION } from '../../common/permissions';
-import { getUserSessionData } from './autoProvisionUser';
+import { ensureUserProvisioned, getUserSessionData } from './autoProvisionUser';
 import { UserSessionCache, userSessionCache } from './userSessionCache';
 
 describe('UserSessionCache', () => {
@@ -137,6 +138,10 @@ describe('autoProvisionInternalUser', () => {
     vi.clearAllMocks();
     userGetMock.mockResolvedValue({ exists: false });
     writeUserRolesMock.mockResolvedValue({ ffnd: [] });
+    getUserMock.mockResolvedValue({
+      email: 'neu@ff-neusiedlamsee.at',
+      emailVerified: true,
+    });
   });
 
   it('legt interne Benutzer als Mitglied von ffnd über den Rollen-Schreibweg an', async () => {
@@ -160,5 +165,33 @@ describe('autoProvisionInternalUser', () => {
       groups: ['allUsers', 'ffnd'],
       groupRoles: { ffnd: [] },
     });
+  });
+
+  it('does not approve an address that is not verified', async () => {
+    getUserMock.mockResolvedValue({
+      email: 'neu@ff-neusiedlamsee.at',
+      emailVerified: false,
+    });
+
+    await ensureUserProvisioned('unverified', 'neu@ff-neusiedlamsee.at', 'Neu');
+    expect(
+      await getUserSessionData('unverified', 'neu@ff-neusiedlamsee.at', 'Neu'),
+    ).toBeUndefined();
+
+    expect(userSetMock).not.toHaveBeenCalled();
+    expect(writeUserRolesMock).not.toHaveBeenCalled();
+    expect(claimsMock).not.toHaveBeenCalled();
+  });
+
+  it('approves the user at the next sign-in once the address is verified', async () => {
+    getUserMock.mockResolvedValueOnce({
+      email: 'neu@ff-neusiedlamsee.at',
+      emailVerified: false,
+    });
+
+    await ensureUserProvisioned('confirmed-later', 'neu@ff-neusiedlamsee.at', 'Neu');
+    expect(writeUserRolesMock).not.toHaveBeenCalled();
+    await ensureUserProvisioned('confirmed-later', 'neu@ff-neusiedlamsee.at', 'Neu');
+    expect(writeUserRolesMock).toHaveBeenCalledOnce();
   });
 });
