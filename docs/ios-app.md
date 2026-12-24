@@ -273,6 +273,14 @@ Apple prüft je Version nur einen Build gleichzeitig. Wartet dort noch ein ander
 endet der Job mit einer Warnung, und man reicht den neuen Build später von Hand
 ein. Die Prüfung für den App Store löst der Job **nicht** aus.
 
+### Xcode-Version
+
+Beide iOS-Workflows laufen auf dem Runner `xcode-27`. Ab April 2027 nimmt Apple nur
+noch Builds mit dem iOS-27-SDK an (Meldung ITMS-90725), und `macos-latest` bringt
+nur Xcode 26 mit. Das Label ist an die Hauptversion gebunden: Verlangt Apple das
+nächste SDK, muss man es in [ios-ci.yml](../.github/workflows/ios-ci.yml) und
+[ios-release.yml](../.github/workflows/ios-release.yml) von Hand anheben.
+
 ### Wann ein Mac läuft
 
 Mac-Runner sind knapp und langsam, deshalb starten sie nur bei Änderungen an der
