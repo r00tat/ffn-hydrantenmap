@@ -259,3 +259,35 @@ iOS erlaubt nur Zahlen in der Version. Ein Release `v3.4.0` wird zu `3.4.0`, ein
 Build von `main` danach zur nächsten Patch-Version `3.4.1`, weil Apple eine
 veröffentlichte Version für weitere Builds sperrt. Die Build-Nummer besteht aus
 Commit-Zähler, Laufnummer und Versuch.
+
+### Externe Tester
+
+Nach dem Upload wartet der Job „Publish to external testers", bis Apple den Build
+verarbeitet hat, ordnet ihn der TestFlight-Gruppe **Extern** zu und reicht ihn zur
+**Beta-Prüfung** ein ([distribute.ts](../src/server/testflight/distribute.ts)).
+Externe Tester bekommen ihn erst nach Apples Freigabe. Der Text „Zu testen" ist
+derselbe wie „Was ist neu" im Play Store. Die interne Gruppe erhält jeden Build
+automatisch.
+
+Apple prüft je Version nur einen Build gleichzeitig. Wartet dort noch ein anderer,
+endet der Job mit einer Warnung, und man reicht den neuen Build später von Hand
+ein. Die Prüfung für den App Store löst der Job **nicht** aus.
+
+### Wann ein Mac läuft
+
+Mac-Runner sind knapp und langsam, deshalb starten sie nur bei Änderungen an der
+iOS-App. Als solche zählt alles unter `capacitor/` außer `capacitor/android/` und
+`capacitor/build.sh`.
+
+- **Pull Request:** [ios-ci.yml](../.github/workflows/ios-ci.yml) bildet eine
+  Prüfsumme über diese Dateien. Lief der Build im selben PR mit genau diesem Stand
+  schon durch, wird er übersprungen, etwa wenn ein weiterer Push nur die Web-App
+  betrifft.
+- **Release:** Hat sich seit dem vorigen Release-Tag nichts an der iOS-App
+  geändert, entsteht kein neuer Build. In TestFlight und im Store fehlen dann
+  Versionsnummern, das ist zulässig.
+- **Von Hand:** Ein manueller Lauf baut immer. Schlug der Build eines Releases
+  fehl, holt man ihn mit dessen Versionsnummer nach:
+  `gh workflow run ios-release.yml --ref v3.4.0`. Das ist wichtig, weil das
+  nächste Release nur mit diesem Tag vergleicht und die Änderung sonst nicht
+  mehr bemerkt.

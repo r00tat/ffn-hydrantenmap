@@ -6,7 +6,9 @@ on:
   pull_request:
     paths:
       - "capacitor/**"
+      # Android only, the iOS app does not use these.
       - "!capacitor/android/**"
+      - "!capacitor/build.sh"
       - ".github/workflows/ios-ci.yml"
 
 permissions:
@@ -17,9 +19,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The path filter above looks at the whole pull request, so every push to it
+  # would start the Mac again, even one that only touches the web app. This job
+  # compares the content of the iOS files with the last state that passed.
+  changes:
+    name: "Check for iOS changes"
+    if: vars.IOS_BUILD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      key: ${{ steps.content.outputs.key }}
+      verified: ${{ steps.verified.outputs.cache-hit }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Hash the iOS files
+        id: content
+        run: |
+          set -euo pipefail
+          HASH=$(git ls-files --stage -- capacitor .github/workflows/ios-ci.yml \
+            ':!capacitor/android' ':!capacitor/build.sh' | sha256sum | cut -d' ' -f1)
+          echo "key=ios-verified-${HASH}" >> "$GITHUB_OUTPUT"
+
+      - name: Look for a successful build of the same files
+        id: verified
+        uses: actions/cache/restore@v6
+        with:
+          path: .ios-verified
+          key: ${{ steps.content.outputs.key }}
+          lookup-only: true
+
   build:
     name: "Build iOS App"
-    if: vars.IOS_BUILD_ENABLED == 'true'
+    needs: changes
+    if: needs.changes.outputs.verified != 'true'
     runs-on: macos-latest
     timeout-minutes: 60
 
@@ -50,3 +85,13 @@ jobs:
       - name: Build for the simulator (unsigned)
         working-directory: capacitor
         run: npm run build:ios
+
+      # Only reached when everything above passed.
+      - name: Remember the verified state
+        run: touch .ios-verified
+
+      - name: Save the verified state
+        uses: actions/cache/save@v6
+        with:
+          path: .ios-verified
+          key: ${{ needs.changes.outputs.key }}
