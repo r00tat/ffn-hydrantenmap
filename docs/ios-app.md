@@ -77,6 +77,9 @@ open ios/App/App.xcodeproj   # Schema „App" und das iPhone wählen, dann ⌘R
 - **Einstellungen** (Server-URL, selbstsignierte Zertifikate) liegen in den
   iOS-Einstellungen statt in einer eigenen Seite. Selbstsignierte Zertifikate
   gelten nur für `nip.io` und `localhost`, nie für `ffnd.at`.
+- **Die Seite reicht bis zum unteren Bildschirmrand**, der Home-Balken liegt darüber.
+  Sonst bliebe dort ein leerer Streifen. Feste Knöpfe brauchen deshalb mindestens
+  16 px Abstand nach unten.
 - **Berechtigungen fragt iOS genau einmal.** Eine Ablehnung ist sofort
   `permanentlyDenied` und führt in die Einstellungen.
 - **Anheften geht über das Schnellstart-Widget.** iOS lässt Apps keine Symbole auf
