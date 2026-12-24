@@ -4,7 +4,6 @@ import { getTranslations } from 'next-intl/server';
 import { isTruthy } from '../common/boolish';
 import { guestCanWrite } from '../common/firecallGuest';
 import { shareLinkStatus } from '../common/firecallShareLink';
-import { isInternalEmail } from '../common/internalDomains';
 import type { GroupRoles } from '../common/permissions';
 import {
   Firecall,
@@ -19,6 +18,7 @@ import {
   ensureUserProvisioned,
   getUserSessionData,
 } from '../server/auth/autoProvisionUser';
+import { hasVerifiedInternalEmail } from '../server/auth/verifiedInternalEmail';
 
 export async function checkFirebaseToken(token: string) {
   // checkRevoked: reject tokens of disabled/revoked users immediately
@@ -39,9 +39,12 @@ export async function checkFirebaseToken(token: string) {
         status: 403,
       });
     }
-  } else if (!isInternalEmail(decodedToken.email)) {
-    // No user doc yet and not an internal user: not authorized. Internal users
-    // without a doc are allowed here and auto-provisioned right after sign-in.
+  } else if (
+    !(await hasVerifiedInternalEmail(decodedToken.sub, decodedToken.email))
+  ) {
+    // No user doc yet and not a confirmed internal user: not authorized.
+    // Confirmed internal users without a doc are allowed here and
+    // auto-provisioned right after sign-in.
     throw new ApiException('your user is not authorized', {
       status: 403,
     });

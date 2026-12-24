@@ -14,6 +14,7 @@ import { USER_COLLECTION_ID } from '../../components/firebase/firestore';
 import { firebaseAuth, firestore } from '../firebase/admin';
 import { recomputeUserPermissions, writeUserRoles } from './userRoles';
 import { userSessionCache } from './userSessionCache';
+import { hasVerifiedInternalEmail } from './verifiedInternalEmail';
 
 const DEFAULT_INTERNAL_GROUP = 'ffnd';
 const DEFAULT_FEUERWEHR = 'neusiedl';
@@ -37,8 +38,10 @@ export interface AutoProvisionedUser {
  * Auto-provision a user with @ff-neusiedlamsee.at email address.
  * Creates their Firestore document with authorization and FFND group membership,
  * and sets Firebase custom claims for immediate Firestore rules access.
+ *
+ * Callers check `hasVerifiedInternalEmail` first.
  */
-export async function autoProvisionInternalUser(
+async function autoProvisionInternalUser(
   uid: string,
   email: string,
   displayName?: string | null
@@ -122,6 +125,11 @@ export async function ensureUserProvisioned(
     return;
   }
 
+  // The address must be confirmed as well
+  if (!(await hasVerifiedInternalEmail(uid, email))) {
+    return;
+  }
+
   await autoProvisionInternalUser(uid, email!, displayName);
   userSessionCache.markKnownUser(uid);
 }
@@ -178,7 +186,7 @@ export async function getUserSessionData(
   }
 
   // Auto-provision internal users (fallback if not done in authorize)
-  if (isInternalEmail(email)) {
+  if (await hasVerifiedInternalEmail(uid, email)) {
     const result = await autoProvisionInternalUser(uid, email!, displayName);
     userSessionCache.set(uid, result);
     return result;

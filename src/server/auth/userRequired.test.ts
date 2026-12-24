@@ -3,8 +3,9 @@ import { NextRequest } from 'next/server';
 
 vi.mock('server-only', () => ({}));
 
-const { verifyIdToken, docGet, setUserDoc } = vi.hoisted(() => {
+const { verifyIdToken, getUser, docGet, setUserDoc } = vi.hoisted(() => {
   const verifyIdToken = vi.fn();
+  const getUser = vi.fn();
   let userDoc: { exists: boolean; data: () => unknown } = {
     exists: false,
     data: () => undefined,
@@ -12,6 +13,7 @@ const { verifyIdToken, docGet, setUserDoc } = vi.hoisted(() => {
   const docGet = vi.fn(async () => userDoc);
   return {
     verifyIdToken,
+    getUser,
     docGet,
     setUserDoc: (doc: { exists: boolean; data: () => unknown }) => {
       userDoc = doc;
@@ -20,7 +22,7 @@ const { verifyIdToken, docGet, setUserDoc } = vi.hoisted(() => {
 });
 
 vi.mock('../firebase/admin', () => ({
-  firebaseAuth: { verifyIdToken },
+  firebaseAuth: { verifyIdToken, getUser },
   firestore: {
     collection: () => ({ doc: () => ({ get: docGet }) }),
   },
@@ -65,10 +67,17 @@ describe('userRequired', () => {
       sub: 'u1',
       email: 'someone@ffnd.at',
     });
+    getUser.mockResolvedValue({ email: 'someone@ffnd.at', emailVerified: true });
     setUserDoc({ exists: false, data: () => undefined });
     await expect(userRequired(reqWith('Bearer tok'))).resolves.toMatchObject({
       sub: 'u1',
     });
+  });
+
+  it('rejects an internal user without a doc whose address is not verified', async () => {
+    verifyIdToken.mockResolvedValue({ sub: 'u1', email: 'someone@ffnd.at' });
+    getUser.mockResolvedValue({ email: 'someone@ffnd.at', emailVerified: false });
+    await expect(userRequired(reqWith('Bearer tok'))).rejects.toBeTruthy();
   });
 
   it('rejects an external user without a doc', async () => {
