@@ -59,7 +59,8 @@ jobs:
     name: "Build & Upload to TestFlight"
     needs: changes
     if: needs.changes.outputs.changed == 'true'
-    runs-on: macos-latest
+    # Apple requires the iOS 27 SDK from April 2027; macos-latest has Xcode 26.
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
