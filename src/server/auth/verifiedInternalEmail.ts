@@ -10,7 +10,8 @@ import { firebaseAuth } from '../firebase/admin';
  *
  * The account record decides, not the ID token: a token issued before the
  * confirmation says "not verified" for up to an hour. `email` only saves the
- * lookup for external addresses. Throws if the account does not exist.
+ * lookup for external addresses. Throws if the account does not
+ * exist, so a session that outlives its account cannot bring the user back.
  */
 export async function hasVerifiedInternalEmail(
   uid: string,

@@ -2036,6 +2036,9 @@
     "noVehicles": "Für diese Gruppe sind keine aktiven Fahrzeuge hinterlegt."
   },
   "login": {
+    "signInWithGoogle": "Mit Google anmelden",
+    "signInWithApple": "Mit Apple anmelden",
+    "accountExists": "Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich wie bisher an und verknüpfe Apple dann in deinem Profil.",
     "pageTitle": "Login",
     "stepAuthenticating": "Anmeldung wird durchgeführt",
     "stepVerifying": "Anmeldung wird verifiziert",
@@ -2051,6 +2054,28 @@
     "signInFailed": "Anmeldung fehlgeschlagen"
   },
   "profile": {
+    "apple": {
+      "title": "Mit Apple anmelden",
+      "description": "Verknüpfe dein Konto mit Apple, um dich künftig auch damit anzumelden.",
+      "link": "Mit Apple verknüpfen",
+      "linked": "Dein Konto ist mit Apple verknüpft.",
+      "error": "Verknüpfen fehlgeschlagen. Vielleicht gehört dieser Apple-Account schon zu einem anderen Konto."
+    },
+    "deleteAccount": {
+      "title": "Konto löschen",
+      "open": "Konto löschen …",
+      "removed": "Dein Konto wird sofort und endgültig gelöscht, auf allen Geräten: Anmeldung, Profil mit Berechtigungen, Einstellungen, Passkeys, Widgets und verbundene Anwendungen.",
+      "kept": "Erhalten bleibt, was du für die Feuerwehr eingetragen hast, samt deinem Namen: etwa Einsatztagebuch, Fahrtenbuch, Atemschutz, Bekleidung, Personalliste und Fehlermeldungen.",
+      "confirmLabel": "Zum Bestätigen {word} eingeben",
+      "confirmWord": "LÖSCHEN",
+      "confirm": "Endgültig löschen",
+      "cancel": "Abbrechen",
+      "errors": {
+        "guest": "Ein Gastzugang gehört zum Einsatz und lässt sich hier nicht löschen.",
+        "admin": "Administratoren können ihr Konto nicht selbst löschen. Lass dir zuerst die Administratorrechte entziehen.",
+        "failed": "Das Konto konnte nicht gelöscht werden. Bitte versuche es noch einmal."
+      }
+    },
     "pageTitle": "Profil",
     "welcome": "Willkommen {name} ({email})!",
     "logout": "Logout",

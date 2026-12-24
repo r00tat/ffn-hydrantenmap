@@ -157,11 +157,14 @@ Unter „Certificates, Identifiers & Profiles":
 
 - [ ] App Group `group.at.ffnd.einsatzkarte`
 - [ ] App-ID `at.ffnd.einsatzkarte` mit App Groups, Push Notifications, Associated
-      Domains, App Attest und Time Sensitive Notifications
+      Domains, App Attest, Time Sensitive Notifications und Sign in with Apple.
+      Nach jeder Änderung hier das Profil neu erzeugen und das Secret ersetzen,
+      sonst scheitert das Signieren.
 - [ ] App-ID `at.ffnd.einsatzkarte.widgets` mit App Groups
 - [ ] Zertifikat „Apple Distribution", als `.p12` mit Passwort exportieren
 - [ ] je App-ID ein Provisioning Profile „App Store Connect"
 - [ ] APNs-Schlüssel (`.p8`)
+- [ ] Schlüssel „Sign in with Apple" (`.p8`) für die App-ID der App
 
 ### 3. Firebase
 
@@ -174,6 +177,10 @@ Secret (Schritt 5).
 - [ ] Projekteinstellungen → Allgemein: Team-ID an der iOS-App eintragen
 - [ ] App Check → App Attest für die iOS-App einschalten. Vor einer Erzwingung für
       Firestore müssen dort gültige Anfragen von iOS zu sehen sein.
+- [ ] Authentication → Anmeldemethode → Apple einschalten. Services-ID bleibt
+      leer, die braucht nur das Web. Unter „OAuth-Codefluss" Team-ID,
+      Schlüssel-ID und privaten Schlüssel eintragen: Ohne sie lässt sich der
+      Zugriff beim Löschen des Kontos nicht widerrufen.
 - [ ] iOS-Key einschränken, siehe [api-keys.md](api-keys.md#ios-key)
 
 ### 4. App Store Connect
@@ -215,6 +222,10 @@ Das alles geht weder im Simulator noch ohne Account und ist **ungetestet**:
 - [ ] Widgets nach einer stillen Push-Nachricht
 - [ ] Atemschutzwarnung bei gesperrtem Bildschirm und im Fokus-Modus
 - [ ] Passkey-Anmeldung in der App
+- [ ] „Mit Apple anmelden": neues Konto, Verknüpfen im Profil, Abbrechen,
+      danach Live-Standort (native Sitzung)
+- [ ] Konto löschen mit Apple; die App fehlt danach in den iOS-Einstellungen
+      unter „Mit Apple anmelden"
 - [ ] App Attest: Schreibzugriffe der nativen Teile ohne Ablehnung
 - [ ] Kaltstart im Flugmodus, danach Reconnect
 
@@ -223,17 +234,18 @@ Das alles geht weder im Simulator noch ohne Account und ist **ungetestet**:
 Diese Punkte können zur Ablehnung führen und brauchen vor der Einreichung eine
 Entscheidung:
 
-- [ ] **4.8, Anmeldung:** Wer Google anbietet, muss in der Regel eine Alternative
+- [x] **4.8, Anmeldung:** Wer Google anbietet, muss in der Regel eine Alternative
       anbieten, die Name und E-Mail schützt, etwa „Mit Apple anmelden". Apps nur
-      für die eigene Organisation sind teils ausgenommen. „Mit Apple anmelden" ist
-      **nicht eingebaut**.
+      für die eigene Organisation sind teils ausgenommen. Eingebaut, siehe
+      [auth-und-origins.md](auth-und-origins.md#mit-apple-anmelden).
 - [ ] **4.2, Mindestfunktion:** Eine App, die nur eine Website zeigt, lehnt Apple
       ab. In den Prüfhinweisen Messgeräte, Widgets und Offline-Modus nennen.
 - [ ] **3.2, geschlossener Kreis:** Die App nützt nur freigeschalteten Benutzern.
       Zu klären ist, ob sie „nicht gelistet" erscheint oder über Apple Business
       Manager verteilt wird.
-- [ ] **5.1.1, Konto löschen:** Apps mit Registrierung brauchen das Löschen des
-      Kontos in der App.
+- [x] **5.1.1, Konto löschen:** Apps mit Registrierung brauchen das Löschen des
+      Kontos in der App. Eingebaut auf der Profilseite, siehe
+      [auth-und-origins.md](auth-und-origins.md#eigenes-konto-löschen).
 - [ ] Demo-Zugang mit Beispieldaten und Datenschutz-URL bereitstellen
 - [ ] Hintergrund-Standort und Bluetooth in den Prüfhinweisen begründen
 
