@@ -8,7 +8,9 @@ on:
     branches: [ main ]
     paths:
       - "capacitor/**"
+      # Android only, the iOS app does not use these.
       - "!capacitor/android/**"
+      - "!capacitor/build.sh"
       - ".github/workflows/ios-release.yml"
   release:
     types: [ published ]
@@ -22,13 +24,48 @@ permissions:
   contents: read
 
 jobs:
+  # Most releases only change the web app, which the iOS app loads from the
+  # server. Those need no new build. A manual run always builds.
+  changes:
+    name: "Check for iOS changes"
+    if: vars.IOS_BUILD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # for git describe
+
+      - name: Compare with the previous release
+        id: compare
+        run: |
+          set -euo pipefail
+          CHANGED=true
+          if [[ "${GITHUB_EVENT_NAME}" == "release" ]]; then
+            PREVIOUS=$(git describe --tags --abbrev=0 --match='v*' "${GITHUB_SHA}^")
+            if git diff --quiet "${PREVIOUS}" "${GITHUB_SHA}" -- capacitor \
+              ':!capacitor/android' ':!capacitor/build.sh'; then
+              CHANGED=false
+              echo "No iOS changes since ${PREVIOUS}, no new build." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "changed=${CHANGED}" | tee -a "$GITHUB_OUTPUT"
+
   release:
     name: "Build & Upload to TestFlight"
-    if: vars.IOS_BUILD_ENABLED == 'true'
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
     runs-on: macos-latest
     timeout-minutes: 90
     env:
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+    outputs:
+      version: ${{ steps.version.outputs.IOS_VERSION }}
+      build_number: ${{ steps.version.outputs.IOS_BUILD_NUMBER }}
 
     steps:
       - name: Checkout
@@ -59,10 +96,12 @@ jobs:
           exit "${MISSING}"
 
       - name: Determine version and build number
+        id: version
         run: |
           set -euo pipefail
           LATEST_TAG=$(git describe --tags --abbrev=0 --match='v*')
-          if [[ "${GITHUB_EVENT_NAME}" == "release" ]]; then
+          # A manual run on a tag repeats a release and keeps its version.
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
           else
             # App Store Connect closes a version once it is released. A test
@@ -80,7 +119,7 @@ jobs:
           {
             echo "IOS_VERSION=${VERSION}"
             echo "IOS_BUILD_NUMBER=${BUILD_NUMBER}"
-          } | tee -a "$GITHUB_ENV"
+          } | tee -a "$GITHUB_ENV" "$GITHUB_OUTPUT"
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -180,3 +219,43 @@ jobs:
           security delete-keychain "${RUNNER_TEMP}/ios-signing.keychain-db" || true
           rm -rf "${HOME}/.appstoreconnect/private_keys" \
             "${HOME}/Library/Developer/Xcode/UserData/Provisioning Profiles"
+
+  # Apple needs a while to process an upload. Waiting for it does not need a Mac.
+  distribute:
+    name: "Publish to external testers"
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # for git describe
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Add to the TestFlight group and submit for beta review
+        env:
+          API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          BUNDLE_ID: at.ffnd.einsatzkarte
+          TESTFLIGHT_GROUP: Extern
+          IOS_VERSION: ${{ needs.release.outputs.version }}
+          IOS_BUILD_NUMBER: ${{ needs.release.outputs.build_number }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+        run: |
+          set -euo pipefail
+          # Same text as "What's new" in the Play Store, see docs/releases.md.
+          if [[ "${GITHUB_EVENT_NAME}" != "release" ]]; then
+            LATEST_TAG=$(git describe --tags --abbrev=0 --match='v*')
+            COMMIT_SUBJECTS=$(git log --no-merges --format=%s "${LATEST_TAG}..HEAD")
+            export COMMIT_SUBJECTS
+          fi
+          WHATS_NEW=$(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/playReleaseNotes.mts)
+          export WHATS_NEW
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/testflightDistribute.mts
