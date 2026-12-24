@@ -14,4 +14,6 @@ ext {
     androidxEspressoCoreVersion = '3.7.0'
     cordovaAndroidVersion = '14.0.1'
     kotlinVersion = '2.2.20'
+    wearComposeVersion = '1.5.6'
+    playServicesWearableVersion = '20.0.1'
 }

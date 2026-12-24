@@ -15,6 +15,7 @@ import { ALL_USERS_GROUP_ID } from '../common/tenantGroups';
 import { auth, firestore } from '../components/firebase/firebase';
 import { USER_COLLECTION_ID } from '../components/firebase/firestore';
 import { unregisterWidgetDeviceBeforeSignOut } from '../components/homeScreen/widgetDeviceSignOut';
+import { clearWearContext } from '../lib/nativeWear';
 import { isOffline, onReconnect } from '../lib/connectivity';
 import { withTimeout } from '../lib/withTimeout';
 import { AuthState, LoginData, LoginStatus } from './auth/types';
@@ -573,6 +574,7 @@ export default function useFirebaseLoginObserver(): LoginStatus {
     // Solange die Sitzung noch gilt: dieses Gerät von den Widget-Nachrichten
     // abmelden (höchstens 2 s, Fehler werden geschluckt).
     await unregisterWidgetDeviceBeforeSignOut();
+    await clearWearContext();
     // redirect: false — NextAuth server otherwise falls back to NEXTAUTH_URL
     // when the callbackUrl origin doesn't match (Capacitor WebView, dev
     // tunnels), which sends users to localhost.

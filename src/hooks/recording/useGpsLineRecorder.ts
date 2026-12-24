@@ -22,6 +22,8 @@ import { useFirecallId } from '../useFirecall';
 
 export interface UseGpsLineRecorderParams {
   active: boolean;
+  /** Adds no points; the native service is paused separately. */
+  paused?: boolean;
   layerId: string | null;
   sampleRate: SampleRateSpec;
   onStart?: () => void;
@@ -36,6 +38,7 @@ export interface UseGpsLineRecorderResult {
 
 export function useGpsLineRecorder({
   active,
+  paused = false,
   sampleRate,
 }: UseGpsLineRecorderParams): UseGpsLineRecorderResult {
   const [recordItem, setRecordItem] = useState<Line>();
@@ -153,14 +156,14 @@ export function useGpsLineRecorder({
         } catch (err) {
           warn('[TRACK] stopGpsTracking failed', { err });
         }
-      } else if (recordItem) {
+      } else if (recordItem && !paused) {
         await addPos([pos.lat, pos.lng], recordItem);
       }
       backendRef.current = null;
       setPositions([]);
       setRecordItem(undefined);
     },
-    [addPos, recordItem, warn],
+    [addPos, paused, recordItem, warn],
   );
 
   useEffect(() => {
@@ -174,7 +177,7 @@ export function useGpsLineRecorder({
   }, []);
 
   useEffect(() => {
-    if (backendRef.current !== 'web') return;
+    if (backendRef.current !== 'web' || paused) return;
     if (isRecording && isPositionSet && recordItem) {
       const lastPos = positions[positions.length - 1];
       const distance = L.latLng(position).distanceTo(
@@ -207,6 +210,7 @@ export function useGpsLineRecorder({
     currentTime,
     isPositionSet,
     isRecording,
+    paused,
     position,
     positions,
     recordItem,

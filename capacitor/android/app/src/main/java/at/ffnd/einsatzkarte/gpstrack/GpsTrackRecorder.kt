@@ -14,17 +14,20 @@ import at.ffnd.einsatzkarte.radiacode.track.SampleGate
  * debounced bereits ohnehin).
  */
 class GpsTrackRecorder(
-    private val config: GpsTrackConfig,
+    val config: GpsTrackConfig,
     private val updater: LineUpdater,
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
     private data class Last(val lat: Double, val lng: Double, val time: Long)
     @Volatile private var last: Last? = null
     @Volatile private var stopped = false
+
+    /** Nothing is written while paused; the first value afterwards is due as usual. */
+    @Volatile var paused = false
     @Volatile private var writeInFlight = false
 
     fun onLocation(lat: Double, lng: Double) {
-        if (stopped) return
+        if (stopped || paused) return
         if (!lat.isFinite() || !lng.isFinite()) return
         if (writeInFlight) return
         val now = nowMs()

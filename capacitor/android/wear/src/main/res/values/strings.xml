@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Einsatzkarte</string>
+    <string name="loading">Verbinde mit dem Handy …</string>
+    <string name="no_phone">Handy nicht erreichbar</string>
+    <string name="no_firecall">Kein Einsatz gewählt</string>
+    <string name="firecall_ended">Einsatz beendet</string>
+    <string name="radiacode">Radiacode</string>
+    <string name="gas">Gasmessung</string>
+    <string name="gps_watch">GPS-Spur (Uhr)</string>
+    <string name="gps_phone">GPS-Spur (Handy)</string>
+    <string name="dose_rate">%s µSv/h</string>
+    <string name="counts">%s cps</string>
+    <string name="no_value">Kein Messwert</string>
+    <string name="device_connecting">Gerät nicht verbunden</string>
+    <string name="recording">Aufzeichnung läuft</string>
+    <string name="paused">Pausiert</string>
+    <plurals name="points">
+        <item quantity="one">%d Punkt</item>
+        <item quantity="other">%d Punkte</item>
+    </plurals>
+    <plurals name="points_pending">
+        <item quantity="one">%d Punkt noch nicht am Handy</item>
+        <item quantity="other">%d Punkte noch nicht am Handy</item>
+    </plurals>
+    <string name="waiting_for_gps">Suche GPS …</string>
+    <string name="start_gps">GPS-Spur starten</string>
+    <string name="start_radiacode">Strahlenmessung starten</string>
+    <string name="start_gas">Gasmessung starten</string>
+    <string name="pause">Pausieren</string>
+    <string name="resume">Fortsetzen</string>
+    <string name="stop">Beenden</string>
+    <string name="location_denied">Für die GPS-Spur braucht die App den genauen Standort.</string>
+    <string name="error_not_signed_in">Am Handy mit Google anmelden</string>
+    <string name="error_no_firecall">Am Handy einen Einsatz wählen</string>
+    <string name="error_read_only">Einsatz ist schreibgeschützt</string>
+    <string name="error_no_device">Messgerät nicht verbunden</string>
+    <string name="error_already_recording">Es läuft schon eine Aufzeichnung</string>
+    <string name="error_not_recording">Es läuft keine Aufzeichnung</string>
+    <string name="error_write_failed">Speichern fehlgeschlagen</string>
+    <string name="error_open_phone_app">Öffne die Einsatzkarte am Handy und versuche es noch einmal</string>
+    <string name="error_failed">Das hat nicht funktioniert</string>
+</resources>

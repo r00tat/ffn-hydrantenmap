@@ -1,3 +1,5 @@
+import PauseIcon from '@mui/icons-material/Pause';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import RadioButtonCheckedIcon from '@mui/icons-material/RadioButtonChecked';
 import Box from '@mui/material/Box';
 import Fab from '@mui/material/Fab';
@@ -29,11 +31,15 @@ export default function RecordButton() {
     usePositionContext();
   const {
     isRecording,
+    isPaused,
+    canPause,
     mode,
     startGpsRecording,
     startRadiacodeRecording,
     startGasRecording,
     stopRecording,
+    pauseRecording,
+    resumeRecording,
   } = useGpsProvider();
 
   const sortedLayers = useFirecallLayersSorted();
@@ -83,6 +89,7 @@ export default function RecordButton() {
     connect: connectGas,
   } = useGasDetector();
   const t = useTranslations('gasmessung');
+  const tRecording = useTranslations('recording');
   const showSnackbar = useSnackbar();
   const gasProblem =
     gasSupport === 'unsupported' || gasSupport === 'appOutdated'
@@ -175,6 +182,15 @@ export default function RecordButton() {
     stopRecording();
   }, [stopRecording]);
 
+  const handlePauseToggle = useCallback(async () => {
+    try {
+      await (isPaused ? resumeRecording() : pauseRecording());
+    } catch (err) {
+      console.error('[Recording] pausing or resuming failed', err);
+      showSnackbar(tRecording('pauseFailed'), 'error');
+    }
+  }, [isPaused, pauseRecording, resumeRecording, showSnackbar, tRecording]);
+
   const handleClick = useCallback(
     (event: React.MouseEvent) => {
       event.preventDefault();
@@ -197,6 +213,8 @@ export default function RecordButton() {
           position: 'absolute',
           bottom: 160,
           left: 16,
+          display: 'flex',
+          gap: 1,
         }}
       >
         <Tooltip
@@ -217,6 +235,18 @@ export default function RecordButton() {
             <RadioButtonCheckedIcon />
           </Fab>
         </Tooltip>
+        {isRecording && canPause && (
+          <Tooltip title={tRecording(isPaused ? 'resume' : 'pause')}>
+            <Fab
+              color={isPaused ? 'primary' : 'default'}
+              aria-label={tRecording(isPaused ? 'resume' : 'pause')}
+              size="small"
+              onClick={() => void handlePauseToggle()}
+            >
+              {isPaused ? <PlayArrowIcon /> : <PauseIcon />}
+            </Fab>
+          </Tooltip>
+        )}
       </Box>
       <RadiacodeLiveWidget visible={isRecording && mode === 'radiacode'} />
       <GasLiveWidget visible={isRecording && mode === 'gas'} />

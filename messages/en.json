@@ -6214,5 +6214,18 @@
         "description": "Voice assistant and AI page"
       }
     }
+  },
+  "recording": {
+    "pause": "Pause recording",
+    "resume": "Resume recording",
+    "pauseFailed": "The recording could not be paused or resumed."
+  },
+  "wear": {
+    "title": "Watch",
+    "description": "With the Einsatzkarte on your watch you see the operation and measured values and control the recording from your wrist.",
+    "install": "Install on watch",
+    "installed": "The Einsatzkarte is installed on your watch.",
+    "continueOnWatch": "The Play Store opens on your watch. Tap “Install” there.",
+    "openFailed": "The Play Store could not be opened on the watch."
   }
 }

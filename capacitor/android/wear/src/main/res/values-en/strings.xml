@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Einsatzkarte</string>
+    <string name="loading">Connecting to phone …</string>
+    <string name="no_phone">Phone not reachable</string>
+    <string name="no_firecall">No operation selected</string>
+    <string name="firecall_ended">Operation ended</string>
+    <string name="radiacode">Radiacode</string>
+    <string name="gas">Gas measurement</string>
+    <string name="gps_watch">GPS track (watch)</string>
+    <string name="gps_phone">GPS track (phone)</string>
+    <string name="dose_rate">%s µSv/h</string>
+    <string name="counts">%s cps</string>
+    <string name="no_value">No reading</string>
+    <string name="device_connecting">Device not connected</string>
+    <string name="recording">Recording</string>
+    <string name="paused">Paused</string>
+    <plurals name="points">
+        <item quantity="one">%d point</item>
+        <item quantity="other">%d points</item>
+    </plurals>
+    <plurals name="points_pending">
+        <item quantity="one">%d point not on the phone yet</item>
+        <item quantity="other">%d points not on the phone yet</item>
+    </plurals>
+    <string name="waiting_for_gps">Searching for GPS …</string>
+    <string name="start_gps">Start GPS track</string>
+    <string name="start_radiacode">Start radiation measurement</string>
+    <string name="start_gas">Start gas measurement</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="stop">Stop</string>
+    <string name="location_denied">The GPS track needs access to your precise location.</string>
+    <string name="error_not_signed_in">Sign in with Google on the phone</string>
+    <string name="error_no_firecall">Select an operation on the phone</string>
+    <string name="error_read_only">Operation is read-only</string>
+    <string name="error_no_device">Measuring device not connected</string>
+    <string name="error_already_recording">A recording is already running</string>
+    <string name="error_not_recording">Nothing is being recorded</string>
+    <string name="error_write_failed">Saving failed</string>
+    <string name="error_open_phone_app">Open the Einsatzkarte on the phone and try again</string>
+    <string name="error_failed">That did not work</string>
+</resources>

@@ -76,7 +76,7 @@ class GasDetectorPlugin : Plugin() {
             call.reject(e.message, e)
             return
         }
-        service.startTrack(
+        service.requestStartTrack(
             TrackConfig(
                 firecallId = firecallId,
                 layerId = layerId,

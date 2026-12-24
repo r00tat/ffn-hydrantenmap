@@ -18,9 +18,13 @@ const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
   authSignOut: vi.fn(),
   unregisterWidgetDevice: vi.fn(),
+  clearWearContext: vi.fn(),
   calls: [] as string[],
 }));
 
+vi.mock('../lib/nativeWear', () => ({
+  clearWearContext: () => mocks.clearWearContext(),
+}));
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => false },
 }));
@@ -258,6 +262,7 @@ describe('useFirebaseLoginObserver: Kaltstart ohne Netz', () => {
     });
 
     expect(mocks.calls).toEqual(['unregister', 'nextAuthSignOut']);
+    expect(mocks.clearWearContext).toHaveBeenCalled();
   });
 
   it('holt die Anmeldung am Server beim Reconnect nach', async () => {

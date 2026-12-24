@@ -194,6 +194,10 @@ jobs:
           ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           PACKAGE_NAME: at.ffnd.einsatzkarte
           AAB_PATH: capacitor/android/app/build/outputs/bundle/release/app-release.aab
+          WEAR_AAB_PATH: capacitor/android/wear/build/outputs/bundle/release/wear-release.aab
+          # Repository variable. Play rejects the whole edit while Wear OS is not
+          # activated for the app, see docs/wear-os.md.
+          WEAR_RELEASE_ENABLED: ${{ vars.WEAR_RELEASE_ENABLED }}
           VERSION_CODE: ${{ steps.version.outputs.VERSION_CODE }}
           VERSION_NAME: ${{ steps.version.outputs.VERSION_NAME }}
           TRACKS: ${{ steps.version.outputs.TRACKS }}
@@ -221,12 +225,16 @@ jobs:
           EDIT_ID=$(gcall -X POST -H "Authorization: Bearer ${ACCESS_TOKEN}" "${API}/edits" | jq -r '.id')
           echo "Edit ID: ${EDIT_ID}"
 
+          upload_bundle() {  # $1 = path of the AAB, prints its versionCode
+            gcall -X POST \
+              -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@$1" \
+              "${UPLOAD_API}/edits/${EDIT_ID}/bundles?uploadType=media" | jq -r '.versionCode'
+          }
+
           echo "==> Uploading AAB ($(du -h "${AAB_PATH}" | cut -f1))"
-          UPLOADED_VC=$(gcall -X POST \
-            -H "Authorization: Bearer ${ACCESS_TOKEN}" \
-            -H "Content-Type: application/octet-stream" \
-            --data-binary "@${AAB_PATH}" \
-            "${UPLOAD_API}/edits/${EDIT_ID}/bundles?uploadType=media" | jq -r '.versionCode')
+          UPLOADED_VC=$(upload_bundle "${AAB_PATH}")
           echo "Uploaded versionCode: ${UPLOADED_VC} (expected ${VERSION_CODE})"
 
           # Release-Notes nimmt Play nur für Sprachen an, die es im
@@ -258,14 +266,32 @@ jobs:
             echo "::warning::Keine Release-Notes ermittelt — Was ist neu bleibt leer."
           fi
           TRACK_BODY=$(jq -nc --argjson release "${RELEASE}" '{releases: [$release]}')
-          for TRACK in ${TRACKS}; do
-            echo "==> Assigning to track ${TRACK}"
+          assign_track() {  # $1 = track, $2 = body
+            echo "==> Assigning to track $1"
             gcall -X PATCH \
               -H "Authorization: Bearer ${ACCESS_TOKEN}" \
               -H "Content-Type: application/json" \
-              -d "${TRACK_BODY}" \
-              "${API}/edits/${EDIT_ID}/tracks/${TRACK}" >/dev/null
+              -d "$2" \
+              "${API}/edits/${EDIT_ID}/tracks/$1" >/dev/null
+          }
+          for TRACK in ${TRACKS}; do
+            assign_track "${TRACK}" "${TRACK_BODY}"
           done
+
+          if [[ "${WEAR_RELEASE_ENABLED}" == "true" ]]; then
+            echo "==> Uploading Wear OS AAB ($(du -h "${WEAR_AAB_PATH}" | cut -f1))"
+            WEAR_VC=$(upload_bundle "${WEAR_AAB_PATH}")
+            echo "Uploaded Wear OS versionCode: ${WEAR_VC}"
+            WEAR_BODY=$(jq -c --arg vc "${WEAR_VC}" \
+              '.releases[0].versionCodes = [$vc]' <<<"${TRACK_BODY}")
+            for TRACK in ${TRACKS}; do
+              # The API calls the internal test track of a form factor "qa".
+              if [[ "${TRACK}" == "internal" ]]; then TRACK="qa"; fi
+              assign_track "wear:${TRACK}" "${WEAR_BODY}"
+            done
+          else
+            echo "::notice::Uhr-App nicht veröffentlicht (Variable WEAR_RELEASE_ENABLED, docs/wear-os.md)"
+          fi
 
           echo "==> Committing edit"
           commit_resp=$(mktemp)
@@ -311,7 +337,9 @@ jobs:
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v3
         with:
-          files: capacitor/android/app/build/outputs/bundle/release/app-release.aab
+          files: |
+            capacitor/android/app/build/outputs/bundle/release/app-release.aab
+            capacitor/android/wear/build/outputs/bundle/release/wear-release.aab
 
       - name: Cleanup keystore
         if: always()

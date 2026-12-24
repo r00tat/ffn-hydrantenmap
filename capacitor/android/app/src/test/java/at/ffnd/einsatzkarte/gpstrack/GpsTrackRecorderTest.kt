@@ -101,4 +101,18 @@ class GpsTrackRecorderTest {
         rec.onLocation(47.001, 16.0)
         assertEquals(2, w.writes.size)
     }
+
+    @Test fun `writes nothing while paused and continues afterwards`() {
+        val w = FakeLineUpdater()
+        var now = 0L
+        val rec = GpsTrackRecorder(baseConfig, w, nowMs = { now })
+        rec.onLocation(47.0, 16.0)
+        rec.paused = true
+        now += 100_000L
+        rec.onLocation(48.0, 17.0)
+        assertEquals(1, w.writes.size)
+        rec.paused = false
+        rec.onLocation(48.0, 17.0)
+        assertEquals(2, w.writes.size)
+    }
 }

@@ -5,7 +5,7 @@ import at.ffnd.einsatzkarte.radiacode.Measurement
 data class LatLng(val lat: Double, val lng: Double)
 
 class TrackRecorder(
-    private val config: TrackConfig,
+    val config: TrackConfig,
     private val writer: MarkerWriter,
     private val nowMs: () -> Long = System::currentTimeMillis,
     private val onWriteSuccess: (MarkerWriteResult) -> Unit = {},
@@ -20,8 +20,11 @@ class TrackRecorder(
     @Volatile private var last: LastSample? = null
     @Volatile private var stopped = false
 
+    /** Nothing is written while paused; the first value afterwards is due as usual. */
+    @Volatile var paused = false
+
     fun onMeasurement(measurement: Measurement, loc: LatLng?) {
-        if (stopped) return
+        if (stopped || paused) return
         if (loc == null) return
         // Guard: ein einzelner NaN würde sonst bis zum Sitzungsende den Dose-Delta-Gate
         // vergiften (NaN - x = NaN, abs(NaN) >= schwelle = false).

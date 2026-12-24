@@ -25,6 +25,9 @@ import at.ffnd.einsatzkarte.MainActivity
 import at.ffnd.einsatzkarte.R
 import at.ffnd.einsatzkarte.radiacode.track.LatLng
 import at.ffnd.einsatzkarte.radiacode.track.TrackConfig
+import at.ffnd.einsatzkarte.recording.RecordingControl
+import at.ffnd.einsatzkarte.recording.RecordingState
+import at.ffnd.einsatzkarte.wearlink.RecordingMode
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
@@ -204,27 +207,42 @@ class GasDetectorService : Service() {
         main.postAtTime({ openLink(address) }, RECONNECT, SystemClock.uptimeMillis() + delay)
     }
 
-    fun startTrack(config: TrackConfig) = main.post {
-        if (deviceAddress == null) return@post
+    fun requestStartTrack(config: TrackConfig) = main.post { startTrack(config) }
+
+    /** Main thread only, like the other functions that change the recording. */
+    fun startTrack(config: TrackConfig) {
+        if (deviceAddress == null) return
         recorder = GasTrackRecorder(config, FirestoreGasMarkerWriter(config.firestoreDb))
         trackLayerId = config.layerId
         policy.recording(true)
         updateResources()
         updateNotification()
         reading?.let { recorder?.onReading(it, position) }
+        RecordingControl.changed()
+    }
+
+    fun recordingState(): RecordingState? = recorder?.let {
+        RecordingState(RecordingMode.GAS, it.paused, it.config.firecallId, it.config.layerId)
+    }
+
+    fun setRecordingPaused(paused: Boolean) {
+        recorder?.paused = paused
+        updateNotification()
+        RecordingControl.changed()
     }
 
     fun requestStopTrack() = main.post { stopTrack() }
 
     fun requestDisconnect() = main.post { shutDown() }
 
-    private fun stopTrack() {
+    fun stopTrack() {
         if (recorder == null) return
         recorder = null
         trackLayerId = null
         policy.recording(false)
         updateResources()
         GasDetectorPlugin.emitTrackStopped()
+        RecordingControl.changed()
         if (deviceAddress != null) updateNotification()
     }
 
@@ -351,6 +369,7 @@ class GasDetectorService : Service() {
         val connected = state == State.CONNECTED
         val title = when {
             !connected -> R.string.gasdetector_connecting
+            recorder?.paused == true -> R.string.gasdetector_paused
             recording -> R.string.gasdetector_recording
             else -> R.string.gasdetector_connected
         }

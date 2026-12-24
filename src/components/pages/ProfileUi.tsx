@@ -17,6 +17,7 @@ import HoehenmodellOffline from './HoehenmodellOffline';
 import HomeGroupSelector from './HomeGroupSelector';
 import MenuFavoritesSettings from './MenuFavoritesSettings';
 import OfflineMapPreparation from '../Map/OfflineMapPreparation';
+import WatchAppInstall from '../wear/WatchAppInstall';
 
 const CONTACT_EMAIL = 'hydrantenmap@ff-neusiedlamsee.at';
 
@@ -135,6 +136,8 @@ export default function ProfileUi() {
       <LanguageSelector />
 
       {isAuthorized && <MenuFavoritesSettings />}
+
+      {isAuthorized && <WatchAppInstall />}
 
       <Box sx={{ mt: 2 }}>
         <DebugLoggingSwitch />

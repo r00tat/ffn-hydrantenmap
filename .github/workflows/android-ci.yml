@@ -43,3 +43,7 @@ jobs:
       - name: Build Android App (Debug)
         working-directory: capacitor
         run: npm run build:debug
+
+      - name: Unit tests
+        working-directory: capacitor/android
+        run: ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest

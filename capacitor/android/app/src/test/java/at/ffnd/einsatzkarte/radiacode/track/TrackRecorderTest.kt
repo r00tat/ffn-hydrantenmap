@@ -113,4 +113,18 @@ class TrackRecorderTest {
         r.onMeasurement(meas(dose = 0.20), loc)
         assertEquals(2, w.calls.size)
     }
+
+    @Test fun `writes nothing while paused and continues afterwards`() {
+        val w = FakeWriter()
+        var now = 1_000L
+        val r = TrackRecorder(config, w, nowMs = { now })
+        r.onMeasurement(meas(), LatLng(48.0, 16.0))
+        r.paused = true
+        now += 100_000L
+        r.onMeasurement(meas(), LatLng(48.1, 16.0))
+        assertEquals(1, w.calls.size)
+        r.paused = false
+        r.onMeasurement(meas(), LatLng(48.1, 16.0))
+        assertEquals(2, w.calls.size)
+    }
 }
