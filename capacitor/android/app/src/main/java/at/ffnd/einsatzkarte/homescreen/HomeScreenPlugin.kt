@@ -7,6 +7,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import at.ffnd.einsatzkarte.R
+import at.ffnd.einsatzkarte.wear.WearStatePush
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -147,6 +148,7 @@ class HomeScreenPlugin : Plugin() {
         val state = call.getObject("state") ?: return call.reject("state required")
         if (!AtemschutzWidgetStore(context).save(state.toString())) return call.reject("invalid state")
         AtemschutzWidgetProvider.renderAll(context)
+        WearStatePush.push(context)
         call.resolve()
     }
 

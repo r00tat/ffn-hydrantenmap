@@ -1,9 +1,11 @@
 package at.ffnd.einsatzkarte.watch
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -15,69 +17,211 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.navigation.SwipeDismissableNavHost
+import androidx.wear.compose.navigation.composable
+import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import at.ffnd.einsatzkarte.homescreen.TruppAction
 import at.ffnd.einsatzkarte.wearlink.GasValues
 import at.ffnd.einsatzkarte.wearlink.RadiacodeValues
 import at.ffnd.einsatzkarte.wearlink.RecordingMode
 import at.ffnd.einsatzkarte.wearlink.WearCommand
 import at.ffnd.einsatzkarte.wearlink.WearError
+import at.ffnd.einsatzkarte.wearlink.WearReply
 import java.text.NumberFormat
 
+/** Everything the screens can trigger. */
+interface WatchActions {
+    fun start(mode: RecordingMode)
+    fun execute(command: WearCommand)
+    fun pauseTrack(paused: Boolean)
+    fun stopTrack()
+    fun mayLocate(): Boolean
+    fun dictateMarker()
+    fun addUnnamedMarker()
+    fun dictateDiaryEntry()
+    fun askAssistant()
+    fun runTeamAction(input: TeamActionInput)
+    fun setWarnings(enabled: Boolean)
+}
+
+private object Routes {
+    const val HOME = "home"
+    const val OUTCOME = "outcome"
+    const val MARKER = "marker"
+    const val TEAMS = "teams"
+    const val TEAM = "team/{id}"
+    const val TEAM_ACTION = "team/{id}/{action}"
+}
+
 @Composable
-fun WatchScreen(
+fun WatchScreens(
     state: WatchUiState,
     track: WatchTrack?,
-    locationDenied: Boolean,
-    onStart: (RecordingMode) -> Unit,
-    onPhoneCommand: (WearCommand) -> Unit,
-    onPauseTrack: (Boolean) -> Unit,
-    onStopTrack: () -> Unit,
+    warnings: Boolean,
+    problem: Int?,
+    target: StartAction?,
+    onTargetOpened: () -> Unit,
+    actions: WatchActions,
 ) {
-    val phone = state.phone
+    val nav = rememberSwipeDismissableNavController()
     MaterialTheme {
         AppScaffold {
-            val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-            ScreenScaffold(scrollState = listState) { padding ->
-                ScalingLazyColumn(
-                    state = listState,
-                    contentPadding = padding,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    item { Title(state) }
-                    if (state.reachable == false) item { Hint(stringResource(R.string.no_phone)) }
-                    (state.error ?: phone?.error)?.let { error ->
-                        item { Hint(stringResource(errorText(error)), isError = true) }
-                    }
-                    if (locationDenied) item { Hint(stringResource(R.string.location_denied), isError = true) }
-                    phone?.radiacode?.let { item { Radiacode(it) } }
-                    phone?.gas?.let { item { Gas(it) } }
-
-                    if (track != null) {
-                        item { TrackStatus(track) }
-                        controls(track.paused, enabled = true, onPause = onPauseTrack, onStop = onStopTrack)
-                    }
-                    if (state.pendingPoints > 0) {
-                        item { Hint(pluralStringResource(R.plurals.points_pending, state.pendingPoints, state.pendingPoints)) }
-                    }
-                    phone?.recording?.let { recording ->
-                        item { Status(stringResource(modeText(recording.mode)), recording.paused) }
-                        controls(
-                            recording.paused,
-                            enabled = !state.busy,
-                            onPause = { onPhoneCommand(if (it) WearCommand.PAUSE else WearCommand.RESUME) },
-                            onStop = { onPhoneCommand(WearCommand.STOP) },
-                        )
-                    }
-                    startable(phone, track).forEach { mode ->
-                        item {
-                            WideButton(stringResource(startText(mode)), enabled = !state.busy) { onStart(mode) }
-                        }
-                    }
+            SwipeDismissableNavHost(nav, startDestination = Routes.HOME) {
+                composable(Routes.HOME) {
+                    HomeScreen(
+                        state, track, problem, actions,
+                        onMarker = { nav.navigate(Routes.MARKER) },
+                        onTeams = { nav.navigate(Routes.TEAMS) },
+                    )
+                }
+                composable(Routes.MARKER) { MarkerScreen(problem, actions) }
+                composable(Routes.OUTCOME) {
+                    state.outcome?.let { OutcomeScreen(it, actions, onDone = { nav.popBackStack() }) }
+                }
+                composable(Routes.TEAMS) {
+                    TeamsScreen(state, warnings, problem, actions, onTeam = { nav.navigate("team/${Uri.encode(it)}") })
+                }
+                composable(Routes.TEAM) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty()
+                    TeamScreen(state, id, onAction = { nav.navigate("team/${Uri.encode(id)}/${it.wire}") })
+                }
+                composable(Routes.TEAM_ACTION) { entry ->
+                    TeamActionScreen(
+                        state,
+                        entry.arguments?.getString("id").orEmpty(),
+                        TruppAction.fromWire(entry.arguments?.getString("action")),
+                        actions,
+                    )
                 }
             }
+        }
+    }
+    LaunchedEffect(target) {
+        val route = when (target) {
+            StartAction.TEAMS -> Routes.TEAMS
+            StartAction.MARKER -> Routes.MARKER
+            StartAction.HOME -> Routes.HOME
+            else -> null
+        }
+        route?.let {
+            nav.popBackStack(Routes.HOME, inclusive = false)
+            if (it != Routes.HOME) nav.navigate(it)
+        }
+        if (target != null) onTargetOpened()
+    }
+    // A new action opens its screen; the result only changes what it shows.
+    LaunchedEffect(state.outcome?.id) {
+        if (state.outcome != null) {
+            nav.navigate(Routes.OUTCOME) {
+                popUpTo(Routes.HOME)
+                launchSingleTop = true
+            }
+        }
+    }
+}
+
+/** Scrolling list with the edge handling of a round display. */
+@Composable
+fun WatchList(content: ScalingLazyListScope.() -> Unit) {
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    ScreenScaffold(scrollState = listState) { padding ->
+        ScalingLazyColumn(
+            state = listState,
+            contentPadding = padding,
+            modifier = Modifier.fillMaxSize(),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    state: WatchUiState,
+    track: WatchTrack?,
+    problem: Int?,
+    actions: WatchActions,
+    onMarker: () -> Unit,
+    onTeams: () -> Unit,
+) {
+    val phone = state.phone
+    WatchList {
+        item { Title(state) }
+        if (state.reachable == false) item { Hint(stringResource(R.string.no_phone)) }
+        (state.error ?: phone?.error)?.let { error ->
+            item { Hint(stringResource(errorText(error)), isError = true) }
+        }
+        problem?.let { item { Hint(stringResource(it), isError = true) } }
+        if (phone?.teams?.trupps?.isNotEmpty() == true) item { TeamsButton(phone.teams, onTeams) }
+        phone?.radiacode?.let { item { Radiacode(it) } }
+        phone?.gas?.let { item { Gas(it) } }
+
+        if (track != null) {
+            item { TrackStatus(track) }
+            controls(track.paused, enabled = true, onPause = actions::pauseTrack, onStop = actions::stopTrack)
+        }
+        if (state.pendingPoints > 0) {
+            item { Hint(pluralStringResource(R.plurals.points_pending, state.pendingPoints, state.pendingPoints)) }
+        }
+        phone?.recording?.let { recording ->
+            item { Status(stringResource(modeText(recording.mode)), recording.paused) }
+            controls(
+                recording.paused,
+                enabled = !state.busy,
+                onPause = { actions.execute(if (it) WearCommand.PAUSE else WearCommand.RESUME) },
+                onStop = { actions.execute(WearCommand.STOP) },
+            )
+        }
+        if (phone?.firecall != null && phone.canWrite && phone.signedIn) {
+            item { WideButton(stringResource(R.string.assistant)) { actions.askAssistant() } }
+            item { WideButton(stringResource(R.string.marker), onClick = onMarker) }
+            item { WideButton(stringResource(R.string.diary)) { actions.dictateDiaryEntry() } }
+        }
+        startable(phone, track).forEach { mode ->
+            item { WideButton(stringResource(startText(mode)), enabled = !state.busy) { actions.start(mode) } }
+        }
+    }
+}
+
+@Composable
+private fun MarkerScreen(problem: Int?, actions: WatchActions) = WatchList {
+    item { Text(stringResource(R.string.marker), style = MaterialTheme.typography.titleMedium) }
+    problem?.let { item { Hint(stringResource(it), isError = true) } }
+    item { WideButton(stringResource(R.string.marker_named)) { if (actions.mayLocate()) actions.dictateMarker() } }
+    item { WideButton(stringResource(R.string.marker_unnamed)) { if (actions.mayLocate()) actions.addUnnamedMarker() } }
+}
+
+@Composable
+private fun OutcomeScreen(outcome: Outcome, actions: WatchActions, onDone: () -> Unit) = WatchList {
+    val reply = outcome.reply
+    if (outcome.text.isNotEmpty()) item { Hint(outcome.text) }
+    when (reply?.status) {
+        null, WearReply.Status.PENDING -> {
+            item { CircularProgressIndicator() }
+            item { Hint(stringResource(if (outcome.isAssistant) R.string.assistant_thinking else R.string.sending)) }
+        }
+        WearReply.Status.OK -> {
+            item {
+                Text(
+                    reply.message ?: stringResource(R.string.saved),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (outcome.isAssistant) {
+                item { WideButton(stringResource(R.string.assistant_listen)) { actions.askAssistant() } }
+            }
+            item { WideButton(stringResource(R.string.done), onClick = onDone) }
+        }
+        WearReply.Status.FAILED -> {
+            item {
+                Hint(reply.message ?: stringResource(errorText(reply.error ?: WearError.FAILED)), isError = true)
+            }
+            item { WideButton(stringResource(R.string.retry), onClick = outcome.retry) }
         }
     }
 }
@@ -102,7 +246,7 @@ private fun ScalingLazyListScope.controls(
 }
 
 @Composable
-private fun WideButton(text: String, enabled: Boolean, onClick: () -> Unit) = Button(
+fun WideButton(text: String, enabled: Boolean = true, onClick: () -> Unit) = Button(
     onClick = onClick,
     enabled = enabled,
     modifier = Modifier.fillMaxWidth(),
@@ -177,7 +321,7 @@ private fun Status(title: String, paused: Boolean, detail: String? = null) {
 }
 
 @Composable
-private fun Hint(text: String, isError: Boolean = false) = Text(
+fun Hint(text: String, isError: Boolean = false) = Text(
     text = text,
     style = MaterialTheme.typography.bodySmall,
     color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -210,6 +354,9 @@ private fun errorText(error: WearError) = when (error) {
     WearError.ALREADY_RECORDING -> R.string.error_already_recording
     WearError.NOT_RECORDING -> R.string.error_not_recording
     WearError.WRITE_FAILED -> R.string.error_write_failed
+    WearError.OTHER_FIRECALL -> R.string.error_other_firecall
+    WearError.NO_NETWORK -> R.string.error_no_network
+    WearError.NOT_ALLOWED -> R.string.error_not_allowed
     WearError.OPEN_PHONE_APP -> R.string.error_open_phone_app
     WearError.FAILED -> R.string.error_failed
 }

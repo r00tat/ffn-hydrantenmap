@@ -59,4 +59,33 @@ class WearProtocolTest {
         assertNull(PointsBatch.parse(batch.copy(trackId = "../x").toBytes()))
         assertNull(PointsBatch.parse(batch.copy(firecallId = "a/item/b").toBytes()))
     }
+
+    @Test
+    fun `carries the teams only for the firecall shown`() {
+        val teams = """{"firecallId":"fc1","trupps":[{"id":"t1","name":"T 1","status":"bereit"}]}"""
+        val state = WearState(firecall = WearFirecall("fc1", "B2"), atemschutz = teams)
+        assertEquals("T 1", WearState.parse(state.toBytes())!!.teams!!.trupps.single().name)
+        assertNull(state.copy(firecall = WearFirecall("fc2", "T1")).teams)
+        assertNull(WearState().teams)
+    }
+
+    @Test
+    fun `reads notes and rejects incomplete ones`() {
+        val marker = WearNote("n-1", "fc1", WearNote.Kind.MARKER, "", 5L, TrackPoint(47.9, 16.8))
+        assertEquals(marker, WearNote.parse(marker.toBytes()))
+        assertNull(WearNote.parse(marker.copy(position = null).toBytes()))
+        assertNull(WearNote.parse(marker.copy(position = TrackPoint(147.0, 16.8)).toBytes()))
+        assertNull(WearNote.parse(marker.copy(id = "a/b").toBytes()))
+        val diary = WearNote("n-2", "fc1", WearNote.Kind.DIARY, "Brand aus", 5L)
+        assertEquals(diary, WearNote.parse(diary.toBytes()))
+        assertNull(WearNote.parse(diary.copy(text = " ").toBytes()))
+    }
+
+    @Test
+    fun `reads replies`() {
+        val failed = WearReply.failed(WearError.NO_NETWORK, "x")
+        assertEquals(failed, WearReply.parse(failed.toBytes()))
+        assertEquals(WearReply.PENDING, WearReply.parse(WearReply.PENDING.toBytes()))
+        assertNull(WearReply.parse("{}".toByteArray()))
+    }
 }

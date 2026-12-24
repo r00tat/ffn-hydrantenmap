@@ -4,6 +4,9 @@ import android.content.Context
 import android.util.Log
 import at.ffnd.einsatzkarte.RadiacodeForegroundService
 import at.ffnd.einsatzkarte.gasdetector.GasDetectorService
+import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetStore
+import at.ffnd.einsatzkarte.homescreen.HomeScreenPlugin
+import at.ffnd.einsatzkarte.homescreen.WidgetActionBus
 import at.ffnd.einsatzkarte.radiacode.track.SampleRate
 import at.ffnd.einsatzkarte.radiacode.track.TrackConfig
 import at.ffnd.einsatzkarte.recording.RecordingControl
@@ -14,8 +17,11 @@ import at.ffnd.einsatzkarte.wearlink.RadiacodeValues
 import at.ffnd.einsatzkarte.wearlink.RecordingMode
 import at.ffnd.einsatzkarte.wearlink.WearCommand
 import at.ffnd.einsatzkarte.wearlink.WearError
+import at.ffnd.einsatzkarte.wearlink.WearNote
 import at.ffnd.einsatzkarte.wearlink.WearRecording
+import at.ffnd.einsatzkarte.wearlink.WearReply
 import at.ffnd.einsatzkarte.wearlink.WearState
+import com.getcapacitor.JSObject
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FirebaseFirestore
@@ -23,6 +29,7 @@ import com.google.firebase.firestore.SetOptions
 import java.io.File
 import java.time.ZoneId
 import kotlin.random.Random
+import org.json.JSONObject
 
 /**
  * Answers the watch (docs/wear-os.md). Works without the page, which may sleep
@@ -57,7 +64,8 @@ class WearBridge(private val appContext: Context) {
                 status = reading?.statusText()?.takeIf { it != "OK" },
             ),
             canStart = WearRules.canStart(situation),
-            error = error ?: WearError.WRITE_FAILED.takeIf { trackWriteFailed },
+            error = error ?: WearError.WRITE_FAILED.takeIf { writeFailed },
+            atemschutz = if (context == null) null else AtemschutzWidgetStore(appContext).loadJson(context.firecall.id),
         )
     }
 
@@ -136,11 +144,56 @@ class WearBridge(private val appContext: Context) {
         // only ends with the answer of the server, which needs network.
         collection(context, batch.firecallId, "item").document(batch.trackId)
             .set(data, SetOptions.merge())
-            .addOnSuccessListener { trackWriteFailed = false }
+            .addOnSuccessListener { writeFailed = false }
             .addOnFailureListener {
                 Log.w(TAG, "writing the track of the watch failed", it)
-                trackWriteFailed = true
+                writeFailed = true
             }
+    }
+
+    /** A marker or diary entry. Works without network, like the tracks. */
+    fun addNote(note: WearNote): WearReply {
+        val context = contexts.load() ?: return WearReply.failed(WearError.NO_FIRECALL)
+        if (FirebaseAuth.getInstance().currentUser == null) return WearReply.failed(WearError.NOT_SIGNED_IN)
+        // The watch may still show the previous firecall.
+        if (context.firecall.id != note.firecallId) return WearReply.failed(WearError.OTHER_FIRECALL)
+        if (!context.canWrite) return WearReply.failed(WearError.READ_ONLY)
+        val item = WearDocuments.note(note, context.creator)
+        val document = collection(context, note.firecallId, "item").document(note.id)
+        document.firestore.batch()
+            .set(document, item)
+            // Same id: a repeated request adds no second entry.
+            .set(
+                collection(context, note.firecallId, "auditlog").document(note.id),
+                WearDocuments.auditEntry(note.id, item, context.creator, note.createdAt),
+            )
+            .commit()
+            .addOnSuccessListener { writeFailed = false }
+            .addOnFailureListener {
+                Log.w(TAG, "writing the ${note.kind} of the watch failed", it)
+                writeFailed = true
+            }
+        return WearReply.ok()
+    }
+
+    /**
+     * Action on a breathing apparatus team. The page carries it out if it is
+     * awake, because it also works without network; otherwise the server does.
+     */
+    fun runTruppAction(request: JSONObject, done: (WearReply) -> Unit) {
+        val viaServer = {
+            WearServer(appContext).post("/api/wear/trupp", request.toString().toByteArray(), done)
+        }
+        HomeScreenPlugin.bus.dispatch(
+            request.optString("id"),
+            deliver = { HomeScreenPlugin.active?.deliverWidgetAction(JSObject(request.toString())) == true },
+            callbacks = object : WidgetActionBus.Callbacks {
+                override fun onResult(ok: Boolean, message: String?) =
+                    done(if (ok) WearReply.ok(message) else WearReply.failed(WearError.FAILED, message))
+
+                override fun onFallback() = viaServer()
+            },
+        )
     }
 
     private fun collection(context: WearContext, firecallId: String, name: String): CollectionReference {
@@ -152,7 +205,7 @@ class WearBridge(private val appContext: Context) {
     companion object {
         private const val TAG = "WearBridge"
 
-        /** The server rejected the last write of a watch track. */
-        @Volatile private var trackWriteFailed = false
+        /** The server rejected the last write for the watch. */
+        @Volatile private var writeFailed = false
     }
 }

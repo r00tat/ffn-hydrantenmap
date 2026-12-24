@@ -1,8 +1,9 @@
 # Uhr-App (Wear OS)
 
 Die Uhr-App ist eine **Fernbedienung für die Android-App**: Sie zeigt den am
-Handy gewählten Einsatz und die Messwerte und steuert die Aufzeichnung. Nur die
-GPS-Spur zeichnet die Uhr selbst auf. Mit einem iPhone funktioniert sie nicht:
+Handy gewählten Einsatz, die Messwerte und die Atemschutztrupps, steuert die
+Aufzeichnung und nimmt Marker, Tagebucheinträge und Aufträge an den Assistenten
+entgegen. Nur die GPS-Spur zeichnet die Uhr selbst auf. Mit einem iPhone funktioniert sie nicht:
 Die Verbindung (Data Layer der Google Play-Dienste) gibt es dort nicht.
 
 ## Aufbau
@@ -10,9 +11,10 @@ Die Verbindung (Data Layer der Google Play-Dienste) gibt es dort nicht.
 | Ort | Inhalt |
 | --- | --- |
 | `capacitor/android/wear/` | App der Uhr (Kotlin, Compose) |
-| `capacitor/android/wear-shared/` | Protokoll und Abtastregel, in beide Apps kompiliert |
+| `capacitor/android/wear-shared/` | Protokoll, Abtastregel und Modell der Trupps (dasselbe wie im Atemschutz-Widget), in beide Apps kompiliert |
 | `…/einsatzkarte/wear/` | Handy: Anfragen der Uhr beantworten |
 | `…/einsatzkarte/recording/` | Handy: eine Sicht auf die Aufzeichnung, egal welcher Service sie führt |
+| `src/app/api/wear/` | Server: Trupp-Aktion ohne Seite und Assistent |
 | `src/common/wearContext.ts`, `src/components/wear/` | Web: Kontext übergeben, Installationsknopf im Profil |
 
 Beide Pakete brauchen **dieselbe App-ID und dieselbe Signatur**, sonst stellen
@@ -23,8 +25,16 @@ Die Uhr bekommt den Wert des Handys plus 1.
 
 Die Uhr fragt (`MessageClient.sendRequest`), das Handy antwortet
 (`WearRequestService`). Solange die Uhr-App sichtbar ist, fragt sie alle 2 s nach
-dem Zustand; sonst läuft nichts und kostet keinen Akku. Der Service antwortet auch,
+dem Zustand. Ist sie zu, schickt das Handy ihr den Stand nur bei Änderungen
+(`WearStatePush`, ein Data Item ohne Messwerte) für Warnungen, Kachel und
+Komplikationen. Der Service antwortet auch,
 wenn die Handy-App geschlossen ist: Google startet dann den Prozess.
+
+Marker, Tagebuch, Trupp-Aktionen und Assistent antworten mit `WearReply`. Dauert
+es länger als 3 s, kommt „noch in Arbeit", und die Uhr schickt **dieselbe
+Anfrage** noch einmal. Das Handy erkennt sie an der ID und führt sie nur einmal
+aus (`WearJobs`). Deshalb schadet auch „Noch einmal" nach einem Fehler nicht, und
+der diktierte Text geht nicht verloren.
 
 Handy und Uhr werden getrennt aktualisiert. Deshalb gilt für `WearProtocol.kt`:
 Unbekannte Felder und Werte werden ignoriert, neue Felder sind optional.
@@ -43,7 +53,8 @@ einmal definiert sind. Beim Abmelden wird der Kontext gelöscht.
 
 Geschrieben wird mit der nativen Firebase-Anmeldung. Wer nicht mit Google
 angemeldet ist, sieht auf der Uhr „Am Handy mit Google anmelden". Einen
-Audit-Log-Eintrag gibt es für nativ angelegte Ebenen und Spuren nicht.
+Audit-Log-Eintrag gibt es für nativ angelegte Ebenen und Spuren nicht, wohl aber
+für Marker und Tagebucheinträge.
 
 ## Radiacode und Gasmessung
 
@@ -87,6 +98,65 @@ Hintergrund starten lässt. So geht es auch mit gesperrtem oder fehlendem Handy.
 Endet der Prozess der Uhr-App (etwa bei leerem Akku), endet die Spur. Die Punkte bis dahin
 bleiben erhalten.
 
+## Atemschutz
+
+Die Uhr zeigt den Stand des Atemschutz-Widgets
+([startbildschirm.md](startbildschirm.md)). Damit er auch ohne abgelegtes Widget
+kommt, zählt eine Uhr, die in den letzten 30 Tagen gefragt hat, bei der
+Registrierung als Widget vom Typ `atemschutz` (`WidgetDevice.hasWatch`).
+
+- **Aktionen** (Abmarsch, Druckabfrage, Rückkehr, wieder bereit) gehen als
+  derselbe Auftrag wie vom Widget an die Web-Seite; das geht auch ohne Netz.
+  Antwortet sie nicht binnen 4 s, führt der Server ihn aus
+  (`POST /api/wear/trupp`, `runTruppAction`), samt Tagebuch, Warnung und
+  Widget-Nachricht. Kommt die Seite doch noch zum Zug, erkennt sie eine
+  Druckabfrage am gleichen Zeitpunkt (`hasReportAt`); bei den anderen
+  Aktionen passt der Status nicht mehr. Neue Trupps legt die Uhr nicht an.
+- **Der Druck ist leer, bis jemand tippt.** Der erste Tipp übernimmt den
+  geschätzten Druck als Startwert. Vorausgefüllt würde eine Schätzung als
+  Messung gespeichert, wenn man nur „Am Ziel" melden will.
+- **Zeitpunkt** ist das Öffnen der Eingabe, wie beim Widget.
+- **Warnungen auf der Uhr** sind ausgeschaltet, bis man sie einschaltet: Die Warnung
+  des Handys zeigt Wear OS ohnehin an. Eingeschaltet vibriert die Uhr, wenn ein
+  Trupp gelb, rot oder überfällig wird, auch ohne Verbindung zum Handy. Der Wecker
+  ist nicht minutengenau: Exakte Wecker erlaubt Google Play nur Uhr- und
+  Kalender-Apps. Sie **ersetzen die Überwachung nicht**. Ein angetretener
+  Rückzug beendet sie.
+
+## Marker und Tagebuch
+
+Der Text kommt von der Spracheingabe der Uhr, die Position vom GPS der Uhr (höchstens
+50 m ungenau, sonst wird nichts gesetzt). Geschrieben wird **am Handy** und
+nicht über den Server: So geht es auch ohne Netz, wie bei der Spur. Die ID der Anfrage
+ist die Dokument-ID, der Eintrag im Audit-Log kommt im selben Batch. Hat das
+Handy inzwischen einen anderen Einsatz gewählt, wird abgelehnt.
+
+## Assistent
+
+Die Uhr erkennt den Text, das Handy schickt ihn an `POST /api/wear/assistant`.
+Dort laufen Prompt, Werkzeuge und Handler des Browsers
+([ai-sprachassistent.md](ai-sprachassistent.md)) mit den Abhängigkeiten des
+MCP-Servers und der Position der Uhr. Die Antwort wird angezeigt und vorgelesen.
+Die letzten fünf Wechsel gehen für Rückfragen mit.
+
+- Braucht Netz am Handy, das Modul `ki` und Schreibrecht; zählt zum selben
+  Tageskontingent wie das Live-Gespräch.
+- Nicht dabei: Fahrtenbuch, Trupps ändern, Löschleitung und Gedächtnis. Sie
+  hängen an der Seite oder ihrem Gerät.
+- Kein Live-Gespräch: Der Ton müsste laufend über Bluetooth und das Handy laufen.
+- Was er anlegt, trägt die Herkunft „Uhr-Assistent".
+
+## Kachel und Zifferblatt
+
+- **Kachel** „Einsatz": Name, nächster Rückzug als **Uhrzeit** (eine Dauer wäre
+  veraltet, bis jemand hinsieht) und Knöpfe für Assistent, Marker und Atemschutz.
+- **Komplikation** „Einsatz und Restzeit": Countdown bis zum nächsten Rückzug,
+  danach „+" und die Zeit darüber; ohne Trupp die Zeit seit der Alarmierung. Das
+  Zifferblatt zählt selbst.
+- **Komplikationen** „Assistent" und „Marker setzen" öffnen die Funktion direkt.
+
+Alle starten `MainActivity` mit dem Extra `start` (`StartAction`).
+
 ## Installieren
 
 Es gibt **einen** Eintrag im Play Store. Die Uhr bekommt die App nicht
@@ -120,6 +190,7 @@ Mit einer echten Uhr zu prüfen:
 - Start der Gasmessung bei gesperrtem Handy
 - GPS der Uhr mit ausgeschaltetem Display, Genauigkeit und Akkuverbrauch
 - Installationsknopf und erster Upload über die Formfaktor-Kanäle
-
-Geplant, noch nicht gebaut: Atemschutz (Restzeiten, Vibration, Druckabfrage),
-Marker, Tagebuch und Sprachassistent, Kacheln und Zifferblatt-Symbole.
+- Bildschirme, Kachel und Komplikationen auf runden Displays
+- Spracheingabe und Vorlesen, der Assistent mit echtem Modell
+- Trupp-Aktion bei offener, schlafender und geschlossener Handy-App
+- Verspätung der Warnungen bei ruhender Uhr

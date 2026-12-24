@@ -1,5 +1,8 @@
 package at.ffnd.einsatzkarte.wearlink
 
+import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetModel
+import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetState
+import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -23,6 +26,24 @@ object WearPaths {
 
     /** [PointsBatch] → [PointsReply]. */
     const val POINTS = "/einsatzkarte/points"
+
+    /**
+     * Data item with the [WearState] the watch keeps for its warnings, tile and
+     * complications. Without measured values, which would be outdated there.
+     */
+    const val PUSHED_STATE = "/einsatzkarte/pushed-state"
+
+    // The following answer with a WearReply. It may be PENDING; the watch then
+    // sends the same request again, and the phone recognizes it by its id.
+
+    /** Action on a team as in `src/common/widgetAction.ts`. */
+    const val TRUPP = "/einsatzkarte/trupp"
+
+    /** [WearNote] */
+    const val NOTE = "/einsatzkarte/note"
+
+    /** [AssistantRequest] */
+    const val ASSISTANT = "/einsatzkarte/assistant"
 }
 
 enum class RecordingMode(val wire: String) {
@@ -52,6 +73,9 @@ enum class WearError(val wire: String) {
     NOT_SIGNED_IN("notSignedIn"),
     NO_FIRECALL("noFirecall"),
     READ_ONLY("readOnly"),
+
+    /** The phone has changed to another firecall in the meantime. */
+    OTHER_FIRECALL("otherFirecall"),
     NO_DEVICE("noDevice"),
     ALREADY_RECORDING("alreadyRecording"),
     NOT_RECORDING("notRecording"),
@@ -59,6 +83,12 @@ enum class WearError(val wire: String) {
 
     /** Android allows it only while the app is open on the phone. */
     OPEN_PHONE_APP("openPhoneApp"),
+
+    /** The phone did not reach the server. */
+    NO_NETWORK("noNetwork"),
+
+    /** No permission for it, or the group has switched the module off. */
+    NOT_ALLOWED("notAllowed"),
     FAILED("failed");
 
     companion object {
@@ -101,7 +131,14 @@ data class WearState(
     val gas: GasValues? = null,
     val canStart: Set<RecordingMode> = emptySet(),
     val error: WearError? = null,
+    /** State of the breathing apparatus widget as JSON, see [teams]. */
+    val atemschutz: String? = null,
 ) {
+    /** The teams of [firecall], `null` if the phone knows none. */
+    val teams: AtemschutzWidgetState? by lazy {
+        AtemschutzWidgetModel.parse(atemschutz)?.takeIf { it.firecallId == firecall?.id }
+    }
+
     fun toBytes(): ByteArray = JSONObject().apply {
         firecall?.let {
             put(
@@ -132,6 +169,7 @@ data class WearState(
         }
         put("canStart", JSONArray(canStart.map { it.wire }))
         putOpt("error", error?.wire)
+        putOpt("atemschutz", atemschutz)
     }.toString().toByteArray()
 
     companion object {
@@ -156,9 +194,85 @@ data class WearState(
                 },
                 canStart = json.optJSONArray("canStart").strings().mapNotNull(RecordingMode::of).toSet(),
                 error = WearError.of(json.text("error")),
+                atemschutz = json.text("atemschutz"),
             )
         }
     }
+}
+
+/** Answer to an action. [message] is ready to show, [error] is translated by the watch. */
+data class WearReply(
+    val status: Status,
+    val message: String? = null,
+    val error: WearError? = null,
+) {
+    enum class Status(val wire: String) { PENDING("pending"), OK("ok"), FAILED("failed") }
+
+    fun toBytes(): ByteArray = JSONObject().put("status", status.wire)
+        .putOpt("message", message).putOpt("error", error?.wire).toString().toByteArray()
+
+    companion object {
+        val PENDING = WearReply(Status.PENDING)
+
+        fun ok(message: String? = null) = WearReply(Status.OK, message)
+
+        fun failed(error: WearError, message: String? = null) = WearReply(Status.FAILED, message, error)
+
+        fun parse(bytes: ByteArray): WearReply? = parseJson(bytes)?.let { json ->
+            Status.entries.find { it.wire == json.text("status") }
+                ?.let { WearReply(it, json.text("message"), WearError.of(json.text("error"))) }
+        }
+    }
+}
+
+/** A marker or a diary entry. [id] becomes the document id, so sending it twice is harmless. */
+data class WearNote(
+    val id: String,
+    val firecallId: String,
+    val kind: Kind,
+    val text: String,
+    val createdAt: Long,
+    /** Only and always for a marker. */
+    val position: TrackPoint? = null,
+) {
+    enum class Kind(val wire: String) { MARKER("marker"), DIARY("diary") }
+
+    fun toBytes(): ByteArray = JSONObject()
+        .put("id", id).put("firecallId", firecallId).put("kind", kind.wire)
+        .put("text", text).put("createdAt", createdAt)
+        .putOpt("lat", position?.lat).putOpt("lng", position?.lng)
+        .toString().toByteArray()
+
+    companion object {
+        fun parse(bytes: ByteArray): WearNote? {
+            val json = parseJson(bytes) ?: return null
+            val id = json.text("id")?.takeIf(ID::matches) ?: return null
+            val firecallId = json.text("firecallId")?.takeIf { '/' !in it } ?: return null
+            val kind = Kind.entries.find { it.wire == json.text("kind") } ?: return null
+            val text = json.optString("text").trim().take(MAX_TEXT)
+            val position = json.position()
+            if (if (kind == Kind.MARKER) position == null else text.isEmpty()) return null
+            return WearNote(id, firecallId, kind, text, json.long("createdAt") ?: return null, position)
+        }
+    }
+}
+
+/** A spoken sentence for the assistant, with the exchanges before it. */
+data class AssistantRequest(
+    val id: String,
+    val firecallId: String,
+    val text: String,
+    val position: TrackPoint? = null,
+    val history: List<Exchange> = emptyList(),
+) {
+    data class Exchange(val user: String, val answer: String)
+
+    /** Also the body of `POST /api/wear/assistant`. */
+    fun toBytes(): ByteArray = JSONObject()
+        .put("id", id).put("firecallId", firecallId).put("text", text.take(MAX_TEXT))
+        .putOpt("position", position?.let { JSONObject().put("lat", it.lat).put("lng", it.lng) })
+        .put("history", JSONArray(history.map { JSONObject().put("user", it.user.take(MAX_TEXT)).put("answer", it.answer.take(MAX_TEXT)) }))
+        .toString().toByteArray()
 }
 
 data class TrackPoint(val lat: Double, val lng: Double)
@@ -184,8 +298,6 @@ data class PointsBatch(
         .toString().toByteArray()
 
     companion object {
-        private val ID = Regex("[A-Za-z0-9-]{1,64}")
-
         fun parse(bytes: ByteArray): PointsBatch? {
             val json = parseJson(bytes) ?: return null
             val trackId = json.text("trackId") ?: return null
@@ -218,6 +330,18 @@ data class PointsReply(val next: Int, val error: WearError? = null) {
             return if (next < 0) null else PointsReply(next, WearError.of(json.text("error")))
         }
     }
+}
+
+/** Limit of the server for one text. */
+private const val MAX_TEXT = 2000
+
+/** Ids the watch creates. They become parts of a path. */
+private val ID = Regex("[A-Za-z0-9-]{1,64}")
+
+private fun JSONObject.position(): TrackPoint? {
+    val lat = double("lat") ?: return null
+    val lng = double("lng") ?: return null
+    return TrackPoint(lat, lng).takeIf { abs(lat) <= 90 && abs(lng) <= 180 }
 }
 
 private fun parseJson(bytes: ByteArray): JSONObject? =

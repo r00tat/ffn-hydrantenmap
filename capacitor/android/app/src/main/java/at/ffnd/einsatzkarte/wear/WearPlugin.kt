@@ -26,12 +26,14 @@ class WearPlugin : Plugin() {
             return
         }
         WearContextStore(context).save(json)
+        WearStatePush.push(context)
         call.resolve()
     }
 
     @PluginMethod
     fun clearContext(call: PluginCall) {
         WearContextStore(context).clear()
+        WearStatePush.push(context)
         call.resolve()
     }
 

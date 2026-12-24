@@ -2,7 +2,10 @@ package at.ffnd.einsatzkarte.wear
 
 import at.ffnd.einsatzkarte.radiacode.track.LatLng
 import at.ffnd.einsatzkarte.wearlink.RecordingMode
+import at.ffnd.einsatzkarte.wearlink.TrackPoint
 import at.ffnd.einsatzkarte.wearlink.WearError
+import at.ffnd.einsatzkarte.wearlink.WearNote
+import at.ffnd.einsatzkarte.wearlink.WearReply
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -67,5 +70,30 @@ class WearContextTest {
         assertEquals("[[47.0,16.0],[47.0,16.001]]", line["positions"])
         assertEquals(16.001, line["destLng"])
         assertEquals(75.8, line["distance"] as Double, 1.0)
+    }
+
+    @Test
+    fun `builds a marker and a diary entry with their audit log`() {
+        val note = WearNote(
+            "n1", "fc1", WearNote.Kind.MARKER, "Sammelstelle", 1_798_110_000_000L, TrackPoint(47.9, 16.8),
+        )
+        val marker = WearDocuments.note(note, "a@b.at")
+        assertEquals("marker", marker["type"])
+        assertEquals(47.9, marker["lat"])
+        assertEquals("Marker", WearDocuments.note(note.copy(text = ""), "a@b.at")["name"])
+        val diary = WearDocuments.note(note.copy(kind = WearNote.Kind.DIARY, position = null), "a@b.at")
+        assertEquals("diary", diary["type"])
+        assertEquals("2026-12-24T11:00:00Z", diary["datum"])
+        val audit = WearDocuments.auditEntry("n1", marker, "a@b.at", note.createdAt)
+        assertEquals("Sammelstelle", audit["elementName"])
+        assertEquals("a@b.at", audit["user"])
+    }
+
+    @Test
+    fun `translates the answers of the server`() {
+        assertEquals(WearReply.ok("Erledigt."), WearServer.reply(200, """{"message":"Erledigt."}"""))
+        assertEquals(WearReply.failed(WearError.FAILED, "Status"), WearServer.reply(409, """{"error":"Status"}"""))
+        assertEquals(WearReply.failed(WearError.NOT_ALLOWED), WearServer.reply(403, null))
+        assertEquals(WearReply.failed(WearError.FAILED), WearServer.reply(502, "<html>"))
     }
 }
