@@ -100,7 +100,7 @@
     "leaflet": "^1.9.4",
     "leaflet-geometryutil": "^0.11.0",
     "leaflet-rotatedmarker": "^0.2.0",
-    "leaflet.markercluster": "^1.5.3",
+    "leaflet.markercluster": "^2.0.0",
     "lodash.debounce": "^4.0.8",
     "marked": "^18.4.1",
     "mathjs": "^15.3.0",
