@@ -837,7 +837,9 @@ final class RadiaCodeTests: XCTestCase {
     func test_spectrumChannelToEnergy_applies_quadratic() throws {
         // a0 + a1*ch + a2*ch*ch
         let e = RadiaCode.spectrumChannelToEnergy(10, 1, 2, 3)
-        XCTAssertEqual(1 + 2 * 10 + 3 * 10 * 10, e, accuracy: 0.0001)
+        // Typed literals: mixed ones take older compilers too long to check.
+        let expected: Float = 1.0 + 2.0 * 10.0 + 3.0 * 100.0
+        XCTAssertEqual(expected, e, accuracy: 0.0001)
     }
 
     func test_close_delegates_to_transport() throws {
