@@ -57,6 +57,7 @@ const CORE = 'firecall core or map';
 const GROUP = 'group administration, master data of several modules';
 
 const ALWAYS_ON: Record<string, string> = {
+  'src/app/actions/account.ts': ACCOUNT,
   'src/app/actions/auth.ts': ACCOUNT,
   'src/app/actions/firecallShareLinks.ts': CORE,
   'src/app/actions/homeGroup.ts': ACCOUNT,

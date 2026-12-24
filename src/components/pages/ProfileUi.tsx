@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
+import AppleAccountLink from '../auth/AppleAccountLink';
+import DeleteAccount from '../auth/DeleteAccount';
 import PasskeyManager from '../auth/PasskeyManager';
 import { auth } from '../firebase/firebase';
 import LanguageSelector from '../i18n/LanguageSelector';
@@ -145,6 +147,10 @@ export default function ProfileUi() {
       <Box sx={{ mt: 2 }}>
         <OfflineMapPreparation />
       </Box>
+
+      <AppleAccountLink />
+
+      <DeleteAccount />
     </Box>
   );
 }

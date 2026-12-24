@@ -167,6 +167,17 @@ describe('autoProvisionInternalUser', () => {
     });
   });
 
+  it('does not bring back an account that was deleted', async () => {
+    getUserMock.mockRejectedValueOnce(new Error('auth/user-not-found'));
+
+    await expect(
+      getUserSessionData('neu', 'neu@ff-neusiedlamsee.at', 'Neu'),
+    ).rejects.toThrow('user-not-found');
+
+    expect(userSetMock).not.toHaveBeenCalled();
+    expect(writeUserRolesMock).not.toHaveBeenCalled();
+  });
+
   it('does not approve an address that is not verified', async () => {
     getUserMock.mockResolvedValue({
       email: 'neu@ff-neusiedlamsee.at',

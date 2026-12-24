@@ -2036,6 +2036,9 @@
     "noVehicles": "This group has no active vehicles."
   },
   "login": {
+    "signInWithGoogle": "Sign in with Google",
+    "signInWithApple": "Sign in with Apple",
+    "accountExists": "There is already an account for this email address. Sign in as before, then link Apple in your profile.",
     "pageTitle": "Login",
     "stepAuthenticating": "Authenticating",
     "stepVerifying": "Verifying sign-in",
@@ -2051,6 +2054,28 @@
     "signInFailed": "Sign-in failed"
   },
   "profile": {
+    "apple": {
+      "title": "Sign in with Apple",
+      "description": "Link your account with Apple to sign in with it from now on.",
+      "link": "Link with Apple",
+      "linked": "Your account is linked with Apple.",
+      "error": "Linking failed. This Apple account may already belong to another account."
+    },
+    "deleteAccount": {
+      "title": "Delete account",
+      "open": "Delete account …",
+      "removed": "Your account is deleted immediately and for good, on all devices: sign-in, profile with permissions, settings, passkeys, widgets and connected applications.",
+      "kept": "What you recorded for the fire department stays, including your name: for example operational diary, vehicle logbook, breathing apparatus, clothing, personnel list and bug reports.",
+      "confirmLabel": "Enter {word} to confirm",
+      "confirmWord": "DELETE",
+      "confirm": "Delete for good",
+      "cancel": "Cancel",
+      "errors": {
+        "guest": "Guest access belongs to the firecall and cannot be deleted here.",
+        "admin": "Administrators cannot delete their own account. Have your administrator rights removed first.",
+        "failed": "The account could not be deleted. Please try again."
+      }
+    },
     "pageTitle": "Profile",
     "welcome": "Welcome {name} ({email})!",
     "logout": "Logout",
