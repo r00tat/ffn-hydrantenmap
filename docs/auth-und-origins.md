@@ -263,3 +263,48 @@ Eine Anzeige in der Oberfläche gibt es dafür bewusst nicht — der Logout
 navigiert unmittelbar danach auf `/login` und verwirft dabei jeden Zustand, der
 sie tragen könnte. Die Absicherung ist die dauerhafte Sperre, die Meldung ist
 für die Fehlersuche.
+
+## Mit Apple anmelden
+
+Nur in der iOS-App. Apple verlangt es dort neben der Google-Anmeldung; im Web und
+auf Android bräuchte es zusätzlich eine Services-ID.
+
+**Kennung im User-Agent.** Die Web-App ist neuer als manche installierte App. Einem
+Build ohne Entitlement und Anbieter fehlt die Gegenstelle, der native Aufruf käme
+nie zurück. Neue Builds melden sich deshalb mit `EinsatzkarteAppleSignIn`
+(`appendUserAgent`), und nur dann erscheint der Knopf
+([iosAppFeatures.ts](../src/common/iosAppFeatures.ts)).
+
+**Native Sitzung über ein Custom Token.** Ein Apple-Token lässt sich nur einmal
+einlösen, anders als das von Google. Die WebView löst es ein, die nativen Teile
+bekommen danach ein Custom Token
+([appleAuthAdapter.ts](../src/components/firebase/appleAuthAdapter.ts)). Wer noch
+nicht freigeschaltet ist, bekommt keines und bleibt trotzdem angemeldet.
+
+**Verknüpfen im Profil.** Wer bei Apple die E-Mail-Adresse verbirgt, bekäme sonst
+ein zweites Konto ohne Rechte. Den Namen liefert Apple nur bei der allerersten
+Anmeldung, er wird sofort ins Profil übernommen.
+
+## Eigenes Konto löschen
+
+Auf der Profilseite, auf allen Plattformen und auch für Benutzer, die noch nicht
+freigeschaltet sind. Deshalb prüft die Server-Action
+([account.ts](../src/app/actions/account.ts)) ein Firebase-ID-Token und nicht
+`actionUserRequired()`.
+
+| Gelöscht | Bleibt |
+| --- | --- |
+| Firebase-Anmeldung, `user`, `userSettings`, Passkeys, `widgetDevice`, OAuth-Tokens, -Codes und -Zustimmungen | Einträge aus dem Dienst samt Namen: Einsatztagebuch, Fahrtenbuch, Atemschutz, Bekleidung, Bug-Reports |
+| Verknüpfung am Personaleintrag (`userIds`) | der Personaleintrag selbst |
+
+- **Firebase-Anmeldung zuletzt:** Scheitert ein Schritt davor, kann sich der
+  Benutzer noch anmelden und es wiederholen.
+- **Abgelehnt** werden Einsatz-Gäste, weil sich mehrere Personen den Zugang teilen,
+  und Administratoren, damit die App nicht versehentlich den letzten verliert.
+- **Keine Wiederkehr:** Das Sitzungs-Cookie überlebt das Konto. Bevor
+  `autoProvisionInternalUser` ein Benutzerdokument anlegt, prüft es deshalb, ob es
+  die Firebase-Anmeldung noch gibt.
+- **Apple-Zugriff widerrufen:** Apple verlangt das beim Löschen, und es braucht einen
+  frischen Code. Verknüpfte Benutzer bestätigen in der iOS-App daher noch einmal mit
+  Apple. Schließen sie den Dialog, wird nichts gelöscht; scheitert nur der Widerruf,
+  wird das Konto trotzdem gelöscht. Im Web und auf Android entfällt der Widerruf.

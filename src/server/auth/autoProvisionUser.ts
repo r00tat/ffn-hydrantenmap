@@ -43,6 +43,10 @@ export async function autoProvisionInternalUser(
   email: string,
   displayName?: string | null
 ): Promise<AutoProvisionedUser> {
+  // A session cookie outlives its account by up to an hour. Without this check
+  // it would bring back the document of a deleted user. Throws if unknown.
+  await firebaseAuth.getUser(uid);
+
   const groupRoles: GroupRoles = { [DEFAULT_INTERNAL_GROUP]: [] };
   const groups = sessionGroups(groupRoles);
 

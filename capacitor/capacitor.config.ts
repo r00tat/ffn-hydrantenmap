@@ -29,6 +29,9 @@ const config: CapacitorConfig = {
     webContentsDebuggingEnabled: diagnostics,
   },
   ios: {
+    // Tells the web app that this build can sign in with Apple, see
+    // src/common/iosAppFeatures.ts.
+    appendUserAgent: 'EinsatzkarteAppleSignIn',
     // Without app-bound domains WKWebView runs no service worker, and with it
     // offline mode is gone. The domains are listed in Info.plist
     // (`WKAppBoundDomains`) and in `ServerURLPolicy.swift`.
@@ -56,7 +59,7 @@ const config: CapacitorConfig = {
     },
     FirebaseAuthentication: {
       skipNativeAuth: true,
-      providers: ['google.com'],
+      providers: ['google.com', 'apple.com'],
     },
   },
 };

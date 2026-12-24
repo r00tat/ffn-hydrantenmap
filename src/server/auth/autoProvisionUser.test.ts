@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { userGetMock, userSetMock, recomputeMock, writeUserRolesMock, claimsMock } =
+const { userGetMock, userSetMock, recomputeMock, writeUserRolesMock, claimsMock, getUserMock } =
   vi.hoisted(() => ({
     userGetMock: vi.fn(),
     userSetMock: vi.fn(),
     recomputeMock: vi.fn(),
     writeUserRolesMock: vi.fn(),
     claimsMock: vi.fn(),
+    getUserMock: vi.fn(),
   }));
 
 vi.mock('server-only', () => ({}));
@@ -14,7 +15,7 @@ vi.mock('../firebase/admin', () => ({
   firestore: {
     collection: () => ({ doc: () => ({ get: userGetMock, set: userSetMock }) }),
   },
-  firebaseAuth: { setCustomUserClaims: claimsMock },
+  firebaseAuth: { setCustomUserClaims: claimsMock, getUser: getUserMock },
 }));
 vi.mock('./userRoles', () => ({
   recomputeUserPermissions: (uid: string) => recomputeMock(uid),
@@ -160,5 +161,16 @@ describe('autoProvisionInternalUser', () => {
       groups: ['allUsers', 'ffnd'],
       groupRoles: { ffnd: [] },
     });
+  });
+
+  it('does not bring back an account that was deleted', async () => {
+    getUserMock.mockRejectedValueOnce(new Error('auth/user-not-found'));
+
+    await expect(
+      getUserSessionData('neu', 'neu@ff-neusiedlamsee.at', 'Neu'),
+    ).rejects.toThrow('user-not-found');
+
+    expect(userSetMock).not.toHaveBeenCalled();
+    expect(writeUserRolesMock).not.toHaveBeenCalled();
   });
 });
