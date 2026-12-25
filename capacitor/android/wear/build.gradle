@@ -30,6 +30,9 @@ android {
     kotlinOptions {
         jvmTarget = '21'
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
     buildFeatures {
         compose true
     }
@@ -76,6 +79,9 @@ dependencies {
         // Play Services pull in a Fragment version that breaks the activity result API.
         implementation "androidx.fragment:fragment:$androidxFragmentVersion"
     }
+    testImplementation "org.robolectric:robolectric:4.16"
+    testImplementation "androidx.compose.ui:ui-test-junit4:1.9.4"
+    debugImplementation "androidx.compose.ui:ui-test-manifest:1.9.4"
     testImplementation "junit:junit:$junitVersion"
     testImplementation "org.json:json:20250517"
 }

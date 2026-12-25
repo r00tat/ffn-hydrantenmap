@@ -21,6 +21,11 @@ Beide Pakete brauchen **dieselbe App-ID und dieselbe Signatur**, sonst stellen
 die Google Play-Dienste nichts zu. Die `versionCode` müssen sich unterscheiden:
 Die Uhr bekommt den Wert des Handys plus 1.
 
+Die Navigation (`SwipeDismissableNavHost`) behält die Ziele vom ersten Aufbau.
+Werte, die ein Bildschirm zeigt, gehen deshalb über `rememberUpdatedState` hinein.
+Als einfache Parameter bleiben sie auf dem Stand beim Start, und die Uhr zeigt
+dauerhaft „Verbinde mit dem Handy …“. `WatchScreensTest` prüft das.
+
 ## Verbindung
 
 Die Uhr fragt (`MessageClient.sendRequest`), das Handy antwortet
