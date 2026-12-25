@@ -56,4 +56,16 @@ class GasTrackRecorderTest {
         recorder.onReading(reading(1.0, updatedAt = now - GasReading.STALE_AFTER_MS - 1), here)
         assertNull(written.single().channels.single().value)
     }
+
+    @Test
+    fun writesNothingWhilePausedNotEvenAnAlarm() {
+        recorder.onReading(reading(1.0), here)
+        recorder.paused = true
+        now += 20_000
+        recorder.onReading(reading(40.0, state = 0x0002), here)
+        assertEquals(1, written.size)
+        recorder.paused = false
+        recorder.onReading(reading(40.0, state = 0x0002), here)
+        assertEquals(2, written.size)
+    }
 }

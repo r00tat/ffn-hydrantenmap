@@ -26,8 +26,8 @@ import { addMcpFirecallItem, updateMcpFirecallItem } from './writeOps';
  *
  * - **Keine Karte.** `map` ist `null`; der Rückfall für Positionsangaben ist
  *   der Einsatzort und, wenn der fehlt, die Ortsmitte aus `constants.ts`.
- * - **Keine Benutzerposition.** Ein `userPosition`-Wunsch fällt daher auf den
- *   Einsatzort zurück — und die zurückgegebene Bezeichnung sagt das.
+ * - **Keine Benutzerposition**, außer die Uhr schickt eine. Ein
+ *   `userPosition`-Wunsch fällt sonst auf den Einsatzort zurück — und die zurückgegebene Bezeichnung sagt das.
  * - **Kein Gedächtnis zwischen Aufrufen.** Der MCP-Transport ist zustandslos;
  *   `lastCreatedItem` bleibt leer, ein Tool-Call muss sein Ziel benennen.
  */
@@ -39,6 +39,8 @@ export interface ServerToolDepsInput {
   layers?: FirecallLayer[];
   /** Einsatzort, sofern gesetzt. */
   einsatzort?: { lat: number; lng: number };
+  /** Where the user is. Only the watch sends it, an MCP client has no position. */
+  userPosition?: { lat: number; lng: number };
   /** Darf dieser Aufruf schreiben? Ohne Schreibrecht werfen die Schreibpfade. */
   canWrite: boolean;
 }
@@ -55,6 +57,7 @@ export function createServerToolDeps({
   existingItems,
   layers = [],
   einsatzort,
+  userPosition,
   canWrite,
 }: ServerToolDepsInput): ServerToolDeps {
   const waterSupplyResults: { current: WaterSupplyCandidate[] } = { current: [] };
@@ -84,6 +87,9 @@ export function createServerToolDeps({
             type: 'einsatzort',
             label: 'dem Einsatzort',
           }
+        : undefined,
+      userPosition: userPosition
+        ? { ...userPosition, type: 'userPosition', label: 'deinem Standort' }
         : undefined,
       existingItems,
     });

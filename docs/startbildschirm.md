@@ -232,6 +232,9 @@ FCM-Dienst und Aufträge an die Web-App gehen deshalb über den Main-Thread.
 
 ## Atemschutz-Widget
 
+Denselben Stand zeigt die Uhr-App; eine Uhr zählt bei der Registrierung wie ein
+abgelegtes Widget ([wear-os.md](wear-os.md)).
+
 Für das Tablet am Sammelplatz: die Trupps des **in der App gewählten**
 Einsatzes mit Restzeit, vermutetem Druck und Ziel, wahlweise mit Fortschrittsbalken
 (Einstellung je Widget). Ein Tausch-Symbol im Kopf öffnet `/einsaetze` zum

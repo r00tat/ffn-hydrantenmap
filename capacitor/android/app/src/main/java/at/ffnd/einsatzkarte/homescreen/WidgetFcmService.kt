@@ -1,5 +1,6 @@
 package at.ffnd.einsatzkarte.homescreen
 
+import at.ffnd.einsatzkarte.wear.WearStatePush
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -20,6 +21,7 @@ class WidgetFcmService : FirebaseMessagingService() {
                     revoked = data["revoked"] == "1",
                 )
                 AtemschutzWidgetProvider.renderAll(this)
+                WearStatePush.push(this)
             }
             "zusagen" -> {
                 ZusagenWidgetStore(this).applyPush(

@@ -28,6 +28,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DESIGN_DIR = join(ROOT, 'docs/design');
 const BRAND_DIR = join(ROOT, 'public/brand');
 const ANDROID_RES = join(ROOT, 'capacitor/android/app/src/main/res');
+const WEAR_RES = join(ROOT, 'capacitor/android/wear/src/main/res');
 const IOS_ASSETS = join(ROOT, 'capacitor/ios/App/App/Assets.xcassets');
 const EXTENSION_ICONS = join(ROOT, 'chrome-extension/public/icons');
 
@@ -320,10 +321,11 @@ async function androidSet(white: Cutout): Promise<void> {
     // Adaptive icon: 108dp canvas, the launcher mask may cut everything
     // outside the central 66dp circle.
     const adaptive = Math.round(108 * factor);
-    await write(
-      join(dir, 'ic_launcher_foreground.png'),
-      await compose(white, adaptive, adaptive, 0.54, TRANSPARENT),
-    );
+    const foreground = await compose(white, adaptive, adaptive, 0.54, TRANSPARENT);
+    await write(join(dir, 'ic_launcher_foreground.png'), foreground);
+    if (bucket !== 'ldpi') {
+      await write(join(WEAR_RES, `mipmap-${bucket}`, 'ic_launcher_foreground.png'), foreground);
+    }
     // Status bar / notification small icon: 24dp, Android uses only its
     // alpha channel, so it is the white artwork on transparent.
     const status = Math.round(24 * factor);

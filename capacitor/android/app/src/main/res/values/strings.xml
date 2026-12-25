@@ -160,6 +160,8 @@
     <string name="gasdetector_connecting">Gasmessgerät – Verbindung wird hergestellt …</string>
     <string name="gasdetector_connected">Gasmessgerät verbunden</string>
     <string name="gasdetector_recording">Gasmessung wird aufgezeichnet</string>
+    <string name="gasdetector_paused">Gasmessung pausiert</string>
+    <string name="recording_notification_paused">Aufzeichnung pausiert</string>
     <string name="gasdetector_lost">Keine aktuellen Messwerte</string>
     <string name="gasdetector_disconnect">Gasmessgerät trennen</string>
     <string name="gasdetector_stop">Aufzeichnung beenden</string>

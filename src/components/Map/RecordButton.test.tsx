@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl as render } from '../../test-utils/intlRender';
 import type { TrackStartConfig, TrackStartDialogProps } from './TrackStartDialog';
@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   startGasRecording: vi.fn(),
   showSnackbar: vi.fn(),
   gas: {} as object,
+  gps: {} as object,
 }));
 vi.mock('./TrackStartDialog', () => ({
   default: (props: unknown) => {
@@ -34,6 +35,7 @@ vi.mock('../providers/GpsProvider', () => ({
     isRecording: false,
     mode: null,
     startGasRecording: mocks.startGasRecording,
+    ...mocks.gps,
   }),
 }));
 vi.mock('../providers/PositionProvider', () => ({
@@ -110,5 +112,42 @@ describe('RecordButton — gas measurement', () => {
     await show(gas);
     expect(dialog().gas).toMatchObject({ busy: false, supported });
     expect(dialog().gas?.problem).toMatch(problem);
+  });
+});
+
+describe('RecordButton — pause', () => {
+  const pauseRecording = vi.fn();
+  const resumeRecording = vi.fn();
+  const showWith = async (gps: object) => {
+    mocks.gps = { isRecording: true, canPause: true, pauseRecording, resumeRecording, ...gps };
+    await show();
+  };
+  const click = (name: string) =>
+    act(async () => void fireEvent.click(screen.getByRole('button', { name })));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    pauseRecording.mockResolvedValue(undefined);
+    resumeRecording.mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    mocks.gps = {};
+  });
+
+  it('pauses a running recording', async () => {
+    await showWith({ isPaused: false });
+    await click('Aufzeichnung pausieren');
+    expect(pauseRecording).toHaveBeenCalled();
+  });
+
+  it('resumes a paused recording', async () => {
+    await showWith({ isPaused: true });
+    await click('Aufzeichnung fortsetzen');
+    expect(resumeRecording).toHaveBeenCalled();
+  });
+
+  it('offers no pause where the app cannot pause', async () => {
+    await showWith({ canPause: false });
+    expect(screen.queryByRole('button', { name: /pausieren/ })).toBeNull();
   });
 });

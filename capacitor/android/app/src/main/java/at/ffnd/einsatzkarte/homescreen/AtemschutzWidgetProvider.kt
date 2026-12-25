@@ -55,7 +55,8 @@ class AtemschutzWidgetProvider : AppWidgetProvider() {
 
     override fun onDisabled(context: Context) {
         // Letztes Widget entfernt: kein Wecker mehr, kein Stand mehr.
-        AtemschutzWidgetStore(context).clear()
+        // Die Uhr liest denselben Stand (docs/wear-os.md).
+        if (!WidgetDevice.hasWatch(context)) AtemschutzWidgetStore(context).clear()
         cancelAlarm(context)
         HomeScreenPlugin.notifyRegistrationChanged()
     }

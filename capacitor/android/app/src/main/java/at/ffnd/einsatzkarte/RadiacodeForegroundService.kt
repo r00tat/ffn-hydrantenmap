@@ -43,6 +43,9 @@ import at.ffnd.einsatzkarte.radiacode.track.FirestoreMarkerWriter
 import at.ffnd.einsatzkarte.radiacode.track.LatLng
 import at.ffnd.einsatzkarte.radiacode.track.SampleRate
 import at.ffnd.einsatzkarte.radiacode.track.TrackConfig
+import at.ffnd.einsatzkarte.recording.RecordingControl
+import at.ffnd.einsatzkarte.recording.RecordingState
+import at.ffnd.einsatzkarte.wearlink.RecordingMode
 import at.ffnd.einsatzkarte.radiacode.track.TrackRecorder
 import java.util.concurrent.Executors
 import java.util.concurrent.ExecutorService
@@ -128,6 +131,9 @@ class RadiacodeForegroundService : Service() {
         // Referenz-App reagiert in ~10 s, 2 s ist konservativer und bewiesen
         // (radiacode-py läuft so).
         private const val POLL_INTERVAL_MS = 2000L
+
+        /** Five polls without a value: it is no longer the current one. */
+        private const val MEASUREMENT_MAX_AGE_MS = 10_000L
 
         // Nach so vielen aufeinanderfolgenden Timeouts wird die Session als
         // tot betrachtet und ein Reconnect-Versuch gestartet. Bei 2.5 s
@@ -245,9 +251,13 @@ class RadiacodeForegroundService : Service() {
     @Volatile private var cachedDurationSec: Int? = null
     @Volatile private var cachedTemperatureC: Double? = null
     @Volatile private var cachedChargePct: Double? = null
+    @Volatile private var lastMeasurement: Measurement? = null
 
     fun isBleConnected(): Boolean = deviceReady
     fun getDeviceAddress(): String? = currentAddress
+
+    /** Connected and delivering values, not just connecting. */
+    fun isDeviceConnected(): Boolean = deviceReady
     fun isRadiacodeTracking(): Boolean = trackRecorder != null
     fun isGpsTracking(): Boolean = gpsTrackRecorder != null
     fun isLiveShareActive(): Boolean = liveLocationPusher != null
@@ -270,6 +280,58 @@ class RadiacodeForegroundService : Service() {
         val t = transport ?: throw IllegalStateException("No active BLE session")
         val response = t.execute(framedRequest)
         return response.remaining()
+    }
+
+    /** The latest measurement of the connected device, `null` once it is too old to be shown. */
+    fun currentMeasurement(nowMs: Long): Measurement? =
+        lastMeasurement?.takeIf { deviceReady && nowMs - it.timestampMs <= MEASUREMENT_MAX_AGE_MS }
+
+    // The functions below change the recording: main thread only. The page goes
+    // through intents, the watch calls them directly (docs/wear-os.md).
+
+    fun recordingState(): RecordingState? {
+        trackRecorder?.let {
+            return RecordingState(RecordingMode.RADIACODE, it.paused, it.config.firecallId, it.config.layerId)
+        }
+        return gpsTrackRecorder?.let {
+            RecordingState(RecordingMode.GPS, it.paused, it.config.firecallId, null)
+        }
+    }
+
+    fun setRecordingPaused(paused: Boolean) {
+        trackRecorder?.paused = paused
+        gpsTrackRecorder?.paused = paused
+        updateNotificationForState()
+        RecordingControl.changed()
+    }
+
+    fun stopRecordings() {
+        clearRecorders()
+        if (!stopServiceIfIdle("stopRecordings")) updateNotificationForState()
+        RecordingControl.changed()
+    }
+
+    private fun clearRecorders() {
+        trackRecorder?.stop()
+        trackRecorder = null
+        gpsTrackRecorder?.stop()
+        gpsTrackRecorder = null
+    }
+
+    fun startRadiacodeTrack(config: TrackConfig) {
+        trackRecorder?.stop()
+        trackRecorder = TrackRecorder(
+            config = config,
+            writer = FirestoreMarkerWriter(config.firestoreDb),
+            onWriteSuccess = { r ->
+                RadiacodeNotificationPlugin.emitMarkerWritten(
+                    r.docId, r.layerId, r.lat, r.lng,
+                    r.timestampMs, r.dosisleistungUSvH, r.cps,
+                )
+            },
+        )
+        updateNotificationForState()
+        RecordingControl.changed()
     }
 
     fun getCachedDoseUSv(): Double? = cachedDoseUSv
@@ -353,10 +415,7 @@ class RadiacodeForegroundService : Service() {
                 // mehr, der das Event hören könnte, stoppt der Service die
                 // Aufzeichnung selbst — sonst bliebe der Button wirkungslos.
                 if (!RadiacodeNotificationPlugin.onStopRequested()) {
-                    trackRecorder?.stop()
-                    trackRecorder = null
-                    gpsTrackRecorder?.stop()
-                    gpsTrackRecorder = null
+                    clearRecorders()
                 }
                 if (!stopServiceIfIdle("ACTION_STOP_REQUESTED")) {
                     updateNotificationForState()
@@ -409,17 +468,7 @@ class RadiacodeForegroundService : Service() {
                         deviceLabel = deviceLabel, creator = creator,
                         firestoreDb = firestoreDb,
                     )
-                    trackRecorder?.stop()
-                    trackRecorder = TrackRecorder(
-                        config = config,
-                        writer = FirestoreMarkerWriter(firestoreDb),
-                        onWriteSuccess = { r ->
-                            RadiacodeNotificationPlugin.emitMarkerWritten(
-                                r.docId, r.layerId, r.lat, r.lng,
-                                r.timestampMs, r.dosisleistungUSvH, r.cps,
-                            )
-                        },
-                    )
+                    startRadiacodeTrack(config)
                     Log.i(TAG, "ACTION_START_TRACK firecallId=$firecallId layerId=$layerId rate=$parsedRate")
                 }
             }
@@ -544,6 +593,7 @@ class RadiacodeForegroundService : Service() {
                 }
             }
         }
+        RecordingControl.changed()
         return START_NOT_STICKY
     }
 
@@ -646,6 +696,7 @@ class RadiacodeForegroundService : Service() {
         bleWorker?.shutdown()
         bleWorker = null
         stopForeground(STOP_FOREGROUND_REMOVE)
+        RecordingControl.changed()
         super.onDestroy()
     }
 
@@ -701,6 +752,7 @@ class RadiacodeForegroundService : Service() {
         m.temperatureC?.let { cachedTemperatureC = it }
         m.chargePct?.let { cachedChargePct = it }
 
+        lastMeasurement = m
         RadiacodeNotificationPlugin.emitMeasurement(m)
         trackRecorder?.onMeasurement(
             m,
@@ -1005,6 +1057,7 @@ class RadiacodeForegroundService : Service() {
         cachedDurationSec = null
         cachedTemperatureC = null
         cachedChargePct = null
+        lastMeasurement = null
     }
 
     /**
@@ -1100,7 +1153,9 @@ class RadiacodeForegroundService : Service() {
     private fun updateNotificationForState() {
         val track = gpsTrackRecorder != null || trackRecorder != null
         val liveShare = liveLocationPusher != null
+        val paused = recordingState()?.paused == true
         val title = when {
+            paused -> getString(R.string.recording_notification_paused)
             // Verbindungsaufbau bzw. Reconnect-Schleife: `radiaCode` ist dann
             // noch null, `currentAddress` aber gesetzt. Früher fiel das bis
             // zum „Radiacode getrennt" durch — mit „Trennen" als Action.

@@ -19,9 +19,13 @@ class GasTrackRecorder(
 
     private var last: Last? = null
 
+    /** Nothing is written while paused, not even an alarm. */
+    @get:Synchronized @set:Synchronized
+    var paused = false
+
     @Synchronized
     fun onReading(reading: GasReading, position: LatLng?) {
-        if (position == null) return
+        if (paused || position == null) return
         val now = nowMs()
         val current = reading.withoutStaleValues(now)
         val status = current.statusText()

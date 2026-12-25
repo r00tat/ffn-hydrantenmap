@@ -190,6 +190,17 @@ describe('useAtemschutzWidgetAction', () => {
     expect(out).toEqual({ label: 'Druckabfrage FF Muster Trupp 1' });
   });
 
+  it('does not record a report twice that already came over the server', async () => {
+    getDoc.mockResolvedValue(
+      snapOf({ ...trupp, status: 'imEinsatz', abfragen: [{ zeitpunkt, druck: 180 }] }),
+    );
+    const { result } = setup();
+    await expect(
+      result.current(request({ values: { druck: 180, zeitpunkt } })),
+    ).resolves.toEqual({ label: 'Druckabfrage FF Muster Trupp 1' });
+    expect(actions.druckabfrage).not.toHaveBeenCalled();
+  });
+
   it('schreibt eine reine Druckabfrage nicht ins Tagebuch', async () => {
     const { result } = setup();
     await result.current(request({ values: { druck: 210, zeitpunkt } }));

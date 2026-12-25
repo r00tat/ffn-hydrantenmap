@@ -63,6 +63,10 @@ class AtemschutzWidgetStore(context: Context) {
 
     fun load(): AtemschutzWidgetState? = AtemschutzWidgetModel.parse(prefs.getString(KEY_STATE, null))
 
+    /** The state for the watch, only if it belongs to [firecallId]. */
+    fun loadJson(firecallId: String): String? =
+        prefs.getString(KEY_STATE, null)?.takeIf { AtemschutzWidgetModel.parse(it)?.firecallId == firecallId }
+
     fun showProgress(appWidgetId: Int): Boolean = prefs.getBoolean(progressKey(appWidgetId), false)
 
     fun setShowProgress(appWidgetId: Int, value: Boolean) {

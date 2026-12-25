@@ -56,6 +56,20 @@
             </intent-filter>
         </service>
 
+        <!-- Requests of the Wear OS watch (docs/wear-os.md). Exported, because
+             Google Play services binds it. -->
+        <service
+            android:name=".wear.WearRequestService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data
+                    android:scheme="wear"
+                    android:host="*"
+                    android:pathPrefix="/einsatzkarte/" />
+            </intent-filter>
+        </service>
+
         <!-- Widgets am Startbildschirm (Paket homescreen): Einsatz-Status und
              Schnellstart. Die Auswahl-Activity muss exportiert sein, der
              Launcher startet sie beim Ablegen. -->

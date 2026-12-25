@@ -76,6 +76,9 @@ const LiveLocationProvider = dynamic(() => import('./LiveLocationProvider'), {
 const LaunchActions = dynamic(() => import('../homeScreen/LaunchActions'), {
   ssr: false,
 });
+const WearContextSync = dynamic(() => import('../wear/WearContextSync'), {
+  ssr: false,
+});
 const LaunchMenuSync = dynamic(() => import('../homeScreen/LaunchMenuSync'), {
   ssr: false,
 });
@@ -183,6 +186,7 @@ function LogedinApp({ children }: AppProps) {
                             <GlobalHotkeys />
                             <LaunchActions />
                             <EinsatzWidgetSync />
+                            <WearContextSync />
                             <LaunchMenuSync />
                             <WidgetDeviceSync />
                             <AtemschutzWidgetSync />

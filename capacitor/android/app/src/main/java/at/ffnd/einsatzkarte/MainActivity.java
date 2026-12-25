@@ -114,6 +114,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppPermissionsPlugin.class);
         registerPlugin(at.ffnd.einsatzkarte.gasdetector.GasDetectorPlugin.class);
         registerPlugin(at.ffnd.einsatzkarte.homescreen.HomeScreenPlugin.class);
+        registerPlugin(at.ffnd.einsatzkarte.recording.RecordingPlugin.class);
+        registerPlugin(at.ffnd.einsatzkarte.wear.WearPlugin.class);
 
         super.onCreate(savedInstanceState);
         runningInstance = new WeakReference<>(this);

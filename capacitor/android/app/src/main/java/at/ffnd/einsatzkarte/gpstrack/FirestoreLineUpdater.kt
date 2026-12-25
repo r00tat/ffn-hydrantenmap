@@ -2,6 +2,7 @@ package at.ffnd.einsatzkarte.gpstrack
 
 import android.util.Log
 import at.ffnd.einsatzkarte.radiacode.track.Haversine
+import at.ffnd.einsatzkarte.radiacode.track.LatLng
 import com.google.firebase.firestore.FirebaseFirestore
 
 data class LineUpdate(
@@ -11,7 +12,11 @@ data class LineUpdate(
     val distance: Double,
 ) {
     companion object {
-        fun compute(existingPositionsJson: String?, lat: Double, lng: Double): LineUpdate {
+        fun compute(existingPositionsJson: String?, lat: Double, lng: Double): LineUpdate =
+            compute(existingPositionsJson, listOf(LatLng(lat, lng)))
+
+        /** @param added at least one point */
+        fun compute(existingPositionsJson: String?, added: List<LatLng>): LineUpdate {
             val points = mutableListOf<DoubleArray>()
             if (!existingPositionsJson.isNullOrBlank()) {
                 try {
@@ -28,7 +33,7 @@ data class LineUpdate(
                     points.clear()
                 }
             }
-            points += doubleArrayOf(lat, lng)
+            added.forEach { points += doubleArrayOf(it.lat, it.lng) }
             var dist = 0.0
             for (i in 1 until points.size) {
                 dist += Haversine.distanceMeters(
@@ -44,7 +49,7 @@ data class LineUpdate(
                 }
                 append(']')
             }
-            return LineUpdate(json, lat, lng, dist)
+            return LineUpdate(json, added.last().lat, added.last().lng, dist)
         }
 
         /**

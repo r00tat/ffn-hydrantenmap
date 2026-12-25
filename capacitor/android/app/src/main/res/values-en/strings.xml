@@ -153,6 +153,8 @@
     <string name="gasdetector_connecting">Gas detector – connecting …</string>
     <string name="gasdetector_connected">Gas detector connected</string>
     <string name="gasdetector_recording">Recording gas measurement</string>
+    <string name="gasdetector_paused">Gas measurement paused</string>
+    <string name="recording_notification_paused">Recording paused</string>
     <string name="gasdetector_lost">No current readings</string>
     <string name="gasdetector_disconnect">Disconnect gas detector</string>
     <string name="gasdetector_stop">Stop recording</string>

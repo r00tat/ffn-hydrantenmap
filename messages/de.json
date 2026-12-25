@@ -6214,5 +6214,18 @@
         "description": "Sprachassistent und KI-Seite"
       }
     }
+  },
+  "recording": {
+    "pause": "Aufzeichnung pausieren",
+    "resume": "Aufzeichnung fortsetzen",
+    "pauseFailed": "Die Aufzeichnung konnte nicht pausiert oder fortgesetzt werden."
+  },
+  "wear": {
+    "title": "Uhr",
+    "description": "Mit der Einsatzkarte auf der Uhr siehst du Einsatz und Messwerte und steuerst die Aufzeichnung vom Handgelenk.",
+    "install": "Auf der Uhr installieren",
+    "installed": "Die Einsatzkarte ist auf deiner Uhr installiert.",
+    "continueOnWatch": "Auf der Uhr öffnet sich der Play Store. Tippe dort auf „Installieren“.",
+    "openFailed": "Der Play Store konnte auf der Uhr nicht geöffnet werden."
   }
 }
