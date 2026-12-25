@@ -170,17 +170,27 @@ selben Rechner.
 
 ## Veröffentlichen
 
-`android-release.yml` baut beide Pakete. Die Uhr-App lädt es erst hoch, wenn die
-Repository-Variable `WEAR_RELEASE_ENABLED` auf `true` steht: Ohne freigeschaltetes
-Wear OS lehnt Play den ganzen Upload ab, auch den der Handy-App. Vorher in der
-Play Console:
+`android-release.yml` baut beide Pakete. Die Uhr-App lädt es nur hoch, wenn die
+Repository-Variable `WEAR_RELEASE_ENABLED` auf `true` steht. Dann geht sie bei
+jedem Push auf main in den internen Test und **mit jedem GitHub-Release auch in
+die Produktion**.
+
+Wear OS lässt sich in der Play Console erst aktivieren, wenn ein Uhr-Paket in
+einem Testkanal liegt. Das erste Paket wird deshalb von Hand hochgeladen:
 
 1. Erweiterte Einstellungen → Formfaktoren → Wear OS hinzufügen
-2. Screenshots der Uhr hochladen und Wear OS in der Beschreibung erwähnen
-3. Tester für den internen Test des Formfaktors eintragen
-4. Richtlinien für Wear OS annehmen, damit Google die App prüft
+2. Screenshots der Uhr hochladen; Wear OS, Kachel und Komplikationen in der
+   Beschreibung erwähnen
+3. Tester für den internen Test des Formfaktors eintragen und dort das signierte
+   Uhr-Paket hochladen
+4. Wear OS aktivieren und der Richtlinie zustimmen, damit Google die App prüft
 
-Die Kanäle heißen in der API `wear:qa` (interner Test) und `wear:production`.
+Die Kanäle der Uhr beginnen in der API mit `wear:`. Ein unbekannter Kanal lässt
+den **ganzen** Upload scheitern, auch den der Handy-App: `wear:qa`, der
+dokumentierte Name des internen Tests, wurde mit „Track not found" abgelehnt.
+Der Workflow fragt deshalb die vorhandenen Kanäle ab, schreibt sie ins Log und
+nimmt `wear:internal` oder `wear:qa`. Fehlt der Kanal, erscheint eine Warnung, und
+nur die Handy-App geht hinaus.
 
 ## Offen
 

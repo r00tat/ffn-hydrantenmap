@@ -279,16 +279,34 @@ jobs:
           done
 
           if [[ "${WEAR_RELEASE_ENABLED}" == "true" ]]; then
-            echo "==> Uploading Wear OS AAB ($(du -h "${WEAR_AAB_PATH}" | cut -f1))"
-            WEAR_VC=$(upload_bundle "${WEAR_AAB_PATH}")
-            echo "Uploaded Wear OS versionCode: ${WEAR_VC}"
-            WEAR_BODY=$(jq -c --arg vc "${WEAR_VC}" \
-              '.releases[0].versionCodes = [$vc]' <<<"${TRACK_BODY}")
+            # An unknown track fails the whole edit, including the phone app.
+            # So only use tracks Play knows, and check before uploading.
+            PLAY_TRACKS=$(gcall -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+              "${API}/edits/${EDIT_ID}/tracks" | jq -c '[.tracks[]?.track]')
+            echo "Play tracks: ${PLAY_TRACKS}"
+            WEAR_TRACKS=()
             for TRACK in ${TRACKS}; do
-              # The API calls the internal test track of a form factor "qa".
-              if [[ "${TRACK}" == "internal" ]]; then TRACK="qa"; fi
-              assign_track "wear:${TRACK}" "${WEAR_BODY}"
+              CANDIDATES="[\"wear:${TRACK}\"]"
+              # Google documents "qa" for the internal test, the API also uses "internal".
+              if [[ "${TRACK}" == "internal" ]]; then CANDIDATES='["wear:internal", "wear:qa"]'; fi
+              WEAR_TRACK=$(jq -rn --argjson all "${PLAY_TRACKS}" --argjson names "${CANDIDATES}" \
+                'first($names[] | select(IN($all[]))) // empty')
+              if [[ -n "${WEAR_TRACK}" ]]; then
+                WEAR_TRACKS+=("${WEAR_TRACK}")
+              else
+                echo "::warning::Uhr-App: Play kennt keinen Kanal ${CANDIDATES}, vorhanden: ${PLAY_TRACKS} (docs/wear-os.md)"
+              fi
             done
+            if (( ${#WEAR_TRACKS[@]} > 0 )); then
+              echo "==> Uploading Wear OS AAB ($(du -h "${WEAR_AAB_PATH}" | cut -f1))"
+              WEAR_VC=$(upload_bundle "${WEAR_AAB_PATH}")
+              echo "Uploaded Wear OS versionCode: ${WEAR_VC}"
+              WEAR_BODY=$(jq -c --arg vc "${WEAR_VC}" \
+                '.releases[0].versionCodes = [$vc]' <<<"${TRACK_BODY}")
+              for TRACK in "${WEAR_TRACKS[@]}"; do
+                assign_track "${TRACK}" "${WEAR_BODY}"
+              done
+            fi
           else
             echo "::notice::Uhr-App nicht veröffentlicht (Variable WEAR_RELEASE_ENABLED, docs/wear-os.md)"
           fi
