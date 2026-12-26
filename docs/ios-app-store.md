@@ -33,8 +33,8 @@ funktioniert in beiden Fällen.
 | Preis | kostenlos |
 | Länder | Österreich |
 
-Beide Adressen vor der Einreichung **abgemeldet** öffnen: Die Prüfer müssen sie ohne
-Konto lesen können, und auf der Support-Seite muss eine Kontaktmöglichkeit stehen.
+Die Prüfer öffnen beide Adressen ohne Konto. Abgemeldet zeigt `/datenschutz` den Text
+(`isReadableSignedOut`), `/about` den Login und darunter „Über" mit den Kontaktdaten.
 
 ### Werbetext (170)
 
@@ -131,7 +131,7 @@ BACKGROUND BLUETOOTH
 Reads values from external radiation detectors (Radiacode) and gas detectors during a recording. The app works without this hardware; the devices cannot be simulated in the app. They show their own readings and alarms, which remain authoritative.
 
 VOICE ASSISTANT
-Optional and started by the user only. While it runs, audio and an overview of the open incident are sent to Google Gemini to carry out the spoken instruction. This is described in the privacy policy.
+Optional and started by the user only. Before the first use a dialog names the data and the recipient and asks for explicit consent (guideline 5.1.2); it can be revoked in the profile. While it runs, audio and an overview of the open incident are sent to Google Gemini to carry out the spoken instruction. This is described in the privacy policy.
 
 ACCOUNT
 Sign in with Apple is offered next to Google and e-mail. An account can be deleted in the app: menu > profile > delete account. Entries made on duty remain as part of the official incident documentation.
@@ -151,7 +151,7 @@ Kein Tracking. Zweck ist überall „App-Funktionalität". Muss zu
 | Standort | Genauer Standort | ja |
 | Benutzerinhalte | Fotos oder Videos, Audiodaten, Andere Benutzerinhalte | ja |
 | Kennungen | Benutzer-ID, Geräte-ID | ja |
-| Diagnose | Absturzdaten | nein |
+| Diagnose | Absturzdaten (mit der Benutzer-ID) | ja |
 
 ## Altersfreigabe
 
@@ -165,12 +165,7 @@ Nichts zu tun: `ITSAppUsesNonExemptEncryption` steht in der App auf `false`.
 
 ## Offene Risiken bei der Prüfung
 
-- **Datenschutzerklärung:** Absturzberichte (Crashlytics) und „Mit Apple anmelden" kommen
-  darin noch nicht vor, der Standort ist nur für den Browser beschrieben.
-- **KI (Richtlinie 5.1.2):** Apple verlangt eine ausdrückliche Zustimmung, bevor
-  persönliche Daten an eine fremde KI gehen. Im Code ist keine solche Abfrage zu finden,
-  sie fehlt vermutlich noch und wäre beim ersten Start des Assistenten zu ergänzen.
-- **Andere Plattformen in der App:** Die Hilfe und die Seite „Über" erwähnen die
-  Android-App. In der iOS-App sollten diese Stellen fehlen.
+- **Datenschutzerklärung:** Der Verein muss den Text freigeben, bevor die App
+  eingereicht wird.
 - **Am Gerät ungetestet** sind die Punkte in
   [ios-app.md](ios-app.md#6-am-gerät-prüfen). Ein Absturz führt zur Ablehnung.

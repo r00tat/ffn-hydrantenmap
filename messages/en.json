@@ -2458,7 +2458,7 @@
     },
     "title": "Gas measurement",
     "safetyNotice": "This display does not replace the alarm on the device. Values and alarms may arrive late over radio, or not at all.",
-    "unsupported": "This browser does not support Bluetooth. Use the Android app, Chrome or Edge.",
+    "unsupported": "This browser does not support Bluetooth. Use the app, Chrome or Edge.",
     "appOutdated": "This app version cannot connect to the gas detector yet. Update the app.",
     "status": {
       "idle": "Disconnected",
@@ -2940,6 +2940,22 @@
     "messageLabel": "Chat message",
     "sendAria": "Send"
   },
+  "aiConsent": {
+    "title": "Use the AI features?",
+    "recipient": "This feature sends data to the AI service Google Gemini (Google Ireland Limited), where it is processed:",
+    "dataInput": "your voice recording or the text you entered",
+    "dataFirecall": "data of the open operation, such as map, diary, vehicles and breathing apparatus teams, including the names in it",
+    "dataPosition": "for the voice assistant your location, if you have allowed it",
+    "voluntary": "Consent is voluntary. Without it only the AI features stay off. You can revoke it in your profile at any time.",
+    "privacyLink": "Privacy policy",
+    "accept": "Agree",
+    "decline": "Do not agree",
+    "settingTitle": "AI features",
+    "settingGranted": "You have agreed on this device that data is sent to Google Gemini.",
+    "settingMissing": "Without your consent no data is sent to Google Gemini from this device.",
+    "revoke": "Revoke consent",
+    "review": "View and agree"
+  },
   "ai": {
     "title": "AI Assistant",
     "mode": "Mode",
@@ -3006,7 +3022,7 @@
   },
   "about": {
     "title": "About the operations map",
-    "intro": "The operations map is the digital situation management of the volunteer fire brigade Neusiedl am See. It runs in the browser, as an installed web app and as an Android app, and shows every responder the same, continuously updated situation.",
+    "intro": "The operations map is the digital situation management of the volunteer fire brigade Neusiedl am See. It runs in the browser, as an installed web app and as an app on phones and tablets, and shows every responder the same, continuously updated situation.",
     "featuresIntro": "Main features:",
     "features": {
       "map": "Situation map with hydrants, incident sites, vehicles, hose lines and custom layers, plus live locations of the responders",

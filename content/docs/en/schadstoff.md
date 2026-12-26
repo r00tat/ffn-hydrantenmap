@@ -65,7 +65,7 @@ A detailed guide for peak detection, nuclide identification and chart usage can 
 3. The first time, compare the number code on both devices and confirm it
 4. To record on the map, press the record button and choose "Gas measurement (Dräger X-am)"
 
-In the Android app the recording continues while the screen is locked. On a computer you need Chrome or Edge, and the page has to stay open. It does not work on iPhone and iPad.
+In the app the recording continues while the screen is locked. On a computer you need Chrome or Edge, and the page has to stay open. It does not work in the browser on iPhone and iPad.
 
 :::warning
 The display does not replace the alarm on the device. Values and alarms sent by radio can arrive late or not at all.

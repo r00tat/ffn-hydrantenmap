@@ -65,7 +65,7 @@ Eine detaillierte Anleitung zur Peak-Erkennung, Nuklid-Identifikation und Bedien
 3. Beim ersten Mal den Zahlencode auf beiden Geräten vergleichen und bestätigen
 4. Zum Aufzeichnen auf der Karte den Aufnahme-Knopf drücken und "Gasmessung (Dräger X-am)" wählen
 
-In der Android-App läuft die Aufzeichnung bei gesperrtem Bildschirm weiter. Am Computer brauchst du Chrome oder Edge, und die Seite muss offen bleiben. Auf iPhone und iPad geht es nicht.
+In der App läuft die Aufzeichnung bei gesperrtem Bildschirm weiter. Am Computer brauchst du Chrome oder Edge, und die Seite muss offen bleiben. Im Browser auf iPhone und iPad geht es nicht.
 
 :::warning
 Die Anzeige ersetzt nicht den Alarm am Gerät. Über Funk können Werte und Alarme verspätet oder gar nicht ankommen.

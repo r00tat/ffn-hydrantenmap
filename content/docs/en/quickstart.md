@@ -34,6 +34,7 @@ Open the sidebar and create a new diary entry to document important events durin
 
 Pin pages you use often to the top of the menu as favorites, right below Map, Details and Operations. Expand a group in the menu and tap the star next to the entry. Tap it again to remove the favorite. Set the order under "Menu favorites" in your **Profile**: drag a favorite by the handle on the left to where you want it, or use the arrows; you can also add and remove favorites there. Favorites apply on every device you are signed in on.
 
+<!-- not-ios -->
 ## Home screen: shortcuts and widgets
 
 Long-press the Einsatzkarte app icon to open a page directly: voice assistant, new diary entry, map or settings (server URL). You can drag an entry onto the home screen as its own icon. The Quick launch widget offers more targets.
@@ -44,6 +45,12 @@ The Android app also offers two widgets:
 - **Operation status** – the running or last operation with keyword, alarm time and duration, plus buttons for a diary entry, crew assignment and the voice assistant. Tapping the operation opens the map. While the app is open the widget is up to date immediately; otherwise it refreshes about every 30 minutes or when you tap the refresh icon. Without a departure time an operation counts as running for 24 hours.
 
 To place a single vehicle from the logbook on the home screen, use the "Add to home screen" icon next to the vehicle name, for example for the tablet in the vehicle.
+<!-- /not-ios -->
+<!-- ios -->
+## Home screen: widgets
+
+The app offers widgets for the running operation, the breathing apparatus teams, the commitments and the quick launch of a page. Touch and hold an empty spot on the home screen, tap **Edit**, then **Add Widget** and search for "Einsatzkarte". Open the app signed in once before.
+<!-- /ios -->
 
 ## Next steps
 

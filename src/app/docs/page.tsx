@@ -2,11 +2,11 @@ import Box from '@mui/material/Box';
 import { getLocale } from 'next-intl/server';
 import Image from 'next/image';
 import DocsMarkdown from '../../components/docs/DocsMarkdown';
-import { loadDocsContent } from '../../components/docs/loadDocsContent';
+import { loadDocsContentForRequest } from '../../components/docs/loadDocsContentForRequest';
 
 export default async function DocsPage() {
   const locale = await getLocale();
-  const markdown = await loadDocsContent('index', locale);
+  const markdown = await loadDocsContentForRequest('index', locale);
   return (
     <>
       {/* Rechts neben der Überschrift, der Text fließt darum herum. */}

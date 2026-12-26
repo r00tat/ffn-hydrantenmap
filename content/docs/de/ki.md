@@ -2,6 +2,8 @@
 
 Der KI-Assistent nutzt künstliche Intelligenz, um Fragen zum aktuellen Einsatz zu beantworten, Zusammenfassungen zu erstellen und bei der Öffentlichkeitsarbeit zu unterstützen. Der Assistent hat Zugriff auf alle Daten des aktiven Einsatzes.
 
+Beim ersten Aufruf fragt die App, ob Daten an Google Gemini gesendet werden dürfen. Ohne Zustimmung bleiben nur die KI-Funktionen aus. Im **Profil** unter „KI-Funktionen“ lässt sich die Zustimmung widerrufen.
+
 ## Funktionen
 
 - Fragen zum Einsatz stellen und KI-generierte Antworten erhalten

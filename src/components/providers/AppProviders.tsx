@@ -10,7 +10,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import React, { Suspense } from 'react';
 import About from '../../app/about/page';
-import { isPublicRoute } from '../../common/publicRoutes';
+import { isPublicRoute, isReadableSignedOut } from '../../common/publicRoutes';
 import useAppShellWarmup from '../../hooks/useAppShellWarmup';
 import useFirestoreWarmup from '../../hooks/useFirestoreWarmup';
 import useFirebaseAppCheck from '../../hooks/useFirebaseAppCheck';
@@ -27,6 +27,7 @@ import AppDrawer from '../site/AppDrawer';
 import FeatureGate from '../site/FeatureGate';
 import HeaderBar from '../site/HeaderBar';
 import CapacitorBackButton from './CapacitorBackButton';
+import AiConsentProvider from '../aiConsent/AiConsentProvider';
 import ConnectivityProvider from './ConnectivityProvider';
 import ErrorBoundary from './ErrorBoundary';
 import FirecallLayerProvider from './FirecallLayerProvider';
@@ -196,7 +197,9 @@ function LogedinApp({ children }: AppProps) {
                               className="print-content-root"
                               sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}
                             >
-                              <FeatureGate>{children}</FeatureGate>
+                              <AiConsentProvider>
+                                <FeatureGate>{children}</FeatureGate>
+                              </AiConsentProvider>
                             </Box>
                           </HoseLineDraftProvider>
                         </FirecallLayerProvider>
@@ -232,8 +235,14 @@ function AuthorizationApp({ children }: AppProps) {
   return (
     <>
       <HeaderBar isDrawerOpen={isDrawerOpen} setIsDrawerOpen={setIsDrawerOpen} />
-      <DynamicLogin />
-      <About />
+      {isReadableSignedOut(pathname) ? (
+        children
+      ) : (
+        <>
+          <DynamicLogin />
+          <About />
+        </>
+      )}
     </>
   );
 }
