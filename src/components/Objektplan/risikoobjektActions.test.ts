@@ -18,6 +18,12 @@ const store = vi.hoisted(() => ({
   dokumentWritten: [] as Array<Record<string, unknown>>,
 }));
 
+// Otherwise every check asks the real Firestore and waits for it to fail.
+const feature = vi.hoisted(() => ({ enabled: true }));
+vi.mock('../../server/groups/featureCheck', () => ({
+  anyGroupHasFeature: async () => feature.enabled,
+}));
+
 const ocr = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock('../../server/objektplan/ocrDokument', () => ({
   ocrStoragePdf: (path: string, key: string) => ocr.run(path, key),
@@ -147,6 +153,7 @@ function gis(id: string, groups?: string[]): RisikoObjekt & { id: string } {
 }
 
 beforeEach(() => {
+  feature.enabled = true;
   store.objekte.clear();
   store.gefahr.clear();
   store.saved.length = 0;
@@ -201,6 +208,13 @@ describe('updateRisikoObjekt', () => {
   it('weist ab, wer das Objekt nicht pflegt', async () => {
     store.objekte.set('x', { ...gis('x', ['b']), quelle: 'app' });
     expect(await updateRisikoObjekt('risikoobjekt', 'x', input)).toEqual({ ok: false, error: 'forbidden' });
+  });
+
+  it('rejects a change when no group of the object uses the module', async () => {
+    feature.enabled = false;
+    store.objekte.set('x', { ...gis('x', ['a']), quelle: 'app' });
+    expect(await updateRisikoObjekt('risikoobjekt', 'x', input)).toEqual({ ok: false, error: 'forbidden' });
+    expect(store.saved).toHaveLength(0);
   });
 });
 
