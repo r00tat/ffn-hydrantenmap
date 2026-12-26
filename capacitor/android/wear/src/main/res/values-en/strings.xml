@@ -63,16 +63,15 @@
     <string name="more_teams">%d more on the phone</string>
     <string name="as_of">As of %s</string>
     <string name="team_ready">Ready</string>
-    <string name="team_assigned">Assigned</string>
     <string name="team_inside">Deployed</string>
-    <string name="team_returned">Returned</string>
+    <string name="team_returned">Re-equipping</string>
     <string name="team_retreating">Retreating</string>
     <string name="time_left">%s left</string>
     <string name="overdue">Overdue %s</string>
     <string name="pressure_estimated">approx. %d bar</string>
     <string name="pressure_measured">%1$d bar at %2$s</string>
     <string name="action_report">Pressure check</string>
-    <string name="action_return">Stop (returned)</string>
+    <string name="action_return">End deployment</string>
     <string name="action_ready">Ready again</string>
     <string name="pressure">%s bar</string>
     <string name="warnings">Warnings on the watch</string>
@@ -101,7 +100,6 @@
     <string name="action_at_target">At target</string>
     <string name="action_retreat">Retreat</string>
     <string name="action_pause">Pause</string>
-    <string name="action_end">End monitoring</string>
     <string name="action_dismiss">Dismiss team</string>
     <string name="confirm">Confirm</string>
     <string name="save_without_pressure">Without pressure</string>

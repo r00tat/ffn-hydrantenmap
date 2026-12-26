@@ -59,7 +59,7 @@
     <string name="widget_atemschutz_status_zurueck">Back &amp; recovering</string>
     <string name="widget_action_abmarsch">Deployment</string>
     <string name="widget_action_druckabfrage">Pressure check</string>
-    <string name="widget_action_rueckkehr">Return</string>
+    <string name="widget_action_rueckkehr">End deployment</string>
     <string name="widget_action_bereit">Make %s ready again?</string>
     <string name="widget_action_bereit_short">Ready again</string>
     <string name="widget_action_title">%1$s · %2$s</string>

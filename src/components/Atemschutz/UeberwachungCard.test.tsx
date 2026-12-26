@@ -49,7 +49,7 @@ interface RenderOptionen {
   jetzt?: Date;
   canWrite?: boolean;
   istAktuell?: boolean;
-  onErneutEinsatz?: () => void;
+  onBereitZumAbmarsch?: () => void;
   onAnSammelplatz?: () => void;
   onEditAbfrage?: (abfrage: Druckabfrage) => void;
   onEditEvent?: (event: 'abmarsch' | 'rueckkehr') => void;
@@ -63,7 +63,7 @@ function render(
     jetzt = nachAbmarsch(1),
     canWrite = true,
     istAktuell = true,
-    onErneutEinsatz = vi.fn(),
+    onBereitZumAbmarsch = vi.fn(),
     onAnSammelplatz = vi.fn(),
     onEditAbfrage,
     onEditEvent,
@@ -83,9 +83,8 @@ function render(
       onDruckabfrage={vi.fn()}
       onGeraete={vi.fn()}
       onEinsatzauftrag={vi.fn()}
-      onBereitZumAbmarsch={vi.fn()}
+      onBereitZumAbmarsch={onBereitZumAbmarsch}
       onRueckkehr={vi.fn()}
-      onErneutEinsatz={onErneutEinsatz}
       onAnSammelplatz={onAnSammelplatz}
       onEditAbfrage={onEditAbfrage}
       onEditEvent={onEditEvent}
@@ -103,7 +102,7 @@ describe('UeberwachungCard', () => {
     expect(
       screen.getByRole('button', { name: 'Druckabfrage / Status' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Rückkehr' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Einsatz beenden' })).toBeInTheDocument();
   });
 
   it('weist eine fehlende Ankunftsmeldung aus', () => {
@@ -227,23 +226,6 @@ describe('UeberwachungCard', () => {
     );
   });
 
-  it('bietet einem zurückgekehrten Trupp den erneuten Einsatz an', () => {
-    const onErneutEinsatz = vi.fn();
-    render(
-      trupp({
-        status: 'zurueck',
-        rueckkehrZeit: nachAbmarsch(30).toISOString(),
-        druckRueckkehr: 70,
-      }),
-      { jetzt: nachAbmarsch(40), onErneutEinsatz },
-    );
-    const button = screen.getByRole('button', {
-      name: 'Erneut in den Einsatz schicken',
-    });
-    fireEvent.click(button);
-    expect(onErneutEinsatz).toHaveBeenCalled();
-  });
-
   it('übergibt einen zurückgekehrten Trupp an den Sammelplatz', () => {
     const onAnSammelplatz = vi.fn();
     render(
@@ -272,7 +254,7 @@ describe('UeberwachungCard', () => {
     );
     expect(
       screen.queryByRole('button', {
-        name: 'Erneut in den Einsatz schicken',
+        name: 'Wieder einsatzbereit',
       }),
     ).toBeNull();
     expect(
@@ -361,11 +343,12 @@ describe('UeberwachungCard mit zugeteilten Trupps', () => {
     expect(screen.getByText(/Keller Stiegenhaus links/)).toBeInTheDocument();
   });
 
-  it('bietet dem zurückgekehrten Trupp „bereit zum Abmarsch" an', () => {
-    render(trupp({ status: 'zurueck' }));
-    expect(
-      screen.getByRole('button', { name: 'Bereit zum Abmarsch' }),
-    ).toBeInTheDocument();
+  it('makes a returned team ready first instead of sending it straight in', () => {
+    const onBereitZumAbmarsch = vi.fn();
+    render(trupp({ status: 'zurueck' }), { onBereitZumAbmarsch });
+    expect(screen.queryByRole('button', { name: /in den Einsatz/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Wieder einsatzbereit' }));
+    expect(onBereitZumAbmarsch).toHaveBeenCalled();
   });
 
   it('beschriftet eine Statusmeldung ohne Druck mit ihrer Bemerkung', () => {

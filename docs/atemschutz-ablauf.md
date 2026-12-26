@@ -41,7 +41,7 @@ Trupp gehört einer Einheit, ist aber noch nicht angeschlossen.
 | 5 | Einheit | Ankunft am Einsatzziel melden | `imEinsatz` | `abfragen[]` mit `amZiel` | Rückmarschdruck wird berechenbar · **Tagebucheintrag** |
 | 6 | Einheit | Zwischenabfragen | `imEinsatz` | `abfragen[]` | Gemessener Verbrauch, Drittelmarken erledigt |
 | 7 | Einheit | Rückzug melden | `imEinsatz` | `abfragen[]` mit `rueckzug` | Warnungen enden · **Tagebucheintrag** |
-| 8 | Einheit | „Rückkehr" | `zurueck` | `rueckkehrZeit`, `druckRueckkehr` | Einsatzdauer steht fest · **Tagebucheintrag** |
+| 8 | Einheit | „Einsatz beenden" | `zurueck` | `rueckkehrZeit`, `druckRueckkehr` | Einsatzdauer steht fest · **Tagebucheintrag** |
 | 9 | Einheit | „An den Sammelplatz übergeben" | `zurueck` | `ueberwachungBis` | Zeitkontrolle beendet, Trupp ist Sache des ASSP |
 | 10 | ASSP | „Wieder bereitstellen" | neue Zeile `bereit` | neuer `truppKey`-Eintrag mit `laufendeNummer + 1` | Flaschen getauscht, Masken bleiben am Träger |
 
@@ -60,13 +60,11 @@ auf der Seite der Atemschutzüberwachung.
 | --- | --- | --- | --- | --- |
 | 1 | Einheit | „Trupp erfassen" auf der Überwachungsseite | `bereit` | Mit taktischer Einheit, weil sie in derselben Sekunde feststeht |
 | 2 | Einheit | „In den Einsatz schicken" (Einsatzauftrag) | `imEinsatz` | Uhr startet · Tagebucheintrag |
-| 3 | Einheit | Meldungen, Rückzug, „Rückkehr" | `zurueck` | Wie oben, Zeilen 5–8 |
-| 4a | Einheit | „Erneut in den Einsatz schicken" | neue Zeile `imEinsatz` | Regeneriert und sofort wieder hinein — in einem Schritt |
-| 4b | Einheit | „Bereit zum Abmarsch" | neue Zeile `zugeteilt` | Trupp bleibt bei der Einheit und wartet auf den nächsten Auftrag |
+| 3 | Einheit | Meldungen, Rückzug, „Einsatz beenden" | `zurueck` | Wie oben, Zeilen 5–8 |
+| 4 | Einheit | „Wieder einsatzbereit", sobald der Trupp neu ausgerüstet ist | neue Zeile `zugeteilt` | Trupp bleibt bei der Einheit und wartet auf den nächsten Auftrag, weiter mit 2 |
 
-Der Unterschied zwischen 4a und 4b ist genau der fehlende Abmarsch. 4b ist das
-Gegenstück zu „wieder bereitstellen" am Sammelplatz, nur bleibt der Trupp hier
-bei der Einheit — `ueberwachungBis` wird nicht gesetzt.
+4 ist das Gegenstück zu „wieder bereitstellen" am Sammelplatz, nur bleibt der Trupp
+hier bei der Einheit — `ueberwachungBis` wird nicht gesetzt.
 
 ## Wo die Uhr startet
 

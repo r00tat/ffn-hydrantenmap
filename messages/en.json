@@ -773,11 +773,11 @@
       "actions": {
         "uebernehmen": "Take over team",
         "inDenEinsatz": "Send into action",
-        "erneutInDenEinsatz": "Send into action again",
+        "einsatzBeenden": "End deployment",
         "anSammelplatz": "Hand back to the staging area",
         "druckabfrage": "Pressure check / status",
         "einsatzauftrag": "Send in",
-        "bereitZumAbmarsch": "Ready to move out",
+        "bereitZumAbmarsch": "Ready again",
         "truppErfassen": "Add team",
         "pushErlauben": "Enable notifications",
         "amZiel": "At target",

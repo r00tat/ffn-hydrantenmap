@@ -463,7 +463,7 @@ mit ihr.
 
 Im Einsatz stehen neben „Druckabfrage / Status" eigene Knöpfe mit Symbol:
 **Am Ziel** (Fahne), **Pause** bzw. **Fortsetzen** (Pause/Play), **Rückzug**
-(Wende) und **Rückkehr** (Stopp); der Einsatzauftrag trägt das Play-Symbol. Am
+(Wende) und **Einsatz beenden** (Stopp); der Einsatzauftrag trägt das Play-Symbol. Am
 Funk zählt jeder Handgriff, und im Dialog verbargen sich Ankunft und Rückzug
 hinter einem Haken. Die Knöpfe öffnen denselben Dialog mit vorgewähltem
 Ereignis (`DruckabfrageEreignis`); Ankunft und Rückzug erscheinen nur, solange
@@ -1001,7 +1001,7 @@ hat schon eine Einheit oder nicht — steht auf der Karte, nicht in der
 Überschrift. Am Sammelplatz liegt die Grenze genau andersherum: Dort stehen
 `zugeteilt` und `imEinsatz` zusammen, weil der Trupp in beiden Fällen weg ist.
 
-Ein zurückgekehrter Trupp kann über **„Bereit zum Abmarsch"** wieder auf
+Ein zurückgekehrter Trupp kann über **„Wieder einsatzbereit"** wieder auf
 `zugeteilt` gesetzt werden — als neue Zeile (`naechsteZuteilung`). Das ist der
 Weg ohne Sammelplatz: Die Einheit behält den Trupp, lässt ihn regenerieren und
 schickt ihn später erneut. `ueberwachungBis` bleibt dabei ungesetzt, die
@@ -1181,17 +1181,16 @@ die auch der Push-Versand verwendet). Ohne festgelegte eigene Einheit bleibt es
 bei allen Trupps im Einsatz: Wer die Gesamtlage offen hat, soll nicht weniger
 sehen als vorher.
 
-### Ein zurückgekehrter Trupp geht in einem Schritt wieder hinein
+### Ein zurückgekehrter Trupp wird erst wieder einsatzbereit
 
-Am Sammelplatz führt der Weg über „Wieder bereitstellen": Dort wird der Trupp
-regeneriert, ausgerüstet und *später* von jemand anderem entsendet — der
-Zwischenzustand „bereit" ist dort die eigentliche Aussage. Bei der Zeitkontrolle
-ist er einer zu viel: Der Gruppenkommandant schickt denselben Trupp wieder
-hinein, und eine Zeile, die „bereit" behauptet, während der Trupp unter
-Atemschutz steht, ist schlimmer als ein gesparter Klick. Deshalb gibt es an
-einem zurückgekehrten Trupp **„Erneut in den Einsatz schicken"**
-(`erneuterEinsatz`), und das legt in einem Schritt eine neue Bereitstellung mit
-Zustand `imEinsatz` an.
+„Einsatz beenden" setzt den Trupp auf `zurueck`. Danach muss er sich neu ausrüsten;
+erst dann bestätigt man **„Wieder einsatzbereit"** (`naechsteZuteilung`), und erst
+dann gibt es wieder „In den Einsatz schicken". Einen Knopf direkt von „zurück" in den
+Einsatz gibt es auf der Karte bewusst nicht mehr: Er stand unmittelbar nach dem
+Einsatzende da, wenn der Trupp noch gar nicht hinein kann. Uhr, Handy-Widget und Seite
+verwenden dieselbe Reihenfolge und dieselben Wörter. Nur der Sprachassistent kennt
+weiterhin den direkten Weg (`erneuterEinsatz`), weil dort jemand ausdrücklich
+sagt, dass der Trupp wieder hineingeht.
 
 Eine **neue Zeile** und kein Zustandswechsel zurück: `zurueck` ist ein
 Endzustand (`TRANSITIONS`), und die alte Zeile ist der Nachweis über den ersten
@@ -1278,7 +1277,7 @@ Drei Werkzeuge decken alles ab, was auf der Seite ein Knopf ist:
   **dieselben** Patch-Bausteine wie die Seite (`zuteilungPatch`,
   `entsendePatch`, `rueckkehrPatch`); ein zurückgekehrter Trupp bekommt beim
   erneuten Einsatz eine neue Zeile (`erneuterEinsatz`), wie unter „Ein
-  zurückgekehrter Trupp geht in einem Schritt wieder hinein".
+  zurückgekehrter Trupp wird erst wieder einsatzbereit".
 - `recordAtemschutzTruppReport` trägt eine Druckabfrage ein, auch mit
   „am Ziel", „Rückzug" oder einer Notiz. Angehängt wird wie auf der Seite mit
   `arrayUnion`, damit ein zweites Gerät am selben Trupp nichts verliert.

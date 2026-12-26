@@ -216,7 +216,7 @@ fun TeamStepScreen(state: WatchUiState, teamId: String, step: TeamStep?, actions
     }
     PressureScreen(change) { dial ->
         Text(
-            stringResource(if (step == TeamStep.END && team.status == TruppStatus.BEREIT) R.string.action_dismiss else textOf(step)),
+            stringResource(textOf(step)),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
@@ -332,8 +332,7 @@ private fun colorOf(team: AtemschutzWidgetTrupp, now: Long): Color = when (Atems
 }
 
 fun statusText(status: TruppStatus) = when (status) {
-    TruppStatus.BEREIT -> R.string.team_ready
-    TruppStatus.ZUGETEILT -> R.string.team_assigned
+    TruppStatus.BEREIT, TruppStatus.ZUGETEILT -> R.string.team_ready
     TruppStatus.IM_EINSATZ -> R.string.team_inside
     TruppStatus.ZURUECK -> R.string.team_returned
 }
@@ -347,7 +346,7 @@ private fun textOf(step: TeamStep) = when (step) {
     TeamStep.RESUME -> R.string.resume
     TeamStep.RETURN -> R.string.action_return
     TeamStep.READY -> R.string.action_ready
-    TeamStep.END -> R.string.action_end
+    TeamStep.END -> R.string.action_dismiss
 }
 
 private fun iconOf(step: TeamStep) = when (step) {

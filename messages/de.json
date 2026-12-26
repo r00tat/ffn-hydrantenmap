@@ -773,11 +773,11 @@
       "actions": {
         "uebernehmen": "Trupp übernehmen",
         "inDenEinsatz": "In den Einsatz schicken",
-        "erneutInDenEinsatz": "Erneut in den Einsatz schicken",
+        "einsatzBeenden": "Einsatz beenden",
         "anSammelplatz": "An den Sammelplatz übergeben",
         "druckabfrage": "Druckabfrage / Status",
         "einsatzauftrag": "In den Einsatz schicken",
-        "bereitZumAbmarsch": "Bereit zum Abmarsch",
+        "bereitZumAbmarsch": "Wieder einsatzbereit",
         "truppErfassen": "Trupp erfassen",
         "pushErlauben": "Benachrichtigungen einschalten",
         "amZiel": "Am Ziel",

@@ -69,8 +69,6 @@ export interface UeberwachungCardProps {
    * Druckabfrage mit vorgewähltem Ereignis. Ohne Handler entfallen sie.
    */
   onEreignis?: (ereignis: DruckabfrageEreignis) => void;
-  /** Zurückgekehrter Trupp geht erneut hinein — als neue Bereitstellung. */
-  onErneutEinsatz: () => void;
   /** Zurückgekehrter Trupp geht zurück an den Sammelplatz. */
   onAnSammelplatz: () => void;
   /** Eine erfasste Meldung korrigieren oder löschen. */
@@ -115,7 +113,6 @@ export default function UeberwachungCard({
   onBereitZumAbmarsch,
   onRueckkehr,
   onEreignis,
-  onErneutEinsatz,
   onAnSammelplatz,
   onEditAbfrage,
   onEditEvent,
@@ -708,28 +705,18 @@ export default function UeberwachungCard({
                 </Button>
               )}
               <Button size="small" startIcon={<StopIcon />} onClick={onRueckkehr}>
-                {t('trupp.actions.rueckkehr')}
+                {t('ueberwachung.actions.einsatzBeenden')}
               </Button>
             </>
           )}
           {trupp.status === 'zurueck' && !uebergeben && (
             <>
-              {/* Der Trupp hat gefüllt und geht wieder hinein. Am Sammelplatz
-                  führt der Weg über „wieder bereitstellen" — hier steht der
-                  Gruppenkommandant selbst davor und schickt ihn direkt. */}
-              <Button
-                size="small"
-                variant="contained"
-                onClick={onErneutEinsatz}
-              >
-                {t('ueberwachung.actions.erneutInDenEinsatz')}
-              </Button>
-              {/* Ohne Sammelplatz: Die Einheit behält den Trupp, lässt ihn
-                  regenerieren und schickt ihn später erneut. */}
-              <Button size="small" onClick={onBereitZumAbmarsch}>
+              {/* No way straight back in: the team has to equip itself again
+                  first, and only then is it ready for the next order. */}
+              <Button size="small" variant="contained" onClick={onBereitZumAbmarsch}>
                 {t('ueberwachung.actions.bereitZumAbmarsch')}
               </Button>
-              {/* Oder eben nicht — dann ist der Trupp Sache des
+              {/* Oder die Einheit gibt ihn ab — dann ist der Trupp Sache des
                   Sammelplatzes, und die Zeitkontrolle ist hier zu Ende. */}
               <Button size="small" onClick={onAnSammelplatz}>
                 {t('ueberwachung.actions.anSammelplatz')}

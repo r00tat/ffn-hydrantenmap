@@ -64,9 +64,9 @@
     <!-- Popups am Atemschutz-Widget (AtemschutzActionActivity) -->
     <string name="widget_action_abmarsch">Abmarsch</string>
     <string name="widget_action_druckabfrage">Druckabfrage</string>
-    <string name="widget_action_rueckkehr">Rückkehr</string>
-    <string name="widget_action_bereit">%s wieder bereitstellen?</string>
-    <string name="widget_action_bereit_short">Wieder bereit</string>
+    <string name="widget_action_rueckkehr">Einsatz beenden</string>
+    <string name="widget_action_bereit">%s wieder einsatzbereit?</string>
+    <string name="widget_action_bereit_short">Wieder einsatzbereit</string>
     <string name="widget_action_title">%1$s · %2$s</string>
     <string name="widget_action_zeit">Uhrzeit</string>
     <string name="widget_action_druck">Druck in bar</string>

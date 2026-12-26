@@ -24,7 +24,6 @@ import {
   ATEMSCHUTZ_TRUPP_COLLECTION_ID,
   editDruckabfrage,
   entsendePatch,
-  erneuterEinsatz,
   mitUeberwachungsUid,
   neuerUeberwachungsTrupp,
   truppBasis,
@@ -144,8 +143,6 @@ type Dialog =
   | {
       art: 'einsatzauftrag';
       trupp: AtemschutzTrupp;
-      /** Der Auftrag legt eine *neue* Bereitstellung an (Trupp war zurück). */
-      neueZeile?: boolean;
     }
   | { art: 'rueckkehr'; trupp: AtemschutzTrupp }
   | { art: 'abfrageBearbeiten'; trupp: AtemschutzTrupp; abfrage: Druckabfrage }
@@ -598,26 +595,6 @@ export default function UeberwachungPage() {
   );
 
 
-  const handleErneuterEinsatz = useCallback(
-    async (trupp: AtemschutzTrupp, eingabe: EinsatzauftragEingabe) => {
-      const stamp = actorNow();
-      // Eine *neue* Zeile und kein Wechsel zurück nach `imEinsatz`: Die alte
-      // Bereitstellung ist der Nachweis über den ersten Einsatz — mit ihren
-      // Drücken, ihren Abfragen und ihrer Rückkehrzeit.
-      const neu = erneuterEinsatz({
-        vorherige: trupp,
-        jetzt: stamp.now,
-        entsendung: entsendePatch({ ...eingabe, trupp, uid: stamp.userId }),
-        uid: stamp.userId,
-      });
-      const id = await addTrupp(firecallId, neu, stamp);
-      await schreibeTagebuch({ ...neu, id }, 'auftrag');
-      await planeWarnung(id);
-    },
-    [actorNow, firecallId, planeWarnung, schreibeTagebuch],
-  );
-
-
   const karte = (trupp: AtemschutzTrupp) => (
     <UeberwachungCard
       key={trupp.id}
@@ -633,9 +610,6 @@ export default function UeberwachungPage() {
       onEinsatzauftrag={() => setDialog({ art: 'einsatzauftrag', trupp })}
       onRueckkehr={() => setDialog({ art: 'rueckkehr', trupp })}
       onEreignis={(ereignis) => setDialog({ art: 'druckabfrage', trupp, ereignis })}
-      onErneutEinsatz={() =>
-        setDialog({ art: 'einsatzauftrag', trupp, neueZeile: true })
-      }
       onBereitZumAbmarsch={() =>
         void truppActions.bereitZumAbmarsch(trupp).catch(ignoreTransition)
       }
@@ -960,11 +934,7 @@ export default function UeberwachungPage() {
           einheitVorgabe={zielEinheit}
           onClose={() => setDialog(undefined)}
           onSave={(eingabe) =>
-            dialog.neueZeile
-              ? handleErneuterEinsatz(dialog.trupp, eingabe)
-              : truppActions
-                  .einsatzauftrag(dialog.trupp, eingabe)
-                  .catch(ignoreTransition)
+            truppActions.einsatzauftrag(dialog.trupp, eingabe).catch(ignoreTransition)
           }
         />
       )}
@@ -973,6 +943,7 @@ export default function UeberwachungPage() {
         <TruppZeitDialog
           key={`${dialog.trupp.id}-rueckkehr`}
           open
+          label={t('ueberwachung.actions.einsatzBeenden')}
           onClose={() => setDialog(undefined)}
           onConfirm={(patch) =>
             truppActions.rueckkehr(dialog.trupp, patch).catch(ignoreTransition)
