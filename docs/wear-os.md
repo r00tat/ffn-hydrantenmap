@@ -122,7 +122,7 @@ Ablauf, auch **ohne Namen**:
 3. **Im Einsatz**: geschätzter Druck, Zeit im Einsatz, Restzeit; Knöpfe für
    Druckabfrage, Ziel erreicht, Rückmarsch, Pause und „Einsatz beenden" (`stepsFor`). Jeder öffnet
    einen Bildschirm zum Bestätigen, damit ein Fehltipp nichts meldet.
-4. **Rüstet sich aus**: „Einsatz beenden" führt zurück zur Liste. Erst wenn sich der
+4. **Einsatz beendet**: „Einsatz beenden" führt zurück zur Liste. Erst wenn sich der
    Trupp neu ausgerüstet hat, öffnet man ihn und tippt „Wieder einsatzbereit"; er
    steht dann als neue Zeile bei 2. „Trupp abmelden" übergibt ihn stattdessen wie auf
    der Seite an den Sammelplatz (`ueberwachungBis`); ein noch wartender Trupp wird

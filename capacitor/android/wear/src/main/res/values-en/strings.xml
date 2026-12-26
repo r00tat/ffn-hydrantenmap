@@ -64,7 +64,7 @@
     <string name="as_of">As of %s</string>
     <string name="team_ready">Ready</string>
     <string name="team_inside">Deployed</string>
-    <string name="team_returned">Re-equipping</string>
+    <string name="team_returned">Deployment ended</string>
     <string name="team_retreating">Retreating</string>
     <string name="time_left">%s left</string>
     <string name="overdue">Overdue %s</string>

@@ -64,7 +64,7 @@
     <string name="as_of">Stand %s</string>
     <string name="team_ready">Einsatzbereit</string>
     <string name="team_inside">Im Einsatz</string>
-    <string name="team_returned">Rüstet sich aus</string>
+    <string name="team_returned">Einsatz beendet</string>
     <string name="team_retreating">Am Rückmarsch</string>
     <string name="time_left">Restzeit %s</string>
     <string name="overdue">Überfällig %s</string>
