@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 import {
   canTransition,
   geraetLabel,
+  handoverPatch,
   newTruppKey,
   nextBereitstellung,
   sanitizeMitglieder,
@@ -287,6 +288,20 @@ export default function AtemschutzPage() {
     [actor.userId, firecallId, schreibeTagebuch],
   );
 
+  /** The team never went in: it is available at the staging area again. */
+  const handleHandover = useCallback(
+    async (trupp: AtemschutzTrupp) => {
+      const now = new Date().toISOString();
+      const patch = handoverPatch(trupp, now);
+      if (!trupp.id || !patch) return;
+      await updateTrupp(firecallId, trupp.id, patch, { userId: actor.userId, now });
+      void planWarningOrQueue(firecallId, trupp.id).catch((err) => {
+        console.warn('Terminplanung der Atemschutzwarnung fehlgeschlagen', err);
+      });
+    },
+    [actor.userId, firecallId],
+  );
+
   const handleWiederBereit = useCallback(
     async (trupp: AtemschutzTrupp) => {
       const now = new Date().toISOString();
@@ -437,6 +452,7 @@ export default function AtemschutzPage() {
           canAdd={canWrite && featureOn}
           onSave={handleSaveTrupp}
           onPatch={handlePatchTrupp}
+          onHandover={handleHandover}
           onWiederBereit={handleWiederBereit}
           onDelete={handleDeleteTrupp}
         />

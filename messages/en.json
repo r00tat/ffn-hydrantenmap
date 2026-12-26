@@ -172,39 +172,30 @@
       "bemerkung": "Note",
       "laufendeNummer": "Deployment {n}",
       "vonUeberwachung": "Handed over by the monitoring ({zeit})",
-      "status": {
-        "bereit": "Standing by",
-        "zugeteilt": "Assigned",
-        "imEinsatz": "Deployed",
-        "zurueck": "Back & recovering",
-        "abgemeldet": "Signed off"
-      },
       "sections": {
-        "bereit": "Standing by",
+        "bereit": "Ready",
+        "zugeteilt": "Ready with a unit",
         "imEinsatz": "Deployed",
-        "zurueck": "Back & recovering",
+        "zurueck": "Deployment ended",
         "protokoll": "Log"
       },
       "empty": {
-        "bereit": "No team standing by.",
+        "bereit": "No team ready at the staging area.",
         "imEinsatz": "No team deployed.",
         "zurueck": "No team back yet.",
-        "protokoll": "No team recorded yet."
+        "protokoll": "No team recorded yet.",
+        "zugeteilt": "No team assigned to a unit."
       },
       "actions": {
-        "entsenden": "Deploy",
-        "rueckkehr": "Return",
-        "wiederBereit": "Stand by again",
-        "abmelden": "Sign off"
+        "zuteilen": "Assign to a unit"
       },
-      "entsendetAn": "Deployed to",
+      "entsendetAn": "Tactical unit",
       "entsendetAnHint": "Vehicle or tactical unit — optional",
       "abmarschZeit": "Departure",
       "rueckkehrZeit": "Return",
       "druckAbmarsch": "Lowest pressure at departure (bar)",
       "druckRueckkehr": "Lowest pressure on return (bar)",
       "entsendenTitle": "Deploy team",
-      "rueckkehrTitle": "Record return",
       "zuteilenTitle": "Assign team to a unit",
       "zuteilenHinweis": "The team is then assigned to the unit and gets ready. It only goes under breathing apparatus with the unit's deployment order — that is when time control starts.",
       "uebergabeZeit": "Handover to the unit",
@@ -213,7 +204,6 @@
       "seit": "since {zeit}",
       "delete": "Delete team",
       "deleteConfirm": "Really delete this row? Earlier deployments of the same team remain.",
-      "abmeldenConfirm": "Sign off team? The row will be closed.",
       "errors": {
         "feuerwehrMissing": "Brigade is required",
         "mitgliederMissing": "At least one team member is required"
@@ -779,11 +769,11 @@
       },
       "actions": {
         "uebernehmen": "Take over team",
-        "inDenEinsatz": "Send into action",
+        "inDenEinsatz": "Start deployment",
         "einsatzBeenden": "End deployment",
-        "anSammelplatz": "Hand back to the staging area",
+        "anSammelplatz": "Hand over to the staging area",
         "druckabfrage": "Pressure check / status",
-        "einsatzauftrag": "Send in",
+        "einsatzauftrag": "Start deployment",
         "bereitZumAbmarsch": "Ready again",
         "truppErfassen": "Add team",
         "pushErlauben": "Enable notifications",
@@ -814,7 +804,8 @@
       "exakteAlarme": {
         "hinweis": "Warnings may be delayed by several minutes while the app is not allowed to set exact alarms. You can allow this under “Alarms & reminders”.",
         "erlauben": "Allow exact alarms"
-      }
+      },
+      "dismissConfirm": "Dismiss {trupp}? The team is then no longer available, not at the staging area either."
     }
   },
   "common": {
@@ -5995,7 +5986,8 @@
       "readOnly": "Read-only access to this operation.",
       "anlegen": "{trupp} created",
       "anlegenInvalid": "Fire brigade and at least one name are required.",
-      "beenden": "End of monitoring {trupp}"
+      "beenden": "{trupp} dismissed",
+      "assp": "{trupp} handed over to the staging area"
     },
     "zusagen": {
       "assign": "Assignment {name}",

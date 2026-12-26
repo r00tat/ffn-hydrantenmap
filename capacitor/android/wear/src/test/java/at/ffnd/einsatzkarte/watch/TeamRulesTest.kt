@@ -77,6 +77,7 @@ class TeamRulesTest {
         assertFalse(pause.has("druck"))
         assertEquals("ende", request(TeamStep.RESUME).getJSONObject("values").getString("pause"))
         assertEquals("beenden", request(TeamStep.END).getString("action"))
+        assertEquals("assp", request(TeamStep.HANDOVER).getString("action"))
         val create = JSONObject(String(newTeamRequest("r1", "fc1")))
         assertEquals("anlegen", create.getString("action"))
         assertTrue(create.getJSONObject("values").getBoolean("quick"))
@@ -85,8 +86,11 @@ class TeamRulesTest {
     @Test
     fun `offers what fits the state of the team`() {
         fun steps(t: AtemschutzWidgetTrupp) = stepsFor(t, canWrite = true)
-        assertEquals(listOf(TeamStep.START, TeamStep.END), steps(team.copy(status = TruppStatus.BEREIT)))
-        assertEquals(listOf(TeamStep.START, TeamStep.END), steps(team.copy(status = TruppStatus.ZUGETEILT)))
+        assertEquals(listOf(TeamStep.START, TeamStep.END), steps(team.copy(status = TruppStatus.BEREIT, atAssp = true)))
+        assertEquals(
+            listOf(TeamStep.START, TeamStep.HANDOVER, TeamStep.END),
+            steps(team.copy(status = TruppStatus.ZUGETEILT)),
+        )
         assertEquals(
             listOf(TeamStep.REPORT, TeamStep.AT_TARGET, TeamStep.RETREAT, TeamStep.PAUSE, TeamStep.RETURN),
             steps(team),
@@ -96,7 +100,7 @@ class TeamRulesTest {
             steps(team.copy(amZielSeit = 1, pausiertSeit = 2)),
         )
         assertEquals(listOf(TeamStep.REPORT, TeamStep.RETURN), steps(team.copy(rueckzugSeit = 1)))
-        assertEquals(listOf(TeamStep.READY, TeamStep.END), steps(team.copy(status = TruppStatus.ZURUECK)))
+        assertEquals(listOf(TeamStep.READY, TeamStep.HANDOVER, TeamStep.END), steps(team.copy(status = TruppStatus.ZURUECK)))
         assertTrue(stepsFor(team, canWrite = false).isEmpty())
     }
 

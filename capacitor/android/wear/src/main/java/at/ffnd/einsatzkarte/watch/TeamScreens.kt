@@ -190,8 +190,8 @@ private fun StartScreen(
         IconTextButton(R.drawable.ic_play, R.string.action_start) {
             actions.runTeamStep(team.id, TeamStep.START, System.currentTimeMillis(), pressure)
         }
-        if (TeamStep.END in steps) {
-            IconTextButton(iconOf(TeamStep.END), R.string.action_dismiss, isPrimary = false) { onStep(TeamStep.END) }
+        (steps - TeamStep.START).forEach { step ->
+            IconTextButton(iconOf(step), textOf(step), isPrimary = false) { onStep(step) }
         }
     }
 }
@@ -235,7 +235,7 @@ fun TeamStepScreen(state: WatchUiState, teamId: String, step: TeamStep?, actions
     }
 }
 
-/** Fits on the display without scrolling, so the crown is free for the pressure. */
+/** The pressure and the main button fit on the display, so the crown is free for the pressure; swiping shows the rest. */
 @Composable
 private fun PressureScreen(
     onStep: (up: Boolean) -> Unit,
@@ -346,6 +346,7 @@ private fun textOf(step: TeamStep) = when (step) {
     TeamStep.RESUME -> R.string.resume
     TeamStep.RETURN -> R.string.action_return
     TeamStep.READY -> R.string.action_ready
+    TeamStep.HANDOVER -> R.string.action_handover
     TeamStep.END -> R.string.action_dismiss
 }
 
@@ -353,7 +354,7 @@ private fun iconOf(step: TeamStep) = when (step) {
     TeamStep.START, TeamStep.RESUME, TeamStep.READY -> R.drawable.ic_play
     TeamStep.REPORT -> R.drawable.ic_air
     TeamStep.AT_TARGET -> R.drawable.ic_flag
-    TeamStep.RETREAT -> R.drawable.ic_retreat
+    TeamStep.RETREAT, TeamStep.HANDOVER -> R.drawable.ic_retreat
     TeamStep.PAUSE -> R.drawable.ic_pause
     TeamStep.RETURN, TeamStep.END -> R.drawable.ic_stop
 }

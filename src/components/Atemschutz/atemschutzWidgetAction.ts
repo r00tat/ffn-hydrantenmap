@@ -186,6 +186,9 @@ export default function useAtemschutzWidgetAction() {
         case 'beenden':
           await run.dismiss(trupp);
           break;
+        case 'assp':
+          await run.anSammelplatz(trupp);
+          break;
       }
     } catch (err) {
       if (err instanceof TransitionError) {

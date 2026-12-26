@@ -65,6 +65,8 @@ enum class TeamStep(val wire: String, val takesPressure: Boolean = true) {
     RESUME("druckabfrage"),
     RETURN("rueckkehr"),
     READY("bereit", takesPressure = false),
+    /** Stays available at the staging area, [END] does not. */
+    HANDOVER("assp", takesPressure = false),
     END("beenden", takesPressure = false);
 
     companion object {
@@ -74,8 +76,9 @@ enum class TeamStep(val wire: String, val takesPressure: Boolean = true) {
 
 fun stepsFor(team: AtemschutzWidgetTrupp, canWrite: Boolean): List<TeamStep> = when {
     !canWrite -> emptyList()
-    team.status == TruppStatus.BEREIT || team.status == TruppStatus.ZUGETEILT -> listOf(TeamStep.START, TeamStep.END)
-    team.status == TruppStatus.ZURUECK -> listOf(TeamStep.READY, TeamStep.END)
+    team.status == TruppStatus.BEREIT || team.status == TruppStatus.ZUGETEILT ->
+        listOfNotNull(TeamStep.START, TeamStep.HANDOVER.takeIf { !team.atAssp }, TeamStep.END)
+    team.status == TruppStatus.ZURUECK -> listOf(TeamStep.READY, TeamStep.HANDOVER, TeamStep.END)
     // The state says nothing about a pause during the retreat.
     team.rueckzugSeit != null -> listOf(TeamStep.REPORT, TeamStep.RETURN)
     else -> listOfNotNull(
@@ -169,6 +172,8 @@ fun afterStep(team: AtemschutzWidgetTrupp, step: TeamStep, timeMs: Long, pressur
         TeamStep.PAUSE -> read.copy(pausiertSeit = timeMs, barProMin = null, rueckzugAt = null, achtungAt = null, kritischAt = null)
         TeamStep.RESUME -> read.copy(pausiertSeit = null)
         TeamStep.RETURN -> read.copy(status = TruppStatus.ZURUECK)
+        TeamStep.HANDOVER ->
+            if (team.status == TruppStatus.ZURUECK) null else read.copy(status = TruppStatus.BEREIT, atAssp = true)
         TeamStep.READY, TeamStep.END -> null
     }
 }

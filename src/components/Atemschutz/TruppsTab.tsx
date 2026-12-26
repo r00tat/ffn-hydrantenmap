@@ -10,6 +10,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import {
+  isWithUnit,
+  truppLabel,
   type AtemschutzTrupp,
   type TruppGruppen,
   type TruppInput,
@@ -32,24 +34,26 @@ export interface TruppsTabProps {
   canAdd?: boolean;
   onSave: (input: TruppInput, trupp?: AtemschutzTrupp) => Promise<void>;
   onPatch: (trupp: AtemschutzTrupp, patch: TruppPatch) => Promise<void>;
+  onHandover: (trupp: AtemschutzTrupp) => Promise<void>;
   onWiederBereit: (trupp: AtemschutzTrupp) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
 
-type Abschnitt = 'bereit' | 'imEinsatz' | 'zurueck';
-const ABSCHNITTE: Abschnitt[] = ['bereit', 'imEinsatz', 'zurueck'];
+type Abschnitt = 'bereit' | 'zugeteilt' | 'imEinsatz' | 'zurueck';
+const ABSCHNITTE: Abschnitt[] = ['bereit', 'zugeteilt', 'imEinsatz', 'zurueck'];
 
 /**
  * Welche Zeilen unter welcher Überschrift stehen.
  *
- * „Zugeteilt" und „im Einsatz" liegen am Sammelplatz **zusammen**: Er entsendet
- * den Trupp zu einer Einheit und weiß danach nicht, wann der Einsatzauftrag
- * kommt. Zwei Überschriften behaupteten eine Auskunft, die es hier nicht gibt.
+ * Ready teams are split by who has them: only those at the staging area can be
+ * assigned. A team recorded by a unit itself is `bereit` too, but not available
+ * here.
  */
-const zeilenVon = (trupps: TruppGruppen, abschnitt: Abschnitt) =>
-  abschnitt === 'imEinsatz'
-    ? [...trupps.zugeteilt, ...trupps.imEinsatz]
-    : trupps[abschnitt];
+const zeilenVon = (trupps: TruppGruppen, abschnitt: Abschnitt) => {
+  if (abschnitt === 'bereit') return trupps.bereit.filter((t) => !isWithUnit(t));
+  if (abschnitt === 'zugeteilt') return [...trupps.zugeteilt, ...trupps.bereit.filter(isWithUnit)];
+  return trupps[abschnitt];
+};
 
 export default function TruppsTab({
   trupps,
@@ -60,6 +64,7 @@ export default function TruppsTab({
   canAdd = canWrite,
   onSave,
   onPatch,
+  onHandover,
   onWiederBereit,
   onDelete,
 }: TruppsTabProps) {
@@ -90,7 +95,8 @@ export default function TruppsTab({
       trupp={trupp}
       canWrite={canWrite}
       istAktuell={aktuellIds.has(trupp.id)}
-      onEntsenden={() => setZeitDialog({ trupp, art: 'zuteilen' })}
+      onZuteilen={() => setZeitDialog({ trupp, art: 'zuteilen' })}
+      onHandover={() => void onHandover(trupp)}
       onRueckkehr={() => setZeitDialog({ trupp, art: 'rueckkehr' })}
       onWiederBereit={() => void onWiederBereit(trupp)}
       onAbmelden={() => setAbmeldeKandidat(trupp)}
@@ -213,7 +219,7 @@ export default function TruppsTab({
       {abmeldeKandidat && (
         <ConfirmDialog
           title={tCommon('confirmTitle')}
-          text={t('trupp.abmeldenConfirm')}
+          text={t('ueberwachung.dismissConfirm', { trupp: truppLabel(abmeldeKandidat) })}
           yes={tCommon('yes')}
           no={tCommon('no')}
           onConfirm={async (confirmed) => {

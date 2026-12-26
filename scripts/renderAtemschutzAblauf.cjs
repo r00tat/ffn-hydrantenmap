@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-  const page = await browser.newPage({ viewport: { width: 880, height: 600 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 2 });
   for (const lang of ['de', 'en']) {
     await page.goto(`${pathToFileURL(path.join(root, 'docs/design/atemschutz-ablauf.html'))}?lang=${lang}`);
     await page.screenshot({

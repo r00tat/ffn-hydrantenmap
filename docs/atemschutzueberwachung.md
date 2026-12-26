@@ -991,13 +991,13 @@ Ein schon gesetztes Ziel wird durch ein leeres Feld **nicht** gelöscht:
 „Abmarsch erfassen" hieß der Knopf einmal und klang nach reiner Dokumentation —
 als würde etwas nachgetragen, was schon passiert ist. Er schickt den Trupp aber
 wirklich in den Einsatz und startet die Zeitkontrolle, und genau das sagt er
-jetzt: **„In den Einsatz schicken"**.
+jetzt: **„Einsatz starten"**, gleich wie auf Uhr und Handy-Widget.
 
 ### Status, wie ihn der Benutzer sieht
 
 ![Ablauf eines Trupps](../public/docs-assets/diagrams/atemschutz-ablauf-de.png)
 
-Seite, Handy-Widget und Uhr verwenden dieselben Wörter (`ueberwachung.status`), die
+Überwachungsseite, Sammelplatz, Handy-Widget und Uhr verwenden dieselben Wörter (`ueberwachung.status`), die
 nicht eins zu eins den gespeicherten Zuständen entsprechen:
 
 | Anzeige | `status` |
@@ -1008,10 +1008,9 @@ nicht eins zu eins den gespeicherten Zuständen entsprechen:
 | Einsatz beendet | `zurueck` |
 | Abgemeldet | `abgemeldet` |
 
-**Trupp abmelden** (`endMonitoringPatch`) geht aus jedem Zustand außer dem Einsatz. Ein
-`zugeteilt`er Trupp wird dabei `zurueck` und an den Sammelplatz übergeben, weil
-`zugeteilt` → `abgemeldet` nicht erlaubt ist. Der Sammelplatz behält seine eigenen
-Bezeichnungen, weil dort „zugeteilt" etwas anderes sagt als „bereit".
+**Trupp abmelden** (→ `abgemeldet`) und **An den ASSP übergeben** (`handoverPatch`)
+sind zwei verschiedene Dinge, siehe [atemschutz-ablauf.md](atemschutz-ablauf.md),
+„Übergeben ist nicht abmelden".
 
 Das Bild steht auch in der Hilfe (`/docs/atemschutz`). Quelle ist
 `docs/design/atemschutz-ablauf.html`, erzeugt mit `node scripts/renderAtemschutzAblauf.cjs`.
@@ -1021,8 +1020,8 @@ Das Bild steht auch in der Hilfe (`/docs/atemschutz`). Quelle ist
 Auf dieser Seite stehen `bereit` und `zugeteilt` unter einer Überschrift: Aus
 Sicht der Zeitkontrolle wartet beides auf den Einsatzauftrag. Der Unterschied —
 hat schon eine Einheit oder nicht — steht auf der Karte, nicht in der
-Überschrift. Am Sammelplatz liegt die Grenze genau andersherum: Dort stehen
-`zugeteilt` und `imEinsatz` zusammen, weil der Trupp in beiden Fällen weg ist.
+Überschrift. Der Sammelplatz trennt die beiden („Einsatzbereit" und „Einsatzbereit
+bei einer Einheit"), weil er nur die eigenen zuteilen kann.
 
 Ein zurückgekehrter Trupp kann über **„Wieder einsatzbereit"** wieder auf
 `zugeteilt` gesetzt werden — als neue Zeile (`naechsteZuteilung`). Das ist der
@@ -1208,7 +1207,7 @@ sehen als vorher.
 
 „Einsatz beenden" setzt den Trupp auf `zurueck`. Danach muss er sich neu ausrüsten;
 erst dann bestätigt man **„Wieder einsatzbereit"** (`naechsteZuteilung`), und erst
-dann gibt es wieder „In den Einsatz schicken". Einen Knopf direkt von „zurück" in den
+dann gibt es wieder „Einsatz starten". Einen Knopf direkt von „zurück" in den
 Einsatz gibt es auf der Karte bewusst nicht mehr: Er stand unmittelbar nach dem
 Einsatzende da, wenn der Trupp noch gar nicht hinein kann. Uhr, Handy-Widget und Seite
 verwenden dieselbe Reihenfolge und dieselben Wörter. Nur der Sprachassistent kennt
@@ -1232,7 +1231,7 @@ sie hier.
 
 Bei der **Ausrüstung** geht die Grenze nicht zwischen den Zeilen, sondern
 zwischen den Gerätetypen — festgelegt in `nextBereitstellung`, also auch für
-„Wieder bereitstellen" am Sammelplatz, weil es dieselbe Lage ist: Maske,
+„Wieder einsatzbereit" am Sammelplatz, weil es dieselbe Lage ist: Maske,
 Pressluftatmer und Zubehör bleiben beim Träger, denn der Trupp legt sie zwischen
 zwei Einsätzen nicht ab, und sie noch einmal zu scannen ist reine Tipparbeit.
 Die **Flaschen** bleiben zurück: Sie sind leer und werden getauscht, und eine
@@ -1243,11 +1242,11 @@ Ausrüstung, die es nicht gibt, und Firestore lehnt `undefined` ab.
 
 ### …oder zurück an den Sammelplatz
 
-Die zweite Möglichkeit an einem zurückgekehrten Trupp: **„An den Sammelplatz
-übergeben"** (`sammelplatzUebergabePatch`). Das schreibt nur `ueberwachungBis`
+Die zweite Möglichkeit an einem zurückgekehrten Trupp: **„An den ASSP
+übergeben"** (`handoverPatch`). Das schreibt nur `ueberwachungBis`
 und lässt den Zustand `zurueck` unberührt — der Trupp ist nicht weg, er wird
 regeneriert, und wer das tut, steht am Sammelplatz. Die neue Bereitstellung
-entsteht dort über „Wieder bereitstellen".
+entsteht dort über „Wieder einsatzbereit".
 
 `ueberwachungSeit` bleibt dabei stehen. Beide Zeitstempel zusammen sind der
 Zeitraum, in dem der Gruppenkommandant die Zeitkontrolle hatte; ein gelöschter

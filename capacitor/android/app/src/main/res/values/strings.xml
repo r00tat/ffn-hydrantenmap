@@ -63,7 +63,7 @@
     <string name="widget_atemschutz_status_zurueck">Einsatz beendet</string>
     <string name="widget_atemschutz_status_pause">Pause</string>
     <!-- Popups am Atemschutz-Widget (AtemschutzActionActivity) -->
-    <string name="widget_action_abmarsch">Abmarsch</string>
+    <string name="widget_action_abmarsch">Einsatz starten</string>
     <string name="widget_action_druckabfrage">Druckabfrage</string>
     <string name="widget_action_rueckkehr">Einsatz beenden</string>
     <string name="widget_action_bereit">%s wieder einsatzbereit?</string>

@@ -29,6 +29,7 @@ const actions = {
   einsatzauftrag: vi.fn(),
   rueckkehr: vi.fn(),
   bereitZumAbmarsch: vi.fn(),
+  anSammelplatz: vi.fn(),
   anlegen: vi.fn(),
   createQuick: vi.fn(),
   dismiss: vi.fn(),
@@ -138,6 +139,8 @@ describe('useAtemschutzWidgetAction', () => {
     );
     await result.current(request({ action: 'beenden' }));
     expect(actions.dismiss).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
+    await result.current(request({ action: 'assp' }));
+    expect(actions.anSammelplatz).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
   });
 
   it('verlangt beim Anlegen Feuerwehr und mindestens einen Namen', async () => {

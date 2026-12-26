@@ -4,12 +4,11 @@ import { useCallback, useMemo } from 'react';
 import {
   buildDruckabfrage,
   canTransition,
-  endMonitoringPatch,
+  handoverPatch,
   entsendePatch,
   naechsteZuteilung,
   neuerUeberwachungsTrupp,
   quickTrupp,
-  sammelplatzUebergabePatch,
   type AtemschutzTrupp,
   type DruckabfrageInput,
   type TruppInput,
@@ -22,7 +21,6 @@ import {
   addDruckabfrage,
   addTrupp,
   updateTrupp,
-  updateUeberwachung,
   type AtemschutzActor,
 } from './atemschutzStore';
 import type { EinsatzauftragEingabe } from './EinsatzauftragDialog';
@@ -202,33 +200,23 @@ export default function useTruppActions(
     [actorNow, firecallId, planeWarnung],
   );
 
+  /** The staging area keeps the team ready from here on, see `handoverPatch`. */
   const anSammelplatz = useCallback(
     async (trupp: AtemschutzTrupp) => {
       if (!trupp.id) return;
-      if (trupp.status !== 'zurueck') throw new TransitionError(trupp.status);
       const stamp = actorNow();
-      // Kein Zustandswechsel: `zurueck` bleibt `zurueck`. Die neue
-      // Bereitstellung entsteht am Sammelplatz über „wieder bereitstellen" —
-      // dort wird regeneriert, und dort steht, wer das tut.
-      await updateUeberwachung(
-        firecallId,
-        trupp.id,
-        sammelplatzUebergabePatch({ jetzt: stamp.now }),
-        stamp,
-      );
+      const patch = handoverPatch(trupp, stamp.now);
+      if (!patch) throw new TransitionError(trupp.status);
+      await updateTrupp(firecallId, trupp.id, patch, stamp);
+      await planeWarnung(trupp.id);
     },
-    [actorNow, firecallId],
+    [actorNow, firecallId, planeWarnung],
   );
 
-  /** Dismisses a team that is not deployed. */
+  /** The team is no longer available, neither here nor at the staging area. */
   const dismiss = useCallback(
-    async (trupp: AtemschutzTrupp) => {
-      if (trupp.status === 'zurueck') return anSammelplatz(trupp);
-      const patch = endMonitoringPatch(trupp, actorNow().now);
-      if (!patch) throw new TransitionError(trupp.status);
-      return rueckkehr(trupp, patch);
-    },
-    [actorNow, anSammelplatz, rueckkehr],
+    (trupp: AtemschutzTrupp) => rueckkehr(trupp, { status: 'abgemeldet' }),
+    [rueckkehr],
   );
 
   /**

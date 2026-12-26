@@ -10,7 +10,16 @@ Zeitkontrolle der Atemschutztrupps im Einsatz: auf der Seite **Atemschutzüberwa
 - **Im Einsatz** Ab dem Start laufen Zeitkontrolle und Warnungen
 - **Pause** Der Lungenautomat ist abgeschlossen. Restzeit und Warnungen ruhen bis „Fortsetzen“
 - **Einsatz beendet** Der Trupp ist zurück und rüstet sich neu aus. Erst danach „Wieder einsatzbereit“ wählen
-- **Abgemeldet** Der Trupp geht nicht mehr in den Einsatz
+- **Abgemeldet** Der Trupp steht nicht mehr zur Verfügung
+
+### Abmelden oder an den ASSP übergeben
+
+- **Trupp abmelden** Der Trupp ist fertig und wird nicht mehr eingeteilt, auch nicht am Atemschutzsammelplatz (ASSP)
+- **An den ASSP übergeben** Der Trupp bleibt verfügbar. Der ASSP versorgt ihn, hält ihn bereit und teilt ihn wieder einer Einheit zu
+
+Ein Trupp kann bei der Einheit (Seite Atemschutzüberwachung, Handy oder Uhr) oder gleich beim ASSP (Seite Atemschutzsammelplatz) erfasst werden. Beim ASSP erfasste Trupps werden zuerst mit **Einer Einheit zuteilen** übergeben.
+
+Der ASSP wird nur bei größeren Einsätzen gebraucht und ist für die Logistik zuständig. In den Einsatz schickt den Trupp immer der Gruppenkommandant der Einheit, nie der ASSP. Beides geht aus „Einsatzbereit“ und „Einsatz beendet“, nicht während des Einsatzes.
 
 ## Anleitung
 
@@ -18,10 +27,10 @@ Zeitkontrolle der Atemschutztrupps im Einsatz: auf der Seite **Atemschutzüberwa
 
 1. Einsatz auswählen und die **Atemschutzüberwachung** öffnen
 2. **Trupp erfassen** (auf der Uhr **Neuer Trupp**)
-3. **In den Einsatz schicken** (auf der Uhr **Einsatz starten**) und den Druck angeben
+3. **Einsatz starten** und den Druck angeben
 4. Meldungen erfassen: **Druckabfrage**, **Ziel erreicht**, **Pause**, **Rückmarsch**
 5. Wenn der Trupp herauskommt: **Einsatz beenden**
-6. Nach dem neuerlichen Ausrüsten: **Wieder einsatzbereit**. Sonst **Trupp abmelden**; auf der Seite heißt das nach einem Einsatz **An den Sammelplatz übergeben**
+6. Nach dem neuerlichen Ausrüsten: **Wieder einsatzbereit**. Sonst **An den ASSP übergeben** oder **Trupp abmelden**
 
 ### Auf der Uhr
 

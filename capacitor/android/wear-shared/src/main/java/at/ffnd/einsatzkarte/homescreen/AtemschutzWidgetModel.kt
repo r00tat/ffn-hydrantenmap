@@ -45,6 +45,8 @@ data class AtemschutzWidgetTrupp(
     val ziel: String? = null,
     /** Verbrauch in Prozent (0–100) zum Zeitpunkt `generatedAt`. */
     val fortschritt: Int? = null,
+    /** Ready at the staging area, not with a unit; only for the watch. */
+    val atAssp: Boolean = false,
 )
 
 /** Status eines Trupps (`TruppStatus` in src/common/atemschutz.ts) ohne `abgemeldet`. */
@@ -146,6 +148,7 @@ object AtemschutzWidgetModel {
             barProMin = double(row, "barProMin")?.takeIf { it > 0 },
             ziel = string(row, "ziel")?.takeIf { it.isNotBlank() },
             fortschritt = long(row, "fortschritt")?.toInt()?.coerceIn(0, 100),
+            atAssp = row.optBoolean("atAssp", false),
         )
     }
 

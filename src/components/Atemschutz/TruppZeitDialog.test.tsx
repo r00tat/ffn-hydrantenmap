@@ -18,7 +18,7 @@ describe('TruppZeitDialog', () => {
     fireEvent.change(screen.getByLabelText(/Druck bei Rückkehr/), {
       target: { value: '90' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Rückkehr' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Einsatz beenden' }));
     await waitFor(() => expect(onConfirm).toHaveBeenCalled());
     expect(onConfirm.mock.calls[0][0]).toMatchObject({
       status: 'zurueck',
@@ -28,7 +28,6 @@ describe('TruppZeitDialog', () => {
 
   it('fragt nicht mehr nach der Einheit — das tut die Zuteilung', () => {
     render();
-    expect(screen.queryByLabelText(/Entsendet an/)).toBeNull();
     expect(screen.queryByLabelText(/Taktische Einheit/)).toBeNull();
   });
 });

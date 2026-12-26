@@ -186,7 +186,7 @@ describe('UeberwachungCard', () => {
   it('bietet in Bereitschaft an, den Trupp in den Einsatz zu schicken', () => {
     render(trupp({ status: 'bereit', abmarschZeit: undefined }));
     expect(
-      screen.getByRole('button', { name: 'In den Einsatz schicken' }),
+      screen.getByRole('button', { name: 'Einsatz starten' }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Vermuteter Druck')).toBeNull();
   });
@@ -240,7 +240,7 @@ describe('UeberwachungCard', () => {
       { jetzt: nachAbmarsch(40), onAnSammelplatz },
     );
     fireEvent.click(
-      screen.getByRole('button', { name: 'An den Sammelplatz übergeben' }),
+      screen.getByRole('button', { name: 'An den ASSP übergeben' }),
     );
     expect(onAnSammelplatz).toHaveBeenCalled();
   });
@@ -261,7 +261,7 @@ describe('UeberwachungCard', () => {
       }),
     ).toBeNull();
     expect(
-      screen.getByText(/An den Sammelplatz übergeben \(\d{2}:\d{2}\)/),
+      screen.getByText(/An den ASSP übergeben \(\d{2}:\d{2}\)/),
     ).toBeInTheDocument();
   });
 
@@ -328,7 +328,7 @@ describe('UeberwachungCard mit zugeteilten Trupps', () => {
   it('bietet dem zugeteilten Trupp den Einsatzauftrag an', () => {
     render(trupp({ status: 'zugeteilt', entsendetAn: 'LFA' }));
     expect(
-      screen.getByRole('button', { name: 'In den Einsatz schicken' }),
+      screen.getByRole('button', { name: 'Einsatz starten' }),
     ).toBeInTheDocument();
     // Er ist noch nicht unter Atemschutz — es gibt nichts abzufragen.
     expect(screen.queryByRole('button', { name: /Druckabfrage/ })).toBeNull();
@@ -352,6 +352,17 @@ describe('UeberwachungCard mit zugeteilten Trupps', () => {
     expect(screen.getByText('Einsatzbereit')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Trupp abmelden' }));
     expect(onDismiss).toHaveBeenCalled();
+  });
+
+  it.each(['zugeteilt', 'zurueck'] as const)('offers handover and dismissal separately (%s)', (status) => {
+    const onDismiss = vi.fn();
+    const onAnSammelplatz = vi.fn();
+    render(trupp({ status }), { onDismiss, onAnSammelplatz });
+    fireEvent.click(screen.getByRole('button', { name: 'An den ASSP übergeben' }));
+    expect(onAnSammelplatz).toHaveBeenCalledOnce();
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Trupp abmelden' }));
+    expect(onDismiss).toHaveBeenCalledOnce();
   });
 
   it('makes a returned team ready first instead of sending it straight in', () => {

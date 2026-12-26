@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetTrupp
 import at.ffnd.einsatzkarte.homescreen.TruppStatus
@@ -88,7 +89,11 @@ class WatchScreensTest {
         compose.mainClock.autoAdvance = true
         compose.onNodeWithText("300 bar").assertIsDisplayed()
         compose.onNodeWithText("−").performClick()
-        compose.onNodeWithText("Start").performClick()
+        compose.onNodeWithText("Start deployment").assertIsDisplayed()
+        // Below the start, reached by swiping: the crown sets the pressure.
+        compose.onNodeWithText("Dismiss team").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Hand over to staging area").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Start deployment").performScrollTo().performClick()
         assertEquals("START 290", called.last())
 
         state = state.copy(phone = teams("""{"id":"t1","name":"Trupp 1","status":"imEinsatz","abmarschAt":${System.currentTimeMillis() - 65_000},"vermutet":280}"""))

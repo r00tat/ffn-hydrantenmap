@@ -172,39 +172,30 @@
       "bemerkung": "Bemerkung",
       "laufendeNummer": "{n}. Einsatz",
       "vonUeberwachung": "Von der Atemschutzüberwachung übergeben ({zeit})",
-      "status": {
-        "bereit": "In Bereitschaft",
-        "zugeteilt": "Zugeteilt",
-        "imEinsatz": "Im Einsatz",
-        "zurueck": "Zurück & Regeneration",
-        "abgemeldet": "Abgemeldet"
-      },
       "sections": {
-        "bereit": "In Bereitschaft",
+        "bereit": "Einsatzbereit",
+        "zugeteilt": "Einsatzbereit bei einer Einheit",
         "imEinsatz": "Im Einsatz",
-        "zurueck": "Zurück & Regeneration",
+        "zurueck": "Einsatz beendet",
         "protokoll": "Protokoll"
       },
       "empty": {
-        "bereit": "Kein Trupp in Bereitschaft.",
+        "bereit": "Kein Trupp am Sammelplatz einsatzbereit.",
         "imEinsatz": "Kein Trupp im Einsatz.",
         "zurueck": "Kein Trupp zurück.",
-        "protokoll": "Noch kein Trupp erfasst."
+        "protokoll": "Noch kein Trupp erfasst.",
+        "zugeteilt": "Kein Trupp einer Einheit zugeteilt."
       },
       "actions": {
-        "entsenden": "Entsenden",
-        "rueckkehr": "Rückkehr",
-        "wiederBereit": "Wieder bereitstellen",
-        "abmelden": "Abmelden"
+        "zuteilen": "Einer Einheit zuteilen"
       },
-      "entsendetAn": "Entsendet an",
+      "entsendetAn": "Taktische Einheit",
       "entsendetAnHint": "Fahrzeug oder taktische Einheit — optional",
       "abmarschZeit": "Abmarsch",
       "rueckkehrZeit": "Rückkehr",
       "druckAbmarsch": "Geringster Druck beim Abmarsch (bar)",
       "druckRueckkehr": "Geringster Druck bei Rückkehr (bar)",
       "entsendenTitle": "Trupp entsenden",
-      "rueckkehrTitle": "Rückkehr protokollieren",
       "zuteilenTitle": "Trupp einer Einheit zuteilen",
       "zuteilenHinweis": "Der Trupp ist danach der Einheit zugeordnet und rüstet sich aus. Unter Atemschutz geht er erst mit dem Einsatzauftrag der Einheit — dann startet die Zeitkontrolle.",
       "uebergabeZeit": "Übergabe an die Einheit",
@@ -213,7 +204,6 @@
       "seit": "seit {zeit}",
       "delete": "Trupp löschen",
       "deleteConfirm": "Soll diese Zeile wirklich gelöscht werden? Frühere Bereitstellungen desselben Trupps bleiben bestehen.",
-      "abmeldenConfirm": "Trupp abmelden? Die Zeile wird geschlossen.",
       "errors": {
         "feuerwehrMissing": "Feuerwehr muss angegeben sein",
         "mitgliederMissing": "Mindestens ein Truppmitglied muss angegeben sein"
@@ -728,7 +718,7 @@
       "druckverlauf": "Druckverlauf",
       "startdruckGeschaetzt": "Abmarschdruck nicht abgelesen",
       "zielMeldungFehlt": "Keine Ankunftsmeldung",
-      "uebergeben": "An den Sammelplatz übergeben ({zeit})",
+      "uebergeben": "An den ASSP übergeben ({zeit})",
       "geraetesatz": "{anzahl}×{volumen} l / {druck} bar · {dauer} min rechnerisch",
       "grund": {
         "vormarsch": "Rückmarschdruck {druck} bar (doppelter Vormarschdruckabfall)",
@@ -779,11 +769,11 @@
       },
       "actions": {
         "uebernehmen": "Trupp übernehmen",
-        "inDenEinsatz": "In den Einsatz schicken",
+        "inDenEinsatz": "Einsatz starten",
         "einsatzBeenden": "Einsatz beenden",
-        "anSammelplatz": "An den Sammelplatz übergeben",
+        "anSammelplatz": "An den ASSP übergeben",
         "druckabfrage": "Druckabfrage / Status",
-        "einsatzauftrag": "In den Einsatz schicken",
+        "einsatzauftrag": "Einsatz starten",
         "bereitZumAbmarsch": "Wieder einsatzbereit",
         "truppErfassen": "Trupp erfassen",
         "pushErlauben": "Benachrichtigungen einschalten",
@@ -814,7 +804,8 @@
       "exakteAlarme": {
         "hinweis": "Warnungen können sich um einige Minuten verspäten, solange die App keine exakten Alarme auslösen darf. Erlauben lässt sich das unter „Alarme & Erinnerungen“.",
         "erlauben": "Exakte Alarme erlauben"
-      }
+      },
+      "dismissConfirm": "{trupp} abmelden? Der Trupp steht danach nicht mehr zur Verfügung, auch nicht am Sammelplatz."
     }
   },
   "common": {
@@ -5995,7 +5986,8 @@
       "readOnly": "Nur Lesezugriff auf diesen Einsatz.",
       "anlegen": "{trupp} angelegt",
       "anlegenInvalid": "Feuerwehr und mindestens ein Name fehlen.",
-      "beenden": "Ende der Überwachung {trupp}"
+      "beenden": "{trupp} abgemeldet",
+      "assp": "{trupp} an den ASSP übergeben"
     },
     "zusagen": {
       "assign": "Einteilung {name}",

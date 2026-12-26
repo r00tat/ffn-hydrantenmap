@@ -68,6 +68,14 @@ describe('buildAtemschutzWidgetState', () => {
     expect(state.trupps.map((t) => t.id)).toEqual(['offen']);
   });
 
+  it('tells which waiting teams are at the staging area', () => {
+    const state = build([
+      trupp({ id: 'assp', status: 'bereit' }),
+      trupp({ id: 'unit', status: 'bereit', ueberwachungSeit: minus(1) }),
+    ]);
+    expect(state.trupps.filter((t) => t.atAssp).map((t) => t.id)).toEqual(['assp']);
+  });
+
   it('sortiert im Einsatz nach Restzeit, dann bereit nach bereitSeit, dann zurück', () => {
     const state = build([
       trupp({ id: 'zurueck', status: 'zurueck' }),

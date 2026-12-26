@@ -120,15 +120,23 @@ describe('planTruppAction', () => {
     expect(plan.diary).toEqual([]);
   });
 
-  it('ends the monitoring of a team that is not deployed', () => {
+  it('dismisses a team that is not deployed', () => {
+    for (const status of ['bereit', 'zugeteilt', 'zurueck'] as const) {
+      expect(planned(request('beenden'), { status }).patch).toEqual({ status: 'abgemeldet' });
+    }
+    expect(planned(request('beenden'), { status: 'abgemeldet' })).toEqual({ diary: [] });
+    expect(() => planned(request('beenden'))).toThrow('Aktion passt nicht zum Status');
+  });
+
+  it('hands a team over to the staging area', () => {
     const now = '2026-12-24T10:00:05.000Z';
-    expect(planned(request('beenden'), { status: 'zurueck' }).patch).toEqual({
+    expect(planned(request('assp'), { status: 'zurueck', ueberwachungSeit: now }).patch).toEqual({
       status: 'zurueck',
       ueberwachungBis: now,
     });
-    expect(planned(request('beenden'), { status: 'bereit' }).patch).toEqual({ status: 'abgemeldet' });
-    expect(planned(request('beenden'), { status: 'abgemeldet' })).toEqual({ diary: [] });
-    expect(() => planned(request('beenden'))).toThrow('Aktion passt nicht zum Status');
+    expect(planned(request('assp'), { status: 'zugeteilt' }).patch).toMatchObject({ status: 'bereit' });
+    expect(planned(request('assp'), { status: 'zurueck', ueberwachungBis: now }).patch).toBeUndefined();
+    expect(() => planned(request('assp'))).toThrow('Aktion passt nicht zum Status');
   });
 
   it('rejects what does not fit the status or is implausible', () => {

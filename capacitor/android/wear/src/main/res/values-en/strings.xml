@@ -96,10 +96,11 @@
     <string name="store_failed">The Play Store could not be opened on the phone</string>
     <string name="help_no_team_data">No data from the phone yet.</string>
     <string name="new_team">New team</string>
-    <string name="action_start">Start</string>
+    <string name="action_start">Start deployment</string>
     <string name="action_at_target">At target</string>
     <string name="action_retreat">Retreat</string>
     <string name="action_pause">Pause</string>
+    <string name="action_handover">Hand over to staging area</string>
     <string name="action_dismiss">Dismiss team</string>
     <string name="confirm">Confirm</string>
     <string name="save_without_pressure">Without pressure</string>

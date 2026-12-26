@@ -126,9 +126,9 @@ Ablauf, auch **ohne Namen**:
    einen Bildschirm zum Bestätigen, damit ein Fehltipp nichts meldet.
 4. **Einsatz beendet**: „Einsatz beenden" führt zurück zur Liste. Erst wenn sich der
    Trupp neu ausgerüstet hat, öffnet man ihn und tippt „Wieder einsatzbereit"; er
-   steht dann als neue Zeile bei 2. „Trupp abmelden" übergibt ihn stattdessen wie auf
-   der Seite an den Sammelplatz (`ueberwachungBis`); ein noch wartender Trupp wird
-   abgemeldet. Während einer **Pause** steht „Fortsetzen" an erster Stelle.
+   steht dann als neue Zeile bei 2. Stattdessen geht „An den ASSP übergeben" (Trupp
+   bleibt verfügbar, `assp`) oder „Trupp abmelden" (nicht mehr verfügbar, `beenden`),
+   beides auch bei einem wartenden Trupp. Ob der schon am ASSP ist, sagt `atAssp`. Während einer **Pause** steht „Fortsetzen" an erster Stelle.
 
 Dazu gilt:
 

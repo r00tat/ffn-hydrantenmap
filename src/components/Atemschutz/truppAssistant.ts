@@ -28,6 +28,8 @@ import {
   entsendePatch,
   erneuterEinsatz,
   mitUeberwachungsUid,
+  handoverPatch,
+  isWithUnit,
   naechsteZuteilung,
   newTruppKey,
   nextBereitstellung,
@@ -133,10 +135,10 @@ export const MAX_PLAUSIBLER_DRUCK = 330;
 export const MAX_PLAUSIBLER_ABFALL = 100;
 
 const STATUS_TEXT: Record<TruppStatus, string> = {
-  bereit: 'bereit',
-  zugeteilt: 'zugeteilt',
+  bereit: 'einsatzbereit',
+  zugeteilt: 'einsatzbereit bei einer Einheit',
   imEinsatz: 'im Einsatz',
-  zurueck: 'zurück',
+  zurueck: 'zurück aus dem Einsatz',
   abgemeldet: 'abgemeldet',
 };
 
@@ -376,6 +378,7 @@ function planCreate(
 
 /** Von wo aus der Zielzustand erreichbar ist — über den Patch oder eine neue Zeile. */
 function erreichbar(von: TruppStatus, nach: TruppStatus): boolean {
+  if (von === 'zugeteilt' && nach === 'zurueck') return true;
   return canTransition(von, nach) || (von === 'zurueck' && nach !== 'abgemeldet' && nach !== 'zurueck');
 }
 
@@ -448,8 +451,14 @@ function planStatus(
     if (cmd.status === 'bereit') {
       return {
         ok: true,
-        message: `${name} wieder bereit.`,
-        write: { art: 'add', data: nextBereitstellung(trupp, ctx.jetzt) },
+        message: `${name} wieder einsatzbereit.`,
+        write: {
+          art: 'add',
+          // As on the page: the unit keeps its team until it hands it over.
+          data: isWithUnit(trupp)
+            ? naechsteZuteilung({ vorherige: trupp, jetzt: ctx.jetzt, uid: ctx.uid })
+            : nextBereitstellung(trupp, ctx.jetzt),
+        },
         trupp,
         tagebuch: [],
         warnung: false,
@@ -458,9 +467,23 @@ function planStatus(
     }
   }
 
+  // Back without having been deployed: the staging area has it again.
+  if (trupp.status === 'zugeteilt' && (cmd.status === 'zurueck' || cmd.status === 'bereit')) {
+    const patch = handoverPatch(trupp, ctx.jetzt) as TruppPatch;
+    return {
+      ok: true,
+      message: `${name} an den Sammelplatz übergeben, einsatzbereit.`,
+      write: { art: 'update', truppId: trupp.id as string, patch },
+      trupp,
+      tagebuch: [],
+      warnung: true,
+      push: false,
+    };
+  }
+
   if (!canTransition(trupp.status, cmd.status)) {
     const hinweis =
-      trupp.status === 'imEinsatz' || trupp.status === 'zugeteilt'
+      trupp.status === 'imEinsatz'
         ? ' Der Trupp muss erst zurück sein.'
         : '';
     return {
@@ -503,9 +526,7 @@ function planStatus(
       return update(
         rueckkehrPatch({ rueckkehrZeit: zeit, druckRueckkehr: cmd.pressure }),
         `${name} zurück${druckText}.`,
-        // Nur aus dem Einsatz ist die Rückkehr ein Einsatzereignis — ein
-        // zugeteilter Trupp, der nie drin war, kehrt nicht zurück.
-        { tagebuch: trupp.status === 'imEinsatz' ? ['rueckkehr'] : [], warnung: true },
+        { tagebuch: ['rueckkehr'], warnung: true },
       );
     case 'abgemeldet':
       return update({ status: 'abgemeldet' }, `${name} abgemeldet.`);

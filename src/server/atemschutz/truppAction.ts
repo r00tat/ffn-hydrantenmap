@@ -9,7 +9,7 @@ import {
   MAX_DRUCK_BAR,
   buildDruckabfrage,
   canTransition,
-  endMonitoringPatch,
+  handoverPatch,
   entsendePatch,
   hasReportAt,
   mitUeberwachungsUid,
@@ -133,10 +133,14 @@ export function planTruppAction(
     case 'bereit':
       if (trupp.status !== 'zurueck' || trupp.ueberwachungBis) wrongStatus();
       return { next: naechsteZuteilung({ vorherige: trupp, jetzt: now, uid }), diary: [] };
-    case 'beenden': {
-      if (trupp.status === 'abgemeldet' || trupp.ueberwachungBis) return { diary: [] };
-      const patch = endMonitoringPatch(trupp, now);
-      if (!patch) wrongStatus();
+    case 'beenden':
+      if (trupp.status === 'abgemeldet') return { diary: [] };
+      if (!canTransition(trupp.status, 'abgemeldet')) wrongStatus();
+      return { patch: { status: 'abgemeldet' }, diary: [] };
+    case 'assp': {
+      const patch = handoverPatch(trupp, now);
+      // Already there: the page may have been faster.
+      if (!patch && trupp.status === 'imEinsatz') wrongStatus();
       return { patch, diary: [] };
     }
     default:

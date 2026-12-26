@@ -58,7 +58,7 @@
     <string name="widget_atemschutz_status_imEinsatz">Deployed</string>
     <string name="widget_atemschutz_status_zurueck">Deployment ended</string>
     <string name="widget_atemschutz_status_pause">Pause</string>
-    <string name="widget_action_abmarsch">Deployment</string>
+    <string name="widget_action_abmarsch">Start deployment</string>
     <string name="widget_action_druckabfrage">Pressure check</string>
     <string name="widget_action_rueckkehr">End deployment</string>
     <string name="widget_action_bereit">Make %s ready again?</string>

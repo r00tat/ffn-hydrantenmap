@@ -430,7 +430,9 @@ export const AI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
       'Change the state of a breathing apparatus team: assign it to a unit ' +
       '(zugeteilt), send it in under breathing apparatus (imEinsatz — this ' +
       'starts the time monitoring), bring it back (zurueck), make a returned ' +
-      'team ready again (bereit) or sign it off (abgemeldet). A returned team ' +
+      'team ready again (bereit) or sign it off (abgemeldet — it is no longer ' +
+      'available; NOT the same as handing it to the ASSP). An assigned team ' +
+      'that was not needed goes back to the ASSP with bereit. A returned team ' +
       'sent in again gets a new deployment row automatically. When the team ' +
       'is sent in and a pressure is spoken, pass it as pressure in this same ' +
       'call — the departure pressure is never a separate report.',

@@ -26,6 +26,7 @@ import Typography from '@mui/material/Typography';
 import { useFormatter, useTranslations } from 'next-intl';
 import {
   gruppiereTruppGeraete,
+  isWithUnit,
   truppGeraetLabel,
   truppLabel,
   type AtemschutzTrupp,
@@ -215,7 +216,7 @@ export default function UeberwachungCard({
             key: 'rueckkehr',
             zeitpunkt: trupp.rueckkehrZeit,
             druck: trupp.druckRueckkehr,
-            label: t('trupp.actions.rueckkehr'),
+            label: t('trupp.rueckkehrZeit'),
             edit: () => onEditEvent?.('rueckkehr'),
           },
         ]
@@ -659,11 +660,6 @@ export default function UeberwachungCard({
               {t('ueberwachung.actions.einsatzauftrag')}
             </Button>
           )}
-          {wartetAufAuftrag && (
-            <Button size="small" onClick={onDismiss}>
-              {t('ueberwachung.actions.dismiss')}
-            </Button>
-          )}
           {imEinsatz && (
             <>
               <Button
@@ -717,18 +713,23 @@ export default function UeberwachungCard({
             </>
           )}
           {trupp.status === 'zurueck' && !uebergeben && (
-            <>
-              {/* No way straight back in: the team has to equip itself again
-                  first, and only then is it ready for the next order. */}
-              <Button size="small" variant="contained" onClick={onBereitZumAbmarsch}>
-                {t('ueberwachung.actions.bereitZumAbmarsch')}
-              </Button>
-              {/* Oder die Einheit gibt ihn ab — dann ist der Trupp Sache des
-                  Sammelplatzes, und die Zeitkontrolle ist hier zu Ende. */}
-              <Button size="small" onClick={onAnSammelplatz}>
-                {t('ueberwachung.actions.anSammelplatz')}
-              </Button>
-            </>
+            // No way straight back in: the team has to equip itself again
+            // first, and only then is it ready for the next order.
+            <Button size="small" variant="contained" onClick={onBereitZumAbmarsch}>
+              {t('ueberwachung.actions.bereitZumAbmarsch')}
+            </Button>
+          )}
+          {/* Two different things: the staging area keeps the team ready for
+              any unit, a dismissed team is no longer available to anyone. */}
+          {!imEinsatz && isWithUnit(trupp) && (
+            <Button size="small" onClick={onAnSammelplatz}>
+              {t('ueberwachung.actions.anSammelplatz')}
+            </Button>
+          )}
+          {!imEinsatz && !(trupp.status === 'zurueck' && uebergeben) && (
+            <Button size="small" onClick={onDismiss}>
+              {t('ueberwachung.actions.dismiss')}
+            </Button>
           )}
         </CardActions>
       )}

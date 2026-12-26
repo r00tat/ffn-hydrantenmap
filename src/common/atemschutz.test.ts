@@ -32,7 +32,8 @@ import {
   matchGeraete,
   merkeUmbenennung,
   mitUeberwachungsUid,
-  endMonitoringPatch,
+  handoverPatch,
+  isWithUnit,
   neuerUeberwachungsTrupp,
   nextTruppName,
   truppBasis,
@@ -1573,20 +1574,12 @@ describe('canTransition mit zugeteilt', () => {
     expect(canTransition('bereit', 'abgemeldet')).toBe(true);
   });
 
-  it('lässt einen zugeteilten Trupp in den Einsatz oder zurück', () => {
+  it('lets an assigned team go in, back to the staging area or home', () => {
     expect(canTransition('zugeteilt', 'imEinsatz')).toBe(true);
-    // Der Trupp wurde doch nicht gebraucht und kommt zurück, ohne im
-    // Einsatz gewesen zu sein.
-    expect(canTransition('zugeteilt', 'zurueck')).toBe(true);
-  });
-
-  it('lässt einen zugeteilten Trupp weder zurück in die Bereitschaft noch abmelden', () => {
-    // Erholung läuft über eine neue Zeile (`nextBereitstellung`), damit die
-    // alte als Nachweis stehen bleibt.
-    expect(canTransition('zugeteilt', 'bereit')).toBe(false);
-    // Wie bei `imEinsatz`: Wer irgendwo draußen ist, muss erst zurückkommen,
-    // sonst behauptet das Protokoll, niemand sei mehr unterwegs.
-    expect(canTransition('zugeteilt', 'abgemeldet')).toBe(false);
+    expect(canTransition('zugeteilt', 'bereit')).toBe(true);
+    expect(canTransition('zugeteilt', 'abgemeldet')).toBe(true);
+    // Would read "Einsatz beendet" although the team was never deployed.
+    expect(canTransition('zugeteilt', 'zurueck')).toBe(false);
   });
 
   it('führt zugeteilt in der Statusliste zwischen bereit und imEinsatz', () => {
@@ -2027,13 +2020,27 @@ describe('nextTruppName', () => {
   });
 });
 
-describe('endMonitoringPatch', () => {
-  it('dismisses every team that is not deployed', () => {
-    const now = '2026-12-26T10:00:00.000Z';
-    const handedOver = { status: 'zurueck', ueberwachungBis: now };
-    expect(endMonitoringPatch({ status: 'bereit' }, now)).toEqual({ status: 'abgemeldet' });
-    expect(endMonitoringPatch({ status: 'zugeteilt' }, now)).toEqual(handedOver);
-    expect(endMonitoringPatch({ status: 'zurueck' }, now)).toEqual(handedOver);
-    expect(endMonitoringPatch({ status: 'imEinsatz' }, now)).toBeUndefined();
+describe('handoverPatch', () => {
+  const now = '2026-12-26T10:00:00.000Z';
+
+  it('keeps the row of a returned team as the record of its deployment', () => {
+    expect(handoverPatch({ status: 'zurueck', ueberwachungSeit: now }, now)).toEqual({
+      status: 'zurueck',
+      ueberwachungBis: now,
+    });
+  });
+
+  it('returns a team that never went in to the staging area, ready', () => {
+    const team = { status: 'zugeteilt', entsendetAn: 'LFA', ueberwachungSeit: now } as const;
+    const patch = handoverPatch(team, now)!;
+    expect(patch.status).toBe('bereit');
+    expect(isWithUnit({ ...team, ...patch })).toBe(false);
+  });
+
+  it('has nothing to hand over while deployed, at the staging area or dismissed', () => {
+    expect(handoverPatch({ status: 'imEinsatz' }, now)).toBeUndefined();
+    expect(handoverPatch({ status: 'bereit' }, now)).toBeUndefined();
+    expect(handoverPatch({ status: 'zurueck', ueberwachungBis: now }, now)).toBeUndefined();
+    expect(handoverPatch({ status: 'abgemeldet', ueberwachungSeit: now }, now)).toBeUndefined();
   });
 });

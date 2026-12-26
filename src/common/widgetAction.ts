@@ -7,6 +7,7 @@ export const ATEMSCHUTZ_WIDGET_ACTIONS = [
   'bereit',
   'anlegen',
   'beenden',
+  'assp',
 ] as const;
 export type AtemschutzWidgetAction = (typeof ATEMSCHUTZ_WIDGET_ACTIONS)[number];
 

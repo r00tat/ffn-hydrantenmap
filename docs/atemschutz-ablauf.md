@@ -40,19 +40,33 @@ Trupp gehört einer Einheit, ist aber noch nicht angeschlossen.
 | --- | --- | --- | --- | --- | --- |
 | 1 | ASSP | Trupp erfassen | `bereit` | `bereitSeit` | Steht in der Bereitschaft |
 | 2 | ASSP | Ausrüstung zuordnen | `bereit` | `truppGeraete` | Flaschen, Masken, PA am Trupp |
-| 3 | ASSP | „Entsenden" → an eine Einheit übergeben | `zugeteilt` | `entsendetAn`, `uebergabeZeit`, `druckUebergabe` | Ressource ist gebucht. **Keine** Uhr, **kein** Tagebucheintrag |
-| 4 | Einheit | „In den Einsatz schicken" (Einsatzauftrag) | `imEinsatz` | `abmarschZeit`, `druckAbmarsch`, `auftrag`, `einsatzziel`, `ueberwachtVon`, `ueberwachungSeit`, `ueberwachungUids` | **Uhr startet** · **Tagebucheintrag** |
+| 3 | ASSP | „Einer Einheit zuteilen" | `zugeteilt` | `entsendetAn`, `uebergabeZeit`, `druckUebergabe` | Ressource ist gebucht. **Keine** Uhr, **kein** Tagebucheintrag |
+| 4 | Einheit | „Einsatz starten" (Einsatzauftrag) | `imEinsatz` | `abmarschZeit`, `druckAbmarsch`, `auftrag`, `einsatzziel`, `ueberwachtVon`, `ueberwachungSeit`, `ueberwachungUids` | **Uhr startet** · **Tagebucheintrag** |
 | 5 | Einheit | Ankunft am Einsatzziel melden | `imEinsatz` | `abfragen[]` mit `amZiel` | Rückmarschdruck wird berechenbar · **Tagebucheintrag** |
 | 6 | Einheit | Zwischenabfragen | `imEinsatz` | `abfragen[]` | Gemessener Verbrauch, Drittelmarken erledigt |
 | 7 | Einheit | Rückzug melden | `imEinsatz` | `abfragen[]` mit `rueckzug` | Warnungen enden · **Tagebucheintrag** |
 | 8 | Einheit | „Einsatz beenden" | `zurueck` | `rueckkehrZeit`, `druckRueckkehr` | Einsatzdauer steht fest · **Tagebucheintrag** |
-| 9 | Einheit | „An den Sammelplatz übergeben" | `zurueck` | `ueberwachungBis` | Zeitkontrolle beendet, Trupp ist Sache des ASSP |
-| 10 | ASSP | „Wieder bereitstellen" | neue Zeile `bereit` | neuer `truppKey`-Eintrag mit `laufendeNummer + 1` | Flaschen getauscht, Masken bleiben am Träger |
+| 9 | Einheit | „An den ASSP übergeben" | `zurueck` | `ueberwachungBis` | Zeitkontrolle beendet, Trupp ist Sache des ASSP |
+| 10 | ASSP | „Wieder einsatzbereit" | neue Zeile `bereit` | neuer `truppKey`-Eintrag mit `laufendeNummer + 1` | Flaschen getauscht, Masken bleiben am Träger |
 
-**Sonderfall:** Ein zugeteilter Trupp, der doch nicht gebraucht wurde, geht
-über „Rückkehr" auf `zurueck` — **ohne** Tagebucheintrag. Er war nie unter
-Atemschutz, und ein Eintrag über einen Einsatz, den es nicht gab, machte das
-Tagebuch falsch.
+**Sonderfall:** Ein zugeteilter Trupp, der doch nicht gebraucht wurde, geht über
+„An den ASSP übergeben" direkt zurück auf `bereit` (`handoverPatch`), ohne
+Tagebucheintrag und ohne neue Zeile. Früher wurde er `zurueck`; das hieße heute
+„Einsatz beendet", obwohl er nie unter Atemschutz war.
+
+## Übergeben ist nicht abmelden
+
+| | An den ASSP übergeben | Trupp abmelden |
+| --- | --- | --- |
+| Trupp danach | verfügbar, der ASSP hält ihn bereit | nicht mehr verfügbar |
+| Nach einem Einsatz | `zurueck` mit `ueberwachungBis` | `abgemeldet` |
+| Ohne Einsatz (`bereit`, `zugeteilt`) | `bereit`, Einheit und Zeitkontrolle geleert | `abgemeldet` |
+| Während des Einsatzes | nein | nein |
+
+Beides sind eigene Knöpfe auf Überwachungsseite und Uhr (`assp` und `beenden`); am
+ASSP entscheidet `isWithUnit`, ob ein wartender Trupp zugeteilt oder zurückgenommen
+werden kann. Der ASSP hat **keinen** Knopf, der einen Trupp in den Einsatz schickt. „Einsatz
+beenden" gibt es dort nur für den Fall, dass die Einheit es nicht erfasst hat.
 
 ## Ablauf ohne Sammelplatz
 
@@ -63,7 +77,7 @@ auf der Seite der Atemschutzüberwachung.
 | # | Wer | Handlung | Status | Wirkung |
 | --- | --- | --- | --- | --- |
 | 1 | Einheit | „Trupp erfassen" auf der Überwachungsseite | `bereit` | Mit taktischer Einheit, weil sie in derselben Sekunde feststeht |
-| 2 | Einheit | „In den Einsatz schicken" (Einsatzauftrag) | `imEinsatz` | Uhr startet · Tagebucheintrag |
+| 2 | Einheit | „Einsatz starten" (Einsatzauftrag) | `imEinsatz` | Uhr startet · Tagebucheintrag |
 | 3 | Einheit | Meldungen, Rückzug, „Einsatz beenden" | `zurueck` | Wie oben, Zeilen 5–8 |
 | 4 | Einheit | „Wieder einsatzbereit", sobald der Trupp neu ausgerüstet ist | neue Zeile `zugeteilt` | Trupp bleibt bei der Einheit und wartet auf den nächsten Auftrag, weiter mit 2 |
 
@@ -77,7 +91,7 @@ hier bei der Einheit — `ueberwachungBis` wird nicht gesetzt.
 | `uebergabeZeit` | ASSP beim Zuteilen | Nachweis, wann die Ressource gebucht wurde. Rechnet **nichts** |
 | `abmarschZeit` | Einheit mit dem Einsatzauftrag | „Uhrzeit beim Anschließen des Luftversorgungssystems" (FH-06). Ankerpunkt **jeder** Rechnung: Drittelmarken, gemessener Verbrauch, Rückzugszeitpunkt |
 | `ueberwachungSeit` | Einheit mit dem Einsatzauftrag oder mit „Trupp übernehmen" | Wechsel der Verantwortung für die Zeitkontrolle (FH-06 5.3.4). Wird **nur beim ersten Mal** gesetzt |
-| `ueberwachungBis` | Einheit mit „An den Sammelplatz übergeben" | Ende der Verantwortung. `ueberwachungSeit` bleibt dabei stehen — sonst wäre das Ende unlesbar |
+| `ueberwachungBis` | Einheit mit „An den ASSP übergeben" | Ende der Verantwortung. `ueberwachungSeit` bleibt dabei stehen — sonst wäre das Ende unlesbar |
 
 **Warum das nicht ein Zeitpunkt ist.** Vorher setzte der Sammelplatz beim
 Entsenden `abmarschZeit`, und der Zustand sprang gleich auf `imEinsatz`. Ein um

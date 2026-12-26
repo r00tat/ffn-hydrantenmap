@@ -100,6 +100,7 @@
     <string name="action_at_target">Ziel erreicht</string>
     <string name="action_retreat">Rückmarsch</string>
     <string name="action_pause">Pause</string>
+    <string name="action_handover">An den ASSP übergeben</string>
     <string name="action_dismiss">Trupp abmelden</string>
     <string name="confirm">Bestätigen</string>
     <string name="save_without_pressure">Ohne Druck</string>

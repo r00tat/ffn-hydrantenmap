@@ -1,5 +1,6 @@
 import {
   gruppiereTrupps,
+  isWithUnit,
   truppLabel,
   type AtemschutzTrupp,
   type Geraetesatz,
@@ -32,6 +33,8 @@ export interface AtemschutzWidgetTrupp {
   id: string;
   name: string;
   status: Exclude<TruppStatus, 'abgemeldet'>;
+  /** Ready at the staging area, so there is nothing to hand over to it. */
+  atAssp?: true;
   abmarschAt?: number;
   /** Gerechneter Rückzug, Ziel des Countdowns. */
   rueckzugAt?: number;
@@ -129,6 +132,7 @@ function toWidgetTrupp(
     id: trupp.id ?? '',
     name: truncate(truppLabel(trupp), NAME_MAX),
     status: trupp.status,
+    ...(trupp.status === 'bereit' && !isWithUnit(trupp) ? { atAssp: true as const } : {}),
     ...letzterDruck(trupp),
     ...(ziel ? { ziel } : {}),
   };

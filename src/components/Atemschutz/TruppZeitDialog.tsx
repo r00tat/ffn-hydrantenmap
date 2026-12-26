@@ -16,8 +16,6 @@ export interface TruppZeitDialogProps {
   open: boolean;
   onClose: () => void;
   onConfirm: (patch: TruppPatch) => Promise<void>;
-  /** What the caller calls the step, as title and button. */
-  label?: string;
 }
 
 /**
@@ -36,7 +34,6 @@ export default function TruppZeitDialog({
   open,
   onClose,
   onConfirm,
-  label,
 }: TruppZeitDialogProps) {
   const t = useTranslations('atemschutz');
   const tCommon = useTranslations('common');
@@ -74,7 +71,7 @@ export default function TruppZeitDialog({
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>{label ?? t('trupp.rueckkehrTitle')}</DialogTitle>
+      <DialogTitle>{t('ueberwachung.actions.einsatzBeenden')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <TextField
@@ -101,7 +98,7 @@ export default function TruppZeitDialog({
       <DialogActions>
         <Button onClick={onClose}>{tCommon('cancel')}</Button>
         <Button variant="contained" disabled={saving} onClick={handleConfirm}>
-          {label ?? t('trupp.actions.rueckkehr')}
+          {t('ueberwachung.actions.einsatzBeenden')}
         </Button>
       </DialogActions>
     </Dialog>

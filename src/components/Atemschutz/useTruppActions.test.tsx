@@ -151,6 +151,20 @@ describe('useTruppActions', () => {
     expect(calls).toEqual([]);
   });
 
+  it('hands a team over to the staging area without dismissing it', async () => {
+    const actions = setup();
+    await actions.anSammelplatz(trupp({ status: 'zugeteilt', entsendetAn: 'LFA' }));
+    expect(updateTrupp).toHaveBeenCalledWith(
+      'call1', 't1', expect.objectContaining({ status: 'bereit', entsendetAn: '' }), expect.anything(),
+    );
+    await expect(actions.anSammelplatz(trupp())).rejects.toBeInstanceOf(TransitionError);
+  });
+
+  it.each(['bereit', 'zugeteilt', 'zurueck'] as const)('dismisses a team that is %s', async (status) => {
+    await setup().dismiss(trupp({ status }));
+    expect(updateTrupp).toHaveBeenCalledWith('call1', 't1', { status: 'abgemeldet' }, expect.anything());
+  });
+
   it('druckabfrage wirft, wenn der Trupp nicht im Einsatz ist', async () => {
     await expect(
       setup().druckabfrage(trupp({ status: 'zurueck' }), { druck: 100 }),

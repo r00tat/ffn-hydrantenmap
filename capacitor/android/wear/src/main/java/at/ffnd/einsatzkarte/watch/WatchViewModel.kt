@@ -168,7 +168,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         val team = state.value.teams?.trupps?.find { it.id == teamId } ?: return
         val after = afterStep(team, step, timeMs, pressure)
         // Back in the list after the return: the team equips itself first, nothing to tap now.
-        val stays = after != null && step != TeamStep.RETURN
+        val stays = after != null && step != TeamStep.RETURN && step != TeamStep.HANDOVER
         act("", team = TeamTarget(teamId.takeIf { stays })) { firecallId ->
             changeTeam(firecallId, teamId, after, teamRequest(id, firecallId, teamId, step, timeMs, pressure))
         }

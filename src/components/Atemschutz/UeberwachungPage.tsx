@@ -947,7 +947,7 @@ export default function UeberwachungPage() {
       {dialog?.art === 'dismiss' && (
         <ConfirmDialog
           title={t('ueberwachung.actions.dismiss')}
-          text={truppLabel(dialog.trupp)}
+          text={t('ueberwachung.dismissConfirm', { trupp: truppLabel(dialog.trupp) })}
           yes={tCommon('yes')}
           no={tCommon('no')}
           onConfirm={(confirmed) => {
@@ -961,7 +961,6 @@ export default function UeberwachungPage() {
         <TruppZeitDialog
           key={`${dialog.trupp.id}-rueckkehr`}
           open
-          label={t('ueberwachung.actions.einsatzBeenden')}
           onClose={() => setDialog(undefined)}
           onConfirm={(patch) =>
             truppActions.rueckkehr(dialog.trupp, patch).catch(ignoreTransition)
