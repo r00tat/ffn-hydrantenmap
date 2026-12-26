@@ -1,6 +1,6 @@
 # Atemschutzüberwachung
 
-Zeitkontrolle der Atemschutztrupps im Einsatz: auf der Seite **Atemschutzüberwachung**, im Widget am Handy und auf der Uhr (Wear OS). Überall gelten derselbe Ablauf und dieselben Status.
+Zeitkontrolle der Atemschutztrupps im Einsatz: auf der Seite **Atemschutzüberwachung**<!-- not-ios -->, im Widget am Handy und auf der Uhr (Wear OS)<!-- /not-ios --><!-- ios --> und im Widget<!-- /ios -->. Überall gelten derselbe Ablauf und dieselben Status.
 
 ## Ablauf und Status
 
@@ -17,7 +17,7 @@ Zeitkontrolle der Atemschutztrupps im Einsatz: auf der Seite **Atemschutzüberwa
 - **Trupp abmelden** Der Trupp ist fertig und wird nicht mehr eingeteilt, auch nicht am Atemschutzsammelplatz (ASSP)
 - **An den ASSP übergeben** Der Trupp bleibt verfügbar. Der ASSP versorgt ihn, hält ihn bereit und teilt ihn wieder einer Einheit zu
 
-Ein Trupp kann bei der Einheit (Seite Atemschutzüberwachung, Handy oder Uhr) oder gleich beim ASSP (Seite Atemschutzsammelplatz) erfasst werden. Beim ASSP erfasste Trupps werden zuerst mit **Einer Einheit zuteilen** übergeben.
+Ein Trupp kann bei der Einheit (Seite Atemschutzüberwachung<!-- not-ios -->, Handy oder Uhr<!-- /not-ios -->) oder gleich beim ASSP (Seite Atemschutzsammelplatz) erfasst werden. Beim ASSP erfasste Trupps werden zuerst mit **Einer Einheit zuteilen** übergeben.
 
 Der ASSP wird nur bei größeren Einsätzen gebraucht und ist für die Logistik zuständig. In den Einsatz schickt den Trupp immer der Gruppenkommandant der Einheit, nie der ASSP. Beides geht aus „Einsatzbereit“ und „Einsatz beendet“, nicht während des Einsatzes.
 
@@ -26,12 +26,13 @@ Der ASSP wird nur bei größeren Einsätzen gebraucht und ist für die Logistik 
 ### Trupp führen
 
 1. Einsatz auswählen und die **Atemschutzüberwachung** öffnen
-2. **Trupp erfassen** (auf der Uhr **Neuer Trupp**)
+2. **Trupp erfassen**<!-- not-ios --> (auf der Uhr **Neuer Trupp**)<!-- /not-ios -->
 3. **Einsatz starten** und den Druck angeben
 4. Meldungen erfassen: **Druckabfrage**, **Ziel erreicht**, **Pause**, **Rückmarsch**. Die Druckabfrage beginnt mit dem geschätzten Druck: mit dem gemeldeten vergleichen und bei Bedarf ändern
 5. Wenn der Trupp herauskommt: **Einsatz beenden**
 6. Nach dem neuerlichen Ausrüsten: **Wieder einsatzbereit**. Sonst **An den ASSP übergeben** oder **Trupp abmelden**
 
+<!-- not-ios -->
 ### Auf der Uhr
 
 1. In der Uhr-App **Atemschutz** öffnen
@@ -44,3 +45,4 @@ Namen und Feuerwehr lassen sich später auf der Seite nachtragen. Für den schne
 :::warning
 Die Warnungen der Uhr sind nicht minutengenau und ersetzen die Atemschutzüberwachung nicht.
 :::
+<!-- /not-ios -->

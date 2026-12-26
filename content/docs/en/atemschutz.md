@@ -1,6 +1,6 @@
 # Breathing apparatus monitoring
 
-Time control of the breathing apparatus teams: on the page **Breathing apparatus monitoring**, in the phone widget and on the watch (Wear OS). The workflow and the statuses are the same everywhere.
+Time control of the breathing apparatus teams: on the page **Breathing apparatus monitoring**<!-- not-ios -->, in the phone widget and on the watch (Wear OS)<!-- /not-ios --><!-- ios --> and in the widget<!-- /ios -->. The workflow and the statuses are the same everywhere.
 
 ## Workflow and status
 
@@ -17,7 +17,7 @@ Time control of the breathing apparatus teams: on the page **Breathing apparatus
 - **Dismiss team** The team is done and is not assigned again, not at the staging area either
 - **Hand over to the staging area** The team stays available. The staging area supplies it, keeps it ready and assigns it to a unit again
 
-A team can be recorded by the unit (monitoring page, phone or watch) or directly at the staging area (page of the staging area). Teams recorded there are first handed over with **Assign to a unit**.
+A team can be recorded by the unit (monitoring page<!-- not-ios -->, phone or watch<!-- /not-ios -->) or directly at the staging area (page of the staging area). Teams recorded there are first handed over with **Assign to a unit**.
 
 The staging area is only needed at larger operations and is responsible for logistics. It is always the group commander of the unit who sends the team in, never the staging area. Both are possible from "Ready" and "Deployment ended", not while deployed.
 
@@ -26,12 +26,13 @@ The staging area is only needed at larger operations and is responsible for logi
 ### Run a team
 
 1. Select the operation and open the breathing apparatus monitoring
-2. Record a team (**New team** on the watch)
+2. Record a team<!-- not-ios --> (**New team** on the watch)<!-- /not-ios -->
 3. **Start deployment** and enter the pressure
 4. Record the reports: pressure, **At target**, **Pause**, **Retreat**. The pressure report starts with the estimated pressure: compare it with the reported one and change it if needed
 5. When the team comes out: **End deployment**
 6. Once it is equipped again: **Ready again**. Otherwise **Hand over to the staging area** or **Dismiss team**
 
+<!-- not-ios -->
 ### On the watch
 
 1. Open **Breathing apparatus** in the watch app
@@ -44,3 +45,4 @@ Names and fire brigade can be added later on the page. The tile and the watch fa
 :::warning
 The warnings of the watch are not exact to the minute and do not replace the monitoring.
 :::
+<!-- /not-ios -->

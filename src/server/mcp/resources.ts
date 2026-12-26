@@ -6,6 +6,7 @@ import {
   availableDocsSlugs,
   loadDocsContent,
 } from '../../components/docs/loadDocsContent';
+import { selectPlatformContent } from '../../components/docs/platformContent';
 
 /**
  * Resources und Prompts.
@@ -37,7 +38,7 @@ export function registerDocsResources(server: McpServer): void {
             // englische Fassung fällt ohnehin auf sie zurück. Eine
             // Sprachwahl über die Resource-URI wäre eine zweite Wahrheit
             // ohne Nutzen — das Modell übersetzt selbst.
-            text: await loadDocsContent(slug, 'de'),
+            text: selectPlatformContent(await loadDocsContent(slug, 'de'), false),
           },
         ],
       }),

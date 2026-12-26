@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPublicRoute } from './publicRoutes';
+import { isPublicRoute, isReadableSignedOut } from './publicRoutes';
 
 describe('isPublicRoute', () => {
   it('erkennt die Gast-Erfassung als öffentlich', () => {
@@ -24,5 +24,17 @@ describe('isPublicRoute', () => {
     expect(isPublicRoute(null)).toBe(false);
     expect(isPublicRoute(undefined)).toBe(false);
     expect(isPublicRoute('')).toBe(false);
+  });
+});
+
+describe('isReadableSignedOut', () => {
+  it('covers the privacy policy only', () => {
+    expect(isReadableSignedOut('/datenschutz')).toBe(true);
+    expect(isReadableSignedOut('/map')).toBe(false);
+    expect(isReadableSignedOut(null)).toBe(false);
+  });
+
+  it('keeps the policy inside the app for signed-in users', () => {
+    expect(isPublicRoute('/datenschutz')).toBe(false);
   });
 });

@@ -16,3 +16,12 @@ export function isPublicRoute(pathname?: string | null): boolean {
   if (!pathname) return false;
   return PUBLIC_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
+
+/**
+ * Pages that signed-out visitors may read instead of the login. Unlike the
+ * public routes above, signed-in users see them inside the normal app. Apple
+ * opens the privacy policy without an account.
+ */
+export function isReadableSignedOut(pathname?: string | null): boolean {
+  return pathname === '/datenschutz';
+}

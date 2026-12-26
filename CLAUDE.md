@@ -15,7 +15,8 @@ document holds the "why" that cannot be derived from the code:
 | Document | When to read |
 | --- | --- |
 | [docs/build-und-toolchain.md](docs/build-und-toolchain.md) | TypeScript 6/7 side by side, Turbopack cache, Android build (JDK 21) |
-| [docs/ios-app.md](docs/ios-app.md) | iOS app (built, not published yet): project layout and Swift package `EinsatzkarteKit`, differences from Android (app-bound domains, settings, widget refresh, no pinning), activation checklist (account, identifiers, Firebase, secrets, `IOS_BUILD_ENABLED`), what is untested, App Review risks, version numbers |
+| [docs/ios-app.md](docs/ios-app.md) | iOS app (on TestFlight, not in the App Store yet): project layout and Swift package `EinsatzkarteKit`, differences from Android (app-bound domains, settings, widget refresh, no pinning), activation checklist (account, identifiers, Firebase, secrets, `IOS_BUILD_ENABLED`), what is untested, App Review risks, version numbers, automatic App Store submission per release (`IOS_STORE_RELEASE_ENABLED`, when it submits nothing) |
+| [docs/ios-app-store.md](docs/ios-app-store.md) | Texts and answers for App Store Connect: description, keywords, review notes, privacy, age rating, screenshots, public or unlisted, open review risks |
 | [docs/internationalisierung.md](docs/internationalisierung.md) | New UI strings, message catalogs `messages/{de,en}.json`, namespaces and key conventions, `useTranslations`/`getTranslations`, `renderWithIntl` in tests, Markdown docs under `content/docs/` |
 | [docs/deployment.md](docs/deployment.md) | Cloud Run, Terraform, traffic tags, rollback, project base |
 | [docs/releases.md](docs/releases.md) | Creating a release |

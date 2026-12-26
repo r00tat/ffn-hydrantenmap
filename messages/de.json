@@ -2458,7 +2458,7 @@
     },
     "title": "Gasmessung",
     "safetyNotice": "Die Anzeige ersetzt nicht den Alarm am Gerät. Über Funk können Werte und Alarme verspätet oder gar nicht ankommen.",
-    "unsupported": "Dieser Browser unterstützt kein Bluetooth. Verwende die Android-App oder Chrome bzw. Edge.",
+    "unsupported": "Dieser Browser unterstützt kein Bluetooth. Verwende die App oder Chrome bzw. Edge.",
     "appOutdated": "Diese App-Version kann das Gasmessgerät noch nicht verbinden. Aktualisiere die App.",
     "status": {
       "idle": "Getrennt",
@@ -2940,6 +2940,22 @@
     "messageLabel": "Chat-Nachricht",
     "sendAria": "Senden"
   },
+  "aiConsent": {
+    "title": "KI-Funktionen verwenden?",
+    "recipient": "Für diese Funktion werden Daten an den KI-Dienst Google Gemini (Google Ireland Limited) gesendet und dort verarbeitet:",
+    "dataInput": "deine Sprachaufnahme oder dein eingegebener Text",
+    "dataFirecall": "Daten des geöffneten Einsatzes, etwa Karte, Tagebuch, Fahrzeuge und Atemschutztrupps, samt den darin enthaltenen Namen",
+    "dataPosition": "beim Sprach-Assistenten dein Standort, wenn er freigegeben ist",
+    "voluntary": "Die Zustimmung ist freiwillig. Ohne sie bleiben nur die KI-Funktionen aus. Du kannst sie jederzeit im Profil widerrufen.",
+    "privacyLink": "Datenschutzerklärung",
+    "accept": "Zustimmen",
+    "decline": "Nicht zustimmen",
+    "settingTitle": "KI-Funktionen",
+    "settingGranted": "Du hast auf diesem Gerät zugestimmt, dass Daten an Google Gemini gesendet werden.",
+    "settingMissing": "Auf diesem Gerät werden ohne deine Zustimmung keine Daten an Google Gemini gesendet.",
+    "revoke": "Zustimmung widerrufen",
+    "review": "Ansehen und zustimmen"
+  },
   "ai": {
     "title": "KI-Assistent",
     "mode": "Modus",
@@ -3006,7 +3022,7 @@
   },
   "about": {
     "title": "Über die Einsatzkarte",
-    "intro": "Die Einsatzkarte ist die digitale Lageführung der Freiwilligen Feuerwehr Neusiedl am See. Sie läuft im Browser, als installierte Web-App und als Android-App und zeigt allen Einsatzkräften dieselbe, laufend aktuelle Lage.",
+    "intro": "Die Einsatzkarte ist die digitale Lageführung der Freiwilligen Feuerwehr Neusiedl am See. Sie läuft im Browser, als installierte Web-App und als App am Handy und Tablet und zeigt allen Einsatzkräften dieselbe, laufend aktuelle Lage.",
     "featuresIntro": "Die wichtigsten Funktionen:",
     "features": {
       "map": "Lagekarte mit Hydranten, Einsatzstellen, Fahrzeugen, Leitungen und eigenen Ebenen, dazu Live-Standorte der Einsatzkräfte",

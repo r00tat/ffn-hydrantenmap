@@ -1,19 +1,24 @@
 /**
- * Publishes an uploaded iOS build to the external TestFlight group. Called by
- * the iOS release workflow.
+ * What happens to an uploaded iOS build in App Store Connect. Called by the iOS
+ * release workflow:
+ *   distribute    publish it to the external TestFlight group
+ *   submit        submit it to the App Store review
  *
  * Environment:
  *   API_KEY       content of the App Store Connect key (.p8), base64
  *   API_KEY_ID, API_ISSUER_ID
- *   BUNDLE_ID, IOS_VERSION, IOS_BUILD_NUMBER, TESTFLIGHT_GROUP
- *   WHATS_NEW     text for the testers, may be empty
+ *   BUNDLE_ID, IOS_VERSION, IOS_BUILD_NUMBER
+ *   TESTFLIGHT_GROUP, WHATS_NEW (may be empty)   for distribute
+ *   RELEASE_BODY  description of the GitHub release, for submit
  */
 import { createPrivateKey, sign } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
   distributeBuild,
   type AscRequest,
-} from '../src/server/testflight/distribute.ts';
+} from '../src/server/appStoreConnect/distribute.ts';
+import { submitForReview } from '../src/server/appStoreConnect/submitForReview.ts';
+import { buildAppStoreReleaseNotes } from '../src/server/play/releaseNotes.ts';
 
 const API = 'https://api.appstoreconnect.apple.com/v1/';
 
@@ -80,30 +85,63 @@ const request: AscRequest = async (method, path, body) => {
   }
 };
 
+const bundleId = env('BUNDLE_ID');
 const version = env('IOS_VERSION');
 const buildNumber = env('IOS_BUILD_NUMBER');
-const groupName = env('TESTFLIGHT_GROUP');
-
-const result = await distributeBuild(
-  {
-    bundleId: env('BUNDLE_ID'),
-    version,
-    buildNumber,
-    groupName,
-    whatsNew: process.env.WHATS_NEW ?? '',
-    pollSeconds: 30,
-    timeoutSeconds: 45 * 60,
-  },
-  { request, sleep: (seconds) => delay(seconds * 1000) }
-);
-
 const name = `${version} (${buildNumber})`;
-if (result === 'review-busy') {
-  console.log(
-    `::warning::Build ${name} is in the group ${groupName}, but not submitted: ` +
-      'another build of this version is still in beta review. ' +
-      'Submit it in App Store Connect once that review is done.'
+
+async function distribute(): Promise<void> {
+  const groupName = env('TESTFLIGHT_GROUP');
+  const result = await distributeBuild(
+    {
+      bundleId,
+      version,
+      buildNumber,
+      groupName,
+      whatsNew: process.env.WHATS_NEW ?? '',
+      pollSeconds: 30,
+      timeoutSeconds: 45 * 60,
+    },
+    { request, sleep: (seconds) => delay(seconds * 1000) }
   );
-} else {
-  console.log(`Build ${name}, group ${groupName}: ${result}`);
+  if (result === 'review-busy') {
+    console.log(
+      `::warning::Build ${name} is in the group ${groupName}, but not submitted: ` +
+        'another build of this version is still in beta review. ' +
+        'Submit it in App Store Connect once that review is done.'
+    );
+  } else {
+    console.log(`Build ${name}, group ${groupName}: ${result}`);
+  }
 }
+
+const NOT_SUBMITTED = {
+  'first-release': 'the first version has to be submitted by hand',
+  'review-busy': 'another version is still in review or waits for its release',
+  rejected: 'Apple has rejected a version, answer in App Store Connect',
+};
+
+async function submit(): Promise<void> {
+  const result = await submitForReview(
+    {
+      bundleId,
+      version,
+      buildNumber,
+      whatsNew: buildAppStoreReleaseNotes(process.env.RELEASE_BODY),
+    },
+    request
+  );
+  if (result === 'submitted' || result === 'already-submitted') {
+    console.log(`Build ${name}, App Store: ${result}`);
+  } else {
+    console.log(
+      `::warning::Build ${name} was not submitted to the App Store: ` +
+        `${NOT_SUBMITTED[result]}. See docs/ios-app.md`
+    );
+  }
+}
+
+const command = process.argv[2];
+if (command === 'distribute') await distribute();
+else if (command === 'submit') await submit();
+else throw new Error(`Unknown command ${command}`);

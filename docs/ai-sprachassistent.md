@@ -607,3 +607,20 @@ hereinkam.
 
 Eine Folge davon ist im Knopf zu sehen: „Rückgängig" fragt beide Hooks, weil
 jeder nur das zurücknehmen kann, was er selbst angelegt hat.
+
+## Zustimmung vor dem ersten Aufruf
+
+Vor der ersten Übertragung an Gemini fragt ein Dialog nach der Zustimmung und nennt
+Daten und Empfänger (`src/components/aiConsent/`). Apple verlangt das für die iOS-App
+(Richtlinie 5.1.2), die Datenschutzerklärung stützt sich auf allen Plattformen darauf.
+
+- `ensureConsent()` steht **vor der Aufnahme**, nicht erst vor dem Senden. Wer eine neue
+  Stelle baut, die aus dem Browser Daten an Gemini schickt, ruft es dort ebenfalls auf.
+  Ohne `AiConsentProvider` liefert es `false`, es geht also nichts hinaus.
+- Gespeichert wird je Benutzer und Gerät im localStorage, weil Tablets im Fahrzeug
+  mehrere Benutzer haben. Der Widerruf steht im Profil.
+- Kommen neue Daten oder ein anderer Empfänger dazu, `AI_CONSENT_VERSION` erhöhen. Dann
+  wird jeder neu gefragt.
+- **Nicht abgefragt** wird beim E-Mail-Import der Einsatzorte (läuft automatisch über das
+  Postfach der Feuerwehr) und beim Assistenten der Uhr (`POST /api/wear/assistant`, gibt
+  es auf iOS nicht).

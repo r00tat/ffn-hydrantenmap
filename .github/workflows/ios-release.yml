@@ -259,4 +259,39 @@ jobs:
           fi
           WHATS_NEW=$(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/playReleaseNotes.mts)
           export WHATS_NEW
-          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/testflightDistribute.mts
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/appStoreConnect.mts distribute
+
+  # Off until the first version is in the App Store, see docs/ios-app.md. A
+  # manual run on a tag repeats a release and therefore counts as one.
+  store:
+    name: "Submit to the App Store"
+    needs: [ release, distribute ]
+    if: >-
+      vars.IOS_STORE_RELEASE_ENABLED == 'true' && github.ref_type == 'tag'
+      && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Create the version and submit it for review
+        env:
+          API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          BUNDLE_ID: at.ffnd.einsatzkarte
+          IOS_VERSION: ${{ needs.release.outputs.version }}
+          IOS_BUILD_NUMBER: ${{ needs.release.outputs.build_number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RELEASE_BODY=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" --jq '.body // ""')
+          export RELEASE_BODY
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/appStoreConnect.mts submit
