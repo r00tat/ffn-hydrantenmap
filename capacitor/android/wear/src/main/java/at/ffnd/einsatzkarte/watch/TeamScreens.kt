@@ -203,8 +203,16 @@ fun TeamStepScreen(state: WatchUiState, teamId: String, step: TeamStep?, actions
     val team = teams?.trupps?.find { it.id == teamId }
     // When the screen was opened: that is when the radio message came in.
     val openedAt = rememberSaveable { System.currentTimeMillis() }
-    // Empty until somebody enters it: an estimate must never be saved as a reading.
-    var pressure by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Starts with the estimate, saving confirms it. Where the pressure is
+    // optional, a second button saves the report without it.
+    var pressure by rememberSaveable {
+        mutableStateOf(
+            if (step?.takesPressure == true && teams != null && team != null) {
+                AtemschutzWidgetModel.suggestedDruck(team, teams.generatedAt, openedAt)
+            } else null,
+        )
+    }
+    var isEstimate by rememberSaveable { mutableStateOf(pressure != null) }
     if (teams == null || team == null || step == null) {
         WatchList { item { Hint(stringResource(R.string.no_teams)) } }
         return
@@ -212,6 +220,7 @@ fun TeamStepScreen(state: WatchUiState, teamId: String, step: TeamStep?, actions
     val change = { up: Boolean ->
         if (step.takesPressure) {
             pressure = stepPressure(pressure, suggestedPressure(team, teams.generatedAt, openedAt), up)
+            isEstimate = false
         }
     }
     PressureScreen(change) { dial ->
@@ -220,7 +229,7 @@ fun TeamStepScreen(state: WatchUiState, teamId: String, step: TeamStep?, actions
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
-        Hint(nameOf(team))
+        Hint(if (isEstimate) stringResource(R.string.estimate_of, nameOf(team)) else nameOf(team))
         if (step.takesPressure) dial(pressure)
         WideButton(
             stringResource(
@@ -232,6 +241,13 @@ fun TeamStepScreen(state: WatchUiState, teamId: String, step: TeamStep?, actions
             ),
             enabled = step != TeamStep.REPORT || pressure != null,
         ) { actions.runTeamStep(teamId, step, openedAt, pressure) }
+        if (step.takesPressure && step != TeamStep.REPORT && pressure != null) {
+            FilledTonalButton(
+                onClick = { actions.runTeamStep(teamId, step, openedAt, null) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.save_without_pressure)) },
+            )
+        }
     }
 }
 

@@ -678,6 +678,7 @@
       "korrekturTagebuchHinweis": "Eine Korrektur ändert keinen Eintrag, der schon im Einsatztagebuch steht.",
       "druck": "Geringster Druck im Trupp (bar) — optional",
       "druckHint": "Maßgeblich ist der Geräteträger mit dem größten Luftverbrauch.",
+      "druckEstimateHint": "Geschätzt: bitte mit dem gemeldeten Druck vergleichen.",
       "druckOptionalHint": "Ohne Druck wird die Meldung als Statusmeldung gespeichert.",
       "tagebuch": "Eintrag ins Einsatztagebuch",
       "tagebuchHint": "Meldungen ohne Ankunft und Rückzug kommen nur mit Haken ins Tagebuch.",

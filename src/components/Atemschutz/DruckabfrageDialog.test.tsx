@@ -322,3 +322,60 @@ describe('DruckabfrageDialog mit Ereignis aus der Karte', () => {
     expect(onSave.mock.calls[0][0]).toMatchObject({ pause: 'ende' });
   });
 });
+
+describe('DruckabfrageDialog with an estimate', () => {
+  const pressureField = () => screen.getByRole('spinbutton', { name: /Geringster Druck/ });
+
+  function renderEstimate(vermuteterDruck?: number) {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const dialog = (estimate?: number) => (
+      <DruckabfrageDialog
+        open
+        trupp={trupp}
+        vermuteterDruck={estimate}
+        zielMeldungFehlt
+        rueckzugGemeldet={false}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />
+    );
+    renderWithIntl(dialog(vermuteterDruck));
+    return onSave;
+  }
+
+  it('starts with the rounded estimate and saves it once confirmed', async () => {
+    const onSave = renderEstimate(187.4);
+    expect(pressureField()).toHaveValue(180);
+    expect(screen.getByText(/Geschätzt/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].druck).toBe(180);
+  });
+
+  it('is replaced by typing', async () => {
+    renderEstimate(187.4);
+    await userEvent.keyboard('165');
+    expect(pressureField()).toHaveValue(165);
+    expect(screen.queryByText(/Geschätzt/)).toBeNull();
+  });
+
+  it('can be cleared', () => {
+    renderEstimate(187.4);
+    fireEvent.change(pressureField(), { target: { value: '' } });
+    expect(pressureField()).toHaveValue(null);
+  });
+
+  it('does not report the untouched estimate with the arrival', async () => {
+    const onSave = renderEstimate(187.4);
+    await userEvent.click(ankunftHaken());
+    expect(pressureField()).toHaveValue(null);
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].druck).toBeUndefined();
+  });
+
+  it('stays empty without a usable estimate', () => {
+    renderEstimate(3);
+    expect(pressureField()).toHaveValue(null);
+  });
+});

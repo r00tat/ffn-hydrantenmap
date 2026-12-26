@@ -22,8 +22,8 @@ fun minutesText(durationMs: Long): String {
 }
 
 /**
- * Where the pressure dial starts: near the estimate, so that few taps are
- * needed. It is only a start, never a reading (docs/wear-os.md).
+ * The first value of an empty pressure dial, if there was no estimate to start
+ * with (docs/wear-os.md).
  */
 fun suggestedPressure(team: AtemschutzWidgetTrupp, generatedAt: Long, nowMs: Long): Int {
     val estimate = AtemschutzWidgetModel.estimatedDruck(team, generatedAt, nowMs) ?: team.druck ?: START_PRESSURE

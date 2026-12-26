@@ -678,6 +678,7 @@
       "korrekturTagebuchHinweis": "A correction does not change an entry already in the operations diary.",
       "druck": "Lowest cylinder pressure (bar) — optional",
       "druckHint": "The wearer with the highest air consumption is decisive.",
+      "druckEstimateHint": "Estimated: please compare it with the reported pressure.",
       "druckOptionalHint": "Without a pressure the entry is saved as a status report.",
       "tagebuch": "Add to operations log",
       "tagebuchHint": "Reports without arrival or withdrawal only reach the log when ticked.",

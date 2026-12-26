@@ -206,6 +206,9 @@ class AtemschutzWidgetModelTest {
     @Test
     fun noEstimateWithoutValueOrDeployment() {
         assertNull(AtemschutzWidgetModel.estimatedDruck(estimating(vermutet = null), now, now))
+        assertEquals(260, AtemschutzWidgetModel.suggestedDruck(estimating(), now, now))
+        assertNull(AtemschutzWidgetModel.suggestedDruck(estimating(vermutet = null), now, now))
+        assertNull(AtemschutzWidgetModel.suggestedDruck(estimating(vermutet = 4), now, now))
         assertNull(AtemschutzWidgetModel.estimatedDruck(estimating(status = TruppStatus.ZURUECK), now, now))
     }
 

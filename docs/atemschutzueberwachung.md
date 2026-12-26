@@ -459,6 +459,14 @@ zuletzt vermuteten Druck als Hinweis, trägt ihn aber nicht ins Feld ein: Eine
 gespeicherte Schätzung wäre ein Messwert, und der gemessene Verbrauch rechnete
 mit ihr.
 
+Die gewöhnliche **Druckabfrage** beginnt dagegen mit dem vermuteten Druck
+(`suggestedPressure`, auf 10 bar abgerundet), auf Seite, Uhr und Handy-Widget: Dort
+geht es genau um diesen Wert, und meist weicht er nur wenig ab. Er ist als geschätzt
+gekennzeichnet, Tippen ersetzt ihn, Speichern bestätigt ihn. Wer bestätigt, ohne zu
+vergleichen, macht die Schätzung zum Messwert; das ist der Preis dafür. Sobald
+Ankunft oder Rückmarsch angehakt ist, verschwindet ein unveränderter Vorschlag. Die
+Uhr schlägt ihn bei jeder Meldung vor und hat dafür einen eigenen Knopf „Ohne Druck".
+
 ### Statusknöpfe auf der Karte
 
 Im Einsatz stehen neben „Druckabfrage / Status" eigene Knöpfe mit Symbol:

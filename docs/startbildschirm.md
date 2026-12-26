@@ -279,7 +279,8 @@ Wechseln, Titel und leerer Zustand öffnen `/atemschutzueberwachung`.
   verworfen, und die `firecallId` der Nachricht muss zur Nutzlast passen.
 - **Knöpfe** (nur mit `canWrite`): ▶ Abmarsch mit Einsatzauftrag (bereit,
   zugeteilt), Druckabfrage und „Einsatz beenden" (im Einsatz), ↻ wieder einsatzbereit
-  (zurück, = `bereitZumAbmarsch`). Die Popups schicken die Aufträge über die
+  (zurück, = `bereitZumAbmarsch`). Die Druckabfrage ist mit dem vermuteten Druck
+  vorbelegt (`suggestedDruck`). Die Popups schicken die Aufträge über die
   Auftragsbrücke; ausgeführt werden sie von `useAtemschutzWidgetAction` mit den
   Funktionen aus `useTruppActions`, die auch die Überwachungsseite nutzt. Der
   Handler lehnt einen Auftrag für einen anderen als den gewählten Einsatz ab und

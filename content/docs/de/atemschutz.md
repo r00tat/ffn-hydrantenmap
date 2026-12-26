@@ -28,7 +28,7 @@ Der ASSP wird nur bei größeren Einsätzen gebraucht und ist für die Logistik 
 1. Einsatz auswählen und die **Atemschutzüberwachung** öffnen
 2. **Trupp erfassen** (auf der Uhr **Neuer Trupp**)
 3. **Einsatz starten** und den Druck angeben
-4. Meldungen erfassen: **Druckabfrage**, **Ziel erreicht**, **Pause**, **Rückmarsch**
+4. Meldungen erfassen: **Druckabfrage**, **Ziel erreicht**, **Pause**, **Rückmarsch**. Die Druckabfrage beginnt mit dem geschätzten Druck: mit dem gemeldeten vergleichen und bei Bedarf ändern
 5. Wenn der Trupp herauskommt: **Einsatz beenden**
 6. Nach dem neuerlichen Ausrüsten: **Wieder einsatzbereit**. Sonst **An den ASSP übergeben** oder **Trupp abmelden**
 
@@ -37,7 +37,7 @@ Der ASSP wird nur bei größeren Einsätzen gebraucht und ist für die Logistik 
 1. In der Uhr-App **Atemschutz** öffnen
 2. **Neuer Trupp** antippen. Namen sind nicht nötig, der Trupp heißt „Trupp 1“, „Trupp 2“ und so weiter
 3. Druck mit − und + oder der Krone einstellen und **Einsatz starten**
-4. Jede Meldung wird vor dem Speichern bestätigt. Der Druck ist nur bei der Druckabfrage Pflicht
+4. Jede Meldung wird vor dem Speichern bestätigt. Vorgeschlagen ist der geschätzte Druck: mit dem gemeldeten vergleichen, bei Bedarf ändern und **Speichern**. Hat der Trupp keinen Druck gemeldet, **Ohne Druck** antippen (nicht bei der Druckabfrage)
 
 Namen und Feuerwehr lassen sich später auf der Seite nachtragen. Für den schnellen Zugriff gibt es die Kachel und die Zifferblatt-Verknüpfung **Atemschutzüberwachung**.
 

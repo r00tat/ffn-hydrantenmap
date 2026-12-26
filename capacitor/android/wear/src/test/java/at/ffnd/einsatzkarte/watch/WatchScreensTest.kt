@@ -100,8 +100,30 @@ class WatchScreensTest {
         compose.onNodeWithText("Trupp 1").assertIsDisplayed()
         compose.onNodeWithText("approx. 280 bar").assertIsDisplayed()
         tap("At target")
-        compose.onNodeWithText("Without pressure").performClick()
+        compose.onNodeWithText("280 bar").assertIsDisplayed()
+        compose.onNodeWithText("Save").assertIsDisplayed()
+        compose.onNodeWithText("Without pressure").performScrollTo().performClick()
         assertEquals("AT_TARGET null", called.last())
+    }
+
+    @Test
+    fun `starts a pressure check with the estimate`() {
+        show()
+        state = WatchUiState(
+            WearState(
+                WearFirecall("fc1", "B2"), canWrite = true, signedIn = true,
+                atemschutz = """{"firecallId":"fc1","firecallName":"B2","generatedAt":${System.currentTimeMillis()},"canWrite":true,"trupps":[
+                    {"id":"t1","name":"Trupp 1","status":"imEinsatz","abmarschAt":${System.currentTimeMillis() - 65_000},"vermutet":218}]}""",
+            ),
+            reachable = true,
+        )
+        tap("Breathing apparatus")
+        tap("Trupp 1")
+        tap("Pressure check")
+        compose.onNodeWithText("210 bar").assertIsDisplayed()
+        compose.onNodeWithText("Trupp 1 · estimated").assertIsDisplayed()
+        compose.onNodeWithText("Save").performClick()
+        assertEquals("REPORT 210", called.last())
     }
 
     private fun tap(text: String) {

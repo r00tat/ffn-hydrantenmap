@@ -69,6 +69,7 @@
     <string name="time_left">%s left</string>
     <string name="overdue">Overdue %s</string>
     <string name="pressure_estimated">approx. %d bar</string>
+    <string name="estimate_of">%s · estimated</string>
     <string name="pressure_measured">%1$d bar at %2$s</string>
     <string name="action_report">Pressure check</string>
     <string name="action_return">End deployment</string>
