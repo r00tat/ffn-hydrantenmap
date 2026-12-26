@@ -4,10 +4,11 @@ import { useCallback, useMemo } from 'react';
 import {
   buildDruckabfrage,
   canTransition,
+  handoverPatch,
   entsendePatch,
   naechsteZuteilung,
   neuerUeberwachungsTrupp,
-  sammelplatzUebergabePatch,
+  quickTrupp,
   type AtemschutzTrupp,
   type DruckabfrageInput,
   type TruppInput,
@@ -20,7 +21,6 @@ import {
   addDruckabfrage,
   addTrupp,
   updateTrupp,
-  updateUeberwachung,
   type AtemschutzActor,
 } from './atemschutzStore';
 import type { EinsatzauftragEingabe } from './EinsatzauftragDialog';
@@ -200,22 +200,23 @@ export default function useTruppActions(
     [actorNow, firecallId, planeWarnung],
   );
 
+  /** The staging area keeps the team ready from here on, see `handoverPatch`. */
   const anSammelplatz = useCallback(
     async (trupp: AtemschutzTrupp) => {
       if (!trupp.id) return;
-      if (trupp.status !== 'zurueck') throw new TransitionError(trupp.status);
       const stamp = actorNow();
-      // Kein Zustandswechsel: `zurueck` bleibt `zurueck`. Die neue
-      // Bereitstellung entsteht am Sammelplatz über „wieder bereitstellen" —
-      // dort wird regeneriert, und dort steht, wer das tut.
-      await updateUeberwachung(
-        firecallId,
-        trupp.id,
-        sammelplatzUebergabePatch({ jetzt: stamp.now }),
-        stamp,
-      );
+      const patch = handoverPatch(trupp, stamp.now);
+      if (!patch) throw new TransitionError(trupp.status);
+      await updateTrupp(firecallId, trupp.id, patch, stamp);
+      await planeWarnung(trupp.id);
     },
-    [actorNow, firecallId],
+    [actorNow, firecallId, planeWarnung],
+  );
+
+  /** The team is no longer available, neither here nor at the staging area. */
+  const dismiss = useCallback(
+    (trupp: AtemschutzTrupp) => rueckkehr(trupp, { status: 'abgemeldet' }),
+    [rueckkehr],
   );
 
   /**
@@ -233,6 +234,18 @@ export default function useTruppActions(
     [actorNow, firecallId, hatEinsatz, planeWarnung],
   );
 
+  /** Team of the watch without names, see `quickTrupp`. */
+  const createQuick = useCallback(
+    async (id: string, existing: readonly AtemschutzTrupp[]): Promise<string> => {
+      const stamp = actorNow();
+      const data = quickTrupp(existing, stamp);
+      await addTrupp(firecallId, data, stamp, id);
+      await planeWarnung(id);
+      return data.truppName ?? '';
+    },
+    [actorNow, firecallId, planeWarnung],
+  );
+
   return useMemo(
     () => ({
       actorNow,
@@ -242,8 +255,10 @@ export default function useTruppActions(
       rueckkehr,
       bereitZumAbmarsch,
       anSammelplatz,
+      dismiss,
       anlegen,
+      createQuick,
     }),
-    [actorNow, planeWarnung, druckabfrage, einsatzauftrag, rueckkehr, bereitZumAbmarsch, anSammelplatz, anlegen],
+    [actorNow, planeWarnung, druckabfrage, einsatzauftrag, rueckkehr, bereitZumAbmarsch, anSammelplatz, dismiss, anlegen, createQuick],
   );
 }

@@ -72,6 +72,11 @@ describe('atemschutzStore offline', () => {
     expect(hoisted.addDoc).not.toHaveBeenCalled();
   });
 
+  it('addTrupp uses the id given by the watch', async () => {
+    expect(await addTrupp('fc-1', { feuerwehr: '' } as never, actor, 'w-1')).toBe('w-1');
+    expect(hoisted.setDoc).toHaveBeenCalledTimes(1);
+  });
+
   it('addDruckabfrage returns without server confirmation', async () => {
     await addDruckabfrage(
       'fc-1',

@@ -27,6 +27,10 @@ data class AtemschutzWidgetTrupp(
     val rueckzugAt: Long? = null,
     /** Angetretener Rückzug; dann gibt es keine Zeitpunkte für die Farbe. */
     val rueckzugSeit: Long? = null,
+    /** Running pause, a status of its own for the user. */
+    val pausiertSeit: Long? = null,
+    /** First report of the arrival; only for the watch. */
+    val amZielSeit: Long? = null,
     val achtungAt: Long? = null,
     val kritischAt: Long? = null,
     /** Zum Zeitpunkt `generatedAt`. */
@@ -41,6 +45,8 @@ data class AtemschutzWidgetTrupp(
     val ziel: String? = null,
     /** Verbrauch in Prozent (0–100) zum Zeitpunkt `generatedAt`. */
     val fortschritt: Int? = null,
+    /** Ready at the staging area, not with a unit; only for the watch. */
+    val atAssp: Boolean = false,
 )
 
 /** Status eines Trupps (`TruppStatus` in src/common/atemschutz.ts) ohne `abgemeldet`. */
@@ -131,6 +137,8 @@ object AtemschutzWidgetModel {
             abmarschAt = long(row, "abmarschAt"),
             rueckzugAt = long(row, "rueckzugAt"),
             rueckzugSeit = long(row, "rueckzugSeit"),
+            pausiertSeit = long(row, "pausiertSeit"),
+            amZielSeit = long(row, "amZielSeit"),
             achtungAt = long(row, "achtungAt"),
             kritischAt = long(row, "kritischAt"),
             dringlichkeit = WidgetColor.fromWire(string(row, "dringlichkeit")),
@@ -140,6 +148,7 @@ object AtemschutzWidgetModel {
             barProMin = double(row, "barProMin")?.takeIf { it > 0 },
             ziel = string(row, "ziel")?.takeIf { it.isNotBlank() },
             fortschritt = long(row, "fortschritt")?.toInt()?.coerceIn(0, 100),
+            atAssp = row.optBoolean("atAssp", false),
         )
     }
 

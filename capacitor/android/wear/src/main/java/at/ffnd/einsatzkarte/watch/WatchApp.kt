@@ -31,6 +31,7 @@ class WatchApp private constructor(private val context: Context) {
         prefs.edit { putString(KEY, json) }
         warnings.check(state.teams)
         WatchTile.update(context)
+        TeamsTile.update(context)
         StatusComplication.update(context)
     }
 

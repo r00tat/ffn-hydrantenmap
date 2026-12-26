@@ -9,10 +9,12 @@ import {
   MAX_DRUCK_BAR,
   buildDruckabfrage,
   canTransition,
+  handoverPatch,
   entsendePatch,
   hasReportAt,
   mitUeberwachungsUid,
   naechsteZuteilung,
+  quickTrupp,
   rueckkehrPatch,
   tagebuchVermerk,
   truppLabel,
@@ -23,7 +25,7 @@ import {
 } from '../../common/atemschutz';
 import { sortierteAbfragen } from '../../common/atemschutzUeberwachung';
 import { sanitizeAuditValue } from '../../common/auditAction';
-import type { WidgetActionRequest } from '../../common/widgetAction';
+import type { AtemschutzWidgetAction, WidgetActionRequest } from '../../common/widgetAction';
 import {
   buildTruppDiaryEntry,
   truppDiaryLabels,
@@ -75,7 +77,7 @@ export function planTruppAction(
   }
   const time = v.zeitpunkt ? new Date(v.zeitpunkt).toISOString() : now;
   const wrongStatus = () =>
-    reject(t('atemschutz.status', { status: tAtemschutz(`trupp.status.${trupp.status}`) }));
+    reject(t('atemschutz.status', { status: tAtemschutz(`ueberwachung.status.${trupp.status}`) }));
 
   switch (request.action) {
     case 'druckabfrage': {
@@ -83,6 +85,7 @@ export function planTruppAction(
         druck: v.druck,
         amZiel: v.amZiel,
         rueckzug: v.rueckzug,
+        pause: v.pause,
         bemerkung: v.bemerkung,
         zeitpunkt: time,
       };
@@ -130,6 +133,16 @@ export function planTruppAction(
     case 'bereit':
       if (trupp.status !== 'zurueck' || trupp.ueberwachungBis) wrongStatus();
       return { next: naechsteZuteilung({ vorherige: trupp, jetzt: now, uid }), diary: [] };
+    case 'beenden':
+      if (trupp.status === 'abgemeldet') return { diary: [] };
+      if (!canTransition(trupp.status, 'abgemeldet')) wrongStatus();
+      return { patch: { status: 'abgemeldet' }, diary: [] };
+    case 'assp': {
+      const patch = handoverPatch(trupp, now);
+      // Already there: the page may have been faster.
+      if (!patch && trupp.status === 'imEinsatz') wrongStatus();
+      return { patch, diary: [] };
+    }
     default:
       return reject(t('invalid'));
   }
@@ -145,6 +158,27 @@ export async function runTruppAction(
   const now = new Date().toISOString();
 
   const changed = await firestore.runTransaction(async (transaction) => {
+    if (request.action === 'anlegen') {
+      const existing = await transaction.get(trupps);
+      // The page may have carried out the same request just before.
+      const known = existing.docs.find((d) => d.id === request.id);
+      const trupp = known
+        ? (known.data() as AtemschutzTrupp)
+        : quickTrupp(
+            existing.docs.map((d) => d.data() as AtemschutzTrupp),
+            { userId: user.uid, now },
+          );
+      if (!known) {
+        transaction.set(trupps.doc(request.id), {
+          ...trupp,
+          createdAt: now,
+          createdBy: user.uid,
+          updatedAt: now,
+          updatedBy: user.uid,
+        });
+      }
+      return { id: request.id, label: truppLabel(trupp) };
+    }
     const ref = trupps.doc(request.targetId);
     const snap = await transaction.get(ref);
     if (!snap.exists) reject(t('atemschutz.notFound'));
@@ -227,6 +261,6 @@ export async function runTruppAction(
   }
   await sendAtemschutzWidgetUpdate(request.firecallId);
 
-  const action = request.action as 'abmarsch' | 'druckabfrage' | 'rueckkehr' | 'bereit';
+  const action = request.action as AtemschutzWidgetAction;
   return t('saved', { label: t(`atemschutz.${action}`, { trupp: changed.label }) });
 }

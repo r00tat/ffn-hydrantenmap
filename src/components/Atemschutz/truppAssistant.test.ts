@@ -235,6 +235,18 @@ describe('planTruppCommand — Statuswechsel', () => {
     });
   });
 
+  it.each(['zurueck', 'bereit'] as const)('hands an assigned team back to the staging area (%s)', (status) => {
+    const t = trupp({ truppName: 'Trupp 1', status: 'zugeteilt', entsendetAn: 'RLFA' });
+    const plan = planTruppCommand({ kind: 'status', trupp: 'Trupp 1', status }, ctx([t]));
+    expect(plan).toMatchObject({ ok: true, write: { art: 'update', patch: { status: 'bereit', entsendetAn: '' } } });
+  });
+
+  it('leaves a team that is ready again with its unit', () => {
+    const t = trupp({ truppName: 'Trupp 1', status: 'zurueck', entsendetAn: 'RLFA', ueberwachungSeit: JETZT });
+    const plan = planTruppCommand({ kind: 'status', trupp: 'Trupp 1', status: 'bereit' }, ctx([t]));
+    expect(plan).toMatchObject({ ok: true, write: { art: 'add', data: { status: 'zugeteilt', entsendetAn: 'RLFA' } } });
+  });
+
   it('stellt einen zurückgekehrten Trupp wieder bereit', () => {
     const t = trupp({ truppName: 'Trupp 1', status: 'zurueck' });
     const plan = planTruppCommand({ kind: 'status', trupp: 'Trupp 1', status: 'bereit' }, ctx([t]));

@@ -66,6 +66,7 @@ export const APP_SHELL_PAGES: readonly string[] = [
   '/datenschutz',
   '/docs',
   '/docs/admin',
+  '/docs/atemschutz',
   '/docs/blaulicht-sms',
   '/docs/chat',
   '/docs/drucken',

@@ -41,7 +41,7 @@ function render(zielMeldungFehlt = true, rueckzugGemeldet = false) {
 const ankunftHaken = () =>
   screen.getByRole('checkbox', { name: /am Einsatzziel angekommen/ });
 const rueckzugHaken = () =>
-  screen.getByRole('checkbox', { name: /Rückzug angetreten/ });
+  screen.getByRole('checkbox', { name: /Rückmarsch angetreten/ });
 
 describe('DruckabfrageDialog', () => {
   it('hakt die Ankunft nicht vor, solange sie fehlt', () => {
@@ -77,7 +77,7 @@ describe('DruckabfrageDialog', () => {
     // Aus demselben Grund: Ein zweites „Rückzug angetreten" gibt es nicht.
     const onSave = render(false, true);
     expect(
-      screen.queryByRole('checkbox', { name: /Rückzug angetreten/ }),
+      screen.queryByRole('checkbox', { name: /Rückmarsch angetreten/ }),
     ).toBeNull();
 
     await userEvent.type(

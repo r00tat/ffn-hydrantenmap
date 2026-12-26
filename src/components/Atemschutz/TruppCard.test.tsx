@@ -28,7 +28,8 @@ function render(t: AtemschutzTrupp, canWrite = true, istAktuell = true) {
       trupp={t}
       canWrite={canWrite}
       istAktuell={istAktuell}
-      onEntsenden={vi.fn()}
+      onZuteilen={vi.fn()}
+      onHandover={vi.fn()}
       onRueckkehr={vi.fn()}
       onWiederBereit={vi.fn()}
       onAbmelden={vi.fn()}
@@ -39,18 +40,18 @@ function render(t: AtemschutzTrupp, canWrite = true, istAktuell = true) {
 }
 
 describe('TruppCard', () => {
-  it('zeigt in Bereitschaft Entsenden und Abmelden', () => {
+  it('zeigt einsatzbereit Zuteilen und Abmelden', () => {
     render(trupp({ status: 'bereit' }));
-    expect(screen.getByRole('button', { name: 'Entsenden' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Abmelden' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Rückkehr' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Einer Einheit zuteilen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Trupp abmelden' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Einsatz beenden' })).toBeNull();
   });
 
-  it('zeigt im Einsatz nur Rückkehr — nicht Abmelden', () => {
+  it('zeigt im Einsatz nur „Einsatz beenden“ — nicht Abmelden', () => {
     // Ein Trupp, der draußen ist, muss erst zurückkommen.
     render(trupp({ status: 'imEinsatz', entsendetAn: 'GRKDT Huber' }));
-    expect(screen.getByRole('button', { name: 'Rückkehr' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Abmelden' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Einsatz beenden' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Trupp abmelden' })).toBeNull();
   });
 
   it('weist einen von der Überwachung übergebenen Trupp aus', () => {
@@ -69,22 +70,22 @@ describe('TruppCard', () => {
     ).toBeInTheDocument();
   });
 
-  it('zeigt nach der Rückkehr „Wieder bereitstellen“', () => {
+  it('zeigt nach dem Einsatz „Wieder einsatzbereit“', () => {
     render(trupp({ status: 'zurueck' }));
     expect(
-      screen.getByRole('button', { name: 'Wieder bereitstellen' }),
+      screen.getByRole('button', { name: 'Wieder einsatzbereit' }),
     ).toBeInTheDocument();
   });
 
   it('zeigt bei einem abgemeldeten Trupp keine Aktion', () => {
     render(trupp({ status: 'abgemeldet' }));
-    expect(screen.queryByRole('button', { name: 'Entsenden' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Rückkehr' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Einer Einheit zuteilen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Einsatz beenden' })).toBeNull();
   });
 
   it('blendet ohne Schreibrecht alle Aktionen aus', () => {
     render(trupp({ status: 'bereit' }), false);
-    expect(screen.queryByRole('button', { name: 'Entsenden' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Einer Einheit zuteilen' })).toBeNull();
   });
 
   it('weist die zweite Bereitstellung aus', () => {
@@ -123,9 +124,9 @@ describe('TruppCard', () => {
     // Der gemeldete Fall: Der Trupp ist längst abgemeldet, die ältere Zeile im
     // Protokoll bot trotzdem weiter „Abmelden" an.
     render(trupp({ status: 'zurueck' }), true, false);
-    expect(screen.queryByRole('button', { name: 'Abmelden' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Trupp abmelden' })).toBeNull();
     expect(
-      screen.queryByRole('button', { name: 'Wieder bereitstellen' }),
+      screen.queryByRole('button', { name: 'Wieder einsatzbereit' }),
     ).toBeNull();
   });
 });
@@ -139,14 +140,17 @@ describe('TruppCard: zugeteilt', () => {
       druckUebergabe: 300,
     });
 
-  it('zeigt einem zugeteilten Trupp die Rückkehr — sonst hinge er fest', () => {
-    // Ein Trupp, der doch nicht gebraucht wurde, muss zurückgebucht werden
-    // können, ohne je unter Atemschutz gewesen zu sein.
+  it('takes an assigned team back or dismisses it, but never sends it in', () => {
     render(zugeteilt());
-    expect(
-      screen.getByRole('button', { name: 'Rückkehr' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Entsenden' })).toBeNull();
+    expect(screen.getByText('Einsatzbereit')).toBeInTheDocument();
+    const names = screen.getAllByRole('button').map((b) => b.textContent).filter(Boolean);
+    expect(names).toEqual(['An den ASSP übergeben', 'Trupp abmelden']);
+  });
+
+  it('shows a pause as its own status', () => {
+    const zeitpunkt = '2026-09-03T08:20:00.000Z';
+    render(trupp({ status: 'imEinsatz', abfragen: [{ zeitpunkt, pause: 'start' }] as AtemschutzTrupp['abfragen'] }));
+    expect(screen.getByText('Pause')).toBeInTheDocument();
   });
 
   it('nennt beim zugeteilten Trupp Einheit, Übergabezeit und Druck', () => {

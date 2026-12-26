@@ -1,5 +1,6 @@
 import {
   gruppiereTrupps,
+  isWithUnit,
   truppLabel,
   type AtemschutzTrupp,
   type Geraetesatz,
@@ -32,6 +33,8 @@ export interface AtemschutzWidgetTrupp {
   id: string;
   name: string;
   status: Exclude<TruppStatus, 'abgemeldet'>;
+  /** Ready at the staging area, so there is nothing to hand over to it. */
+  atAssp?: true;
   abmarschAt?: number;
   /** Gerechneter Rückzug, Ziel des Countdowns. */
   rueckzugAt?: number;
@@ -44,6 +47,8 @@ export interface AtemschutzWidgetTrupp {
    * `rueckzugAt` ohnehin aus.
    */
   pausiertSeit?: number;
+  /** First report of the arrival; the watch then no longer offers it. */
+  amZielSeit?: number;
   /** Ab hier gelb. Fehlt nach angetretenem Rückzug. */
   achtungAt?: number;
   /** Ab hier rot. Fehlt nach angetretenem Rückzug. */
@@ -127,6 +132,7 @@ function toWidgetTrupp(
     id: trupp.id ?? '',
     name: truncate(truppLabel(trupp), NAME_MAX),
     status: trupp.status,
+    ...(trupp.status === 'bereit' && !isWithUnit(trupp) ? { atAssp: true as const } : {}),
     ...letzterDruck(trupp),
     ...(ziel ? { ziel } : {}),
   };
@@ -138,6 +144,7 @@ function toWidgetTrupp(
   const rueckzugAt = ms(stand.rueckzugZeit);
   const rueckzugSeit = ms(stand.rueckzugSeit);
   const pausiertSeit = ms(stand.pausiertSeit);
+  const amZielSeit = ms(sortierteAbfragen(trupp).find((a) => a.amZiel)?.zeitpunkt);
   const gemessen =
     druckAt !== undefined ? { druck: stand.letzterPunkt.druck, druckAt } : {};
   const vermutet = Math.round(stand.vermuteterDruck);
@@ -145,6 +152,7 @@ function toWidgetTrupp(
     return {
       ...base,
       ...(abmarschAt !== undefined ? { abmarschAt } : {}),
+      ...(amZielSeit !== undefined ? { amZielSeit } : {}),
       ...gemessen,
       vermutet,
       pausiertSeit,
@@ -155,6 +163,7 @@ function toWidgetTrupp(
   return {
     ...base,
     ...(abmarschAt !== undefined ? { abmarschAt } : {}),
+    ...(amZielSeit !== undefined ? { amZielSeit } : {}),
     ...gemessen,
     vermutet,
     barProMin: Math.round(stand.verbrauch.barProMin * 100) / 100,

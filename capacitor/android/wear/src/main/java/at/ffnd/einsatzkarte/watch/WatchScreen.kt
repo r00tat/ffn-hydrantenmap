@@ -27,7 +27,6 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
-import at.ffnd.einsatzkarte.homescreen.TruppAction
 import at.ffnd.einsatzkarte.wearlink.GasValues
 import at.ffnd.einsatzkarte.wearlink.RadiacodeValues
 import at.ffnd.einsatzkarte.wearlink.RecordingMode
@@ -49,7 +48,8 @@ interface WatchActions {
     fun addUnnamedMarker()
     fun dictateDiaryEntry()
     fun askAssistant()
-    fun runTeamAction(input: TeamActionInput)
+    fun createTeam()
+    fun runTeamStep(teamId: String, step: TeamStep, timeMs: Long, pressure: Int?)
     fun setWarnings(enabled: Boolean)
 }
 
@@ -59,7 +59,9 @@ private object Routes {
     const val MARKER = "marker"
     const val TEAMS = "teams"
     const val TEAM = "team/{id}"
-    const val TEAM_ACTION = "team/{id}/{action}"
+    const val TEAM_STEP = "team/{id}/{step}"
+
+    fun team(id: String) = "team/${Uri.encode(id)}"
 }
 
 @Composable
@@ -68,7 +70,7 @@ fun WatchScreens(
     track: WatchTrack?,
     warnings: Boolean,
     problem: Int?,
-    target: StartAction?,
+    target: StartTarget?,
     onTargetOpened: () -> Unit,
     actions: WatchActions,
 ) {
@@ -97,18 +99,18 @@ fun WatchScreens(
                 composable(Routes.TEAMS) {
                     TeamsScreen(
                         currentState, currentWarnings, currentProblem, currentActions,
-                        onTeam = { nav.navigate("team/${Uri.encode(it)}") },
+                        onTeam = { nav.navigate(Routes.team(it)) },
                     )
                 }
                 composable(Routes.TEAM) { entry ->
                     val id = entry.arguments?.getString("id").orEmpty()
-                    TeamScreen(currentState, id, onAction = { nav.navigate("team/${Uri.encode(id)}/${it.wire}") })
+                    TeamScreen(currentState, id, currentActions, onStep = { nav.navigate("${Routes.team(id)}/${it.name}") })
                 }
-                composable(Routes.TEAM_ACTION) { entry ->
-                    TeamActionScreen(
+                composable(Routes.TEAM_STEP) { entry ->
+                    TeamStepScreen(
                         currentState,
                         entry.arguments?.getString("id").orEmpty(),
-                        TruppAction.fromWire(entry.arguments?.getString("action")),
+                        TeamStep.of(entry.arguments?.getString("step")),
                         currentActions,
                     )
                 }
@@ -116,7 +118,7 @@ fun WatchScreens(
         }
     }
     LaunchedEffect(target) {
-        val route = when (target) {
+        val route = when (target?.action) {
             StartAction.TEAMS -> Routes.TEAMS
             StartAction.MARKER -> Routes.MARKER
             StartAction.HOME -> Routes.HOME
@@ -125,24 +127,36 @@ fun WatchScreens(
         route?.let {
             nav.popBackStack(Routes.HOME, inclusive = false)
             if (it != Routes.HOME) nav.navigate(it)
+            if (it == Routes.TEAMS) target?.teamId?.let { id -> nav.navigate(Routes.team(id)) }
         }
         if (target != null) onTargetOpened()
     }
     // A new action opens its screen; the result only changes what it shows.
     LaunchedEffect(state.outcome?.id) {
-        if (state.outcome != null) {
+        state.outcome?.let {
             nav.navigate(Routes.OUTCOME) {
-                popUpTo(Routes.HOME)
+                popUpTo(if (it.team == null) Routes.HOME else Routes.TEAMS)
                 launchSingleTop = true
             }
         }
     }
+    // A saved step goes on with the team by itself: every tap counts.
+    LaunchedEffect(state.outcome?.id, state.outcome?.reply) {
+        val team = state.outcome?.takeIf { it.reply?.status == WearReply.Status.OK }?.team
+        if (team == null || nav.currentDestination?.route != Routes.OUTCOME) return@LaunchedEffect
+        nav.popBackStack()
+        team.id?.let { nav.navigate(Routes.team(it)) }
+    }
 }
 
-/** Scrolling list with the edge handling of a round display. */
+/**
+ * Scrolling list with the edge handling of a round display.
+ *
+ * @param center item in the middle at first; the ones before it must fit above
+ */
 @Composable
-fun WatchList(content: ScalingLazyListScope.() -> Unit) {
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+fun WatchList(center: Int = 0, content: ScalingLazyListScope.() -> Unit) {
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = center)
     ScreenScaffold(scrollState = listState) { padding ->
         ScalingLazyColumn(
             state = listState,
@@ -173,7 +187,9 @@ private fun HomeScreen(
             item { Hint(stringResource(errorText(error)), isError = true) }
         }
         problem?.let { item { Hint(stringResource(it), isError = true) } }
-        if (phone?.teams?.trupps?.isNotEmpty() == true) item { TeamsButton(phone.teams, onTeams) }
+        val hasTeams = state.teams?.trupps?.isNotEmpty() == true
+        // Teams on a mission come first, the mere entry stands with the other functions.
+        if (hasTeams) item { TeamsButton(state.teams, onTeams) }
         phone?.radiacode?.let { item { Radiacode(it) } }
         phone?.gas?.let { item { Gas(it) } }
 
@@ -206,6 +222,7 @@ private fun HomeScreen(
             item { WideButton(stringResource(R.string.marker), onClick = onMarker) }
             item { WideButton(stringResource(R.string.diary)) { actions.dictateDiaryEntry() } }
         }
+        if (phone?.firecall != null && !hasTeams) item { TeamsButton(state.teams, onTeams) }
         startable(phone, track).forEach { mode ->
             item { WideButton(stringResource(startText(mode)), enabled = !state.busy) { actions.start(mode) } }
         }

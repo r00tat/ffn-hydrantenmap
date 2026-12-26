@@ -1094,15 +1094,16 @@ export function braucheDatum(zeitpunkt: string, jetzt: Date): boolean {
  * `zurueck` ist ein Endzustand: Ein regenerierter Trupp bekommt eine neue
  * Zeile (`nextBereitstellung`), damit die alte als Nachweis stehen bleibt.
  *
- * `imEinsatz → abgemeldet` und `zugeteilt → abgemeldet` fehlen bewusst — ein
- * Trupp, der draußen ist, muss erst zurückkommen, sonst behauptet das
- * Protokoll, niemand sei mehr im Einsatz. `zugeteilt → bereit` fehlt aus dem
- * Grund darüber: Zurückgenommen wird über eine neue Zeile, nicht durch
- * Umschreiben der alten.
+ * `imEinsatz → abgemeldet` fehlt bewusst — ein Trupp, der draußen ist, muss
+ * erst zurückkommen, sonst behauptet das Protokoll, niemand sei mehr im Einsatz.
+ *
+ * `zugeteilt → bereit` is the handover to the staging area without a
+ * deployment (`handoverPatch`). Not `zurueck`: that reads "Einsatz beendet",
+ * and there was none.
  */
 const TRANSITIONS: Record<TruppStatus, TruppStatus[]> = {
   bereit: ['zugeteilt', 'imEinsatz', 'abgemeldet'],
-  zugeteilt: ['imEinsatz', 'zurueck'],
+  zugeteilt: ['imEinsatz', 'bereit', 'abgemeldet'],
   imEinsatz: ['zurueck'],
   zurueck: ['abgemeldet'],
   abgemeldet: [],
@@ -1396,8 +1397,8 @@ export interface TruppGruppen {
    * Einer taktischen Einheit zugeteilt, aber noch nicht unter Atemschutz.
    *
    * Eine eigene Liste und kein vierter Abschnitt in beiden Oberflächen: Der
-   * **Sammelplatz** zeigt sie zusammen mit `imEinsatz` — er weiß nicht, wann
-   * der Trupp wirklich anschließt. Die **Überwachung** zeigt sie zusammen mit
+   * **Sammelplatz** zeigt sie für sich, weil er sie nicht mehr vergeben kann.
+   * Die **Überwachung** zeigt sie zusammen mit
    * `bereit`: Dort ist ein zugeteilter Trupp genau das, ein Trupp, der auf
    * seinen Einsatzauftrag wartet.
    */
@@ -1652,6 +1653,63 @@ export function neuerUeberwachungsTrupp(
     bereitSeit: stamp.now,
     ueberwachungSeit: stamp.now,
     ueberwachungUids: stamp.userId ? [stamp.userId] : [],
+  };
+}
+
+/** The next free "Trupp N" of a firecall; teams that have left keep their number. */
+export function nextTruppName(trupps: readonly Pick<AtemschutzTrupp, 'truppName'>[]): string {
+  const numbers = trupps.map((t) => Number(/^\s*trupp\s*(\d{1,4})\s*$/i.exec(t.truppName ?? '')?.[1] ?? 0));
+  return `Trupp ${Math.max(0, ...numbers) + 1}`;
+}
+
+/**
+ * A team created with one tap on the watch. Without a fire brigade its label is
+ * just "Trupp 1"; brigade and names can be added in the page.
+ */
+export function quickTrupp(
+  trupps: readonly Pick<AtemschutzTrupp, 'truppName'>[],
+  stamp: { userId: string; now: string },
+) {
+  return neuerUeberwachungsTrupp(
+    { feuerwehr: '', mitglieder: [], truppName: nextTruppName(trupps) },
+    stamp,
+  );
+}
+
+/**
+ * Whether a unit has the team, not the staging area. The two tasks are
+ * separate: the staging area keeps teams ready, a unit deploys them.
+ */
+export function isWithUnit(
+  trupp: Pick<AtemschutzTrupp, 'status' | 'entsendetAn' | 'ueberwachungSeit' | 'ueberwachungBis'>,
+): boolean {
+  if (trupp.status === 'abgemeldet' || trupp.ueberwachungBis) return false;
+  if (trupp.status === 'zugeteilt' || trupp.status === 'imEinsatz') return true;
+  return !!trupp.ueberwachungSeit || !!trupp.entsendetAn?.trim();
+}
+
+/**
+ * Hands a team to the staging area, where it stays available; `undefined` if it
+ * is deployed or already there. Dismissing is something else: that team is gone.
+ *
+ * A returned team keeps its row as the record of the deployment. One that never
+ * went in has nothing to record and simply stands ready there again; empty
+ * values because Firestore rejects `undefined`.
+ */
+export function handoverPatch(
+  trupp: Pick<AtemschutzTrupp, 'status' | 'entsendetAn' | 'ueberwachungSeit' | 'ueberwachungBis'>,
+  now: string,
+): TruppPatch | undefined {
+  if (trupp.status === 'imEinsatz' || !isWithUnit(trupp)) return undefined;
+  if (trupp.status === 'zurueck') {
+    return { status: 'zurueck', ...sammelplatzUebergabePatch({ jetzt: now }) };
+  }
+  return {
+    status: 'bereit',
+    entsendetAn: '',
+    ueberwachtVon: '',
+    ueberwachungSeit: '',
+    ueberwachungUids: [],
   };
 }
 

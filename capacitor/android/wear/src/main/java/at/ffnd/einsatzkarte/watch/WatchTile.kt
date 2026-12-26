@@ -33,6 +33,20 @@ import at.ffnd.einsatzkarte.wearlink.WearState
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.Date
 
+internal fun <T> future(build: () -> T): ListenableFuture<T> = CallbackToFutureAdapter.getFuture {
+    it.set(build())
+    "tile"
+}
+
+internal fun Context.opens(action: StartAction, teamId: String? = null): Clickable {
+    val extras = mutableMapOf<String, ActionBuilders.AndroidExtra>(StartAction.EXTRA to ActionBuilders.stringExtra(action.wire))
+    teamId?.let { extras[StartAction.EXTRA_TEAM] = ActionBuilders.stringExtra(it) }
+    return Clickable.Builder()
+        .setId("${action.wire}/${teamId.orEmpty()}")
+        .setOnClick(ActionBuilders.launchAction(ComponentName(this, MainActivity::class.java), extras))
+        .build()
+}
+
 /** Firecall, next retreat and the quick actions, one swipe away from the watch face. */
 class WatchTile : TileService() {
 
@@ -91,26 +105,13 @@ class WatchTile : TileService() {
         iconContent = { icon(iconId(icon)) },
     )
 
-    private fun open(action: StartAction) = Clickable.Builder()
-        .setId(action.wire)
-        .setOnClick(
-            ActionBuilders.launchAction(
-                ComponentName(this, MainActivity::class.java),
-                mapOf(StartAction.EXTRA to ActionBuilders.stringExtra(action.wire)),
-            ),
-        )
-        .build()
+    private fun open(action: StartAction) = opens(action)
 
     companion object {
         /** Changes with the icons. */
         private const val RESOURCES_VERSION = "1"
 
         private fun iconId(id: Int) = "icon-$id"
-
-        private fun <T> future(build: () -> T): ListenableFuture<T> = CallbackToFutureAdapter.getFuture {
-            it.set(build())
-            "WatchTile"
-        }
 
         /** Times of day instead of durations: a tile may be shown long after it was drawn. */
         fun statusText(context: Context, state: WearState?): String {

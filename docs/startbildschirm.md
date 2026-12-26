@@ -252,8 +252,8 @@ Wechseln, Titel und leerer Zustand öffnen `/atemschutzueberwachung`.
   `/api/atemschutz/ueberwachung-check`; ohne angemeldetes Gerät liest er
   nichts. Die offene App schreibt ihr eigenes Widget direkt
   (`AtemschutzWidgetSync`). Ein im Widget angelegter Trupp plant über
-  `planeWarnung` und schickt damit den neuen Stand. Ein auf der Seite angelegter
-  oder an den Sammelplatz übergebener Trupp löst keinen Push aus; andere Geräte
+  `planeWarnung` und schickt damit den neuen Stand, ebenso die Übergabe an den
+  Sammelplatz. Ein auf der Seite angelegter Trupp löst keinen Push aus; andere Geräte
   sehen ihn erst mit dem nächsten Cron bzw. der nächsten Änderung.
 - **Ohne Netz weiterzählen:** Die Restzeit läuft als `Chronometer`, die
   Farbwechsel (gelb bei einem Drittel der erwarteten Dauer vor dem Rückzug, rot
@@ -278,7 +278,7 @@ Wechseln, Titel und leerer Zustand öffnen `/atemschutzueberwachung`.
   älterem `generatedAt` als der gespeicherte Stand desselben Einsatzes wird
   verworfen, und die `firecallId` der Nachricht muss zur Nutzlast passen.
 - **Knöpfe** (nur mit `canWrite`): ▶ Abmarsch mit Einsatzauftrag (bereit,
-  zugeteilt), Druckabfrage und Rückkehr (im Einsatz), ↻ wieder bereit
+  zugeteilt), Druckabfrage und „Einsatz beenden" (im Einsatz), ↻ wieder einsatzbereit
   (zurück, = `bereitZumAbmarsch`). Die Popups schicken die Aufträge über die
   Auftragsbrücke; ausgeführt werden sie von `useAtemschutzWidgetAction` mit den
   Funktionen aus `useTruppActions`, die auch die Überwachungsseite nutzt. Der

@@ -71,7 +71,7 @@ export default function TruppZeitDialog({
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>{t('trupp.rueckkehrTitle')}</DialogTitle>
+      <DialogTitle>{t('ueberwachung.actions.einsatzBeenden')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <TextField
@@ -98,7 +98,7 @@ export default function TruppZeitDialog({
       <DialogActions>
         <Button onClick={onClose}>{tCommon('cancel')}</Button>
         <Button variant="contained" disabled={saving} onClick={handleConfirm}>
-          {t('trupp.actions.rueckkehr')}
+          {t('ueberwachung.actions.einsatzBeenden')}
         </Button>
       </DialogActions>
     </Dialog>

@@ -57,7 +57,7 @@ describe('EinsatzauftragDialog', () => {
       target: { value: 'Maschinist LFA' },
     });
     fireEvent.click(
-      screen.getByRole('button', { name: 'In den Einsatz schicken' }),
+      screen.getByRole('button', { name: 'Einsatz starten' }),
     );
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0]).toMatchObject({

@@ -19,6 +19,7 @@ const docPages = [
   { key: 'fahrzeuge', href: '/docs/fahrzeuge' },
   { key: 'einsatzmittel', href: '/docs/einsatzmittel' },
   { key: 'einsatzorte', href: '/docs/einsatzorte' },
+  { key: 'atemschutz', href: '/docs/atemschutz' },
   { key: 'offline', href: '/docs/offline' },
   { key: 'tastenkuerzel', href: '/docs/tastenkuerzel' },
   { key: 'ebenen', href: '/docs/ebenen' },

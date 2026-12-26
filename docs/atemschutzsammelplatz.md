@@ -735,18 +735,17 @@ stammen:
   `freeSolo` den offenen Text, sobald das Feld verlassen wird — der zuletzt
   getippte Name ginge beim Klick auf „Speichern" verloren. Betrifft
   Füllpersonal und Truppmitglieder.
-- **„Entsenden" übergibt an eine Einheit und setzt keinen Abmarsch.** Der
+- **„Einer Einheit zuteilen" übergibt und startet nichts: Es gibt keinen Abmarsch.** Der
   Dialog fragt nach der Einheit, der **Übergabezeit** und dem Druck *bei der
   Übergabe*; der Trupp steht danach auf `zugeteilt`. Den Abmarsch
   (`abmarschZeit`) setzt erst der Einsatzauftrag der Einheit — an ihm hängt
   jede Rechnung der Zeitkontrolle, und ein hier gesetzter Wert ließe die
   Fristen laufen, während der Trupp noch anlegt. Begründung und Zahlen:
   [atemschutz-ablauf.md](atemschutz-ablauf.md).
-- **„Zugeteilt" und „Im Einsatz" stehen unter einer Überschrift.** Aus Sicht
-  des Sammelplatzes ist der Trupp in beiden Fällen weg; ob er schon anliegt,
-  weiß hier niemand. Zwei Überschriften behaupteten eine Auskunft, die es an
-  dieser Stelle nicht gibt.
-- **„Entsendet an" ist optional** und schlägt **Fahrzeuge und taktische
+- **Vier Abschnitte mit denselben Namen wie überall:** Einsatzbereit, Einsatzbereit bei
+  einer Einheit, Im Einsatz, Einsatz beendet. Der zweite enthält auch Trupps, die eine
+  Einheit selbst erfasst hat (`isWithUnit`): Der Sammelplatz kann sie nicht vergeben.
+- **Die taktische Einheit ist optional** und schlägt **Fahrzeuge und taktische
   Einheiten** des Einsatzes vor — bewusst **keine Personen**. Ein Trupp wird
   einer Einheit unterstellt, nicht einem Menschen; wer sie gerade führt, steht
   an der Einheit und kann wechseln, während der Trupp draußen ist. Ein
@@ -789,7 +788,7 @@ in `GeraetBestaetigung` im Dialog.
 Bereitstellung**. Ein Trupp, der zurückgekommen, wieder bereitgestellt und
 erneut hinausgegangen ist, hat zwei Zeilen: die alte auf `zurueck`, die neue auf
 `imEinsatz`. Ohne diese Regel stünde er gleichzeitig unter „Im Einsatz" und
-unter „Zurück & Regeneration", und wer auf die Tafel schaut, zählt einen Trupp
+unter „Einsatz beendet", und wer auf die Tafel schaut, zählt einen Trupp
 zu viel. Entschieden wird über `laufendeNummer`, nicht über die Sortierung —
 zwei Bereitstellungen können in derselben Sekunde entstehen. Die alte Zeile
 bleibt im Protokoll, wo sie als Nachweis hingehört.

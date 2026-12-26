@@ -19,6 +19,7 @@ Willkommen zur Dokumentation der Einsatzkarte. Hier findest du Anleitungen zu al
 - **Fahrzeuge** [Fahrzeuge hinzufügen, Zeitstempel verwalten, Besatzungsstärke, Karten-Positionierung](/docs/fahrzeuge)
 - **Einsatzmittel** [Übersicht aller Ressourcen mit Stärketabelle und Ebenen-Gruppierung](/docs/einsatzmittel)
 - **Einsatzorte** [Einsatzstellen verwalten, Status-Tracking, Fahrzeug-Zuordnung, E-Mail-Import](/docs/einsatzorte)
+- **Atemschutzüberwachung** [Trupp anlegen, starten, Meldungen, Pause, beenden – auf der Seite, im Widget und auf der Uhr](/docs/atemschutz)
 - **Offline-Modus** [Ohne Internet weiterarbeiten, Verbindungsstatus, Synchronisation, Karte für offline vorbereiten, Atemschutz-Warnungen offline](/docs/offline)
 
 ## Kommunikation und KI

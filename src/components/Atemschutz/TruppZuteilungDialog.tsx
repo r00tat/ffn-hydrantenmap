@@ -126,7 +126,7 @@ export default function TruppZuteilungDialog({
       <DialogActions>
         <Button onClick={onClose}>{tCommon('cancel')}</Button>
         <Button variant="contained" disabled={saving} onClick={handleConfirm}>
-          {t('trupp.actions.entsenden')}
+          {t('trupp.actions.zuteilen')}
         </Button>
       </DialogActions>
     </Dialog>

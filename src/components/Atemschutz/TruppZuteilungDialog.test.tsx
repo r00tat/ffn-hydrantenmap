@@ -26,13 +26,13 @@ describe('TruppZuteilungDialog', () => {
 
   it('setzt zugeteilt mit Übergabezeit und Druck, nie den Abmarsch', async () => {
     const onConfirm = render();
-    fireEvent.change(screen.getByLabelText(/Entsendet an/), {
+    fireEvent.change(screen.getByLabelText(/Taktische Einheit/), {
       target: { value: 'LFA' },
     });
     fireEvent.change(screen.getByLabelText(/Druck bei der Übergabe/), {
       target: { value: '300' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Entsenden' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Einer Einheit zuteilen' }));
     await waitFor(() => expect(onConfirm).toHaveBeenCalled());
     const patch = onConfirm.mock.calls[0][0];
     expect(patch.status).toBe('zugeteilt');

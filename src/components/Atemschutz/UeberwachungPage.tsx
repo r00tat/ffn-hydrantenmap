@@ -24,13 +24,13 @@ import {
   ATEMSCHUTZ_TRUPP_COLLECTION_ID,
   editDruckabfrage,
   entsendePatch,
-  erneuterEinsatz,
   mitUeberwachungsUid,
   neuerUeberwachungsTrupp,
   truppBasis,
   traegerUmbenennenPatch,
   sanitizeTruppGeraete,
   uebernahmePatch,
+  truppLabel,
   type AtemschutzTrupp,
   type Druckabfrage,
   type DruckabfrageInput,
@@ -79,6 +79,7 @@ import TruppDialog from './TruppDialog';
 import TruppEventDialog from './TruppEventDialog';
 import TruppZeitDialog from './TruppZeitDialog';
 import TruppGeraeteDialog from './TruppGeraeteDialog';
+import ConfirmDialog from '../dialogs/ConfirmDialog';
 import DruckabfrageDialog, { type DruckabfrageEreignis } from './DruckabfrageDialog';
 import EinsatzauftragDialog, {
   type EinsatzauftragEingabe,
@@ -144,10 +145,9 @@ type Dialog =
   | {
       art: 'einsatzauftrag';
       trupp: AtemschutzTrupp;
-      /** Der Auftrag legt eine *neue* Bereitstellung an (Trupp war zurück). */
-      neueZeile?: boolean;
     }
   | { art: 'rueckkehr'; trupp: AtemschutzTrupp }
+  | { art: 'dismiss'; trupp: AtemschutzTrupp }
   | { art: 'abfrageBearbeiten'; trupp: AtemschutzTrupp; abfrage: Druckabfrage }
   | { art: 'ereignisBearbeiten'; trupp: AtemschutzTrupp; event: TruppEvent };
 
@@ -168,6 +168,7 @@ type Dialog =
  */
 export default function UeberwachungPage() {
   const t = useTranslations('atemschutz');
+  const tCommon = useTranslations('common');
   const firecallId = useFirecallId();
   const firecall = useFirecall();
   const fleet = useOwnFleet();
@@ -598,26 +599,6 @@ export default function UeberwachungPage() {
   );
 
 
-  const handleErneuterEinsatz = useCallback(
-    async (trupp: AtemschutzTrupp, eingabe: EinsatzauftragEingabe) => {
-      const stamp = actorNow();
-      // Eine *neue* Zeile und kein Wechsel zurück nach `imEinsatz`: Die alte
-      // Bereitstellung ist der Nachweis über den ersten Einsatz — mit ihren
-      // Drücken, ihren Abfragen und ihrer Rückkehrzeit.
-      const neu = erneuterEinsatz({
-        vorherige: trupp,
-        jetzt: stamp.now,
-        entsendung: entsendePatch({ ...eingabe, trupp, uid: stamp.userId }),
-        uid: stamp.userId,
-      });
-      const id = await addTrupp(firecallId, neu, stamp);
-      await schreibeTagebuch({ ...neu, id }, 'auftrag');
-      await planeWarnung(id);
-    },
-    [actorNow, firecallId, planeWarnung, schreibeTagebuch],
-  );
-
-
   const karte = (trupp: AtemschutzTrupp) => (
     <UeberwachungCard
       key={trupp.id}
@@ -632,10 +613,8 @@ export default function UeberwachungPage() {
       onGeraete={() => setDialog({ art: 'geraete', trupp })}
       onEinsatzauftrag={() => setDialog({ art: 'einsatzauftrag', trupp })}
       onRueckkehr={() => setDialog({ art: 'rueckkehr', trupp })}
+      onDismiss={() => setDialog({ art: 'dismiss', trupp })}
       onEreignis={(ereignis) => setDialog({ art: 'druckabfrage', trupp, ereignis })}
-      onErneutEinsatz={() =>
-        setDialog({ art: 'einsatzauftrag', trupp, neueZeile: true })
-      }
       onBereitZumAbmarsch={() =>
         void truppActions.bereitZumAbmarsch(trupp).catch(ignoreTransition)
       }
@@ -960,12 +939,21 @@ export default function UeberwachungPage() {
           einheitVorgabe={zielEinheit}
           onClose={() => setDialog(undefined)}
           onSave={(eingabe) =>
-            dialog.neueZeile
-              ? handleErneuterEinsatz(dialog.trupp, eingabe)
-              : truppActions
-                  .einsatzauftrag(dialog.trupp, eingabe)
-                  .catch(ignoreTransition)
+            truppActions.einsatzauftrag(dialog.trupp, eingabe).catch(ignoreTransition)
           }
+        />
+      )}
+
+      {dialog?.art === 'dismiss' && (
+        <ConfirmDialog
+          title={t('ueberwachung.actions.dismiss')}
+          text={t('ueberwachung.dismissConfirm', { trupp: truppLabel(dialog.trupp) })}
+          yes={tCommon('yes')}
+          no={tCommon('no')}
+          onConfirm={(confirmed) => {
+            if (confirmed) void truppActions.dismiss(dialog.trupp).catch(ignoreTransition);
+            setDialog(undefined);
+          }}
         />
       )}
 

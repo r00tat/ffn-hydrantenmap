@@ -26,6 +26,7 @@ import Typography from '@mui/material/Typography';
 import { useFormatter, useTranslations } from 'next-intl';
 import {
   gruppiereTruppGeraete,
+  isWithUnit,
   truppGeraetLabel,
   truppLabel,
   type AtemschutzTrupp,
@@ -64,13 +65,13 @@ export interface UeberwachungCardProps {
   /** Erneut bereitstellen bei derselben Einheit — ohne Abmarsch. */
   onBereitZumAbmarsch: () => void;
   onRueckkehr: () => void;
+  /** Dismisses a team that waits for its order. */
+  onDismiss: () => void;
   /**
    * Statusknöpfe im Einsatz: Ankunft, Pause/Fortsetzen und Rückzug öffnen die
    * Druckabfrage mit vorgewähltem Ereignis. Ohne Handler entfallen sie.
    */
   onEreignis?: (ereignis: DruckabfrageEreignis) => void;
-  /** Zurückgekehrter Trupp geht erneut hinein — als neue Bereitstellung. */
-  onErneutEinsatz: () => void;
   /** Zurückgekehrter Trupp geht zurück an den Sammelplatz. */
   onAnSammelplatz: () => void;
   /** Eine erfasste Meldung korrigieren oder löschen. */
@@ -114,8 +115,8 @@ export default function UeberwachungCard({
   onEinsatzauftrag,
   onBereitZumAbmarsch,
   onRueckkehr,
+  onDismiss,
   onEreignis,
-  onErneutEinsatz,
   onAnSammelplatz,
   onEditAbfrage,
   onEditEvent,
@@ -139,6 +140,8 @@ export default function UeberwachungCard({
   // ihn unter Atemschutz.
   const wartetAufAuftrag =
     trupp.status === 'bereit' || trupp.status === 'zugeteilt';
+  // A pause is a status of its own for whoever looks at the card.
+  const paused = imEinsatz ? stand?.pausiertSeit : undefined;
   const stufe = stand && imEinsatz ? dringlichkeit(stand) : 'ok';
   const warnungen = imEinsatz
     ? faelligeWarnungen(trupp, jetzt, { vorgabe })
@@ -213,7 +216,7 @@ export default function UeberwachungCard({
             key: 'rueckkehr',
             zeitpunkt: trupp.rueckkehrZeit,
             druck: trupp.druckRueckkehr,
-            label: t('trupp.actions.rueckkehr'),
+            label: t('trupp.rueckkehrZeit'),
             edit: () => onEditEvent?.('rueckkehr'),
           },
         ]
@@ -240,17 +243,14 @@ export default function UeberwachungCard({
           </Typography>
           <Chip
             size="small"
-            color={imEinsatz ? 'warning' : wartetAufAuftrag ? 'success' : 'info'}
-            label={t(`trupp.status.${trupp.status}`)}
+            color={paused ? 'info' : imEinsatz ? 'warning' : wartetAufAuftrag ? 'success' : 'info'}
+            icon={paused ? <PauseIcon /> : undefined}
+            label={
+              paused
+                ? t('ueberwachung.pausiertSeit', { zeit: uhrzeit(paused) })
+                : t(`ueberwachung.status.${trupp.status}`)
+            }
           />
-          {imEinsatz && stand?.pausiertSeit && (
-            <Chip
-              size="small"
-              color="info"
-              icon={<PauseIcon />}
-              label={t('ueberwachung.pausiertSeit', { zeit: uhrzeit(stand.pausiertSeit) })}
-            />
-          )}
           {trupp.laufendeNummer > 1 && (
             <Chip
               size="small"
@@ -708,33 +708,28 @@ export default function UeberwachungCard({
                 </Button>
               )}
               <Button size="small" startIcon={<StopIcon />} onClick={onRueckkehr}>
-                {t('trupp.actions.rueckkehr')}
+                {t('ueberwachung.actions.einsatzBeenden')}
               </Button>
             </>
           )}
           {trupp.status === 'zurueck' && !uebergeben && (
-            <>
-              {/* Der Trupp hat gefüllt und geht wieder hinein. Am Sammelplatz
-                  führt der Weg über „wieder bereitstellen" — hier steht der
-                  Gruppenkommandant selbst davor und schickt ihn direkt. */}
-              <Button
-                size="small"
-                variant="contained"
-                onClick={onErneutEinsatz}
-              >
-                {t('ueberwachung.actions.erneutInDenEinsatz')}
-              </Button>
-              {/* Ohne Sammelplatz: Die Einheit behält den Trupp, lässt ihn
-                  regenerieren und schickt ihn später erneut. */}
-              <Button size="small" onClick={onBereitZumAbmarsch}>
-                {t('ueberwachung.actions.bereitZumAbmarsch')}
-              </Button>
-              {/* Oder eben nicht — dann ist der Trupp Sache des
-                  Sammelplatzes, und die Zeitkontrolle ist hier zu Ende. */}
-              <Button size="small" onClick={onAnSammelplatz}>
-                {t('ueberwachung.actions.anSammelplatz')}
-              </Button>
-            </>
+            // No way straight back in: the team has to equip itself again
+            // first, and only then is it ready for the next order.
+            <Button size="small" variant="contained" onClick={onBereitZumAbmarsch}>
+              {t('ueberwachung.actions.bereitZumAbmarsch')}
+            </Button>
+          )}
+          {/* Two different things: the staging area keeps the team ready for
+              any unit, a dismissed team is no longer available to anyone. */}
+          {!imEinsatz && isWithUnit(trupp) && (
+            <Button size="small" onClick={onAnSammelplatz}>
+              {t('ueberwachung.actions.anSammelplatz')}
+            </Button>
+          )}
+          {!imEinsatz && !(trupp.status === 'zurueck' && uebergeben) && (
+            <Button size="small" onClick={onDismiss}>
+              {t('ueberwachung.actions.dismiss')}
+            </Button>
           )}
         </CardActions>
       )}

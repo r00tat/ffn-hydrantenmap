@@ -110,23 +110,53 @@ Die Uhr zeigt den Stand des Atemschutz-Widgets
 kommt, zählt eine Uhr, die in den letzten 30 Tagen gefragt hat, bei der
 Registrierung als Widget vom Typ `atemschutz` (`WidgetDevice.hasWatch`).
 
-- **Aktionen** (Abmarsch, Druckabfrage, Rückkehr, wieder bereit) gehen als
-  derselbe Auftrag wie vom Widget an die Web-Seite; das geht auch ohne Netz.
-  Antwortet sie nicht binnen 4 s, führt der Server ihn aus
+Der Eintrag „Atemschutz" ist bei gewähltem Einsatz immer da. Von dort geht der ganze
+Ablauf, auch **ohne Namen**:
+
+![Ablauf eines Trupps](../public/docs-assets/diagrams/atemschutz-ablauf-de.png)
+
+1. **Neuer Trupp**: ein Tipp, keine Eingabe. Er heißt „Trupp 1", „Trupp 2" … nach der
+   höchsten Nummer im Einsatz (`nextTruppName`). Feuerwehr und Mitglieder bleiben leer
+   und lassen sich auf der Seite nachtragen; ohne Feuerwehr lautet auch dort und im
+   Tagebuch der Name nur „Trupp 1".
+2. **Bereit**: Druck mit − und + oder der Krone, dann „Einsatz starten". Hier stehen
+   300 bar vor und werden so gespeichert, wie sie angezeigt sind.
+3. **Im Einsatz**: geschätzter Druck, Zeit im Einsatz, Restzeit; Knöpfe für
+   Druckabfrage, Ziel erreicht, Rückmarsch, Pause und „Einsatz beenden" (`stepsFor`). Jeder öffnet
+   einen Bildschirm zum Bestätigen, damit ein Fehltipp nichts meldet.
+4. **Einsatz beendet**: „Einsatz beenden" führt zurück zur Liste. Erst wenn sich der
+   Trupp neu ausgerüstet hat, öffnet man ihn und tippt „Wieder einsatzbereit"; er
+   steht dann als neue Zeile bei 2. Stattdessen geht „An den ASSP übergeben" (Trupp
+   bleibt verfügbar, `assp`) oder „Trupp abmelden" (nicht mehr verfügbar, `beenden`),
+   beides auch bei einem wartenden Trupp. Ob der schon am ASSP ist, sagt `atAssp`. Während einer **Pause** steht „Fortsetzen" an erster Stelle.
+
+Dazu gilt:
+
+- **Alle Schritte** gehen als derselbe Auftrag wie vom Widget an die Web-Seite; das
+  geht auch ohne Netz. Antwortet sie nicht binnen 4 s, führt der Server ihn aus
   (`POST /api/wear/trupp`, `runTruppAction`), samt Tagebuch, Warnung und
   Widget-Nachricht. Kommt die Seite doch noch zum Zug, erkennt sie eine
-  Druckabfrage am gleichen Zeitpunkt (`hasReportAt`); bei den anderen
-  Aktionen passt der Status nicht mehr. Neue Trupps legt die Uhr nicht an.
-- **Der Druck ist leer, bis jemand tippt.** Der erste Tipp übernimmt den
+  Meldung am gleichen Zeitpunkt (`hasReportAt`) und einen neuen Trupp an seiner
+  ID, denn die **ID der Anfrage ist die Dokument-ID**; bei den anderen Schritten passt
+  der Status nicht mehr.
+- **Nach dem Speichern** zeigt die Uhr das Ergebnis selbst, bis das Handy etwas Neues
+  meldet (`TeamChange`). Sonst stünde derselbe Knopf noch einige Sekunden da und würde
+  ein zweites Mal gedrückt. Die Zeit bis zum Rückmarsch kommt erst vom Handy.
+- **Der Druck einer Meldung ist leer, bis jemand tippt.** Der erste Tipp übernimmt den
   geschätzten Druck als Startwert. Vorausgefüllt würde eine Schätzung als
-  Messung gespeichert, wenn man nur „Am Ziel" melden will.
-- **Zeitpunkt** ist das Öffnen der Eingabe, wie beim Widget.
-- **Warnungen auf der Uhr** sind ausgeschaltet, bis man sie einschaltet: Die Warnung
-  des Handys zeigt Wear OS ohnehin an. Eingeschaltet vibriert die Uhr, wenn ein
-  Trupp gelb, rot oder überfällig wird, auch ohne Verbindung zum Handy. Der Wecker
+  Messung gespeichert, wenn man nur „Ziel erreicht" melden will.
+- **Zeitpunkt** einer Meldung ist das Öffnen der Eingabe, wie beim Widget; beim Start der
+  Tipp auf den Knopf.
+- **Am Rückmarsch** gibt es keine Pause: Der Stand des Widgets sagt dann nicht, ob eine
+  läuft.
+- **Warnungen auf der Uhr** vibrieren, wenn ein Trupp gelb, rot oder überfällig wird, auch
+  ohne Verbindung zum Handy. Sie gehen von selbst an, wenn man den ersten Trupp auf
+  der Uhr startet; wer den Schalter schon einmal benutzt hat, behält seine Wahl. Weil Wear OS
+  auch die Warnung des Handys anzeigt, kann sie doppelt kommen. An die Druckabfrage nach
+  einem Drittel erinnert nur das Handy. Der Wecker
   ist nicht minutengenau: Exakte Wecker erlaubt Google Play nur Uhr- und
   Kalender-Apps. Sie **ersetzen die Überwachung nicht**. Ein angetretener
-  Rückzug beendet sie.
+  Rückzug beendet sie, eine Pause hält sie an.
 
 ## Marker und Tagebuch
 
@@ -155,10 +185,13 @@ Die letzten fünf Wechsel gehen für Rückfragen mit.
 
 - **Kachel** „Einsatz": Name, nächster Rückzug als **Uhrzeit** (eine Dauer wäre
   veraltet, bis jemand hinsieht) und Knöpfe für Assistent, Marker und Atemschutz.
+- **Kachel** „Atemschutzüberwachung" (`TeamsTile`): die zwei dringendsten Trupps mit Status
+  oder Uhrzeit des Rückmarschs; ein Tipp öffnet den Trupp. Angelegt wird erst in der
+  App, damit ein Wischer keinen Trupp erzeugt.
 - **Komplikation** „Einsatz und Restzeit": Countdown bis zum nächsten Rückzug,
   danach „+" und die Zeit darüber; ohne Trupp die Zeit seit der Alarmierung. Das
   Zifferblatt zählt selbst.
-- **Komplikationen** „Assistent" und „Marker setzen" öffnen die Funktion direkt.
+- **Komplikationen** „Assistent", „Marker setzen" und „Atemschutzüberwachung" öffnen die Funktion direkt.
 
 Alle starten `MainActivity` mit dem Extra `start` (`StartAction`).
 
@@ -216,5 +249,6 @@ Mit einer echten Uhr zu prüfen:
 - Installationsknopf und erster Upload über die Formfaktor-Kanäle
 - Bildschirme, Kachel und Komplikationen auf runden Displays
 - Spracheingabe und Vorlesen, der Assistent mit echtem Modell
-- Trupp-Aktion bei offener, schlafender und geschlossener Handy-App
+- Krone für den Druck, Kachel „Atemschutzüberwachung"
+- Trupp anlegen und führen bei offener, schlafender und geschlossener Handy-App
 - Verspätung der Warnungen bei ruhender Uhr

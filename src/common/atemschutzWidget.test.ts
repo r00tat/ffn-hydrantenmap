@@ -68,6 +68,14 @@ describe('buildAtemschutzWidgetState', () => {
     expect(state.trupps.map((t) => t.id)).toEqual(['offen']);
   });
 
+  it('tells which waiting teams are at the staging area', () => {
+    const state = build([
+      trupp({ id: 'assp', status: 'bereit' }),
+      trupp({ id: 'unit', status: 'bereit', ueberwachungSeit: minus(1) }),
+    ]);
+    expect(state.trupps.filter((t) => t.atAssp).map((t) => t.id)).toEqual(['assp']);
+  });
+
   it('sortiert im Einsatz nach Restzeit, dann bereit nach bereitSeit, dann zurück', () => {
     const state = build([
       trupp({ id: 'zurueck', status: 'zurueck' }),
@@ -118,9 +126,13 @@ describe('buildAtemschutzWidgetState', () => {
         status: 'imEinsatz',
         abmarschZeit: minus(20),
         druckAbmarsch: 300,
-        abfragen: [{ zeitpunkt: minus(5), pause: 'start' }],
+        abfragen: [
+          { zeitpunkt: minus(9), amZiel: true },
+          { zeitpunkt: minus(5), pause: 'start' },
+        ],
       }),
     ]).trupps;
+    expect(w.amZielSeit).toBe(Date.parse(minus(9)));
     expect(w.pausiertSeit).toBe(Date.parse(minus(5)));
     expect(w.rueckzugAt).toBeUndefined();
     expect(w.achtungAt).toBeUndefined();

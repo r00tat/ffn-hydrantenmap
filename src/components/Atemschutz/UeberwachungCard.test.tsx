@@ -49,7 +49,8 @@ interface RenderOptionen {
   jetzt?: Date;
   canWrite?: boolean;
   istAktuell?: boolean;
-  onErneutEinsatz?: () => void;
+  onBereitZumAbmarsch?: () => void;
+  onDismiss?: () => void;
   onAnSammelplatz?: () => void;
   onEditAbfrage?: (abfrage: Druckabfrage) => void;
   onEditEvent?: (event: 'abmarsch' | 'rueckkehr') => void;
@@ -63,7 +64,8 @@ function render(
     jetzt = nachAbmarsch(1),
     canWrite = true,
     istAktuell = true,
-    onErneutEinsatz = vi.fn(),
+    onBereitZumAbmarsch = vi.fn(),
+    onDismiss = vi.fn(),
     onAnSammelplatz = vi.fn(),
     onEditAbfrage,
     onEditEvent,
@@ -83,9 +85,9 @@ function render(
       onDruckabfrage={vi.fn()}
       onGeraete={vi.fn()}
       onEinsatzauftrag={vi.fn()}
-      onBereitZumAbmarsch={vi.fn()}
+      onBereitZumAbmarsch={onBereitZumAbmarsch}
+      onDismiss={onDismiss}
       onRueckkehr={vi.fn()}
-      onErneutEinsatz={onErneutEinsatz}
       onAnSammelplatz={onAnSammelplatz}
       onEditAbfrage={onEditAbfrage}
       onEditEvent={onEditEvent}
@@ -103,7 +105,7 @@ describe('UeberwachungCard', () => {
     expect(
       screen.getByRole('button', { name: 'Druckabfrage / Status' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Rückkehr' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Einsatz beenden' })).toBeInTheDocument();
   });
 
   it('weist eine fehlende Ankunftsmeldung aus', () => {
@@ -184,7 +186,7 @@ describe('UeberwachungCard', () => {
   it('bietet in Bereitschaft an, den Trupp in den Einsatz zu schicken', () => {
     render(trupp({ status: 'bereit', abmarschZeit: undefined }));
     expect(
-      screen.getByRole('button', { name: 'In den Einsatz schicken' }),
+      screen.getByRole('button', { name: 'Einsatz starten' }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Vermuteter Druck')).toBeNull();
   });
@@ -227,23 +229,6 @@ describe('UeberwachungCard', () => {
     );
   });
 
-  it('bietet einem zurückgekehrten Trupp den erneuten Einsatz an', () => {
-    const onErneutEinsatz = vi.fn();
-    render(
-      trupp({
-        status: 'zurueck',
-        rueckkehrZeit: nachAbmarsch(30).toISOString(),
-        druckRueckkehr: 70,
-      }),
-      { jetzt: nachAbmarsch(40), onErneutEinsatz },
-    );
-    const button = screen.getByRole('button', {
-      name: 'Erneut in den Einsatz schicken',
-    });
-    fireEvent.click(button);
-    expect(onErneutEinsatz).toHaveBeenCalled();
-  });
-
   it('übergibt einen zurückgekehrten Trupp an den Sammelplatz', () => {
     const onAnSammelplatz = vi.fn();
     render(
@@ -255,7 +240,7 @@ describe('UeberwachungCard', () => {
       { jetzt: nachAbmarsch(40), onAnSammelplatz },
     );
     fireEvent.click(
-      screen.getByRole('button', { name: 'An den Sammelplatz übergeben' }),
+      screen.getByRole('button', { name: 'An den ASSP übergeben' }),
     );
     expect(onAnSammelplatz).toHaveBeenCalled();
   });
@@ -272,11 +257,11 @@ describe('UeberwachungCard', () => {
     );
     expect(
       screen.queryByRole('button', {
-        name: 'Erneut in den Einsatz schicken',
+        name: 'Wieder einsatzbereit',
       }),
     ).toBeNull();
     expect(
-      screen.getByText(/An den Sammelplatz übergeben \(\d{2}:\d{2}\)/),
+      screen.getByText(/An den ASSP übergeben \(\d{2}:\d{2}\)/),
     ).toBeInTheDocument();
   });
 
@@ -343,7 +328,7 @@ describe('UeberwachungCard mit zugeteilten Trupps', () => {
   it('bietet dem zugeteilten Trupp den Einsatzauftrag an', () => {
     render(trupp({ status: 'zugeteilt', entsendetAn: 'LFA' }));
     expect(
-      screen.getByRole('button', { name: 'In den Einsatz schicken' }),
+      screen.getByRole('button', { name: 'Einsatz starten' }),
     ).toBeInTheDocument();
     // Er ist noch nicht unter Atemschutz — es gibt nichts abzufragen.
     expect(screen.queryByRole('button', { name: /Druckabfrage/ })).toBeNull();
@@ -361,11 +346,31 @@ describe('UeberwachungCard mit zugeteilten Trupps', () => {
     expect(screen.getByText(/Keller Stiegenhaus links/)).toBeInTheDocument();
   });
 
-  it('bietet dem zurückgekehrten Trupp „bereit zum Abmarsch" an', () => {
-    render(trupp({ status: 'zurueck' }));
-    expect(
-      screen.getByRole('button', { name: 'Bereit zum Abmarsch' }),
-    ).toBeInTheDocument();
+  it.each(['bereit', 'zugeteilt'] as const)('dismisses a waiting team (%s)', (status) => {
+    const onDismiss = vi.fn();
+    render(trupp({ status, abmarschZeit: undefined }), { onDismiss });
+    expect(screen.getByText('Einsatzbereit')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trupp abmelden' }));
+    expect(onDismiss).toHaveBeenCalled();
+  });
+
+  it.each(['zugeteilt', 'zurueck'] as const)('offers handover and dismissal separately (%s)', (status) => {
+    const onDismiss = vi.fn();
+    const onAnSammelplatz = vi.fn();
+    render(trupp({ status }), { onDismiss, onAnSammelplatz });
+    fireEvent.click(screen.getByRole('button', { name: 'An den ASSP übergeben' }));
+    expect(onAnSammelplatz).toHaveBeenCalledOnce();
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Trupp abmelden' }));
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
+  it('makes a returned team ready first instead of sending it straight in', () => {
+    const onBereitZumAbmarsch = vi.fn();
+    render(trupp({ status: 'zurueck' }), { onBereitZumAbmarsch });
+    expect(screen.queryByRole('button', { name: /in den Einsatz/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Wieder einsatzbereit' }));
+    expect(onBereitZumAbmarsch).toHaveBeenCalled();
   });
 
   it('beschriftet eine Statusmeldung ohne Druck mit ihrer Bemerkung', () => {
@@ -422,7 +427,7 @@ describe('UeberwachungCard: Ankunft und Rückzug sind Ereignisse', () => {
       { jetzt: nachAbmarsch(10) },
     );
     expect(
-      screen.getAllByText('Rückzug').filter((n) => n.tagName === 'P'),
+      screen.getAllByText('Rückmarsch').filter((n) => n.tagName === 'P'),
     ).toHaveLength(1);
   });
 
@@ -513,9 +518,9 @@ describe('UeberwachungCard: Statusknöpfe', () => {
   it('bietet im Einsatz Ankunft, Pause und Rückzug als eigene Knöpfe an', () => {
     const onEreignis = vi.fn();
     render(trupp(), { onEreignis });
-    fireEvent.click(screen.getByRole('button', { name: 'Am Ziel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ziel erreicht' }));
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Rückzug' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rückmarsch' }));
     expect(onEreignis.mock.calls.map((c) => c[0])).toEqual(['amZiel', 'pauseStart', 'rueckzug']);
   });
 
@@ -526,14 +531,16 @@ describe('UeberwachungCard: Statusknöpfe', () => {
       }),
       { jetzt: nachAbmarsch(9), onEreignis: vi.fn() },
     );
-    expect(screen.queryByRole('button', { name: 'Am Ziel' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Rückzug' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ziel erreicht' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Rückmarsch' })).toBeNull();
   });
 
   it('zeigt eine laufende Pause und bietet Fortsetzen an', () => {
     const onEreignis = vi.fn();
     render(trupp({ abfragen: [pause(5, 'start')] }), { jetzt: nachAbmarsch(9), onEreignis });
-    expect(screen.getByText(/Pausiert seit/)).toBeInTheDocument();
+    expect(screen.getByText(/Pause seit/)).toBeInTheDocument();
+    // A status of its own instead of "Im Einsatz".
+    expect(screen.queryByText('Im Einsatz')).toBeNull();
     // Die Pause steht auch im Verlauf.
     expect(screen.getAllByText('Pause').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
@@ -543,6 +550,6 @@ describe('UeberwachungCard: Statusknöpfe', () => {
 
   it('zeigt ohne Ereignis-Handler keine Statusknöpfe', () => {
     render(trupp());
-    expect(screen.queryByRole('button', { name: 'Am Ziel' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ziel erreicht' })).toBeNull();
   });
 });

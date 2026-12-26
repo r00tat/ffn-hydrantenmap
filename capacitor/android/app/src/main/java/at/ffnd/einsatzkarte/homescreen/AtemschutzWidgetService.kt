@@ -69,7 +69,7 @@ class AtemschutzWidgetService : RemoteViewsService() {
             val color = colorRes(AtemschutzWidgetModel.colorAt(trupp, now))
             views.setInt(R.id.dot, "setColorFilter", context.getColor(color))
             views.setTextViewText(R.id.name, trupp.name)
-            views.setTextViewText(R.id.status, context.getString(statusRes(trupp.status)))
+            views.setTextViewText(R.id.status, context.getString(statusRes(trupp)))
 
             bindCountdown(views, trupp, now, color)
             views.setTextViewText(R.id.detail, detail(trupp, state.generatedAt, now))
@@ -201,10 +201,12 @@ class AtemschutzWidgetService : RemoteViewsService() {
             WidgetColor.NEUTRAL -> R.color.widget_neutral
         }
 
-        fun statusRes(status: TruppStatus): Int = when (status) {
+        fun statusRes(trupp: AtemschutzWidgetTrupp): Int = when (trupp.status) {
             TruppStatus.BEREIT -> R.string.widget_atemschutz_status_bereit
             TruppStatus.ZUGETEILT -> R.string.widget_atemschutz_status_zugeteilt
-            TruppStatus.IM_EINSATZ -> R.string.widget_atemschutz_status_imEinsatz
+            TruppStatus.IM_EINSATZ ->
+                if (trupp.pausiertSeit != null) R.string.widget_atemschutz_status_pause
+                else R.string.widget_atemschutz_status_imEinsatz
             TruppStatus.ZURUECK -> R.string.widget_atemschutz_status_zurueck
         }
 
