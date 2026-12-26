@@ -37,8 +37,25 @@ describe('WatchAppInstall', () => {
     expect(screen.getByText(/ist auf deiner Uhr installiert/)).toBeInTheDocument();
   });
 
-  it('shows nothing without a watch', async () => {
+  it('explains how to connect a watch and finds it on another check', async () => {
     await show(false, false);
+    expect(screen.getByText(/Keine verbundene Uhr/)).toBeInTheDocument();
+    expect(button()).toBeNull();
+    mocks.status.mockResolvedValue({ connected: true, installed: false });
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Erneut prüfen' })));
+    expect(button()).not.toBeNull();
+  });
+
+  it('checks again when the user comes back to the app', async () => {
+    await show(true, false);
+    mocks.status.mockResolvedValue({ connected: true, installed: true });
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(screen.getByText(/ist auf deiner Uhr installiert/)).toBeInTheDocument();
+  });
+
+  it('shows nothing outside the Android app', async () => {
+    mocks.status.mockResolvedValue(null);
+    await act(async () => void renderWithIntl(<WatchAppInstall />));
     expect(screen.queryByText(/Uhr/)).toBeNull();
   });
 });

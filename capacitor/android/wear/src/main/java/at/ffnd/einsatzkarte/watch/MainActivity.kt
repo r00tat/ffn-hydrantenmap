@@ -3,10 +3,13 @@ package at.ffnd.einsatzkarte.watch
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,14 +18,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.concurrent.futures.await
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.wear.remote.interactions.RemoteActivityHelper
 import at.ffnd.einsatzkarte.wearlink.RecordingMode
 import at.ffnd.einsatzkarte.wearlink.WearCommand
 import at.ffnd.einsatzkarte.wearlink.WearReply
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
@@ -103,6 +109,26 @@ class MainActivity : ComponentActivity(), WatchActions {
 
     private fun startTrack() {
         model.state.value.phone?.firecall?.let { TrackService.start(this, it.id) }
+    }
+
+    override fun retryConnection() = model.retryConnection()
+
+    override fun openStoreOnPhone() {
+        val store = Intent(Intent.ACTION_VIEW)
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .setData(Uri.parse("market://details?id=$packageName"))
+        lifecycleScope.launch {
+            val text = try {
+                RemoteActivityHelper(this@MainActivity).startRemoteActivity(store).await()
+                R.string.continue_on_phone
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("MainActivity", "opening the store on the phone failed", e)
+                R.string.store_failed
+            }
+            Toast.makeText(this@MainActivity, text, Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun execute(command: WearCommand) = model.execute(command)

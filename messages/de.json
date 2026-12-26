@@ -6224,8 +6224,14 @@
     "title": "Uhr",
     "description": "Mit der Einsatzkarte auf der Uhr siehst du Einsatz und Messwerte und steuerst die Aufzeichnung vom Handgelenk.",
     "install": "Auf der Uhr installieren",
-    "installed": "Die Einsatzkarte ist auf deiner Uhr installiert.",
+    "installed": "Die Einsatzkarte ist auf deiner Uhr installiert und verbunden.",
     "continueOnWatch": "Auf der Uhr öffnet sich der Play Store. Tippe dort auf „Installieren“.",
-    "openFailed": "Der Play Store konnte auf der Uhr nicht geöffnet werden."
+    "openFailed": "Der Play Store konnte auf der Uhr nicht geöffnet werden.",
+    "noWatch": "Keine verbundene Uhr gefunden.",
+    "noWatchSteps": "Du brauchst eine Uhr mit Wear OS 3 oder neuer. Verbinde sie in der App des Uhrenherstellers mit diesem Handy, schalte Bluetooth ein und halte sie in die Nähe. Prüfe danach erneut.",
+    "installSteps": "Tippe auf „Auf der Uhr installieren“ und dann auf der Uhr im Play Store auf „Installieren“. Auf der Uhr muss dasselbe Google-Konto aktiv sein.",
+    "installedSteps": "Öffne hier einen Einsatz und dann die Einsatzkarte auf der Uhr. Der Einsatz erscheint dort nach wenigen Sekunden.",
+    "checkAgain": "Erneut prüfen",
+    "checking": "Suche Uhr …"
   }
 }

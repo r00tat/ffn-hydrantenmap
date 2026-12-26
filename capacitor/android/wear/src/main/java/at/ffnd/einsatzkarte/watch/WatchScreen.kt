@@ -38,6 +38,8 @@ import java.text.NumberFormat
 
 /** Everything the screens can trigger. */
 interface WatchActions {
+    fun retryConnection()
+    fun openStoreOnPhone()
     fun start(mode: RecordingMode)
     fun execute(command: WearCommand)
     fun pauseTrack(paused: Boolean)
@@ -163,7 +165,10 @@ private fun HomeScreen(
     val phone = state.phone
     WatchList {
         item { Title(state) }
-        if (state.reachable == false) item { Hint(stringResource(R.string.no_phone)) }
+        // Without a firecall the title says so already.
+        if (phone?.firecall != null && state.reachable != true) {
+            item { Hint(stringResource(if (state.reachable == null) R.string.loading else R.string.no_phone)) }
+        }
         (state.error ?: phone?.error)?.let { error ->
             item { Hint(stringResource(errorText(error)), isError = true) }
         }
@@ -187,6 +192,14 @@ private fun HomeScreen(
                 onPause = { actions.execute(if (it) WearCommand.PAUSE else WearCommand.RESUME) },
                 onStop = { actions.execute(WearCommand.STOP) },
             )
+        }
+        // Below the controls: a running recording must stay within reach.
+        setupHelp(state)?.let { help ->
+            item { Hint(stringResource(help.text)) }
+            if (help.opensStore) {
+                item { WideButton(stringResource(R.string.open_store_on_phone)) { actions.openStoreOnPhone() } }
+            }
+            item { WideButton(stringResource(R.string.retry_connection)) { actions.retryConnection() } }
         }
         if (phone?.firecall != null && phone.canWrite && phone.signedIn) {
             item { WideButton(stringResource(R.string.assistant)) { actions.askAssistant() } }
@@ -271,7 +284,13 @@ private fun Title(state: WatchUiState) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Text(
             text = firecall?.name
-                ?: stringResource(if (state.reachable == null) R.string.loading else R.string.no_firecall),
+                ?: stringResource(
+                    when (state.reachable) {
+                        null -> R.string.loading
+                        false -> R.string.no_phone
+                        true -> R.string.no_firecall
+                    },
+                ),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             maxLines = 3,

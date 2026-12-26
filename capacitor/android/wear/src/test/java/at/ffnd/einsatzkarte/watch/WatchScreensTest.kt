@@ -5,13 +5,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import at.ffnd.einsatzkarte.wearlink.RecordingMode
 import at.ffnd.einsatzkarte.wearlink.WearCommand
 import at.ffnd.einsatzkarte.wearlink.WearFirecall
 import at.ffnd.einsatzkarte.wearlink.WearReply
 import at.ffnd.einsatzkarte.wearlink.WearState
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +32,7 @@ class WatchScreensTest {
     private var state by mutableStateOf(WatchUiState())
 
     private fun show() = compose.setContent {
-        WatchScreens(state, null, warnings = false, problem = null, target = null, onTargetOpened = {}, actions = NoActions)
+        WatchScreens(state, null, warnings = false, problem = null, target = null, onTargetOpened = {}, actions = RecordedActions())
     }
 
     @Test
@@ -43,6 +48,18 @@ class WatchScreensTest {
         show()
         state = WatchUiState(reachable = false)
         compose.onNodeWithText("Phone not reachable").assertIsDisplayed()
+    }
+
+    @Test
+    fun `offers another attempt and the store if the phone lacks the app`() {
+        show()
+        state = WatchUiState(reachable = false, connectionProblem = ConnectionProblem.NO_APP)
+        val list = compose.onNode(hasScrollToNodeAction())
+        list.performScrollToNode(hasText("Open Play Store on phone"))
+        compose.onNodeWithText("Open Play Store on phone").performClick()
+        list.performScrollToNode(hasText("Try again"))
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(listOf("store", "retry"), called)
     }
 
     @Test
@@ -64,7 +81,11 @@ class WatchScreensTest {
         compose.mainClock.advanceTimeBy(1_000)
     }
 
-    private object NoActions : WatchActions {
+    private val called = mutableListOf<String>()
+
+    private inner class RecordedActions : WatchActions {
+        override fun retryConnection() { called += "retry" }
+        override fun openStoreOnPhone() { called += "store" }
         override fun start(mode: RecordingMode) = Unit
         override fun execute(command: WearCommand) = Unit
         override fun pauseTrack(paused: Boolean) = Unit
