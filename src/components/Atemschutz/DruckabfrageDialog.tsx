@@ -20,6 +20,7 @@ import {
   type Druckabfrage,
   type DruckabfrageInput,
 } from '../../common/atemschutz';
+import { suggestedPressure } from '../../common/atemschutzUeberwachung';
 import { fromLocalInput, toLocalInput } from '../../common/zeitEingabe';
 
 /**
@@ -65,9 +66,9 @@ export interface DruckabfrageDialogProps {
   /** Über einen Statusknopf geöffnet: das Ereignis ist vorgewählt. */
   ereignis?: DruckabfrageEreignis;
   /**
-   * Der zuletzt vermutete Druck, als Hinweis. Bewusst nicht ins Feld
-   * eingetragen: Gespeichert wäre eine Schätzung ein Messwert, und der
-   * gemessene Verbrauch rechnete mit ihr.
+   * The estimated pressure. A plain pressure check starts with it. For
+   * arrival, retreat and pause it is only a hint: saved unnoticed, an estimate
+   * would count as a reading and distort the measured consumption.
    */
   vermuteterDruck?: number;
   onClose: () => void;
@@ -109,8 +110,13 @@ export default function DruckabfrageDialog({
   const t = useTranslations('atemschutz');
   const tCommon = useTranslations('common');
 
-  const [druck, setDruck] = useState(
-    typeof abfrage?.druck === 'number' ? String(abfrage.druck) : '',
+  /** `undefined` as long as nobody has touched the field. */
+  const [enteredDruck, setDruck] = useState<string | undefined>(
+    typeof abfrage?.druck === 'number' ? String(abfrage.druck) : undefined,
+  );
+  // As of opening: the estimate goes on falling while the dialog is open.
+  const [estimate] = useState(() =>
+    isEdit || ereignis ? undefined : suggestedPressure(vermuteterDruck),
   );
   // Nie vorbelegt: Beides ist ein Ereignis *dieser* Meldung. Was schon
   // gemeldet ist, wird gar nicht erst angeboten — s. `zielMeldungFehlt`.
@@ -145,6 +151,9 @@ export default function DruckabfrageDialog({
   /** Löschen fragt im Dialog nach — `confirm()` gibt es nicht überall. */
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const isEstimate =
+    enteredDruck === undefined && estimate !== undefined && !amZiel && !rueckzug;
+  const druck = enteredDruck ?? (isEstimate ? String(estimate) : '');
   const druckWert = druck.trim()
     ? Number(druck.trim().replace(',', '.'))
     : undefined;
@@ -218,7 +227,8 @@ export default function DruckabfrageDialog({
             helperText={[
               t('ueberwachung.druckHint'),
               t('ueberwachung.druckOptionalHint'),
-              typeof vermuteterDruck === 'number' && Number.isFinite(vermuteterDruck)
+              isEstimate ? t('ueberwachung.druckEstimateHint') : '',
+              !isEstimate && typeof vermuteterDruck === 'number' && Number.isFinite(vermuteterDruck)
                 ? t('ueberwachung.druckVermutet', { druck: Math.round(vermuteterDruck) })
                 : '',
             ]
@@ -226,6 +236,10 @@ export default function DruckabfrageDialog({
               .join(' ')}
             value={druck}
             slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+            onFocus={(e) => {
+              // Typing replaces the estimate.
+              if (isEstimate) e.target.select();
+            }}
             onChange={(e) => setDruck(e.target.value)}
           />
           <TextField

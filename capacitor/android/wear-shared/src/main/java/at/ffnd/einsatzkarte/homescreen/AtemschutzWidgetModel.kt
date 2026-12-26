@@ -212,6 +212,16 @@ object AtemschutzWidgetModel {
     }
 
     /**
+     * What a pressure check starts with: the estimate, rounded down to what a
+     * gauge shows. `null` without a usable estimate. Same as
+     * `suggestedPressure` in src/common/atemschutzUeberwachung.ts.
+     */
+    fun suggestedDruck(trupp: AtemschutzWidgetTrupp, generatedAt: Long, nowMs: Long): Int? =
+        estimatedDruck(trupp, generatedAt, nowMs)
+            ?.let { (it / 10 * 10).coerceAtMost(AtemschutzActionInput.DRUCK_MAX) }
+            ?.takeIf { it > 0 }
+
+    /**
      * Wann neu gezeichnet werden muss: Farbwechsel, „Stand" wird orange oder —
      * solange ein Druck fortgeschrieben wird — in einer Minute.
      */

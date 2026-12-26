@@ -142,9 +142,11 @@ Dazu gilt:
 - **Nach dem Speichern** zeigt die Uhr das Ergebnis selbst, bis das Handy etwas Neues
   meldet (`TeamChange`). Sonst stünde derselbe Knopf noch einige Sekunden da und würde
   ein zweites Mal gedrückt. Die Zeit bis zum Rückmarsch kommt erst vom Handy.
-- **Der Druck einer Meldung ist leer, bis jemand tippt.** Der erste Tipp übernimmt den
-  geschätzten Druck als Startwert. Vorausgefüllt würde eine Schätzung als
-  Messung gespeichert, wenn man nur „Ziel erreicht" melden will.
+- **Jede Meldung mit Druck beginnt mit dem geschätzten Druck** (`suggestedDruck`, auf 10 bar
+  abgerundet, als „geschätzt" beschriftet); „Speichern" bestätigt ihn.
+  Bei Ziel erreicht, Pause, Fortsetzen, Rückmarsch und Einsatz beenden gibt es darunter
+  „Ohne Druck", sonst würde die Schätzung als Messung gespeichert, wenn der Trupp keinen
+  Druck nennt. Ohne Schätzung ist das Feld leer.
 - **Zeitpunkt** einer Meldung ist das Öffnen der Eingabe, wie beim Widget; beim Start der
   Tipp auf den Knopf.
 - **Am Rückmarsch** gibt es keine Pause: Der Stand des Widgets sagt dann nicht, ob eine

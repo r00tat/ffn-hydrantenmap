@@ -5,6 +5,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -123,6 +124,8 @@ class AtemschutzActionActivity : AppCompatActivity() {
         zeitPrefill = AtemschutzActionInput.formatTime(openedAt)
         zeit.setText(zeitPrefill)
 
+        if (action == TruppAction.DRUCKABFRAGE) prefillEstimate()
+
         save.setText(if (action == TruppAction.BEREIT) R.string.widget_action_confirm else R.string.widget_action_save)
         save.setOnClickListener { submit() }
         cancel.setOnClickListener { finish() }
@@ -131,6 +134,24 @@ class AtemschutzActionActivity : AppCompatActivity() {
             druck.requestFocus()
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         }
+    }
+
+    /**
+     * A pressure check starts with the estimate; typing replaces it. Reporting
+     * arrival or retreat removes an unchanged one: there it would be saved as a
+     * reading unnoticed.
+     */
+    private fun prefillEstimate() {
+        val state = AtemschutzWidgetStore(this).load()?.takeIf { it.firecallId == firecallId } ?: return
+        val trupp = state.trupps.find { it.id == truppId } ?: return
+        val estimate = AtemschutzWidgetModel.suggestedDruck(trupp, state.generatedAt, openedAt)?.toString() ?: return
+        druck.setSelectAllOnFocus(true)
+        druck.setText(estimate)
+        val removeEstimate = CompoundButton.OnCheckedChangeListener { _, isChecked ->
+            if (isChecked && druck.text?.toString() == estimate) druck.setText("")
+        }
+        amZiel.setOnCheckedChangeListener(removeEstimate)
+        rueckzug.setOnCheckedChangeListener(removeEstimate)
     }
 
     private fun submit() {

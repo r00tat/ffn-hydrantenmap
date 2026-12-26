@@ -547,6 +547,17 @@ export interface StandOptionen {
 }
 
 /**
+ * What a pressure check starts with: the estimate, rounded down to what a gauge
+ * shows. `undefined` without a usable estimate. Same as `suggestedDruck` in
+ * `AtemschutzWidgetModel.kt`.
+ */
+export function suggestedPressure(estimate: number | undefined): number | undefined {
+  if (estimate === undefined || !Number.isFinite(estimate)) return undefined;
+  const rounded = Math.floor(Math.round(estimate) / 10) * 10;
+  return rounded > 0 ? Math.min(rounded, 400) : undefined;
+}
+
+/**
  * Ob eine Meldung einen brauchbaren Flaschendruck trägt.
  *
  * Die Grenze zwischen „Ereignis" und „Messpunkt": Alles, was rechnet, nimmt

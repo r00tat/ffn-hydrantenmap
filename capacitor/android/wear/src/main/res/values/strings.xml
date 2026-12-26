@@ -69,6 +69,7 @@
     <string name="time_left">Restzeit %s</string>
     <string name="overdue">Überfällig %s</string>
     <string name="pressure_estimated">ca. %d bar</string>
+    <string name="estimate_of">%s · geschätzt</string>
     <string name="pressure_measured">%1$d bar um %2$s</string>
     <string name="action_report">Druckabfrage</string>
     <string name="action_return">Einsatz beenden</string>

@@ -28,7 +28,7 @@ The staging area is only needed at larger operations and is responsible for logi
 1. Select the operation and open the breathing apparatus monitoring
 2. Record a team (**New team** on the watch)
 3. **Start deployment** and enter the pressure
-4. Record the reports: pressure, **At target**, **Pause**, **Retreat**
+4. Record the reports: pressure, **At target**, **Pause**, **Retreat**. The pressure report starts with the estimated pressure: compare it with the reported one and change it if needed
 5. When the team comes out: **End deployment**
 6. Once it is equipped again: **Ready again**. Otherwise **Hand over to the staging area** or **Dismiss team**
 
@@ -37,7 +37,7 @@ The staging area is only needed at larger operations and is responsible for logi
 1. Open **Breathing apparatus** in the watch app
 2. Tap **New team**. No names are needed, the team is called "Trupp 1", "Trupp 2" and so on
 3. Set the pressure with − and + or the crown and tap **Start deployment**
-4. Every report is confirmed before it is saved. Only a pressure report needs a pressure
+4. Every report is confirmed before it is saved. The estimated pressure is suggested: compare it with the reported one, change it if needed and tap **Save**. If the team has not reported a pressure, tap **Without pressure** (not for a pressure check)
 
 Names and fire brigade can be added later on the page. The tile and the watch face shortcut **Breathing apparatus monitoring** give quick access.
 
