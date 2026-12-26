@@ -31,6 +31,9 @@ class TeamWarnings(private val context: Context) {
     private val mutableEnabled = MutableStateFlow(prefs.getBoolean(KEY_ENABLED, false))
     val enabled: StateFlow<Boolean> = mutableEnabled.asStateFlow()
 
+    /** Whether the switch was ever used. */
+    val isDecided: Boolean get() = prefs.contains(KEY_ENABLED)
+
     fun setEnabled(value: Boolean, teams: AtemschutzWidgetState?) {
         prefs.edit { putBoolean(KEY_ENABLED, value) }
         mutableEnabled.value = value
@@ -87,7 +90,7 @@ class TeamWarnings(private val context: Context) {
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setAutoCancel(true)
-                .setContentIntent(StartAction.TEAMS.pendingIntent(context))
+                .setContentIntent(StartAction.TEAMS.pendingIntent(context, warning.team.id))
                 .build(),
         )
     }
@@ -106,5 +109,6 @@ class WarningReceiver : BroadcastReceiver() {
         app.warnings.check(app.lastState()?.teams)
         // Its countdown ends with the retreat.
         StatusComplication.update(context)
+        TeamsTile.update(context)
     }
 }

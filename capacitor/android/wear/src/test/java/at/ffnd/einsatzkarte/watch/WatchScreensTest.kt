@@ -11,6 +11,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetTrupp
+import at.ffnd.einsatzkarte.homescreen.TruppStatus
 import at.ffnd.einsatzkarte.wearlink.RecordingMode
 import at.ffnd.einsatzkarte.wearlink.WearCommand
 import at.ffnd.einsatzkarte.wearlink.WearFirecall
@@ -63,17 +65,43 @@ class WatchScreensTest {
     }
 
     @Test
-    fun `offers the teams without a team and says how to get one`() {
+    fun `leads a team from its creation to the return`() {
         show()
         val firecall = WearFirecall("fc1", "B2")
-        state = WatchUiState(WearState(firecall, signedIn = true), reachable = true)
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Breathing apparatus"))
-        compose.onNodeWithText("Breathing apparatus").performClick()
-        compose.onNodeWithText("No data yet. Open the Einsatzkarte on your phone.").assertExists()
+        fun teams(rows: String) = WearState(
+            firecall, canWrite = true, signedIn = true,
+            atemschutz = """{"firecallId":"fc1","firecallName":"B2","generatedAt":${System.currentTimeMillis()},"canWrite":true,"trupps":[$rows]}""",
+        )
+        state = WatchUiState(WearState(firecall, canWrite = true, signedIn = true), reachable = true)
+        tap("Breathing apparatus")
+        tap("New team")
+        assertEquals(listOf("create"), called)
 
-        val teams = """{"firecallId":"fc1","firecallName":"B2","generatedAt":1,"canWrite":true,"trupps":[]}"""
-        state = WatchUiState(WearState(firecall, signedIn = true, atemschutz = teams), reachable = true)
-        compose.onNodeWithText("No teams yet. Create one on your phone under breathing apparatus.").assertExists()
+        // Saved: the team opens by itself, although the phone does not know it yet.
+        val created = AtemschutzWidgetTrupp("t1", "", TruppStatus.BEREIT)
+        val outcome = Outcome("o1", isAssistant = false, text = "", team = TeamTarget("t1"), retry = {})
+        compose.mainClock.autoAdvance = false
+        state = state.copy(outcome = outcome)
+        advance()
+        state = state.copy(outcome = outcome.copy(reply = WearReply.ok()), teamChanges = listOf(TeamChange("fc1", "t1", null, created)))
+        advance()
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("300 bar").assertIsDisplayed()
+        compose.onNodeWithText("−").performClick()
+        compose.onNodeWithText("Start").performClick()
+        assertEquals("START 290", called.last())
+
+        state = state.copy(phone = teams("""{"id":"t1","name":"Trupp 1","status":"imEinsatz","abmarschAt":${System.currentTimeMillis() - 65_000},"vermutet":280}"""))
+        compose.onNodeWithText("Trupp 1").assertIsDisplayed()
+        compose.onNodeWithText("approx. 280 bar").assertIsDisplayed()
+        tap("At target")
+        compose.onNodeWithText("Without pressure").performClick()
+        assertEquals("AT_TARGET null", called.last())
+    }
+
+    private fun tap(text: String) {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+        compose.onNodeWithText(text).performClick()
     }
 
     @Test
@@ -109,7 +137,8 @@ class WatchScreensTest {
         override fun addUnnamedMarker() = Unit
         override fun dictateDiaryEntry() = Unit
         override fun askAssistant() = Unit
-        override fun runTeamAction(input: TeamActionInput) = Unit
+        override fun createTeam() { called += "create" }
+        override fun runTeamStep(teamId: String, step: TeamStep, timeMs: Long, pressure: Int?) { called += "$step $pressure" }
         override fun setWarnings(enabled: Boolean) = Unit
     }
 }

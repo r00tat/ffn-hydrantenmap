@@ -1,47 +1,58 @@
 package at.ffnd.einsatzkarte.watch
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.FilledTonalIconButton
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetModel
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetState
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetTrupp
-import at.ffnd.einsatzkarte.homescreen.TruppAction
 import at.ffnd.einsatzkarte.homescreen.TruppStatus
 import at.ffnd.einsatzkarte.homescreen.WidgetColor
 import java.util.Date
+import kotlin.math.abs
 import kotlinx.coroutines.delay
-
-data class TeamActionInput(
-    val teamId: String,
-    val action: TruppAction,
-    /** When the screen was opened: that is when the radio message came in. */
-    val timeMs: Long,
-    val pressure: Int?,
-    val atTarget: Boolean,
-    val retreat: Boolean,
-)
 
 @Composable
 private fun currentTime(): Long {
@@ -67,7 +78,7 @@ fun TeamsButton(teams: AtemschutzWidgetState?, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.teams)) },
         secondaryLabel = urgent?.let { team ->
-            { Text("${team.name}: ${timeText(team, now)}", color = colorOf(team, now), maxLines = 2) }
+            { Text("${nameOf(team)}: ${timeText(team, now)}", color = colorOf(team, now), maxLines = 2) }
         },
     )
 }
@@ -81,24 +92,26 @@ fun TeamsScreen(
     onTeam: (String) -> Unit,
 ) {
     val now = currentTime()
-    val teams = state.phone?.teams
-    WatchList {
+    val teams = state.teams
+    WatchList(center = 1) {
         item { Text(stringResource(R.string.teams), style = MaterialTheme.typography.titleMedium) }
-        if (teams != null) item { AsOf(teams, now) }
         problem?.let { item { Hint(stringResource(it), isError = true) } }
-        if (teams == null) item { Hint(stringResource(R.string.help_no_team_data)) }
-        else if (teams.trupps.isEmpty()) item { Hint(stringResource(R.string.help_create_team)) }
         teams?.trupps?.forEach { team ->
             item {
                 FilledTonalButton(
                     onClick = { onTeam(team.id) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(team.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    label = { Text(nameOf(team), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     secondaryLabel = { Text(timeText(team, now), color = colorOf(team, now)) },
                 )
             }
         }
         teams?.more?.takeIf { it > 0 }?.let { item { Hint(stringResource(R.string.more_teams, it)) } }
+        if (state.canCreateTeam) {
+            item { IconTextButton(R.drawable.ic_add, R.string.new_team) { actions.createTeam() } }
+        }
+        if (teams == null) item { Hint(stringResource(R.string.help_no_team_data)) }
+        else item { AsOf(teams, now) }
         item {
             SwitchButton(
                 checked = warnings,
@@ -110,22 +123,48 @@ fun TeamsScreen(
     }
 }
 
+/** A waiting team is started here, a deployed one supervised, a returned one finished. */
 @Composable
-fun TeamScreen(state: WatchUiState, teamId: String, onAction: (TruppAction) -> Unit) {
+fun TeamScreen(state: WatchUiState, teamId: String, actions: WatchActions, onStep: (TeamStep) -> Unit) {
     val now = currentTime()
-    val teams = state.phone?.teams
+    val teams = state.teams
     val team = teams?.trupps?.find { it.id == teamId }
-    WatchList {
-        if (teams == null || team == null) {
-            item { Hint(stringResource(R.string.no_teams)) }
-            return@WatchList
-        }
+    if (teams == null || team == null) {
+        WatchList { item { Hint(stringResource(R.string.no_teams)) } }
+        return
+    }
+    val steps = stepsFor(team, teams.canWrite)
+    if (TeamStep.START in steps) {
+        StartScreen(team, steps, actions, onStep)
+        return
+    }
+    WatchList(center = if (team.status == TruppStatus.IM_EINSATZ) 2 else 1) {
         item { TeamTitle(team) }
-        item {
-            Text(timeText(team, now), style = MaterialTheme.typography.titleLarge, color = colorOf(team, now))
-        }
         AtemschutzWidgetModel.estimatedDruck(team, teams.generatedAt, now)?.let {
-            item { Hint(stringResource(R.string.pressure_estimated, it)) }
+            item {
+                Text(
+                    stringResource(R.string.pressure_estimated, it),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = colorOf(team, now),
+                )
+            }
+        }
+        val departedAt = team.abmarschAt
+        if (team.status == TruppStatus.IM_EINSATZ && departedAt != null) {
+            item {
+                Text(
+                    stringResource(R.string.time_inside, minutesText(now - departedAt)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+        }
+        item { Text(timeText(team, now), style = MaterialTheme.typography.bodyMedium, color = colorOf(team, now)) }
+        steps.forEach { step ->
+            item {
+                IconTextButton(iconOf(step), textOf(step), isPrimary = step == steps.first()) {
+                    if (step == TeamStep.READY) actions.runTeamStep(teamId, step, System.currentTimeMillis(), null) else onStep(step)
+                }
+            }
         }
         val pressure = team.druck
         val measuredAt = team.druckAt
@@ -134,63 +173,106 @@ fun TeamScreen(state: WatchUiState, teamId: String, onAction: (TruppAction) -> U
         }
         team.ziel?.let { item { Hint(it) } }
         item { AsOf(teams, now) }
-        AtemschutzWidgetModel.actionsFor(team, teams.canWrite).forEach { action ->
-            item { WideButton(stringResource(actionText(action))) { onAction(action) } }
-        }
     }
 }
 
 @Composable
-fun TeamActionScreen(state: WatchUiState, teamId: String, action: TruppAction?, actions: WatchActions) {
-    val teams = state.phone?.teams
+private fun StartScreen(
+    team: AtemschutzWidgetTrupp,
+    steps: List<TeamStep>,
+    actions: WatchActions,
+    onStep: (TeamStep) -> Unit,
+) {
+    var pressure by rememberSaveable { mutableIntStateOf(team.druck ?: START_PRESSURE) }
+    PressureScreen(onStep = { pressure = stepPressure(pressure, pressure, it) }) { dial ->
+        TeamTitle(team)
+        dial(pressure)
+        IconTextButton(R.drawable.ic_play, R.string.action_start) {
+            actions.runTeamStep(team.id, TeamStep.START, System.currentTimeMillis(), pressure)
+        }
+        if (TeamStep.END in steps) {
+            IconTextButton(iconOf(TeamStep.END), R.string.action_dismiss, isPrimary = false) { onStep(TeamStep.END) }
+        }
+    }
+}
+
+/** Confirms one step, with the pressure if it was reported along. */
+@Composable
+fun TeamStepScreen(state: WatchUiState, teamId: String, step: TeamStep?, actions: WatchActions) {
+    val teams = state.teams
     val team = teams?.trupps?.find { it.id == teamId }
+    // When the screen was opened: that is when the radio message came in.
     val openedAt = rememberSaveable { System.currentTimeMillis() }
     // Empty until somebody enters it: an estimate must never be saved as a reading.
     var pressure by rememberSaveable { mutableStateOf<Int?>(null) }
-    var atTarget by rememberSaveable { mutableStateOf(false) }
-    var retreat by rememberSaveable { mutableStateOf(false) }
-    val isReport = action == TruppAction.DRUCKABFRAGE
-    WatchList {
-        if (teams == null || team == null || action == null) {
-            item { Hint(stringResource(R.string.no_teams)) }
-            return@WatchList
-        }
-        item { TeamTitle(team) }
-        item { Hint(stringResource(actionText(action))) }
-        if (action != TruppAction.BEREIT) {
-            item {
-                PressureInput(pressure) { up ->
-                    pressure = stepPressure(pressure, suggestedPressure(team, teams.generatedAt, openedAt), up)
-                }
-            }
-        }
-        if (isReport) {
-            item {
-                SwitchButton(
-                    checked = atTarget,
-                    onCheckedChange = { atTarget = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.at_target)) },
-                )
-            }
-            item {
-                SwitchButton(
-                    checked = retreat,
-                    onCheckedChange = { retreat = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.retreat)) },
-                )
-            }
-        }
-        item {
-            Button(
-                onClick = { actions.runTeamAction(TeamActionInput(teamId, action, openedAt, pressure, atTarget, retreat)) },
-                enabled = !isReport || pressure != null || atTarget || retreat,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.save)) },
-            )
+    if (teams == null || team == null || step == null) {
+        WatchList { item { Hint(stringResource(R.string.no_teams)) } }
+        return
+    }
+    val change = { up: Boolean ->
+        if (step.takesPressure) {
+            pressure = stepPressure(pressure, suggestedPressure(team, teams.generatedAt, openedAt), up)
         }
     }
+    PressureScreen(change) { dial ->
+        Text(
+            stringResource(if (step == TeamStep.END && team.status == TruppStatus.BEREIT) R.string.action_dismiss else textOf(step)),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        Hint(nameOf(team))
+        if (step.takesPressure) dial(pressure)
+        WideButton(
+            stringResource(
+                when {
+                    !step.takesPressure -> R.string.confirm
+                    pressure == null && step != TeamStep.REPORT -> R.string.save_without_pressure
+                    else -> R.string.save
+                },
+            ),
+            enabled = step != TeamStep.REPORT || pressure != null,
+        ) { actions.runTeamStep(teamId, step, openedAt, pressure) }
+    }
+}
+
+/** Fits on the display without scrolling, so the crown is free for the pressure. */
+@Composable
+private fun PressureScreen(
+    onStep: (up: Boolean) -> Unit,
+    content: @Composable ColumnScope.(dial: @Composable (Int?) -> Unit) -> Unit,
+) {
+    val scrollState = rememberScrollState()
+    val focus = remember { FocusRequester() }
+    val haptics = LocalHapticFeedback.current
+    var rest by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    ScreenScaffold(scrollState = scrollState) { padding ->
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            modifier = Modifier
+                .fillMaxSize()
+                .onRotaryScrollEvent { event ->
+                    val turn = turnCrown(rest, event.verticalScrollPixels)
+                    rest = turn.rest
+                    repeat(abs(turn.steps)) { onStep(turn.steps > 0) }
+                    if (turn.steps != 0) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    true
+                }
+                .focusRequester(focus)
+                .focusable()
+                .verticalScroll(scrollState)
+                .padding(padding),
+        ) { content { PressureInput(it, onStep) } }
+    }
+}
+
+@Composable
+private fun IconTextButton(icon: Int, text: Int, isPrimary: Boolean = true, onClick: () -> Unit) {
+    val label: @Composable RowScope.() -> Unit = { Text(stringResource(text)) }
+    val image: @Composable BoxScope.() -> Unit = { Icon(painterResource(icon), contentDescription = null) }
+    if (isPrimary) Button(onClick, Modifier.fillMaxWidth(), icon = image, label = label)
+    else FilledTonalButton(onClick, Modifier.fillMaxWidth(), icon = image, label = label)
 }
 
 @Composable
@@ -204,13 +286,17 @@ private fun PressureInput(pressure: Int?, onStep: (up: Boolean) -> Unit) = Row(
     FilledTonalIconButton(onClick = { onStep(true) }) { Text("+") }
 }
 
+/** The phone gives the number to a new team; until it reports it, there is none. */
+@Composable
+private fun nameOf(team: AtemschutzWidgetTrupp): String = team.name.ifEmpty { stringResource(R.string.new_team) }
+
 @Composable
 private fun TeamTitle(team: AtemschutzWidgetTrupp) = Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     modifier = Modifier.fillMaxWidth(),
 ) {
     Text(
-        team.name,
+        nameOf(team),
         style = MaterialTheme.typography.titleMedium,
         textAlign = TextAlign.Center,
         maxLines = 2,
@@ -231,7 +317,7 @@ private fun timeText(team: AtemschutzWidgetTrupp, now: Long): String {
     return when {
         team.status != TruppStatus.IM_EINSATZ -> stringResource(statusText(team.status))
         retreatingSince != null -> "${stringResource(R.string.team_retreating)} ${minutesText(now - retreatingSince)}"
-        // No end while the team is paused.
+        team.pausiertSeit != null -> stringResource(R.string.paused_for, minutesText(now - team.pausiertSeit))
         retreatAt == null -> stringResource(R.string.team_inside)
         else -> stringResource(if (now < retreatAt) R.string.time_left else R.string.overdue, minutesText(retreatAt - now))
     }
@@ -245,16 +331,30 @@ private fun colorOf(team: AtemschutzWidgetTrupp, now: Long): Color = when (Atems
     WidgetColor.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
-private fun statusText(status: TruppStatus) = when (status) {
+fun statusText(status: TruppStatus) = when (status) {
     TruppStatus.BEREIT -> R.string.team_ready
     TruppStatus.ZUGETEILT -> R.string.team_assigned
     TruppStatus.IM_EINSATZ -> R.string.team_inside
     TruppStatus.ZURUECK -> R.string.team_returned
 }
 
-private fun actionText(action: TruppAction) = when (action) {
-    TruppAction.ABMARSCH -> R.string.action_depart
-    TruppAction.DRUCKABFRAGE -> R.string.action_report
-    TruppAction.RUECKKEHR -> R.string.action_return
-    TruppAction.BEREIT -> R.string.action_ready
+private fun textOf(step: TeamStep) = when (step) {
+    TeamStep.START -> R.string.action_start
+    TeamStep.REPORT -> R.string.action_report
+    TeamStep.AT_TARGET -> R.string.action_at_target
+    TeamStep.RETREAT -> R.string.action_retreat
+    TeamStep.PAUSE -> R.string.action_pause
+    TeamStep.RESUME -> R.string.resume
+    TeamStep.RETURN -> R.string.action_return
+    TeamStep.READY -> R.string.action_ready
+    TeamStep.END -> R.string.action_end
+}
+
+private fun iconOf(step: TeamStep) = when (step) {
+    TeamStep.START, TeamStep.RESUME, TeamStep.READY -> R.drawable.ic_play
+    TeamStep.REPORT -> R.drawable.ic_air
+    TeamStep.AT_TARGET -> R.drawable.ic_flag
+    TeamStep.RETREAT -> R.drawable.ic_retreat
+    TeamStep.PAUSE -> R.drawable.ic_pause
+    TeamStep.RETURN, TeamStep.END -> R.drawable.ic_stop
 }

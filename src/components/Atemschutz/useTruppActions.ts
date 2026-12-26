@@ -7,6 +7,7 @@ import {
   entsendePatch,
   naechsteZuteilung,
   neuerUeberwachungsTrupp,
+  quickTrupp,
   sammelplatzUebergabePatch,
   type AtemschutzTrupp,
   type DruckabfrageInput,
@@ -233,6 +234,18 @@ export default function useTruppActions(
     [actorNow, firecallId, hatEinsatz, planeWarnung],
   );
 
+  /** Team of the watch without names, see `quickTrupp`. */
+  const createQuick = useCallback(
+    async (id: string, existing: readonly AtemschutzTrupp[]): Promise<string> => {
+      const stamp = actorNow();
+      const data = quickTrupp(existing, stamp);
+      await addTrupp(firecallId, data, stamp, id);
+      await planeWarnung(id);
+      return data.truppName ?? '';
+    },
+    [actorNow, firecallId, planeWarnung],
+  );
+
   return useMemo(
     () => ({
       actorNow,
@@ -243,7 +256,8 @@ export default function useTruppActions(
       bereitZumAbmarsch,
       anSammelplatz,
       anlegen,
+      createQuick,
     }),
-    [actorNow, planeWarnung, druckabfrage, einsatzauftrag, rueckkehr, bereitZumAbmarsch, anSammelplatz, anlegen],
+    [actorNow, planeWarnung, druckabfrage, einsatzauftrag, rueckkehr, bereitZumAbmarsch, anSammelplatz, anlegen, createQuick],
   );
 }

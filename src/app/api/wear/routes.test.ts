@@ -81,6 +81,15 @@ describe('/api/wear', () => {
     expect((await postTrupp(post({ ...truppBody, type: 'zusagen', action: 'refresh' }))).status).toBe(400);
   });
 
+  it('creates a team only while the group uses the module', async () => {
+    const create = { ...truppBody, action: 'anlegen', values: { quick: true } };
+    expect((await postTrupp(post(create))).status).toBe(200);
+    expect(feature).toHaveBeenCalledWith('ffnd', 'atemschutz');
+    feature.mockRejectedValueOnce(new ApiException('off', { status: 403 }));
+    expect((await postTrupp(post(create))).status).toBe(403);
+    expect(trupp).toHaveBeenCalledTimes(1);
+  });
+
   it('hides the details of unexpected errors', async () => {
     trupp.mockRejectedValueOnce(new Error('internal'));
     const res = await postTrupp(post(truppBody));

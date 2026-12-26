@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity(), WatchActions {
     private var problem by mutableStateOf<Int?>(null)
 
     /** Screen to open, set by tile, complication or notification. */
-    private var target by mutableStateOf<StartAction?>(null)
+    private var target by mutableStateOf<StartTarget?>(null)
 
     private var speech: TextToSpeech? = null
     private var speechReady = false
@@ -93,8 +93,8 @@ class MainActivity : ComponentActivity(), WatchActions {
     }
 
     private fun handleStart(intent: Intent) {
-        val action = StartAction.take(intent) ?: return
-        if (action == StartAction.ASSISTANT) askAssistant() else target = action
+        val start = StartAction.take(intent) ?: return
+        if (start.action == StartAction.ASSISTANT) askAssistant() else target = start
     }
 
     override fun start(mode: RecordingMode) {
@@ -164,9 +164,13 @@ class MainActivity : ComponentActivity(), WatchActions {
         }
     }
 
-    override fun runTeamAction(input: TeamActionInput) = model.runTeamAction(
-        input.teamId, input.action, input.timeMs, input.pressure, input.atTarget, input.retreat,
-    )
+    override fun createTeam() = model.createTeam()
+
+    override fun runTeamStep(teamId: String, step: TeamStep, timeMs: Long, pressure: Int?) {
+        model.runTeamStep(teamId, step, timeMs, pressure)
+        // Whoever starts a team here supervises it here, unless they once decided otherwise.
+        if (step == TeamStep.START && !WatchApp.get(this).warnings.isDecided) setWarnings(true)
+    }
 
     override fun setWarnings(enabled: Boolean) {
         problem = null
@@ -180,7 +184,9 @@ class MainActivity : ComponentActivity(), WatchActions {
 
     /** A switch that is on but cannot warn would be worse than none. */
     private fun enableWarnings() {
-        if (notificationsOn()) model.setWarnings(true) else problem = R.string.notifications_denied
+        val allowed = notificationsOn()
+        model.setWarnings(allowed)
+        if (!allowed) problem = R.string.notifications_denied
     }
 
     private fun notificationsOn() = NotificationManagerCompat.from(this).areNotificationsEnabled()

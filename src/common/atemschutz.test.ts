@@ -33,6 +33,7 @@ import {
   merkeUmbenennung,
   mitUeberwachungsUid,
   neuerUeberwachungsTrupp,
+  nextTruppName,
   truppBasis,
   naechsteZuteilung,
   nextBereitstellung,
@@ -2013,5 +2014,14 @@ describe('truppBasis / neuerUeberwachungsTrupp', () => {
     expect(neu.truppKey).toBeTruthy();
     expect(neuerUeberwachungsTrupp({ feuerwehr: 'FF', mitglieder: ['A'] }, { ...stamp, userId: '' }))
       .toMatchObject({ ueberwachungUids: [] });
+  });
+});
+
+describe('nextTruppName', () => {
+  it('counts on from the highest number and ignores other names', () => {
+    expect(nextTruppName([])).toBe('Trupp 1');
+    expect(
+      nextTruppName([{ truppName: 'Trupp 2' }, { truppName: 'trupp 7 ' }, { truppName: 'Rettung 9' }, {}]),
+    ).toBe('Trupp 8');
   });
 });

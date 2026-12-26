@@ -5985,7 +5985,8 @@
       "leereMeldung": "Die Meldung braucht einen Druck, „am Ziel“, „Rückzug“ oder eine Bemerkung.",
       "readOnly": "Nur Lesezugriff auf diesen Einsatz.",
       "anlegen": "{trupp} angelegt",
-      "anlegenInvalid": "Feuerwehr und mindestens ein Name fehlen."
+      "anlegenInvalid": "Feuerwehr und mindestens ein Name fehlen.",
+      "beenden": "Ende der Überwachung {trupp}"
     },
     "zusagen": {
       "assign": "Einteilung {name}",

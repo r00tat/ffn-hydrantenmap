@@ -87,6 +87,17 @@ export default function useAtemschutzWidgetAction() {
     if (action === 'anlegen') {
       if (!latest.current.hasFeature) throw new Error(tw('featureDisabled'));
       const v = request.values;
+      if (v.quick) {
+        const teams = collection(firestore, FIRECALL_COLLECTION_ID, current, ATEMSCHUTZ_TRUPP_COLLECTION_ID);
+        const existing = (await getDocs(teams)).docs.map((d) => ({
+          ...(d.data() as AtemschutzTrupp),
+          id: d.id,
+        }));
+        // The server may have been faster than this page (docs/wear-os.md).
+        const known = existing.find((e) => e.id === request.id);
+        const name = known ? truppLabel(known) : await run.createQuick(request.id, existing);
+        return { label: tw('atemschutz.anlegen', { trupp: name }) };
+      }
       const input: TruppInput = {
         truppName: v.truppName,
         feuerwehr: v.feuerwehr ?? '',
@@ -134,6 +145,7 @@ export default function useAtemschutzWidgetAction() {
             druck: v.druck,
             amZiel: v.amZiel,
             rueckzug: v.rueckzug,
+            ...(v.pause ? { pause: v.pause } : {}),
             bemerkung: v.bemerkung,
             zeitpunkt,
             // Wie der Dialog: Ankunft und Rückzug gehen immer ins Tagebuch. Das
@@ -170,6 +182,10 @@ export default function useAtemschutzWidgetAction() {
           break;
         case 'bereit':
           await run.bereitZumAbmarsch(trupp);
+          break;
+        case 'beenden':
+          if (trupp.status === 'zurueck') await run.anSammelplatz(trupp);
+          else await run.rueckkehr(trupp, { status: 'abgemeldet' });
           break;
       }
     } catch (err) {

@@ -27,6 +27,7 @@ import {
 import {
   addDocLocal,
   deleteDocLocal,
+  setDocLocal,
   updateDocLocal,
 } from '../../lib/firestoreClient';
 import { firestore } from '../firebase/firebase';
@@ -141,12 +142,15 @@ export async function addTrupp(
   firecallId: string,
   data: NeuerTrupp,
   actor: AtemschutzActor,
+  /** Given by the watch, which may send its request on two ways. */
+  id?: string,
 ): Promise<string> {
-  const ref = addDocLocal(truppCollection(firecallId), {
-    ...data,
-    ...created(actor),
-  });
-  return ref.id;
+  const trupp = { ...data, ...created(actor) };
+  if (id) {
+    setDocLocal(doc(truppCollection(firecallId), id), trupp);
+    return id;
+  }
+  return addDocLocal(truppCollection(firecallId), trupp).id;
 }
 
 export async function updateTrupp(

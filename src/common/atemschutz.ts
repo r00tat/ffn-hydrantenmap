@@ -1655,6 +1655,38 @@ export function neuerUeberwachungsTrupp(
   };
 }
 
+/** The next free "Trupp N" of a firecall; teams that have left keep their number. */
+export function nextTruppName(trupps: readonly Pick<AtemschutzTrupp, 'truppName'>[]): string {
+  const numbers = trupps.map((t) => Number(/^\s*trupp\s*(\d{1,4})\s*$/i.exec(t.truppName ?? '')?.[1] ?? 0));
+  return `Trupp ${Math.max(0, ...numbers) + 1}`;
+}
+
+/**
+ * A team created with one tap on the watch. Without a fire brigade its label is
+ * just "Trupp 1"; brigade and names can be added in the page.
+ */
+export function quickTrupp(
+  trupps: readonly Pick<AtemschutzTrupp, 'truppName'>[],
+  stamp: { userId: string; now: string },
+) {
+  return neuerUeberwachungsTrupp(
+    { feuerwehr: '', mitglieder: [], truppName: nextTruppName(trupps) },
+    stamp,
+  );
+}
+
+/**
+ * Ends the monitoring of a team that is not deployed, `undefined` if it is. A
+ * returned one goes to the staging area as in the page, a waiting one leaves.
+ */
+export function endMonitoringPatch(
+  trupp: Pick<AtemschutzTrupp, 'status'>,
+  now: string,
+): Partial<AtemschutzTrupp> | undefined {
+  if (trupp.status === 'zurueck') return sammelplatzUebergabePatch({ jetzt: now });
+  return canTransition(trupp.status, 'abgemeldet') ? { status: 'abgemeldet' } : undefined;
+}
+
 /**
  * Ein neuer `truppKey`. `crypto.randomUUID` ist im Browser und in Node 19+
  * vorhanden; der Fallback deckt einen alten WebView ab, in dem der Wert nur

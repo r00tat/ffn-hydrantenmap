@@ -2,7 +2,6 @@ package at.ffnd.einsatzkarte.watch
 
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetState
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetTrupp
-import at.ffnd.einsatzkarte.homescreen.TruppAction
 import at.ffnd.einsatzkarte.homescreen.TruppStatus
 import at.ffnd.einsatzkarte.homescreen.WidgetColor
 import org.json.JSONObject
@@ -65,16 +64,73 @@ class TeamRulesTest {
     }
 
     @Test
-    fun `builds the request of the widget`() {
-        fun request(pressure: Int?) = JSONObject(
-            String(teamRequest("r1", "fc1", "t1", TruppAction.DRUCKABFRAGE, 0L, pressure, atTarget = true)),
+    fun `builds the requests`() {
+        fun request(step: TeamStep, pressure: Int? = null) =
+            JSONObject(String(teamRequest("r1", "fc1", "t1", step, 0L, pressure)))
+        val arrival = request(TeamStep.AT_TARGET, 180)
+        assertEquals("druckabfrage", arrival.getString("action"))
+        assertEquals(180, arrival.getJSONObject("values").getInt("druck"))
+        assertTrue(arrival.getJSONObject("values").getBoolean("amZiel"))
+        assertEquals("1970-01-01T00:00:00.000Z", arrival.getJSONObject("values").getString("zeitpunkt"))
+        val pause = request(TeamStep.PAUSE).getJSONObject("values")
+        assertEquals("start", pause.getString("pause"))
+        assertFalse(pause.has("druck"))
+        assertEquals("ende", request(TeamStep.RESUME).getJSONObject("values").getString("pause"))
+        assertEquals("beenden", request(TeamStep.END).getString("action"))
+        val create = JSONObject(String(newTeamRequest("r1", "fc1")))
+        assertEquals("anlegen", create.getString("action"))
+        assertTrue(create.getJSONObject("values").getBoolean("quick"))
+    }
+
+    @Test
+    fun `offers what fits the state of the team`() {
+        fun steps(t: AtemschutzWidgetTrupp) = stepsFor(t, canWrite = true)
+        assertEquals(listOf(TeamStep.START, TeamStep.END), steps(team.copy(status = TruppStatus.BEREIT)))
+        assertEquals(
+            listOf(TeamStep.REPORT, TeamStep.AT_TARGET, TeamStep.RETREAT, TeamStep.PAUSE, TeamStep.RETURN),
+            steps(team),
         )
-        val values = request(180).getJSONObject("values")
-        assertEquals(180, values.getInt("druck"))
-        assertTrue(values.getBoolean("amZiel"))
-        assertEquals("1970-01-01T00:00:00.000Z", values.getString("zeitpunkt"))
-        assertEquals("druckabfrage", request(180).getString("action"))
-        assertFalse(request(null).getJSONObject("values").has("druck"))
+        assertEquals(
+            listOf(TeamStep.REPORT, TeamStep.RETREAT, TeamStep.RESUME, TeamStep.RETURN),
+            steps(team.copy(amZielSeit = 1, pausiertSeit = 2)),
+        )
+        assertEquals(listOf(TeamStep.REPORT, TeamStep.RETURN), steps(team.copy(rueckzugSeit = 1)))
+        assertEquals(listOf(TeamStep.READY, TeamStep.END), steps(team.copy(status = TruppStatus.ZURUECK)))
+        assertTrue(stepsFor(team, canWrite = false).isEmpty())
+    }
+
+    @Test
+    fun `shows a saved step until the phone reports something new`() {
+        val ready = AtemschutzWidgetTrupp("t1", "Trupp 1", TruppStatus.BEREIT)
+        val started = afterStep(ready, TeamStep.START, 50, 280)!!
+        val change = TeamChange("fc1", "t1", ready, started)
+        val shown = withChanges(teams(ready), "fc1", listOf(change))!!.trupps.single()
+        assertEquals(TruppStatus.IM_EINSATZ, shown.status)
+        assertEquals(280, shown.druck)
+        // The phone knows more by now, for example the time to retreat.
+        assertEquals(team, withChanges(teams(team), "fc1", listOf(change))!!.trupps.single())
+        assertEquals(ready, withChanges(teams(ready), "fc2", listOf(change))!!.trupps.single())
+        // Only recalculated, nothing has happened.
+        val paused = afterStep(team, TeamStep.PAUSE, 60, null)!!
+        val again = team.copy(vermutet = 200, fortschritt = 5)
+        assertEquals(60L, withChanges(teams(again), "fc1", listOf(TeamChange("fc1", "t1", team, paused)))!!.trupps.single().pausiertSeit)
+    }
+
+    @Test
+    fun `shows a new team without data of the phone and removes a finished one`() {
+        val created = AtemschutzWidgetTrupp("n1", "", TruppStatus.BEREIT)
+        val change = TeamChange("fc1", "n1", null, created)
+        assertEquals(listOf(created), withChanges(null, "fc1", listOf(change))!!.trupps)
+        assertEquals(listOf("t1", "n1"), withChanges(teams(team), "fc1", listOf(change))!!.trupps.map { it.id })
+        assertTrue(withChanges(teams(team), "fc1", listOf(TeamChange("fc1", "t1", team, null)))!!.trupps.isEmpty())
+        assertNull(withChanges(null, "fc1", emptyList()))
+    }
+
+    @Test
+    fun `turns the crown in steps and keeps the rest`() {
+        assertEquals(CrownTurn(0, 30f), turnCrown(0f, 30f))
+        assertEquals(CrownTurn(1, 12f), turnCrown(30f, 30f))
+        assertEquals(CrownTurn(-2, -4f), turnCrown(0f, -100f))
     }
 
     @Test

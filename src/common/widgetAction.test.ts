@@ -175,3 +175,12 @@ describe('parseWidgetActionRequest – Trupp anlegen', () => {
     expect(parseWidgetActionRequest({ ...anlegen, values: { mitglieder: [1] } })).toBeUndefined();
   });
 });
+
+describe('parseWidgetActionRequest – requests of the watch', () => {
+  it('accepts a quick team and a pause, but no unknown pause', () => {
+    const create = { ...valid, action: 'anlegen', targetId: '', values: { quick: true } };
+    expect(parseWidgetActionRequest(create)).toEqual(create);
+    expect(parseWidgetActionRequest({ ...valid, values: { pause: 'ende' } })?.values).toEqual({ pause: 'ende' });
+    expect(parseWidgetActionRequest({ ...valid, values: { pause: 'x' } })).toBeUndefined();
+  });
+});

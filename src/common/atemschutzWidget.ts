@@ -44,6 +44,8 @@ export interface AtemschutzWidgetTrupp {
    * `rueckzugAt` ohnehin aus.
    */
   pausiertSeit?: number;
+  /** First report of the arrival; the watch then no longer offers it. */
+  amZielSeit?: number;
   /** Ab hier gelb. Fehlt nach angetretenem Rückzug. */
   achtungAt?: number;
   /** Ab hier rot. Fehlt nach angetretenem Rückzug. */
@@ -138,6 +140,7 @@ function toWidgetTrupp(
   const rueckzugAt = ms(stand.rueckzugZeit);
   const rueckzugSeit = ms(stand.rueckzugSeit);
   const pausiertSeit = ms(stand.pausiertSeit);
+  const amZielSeit = ms(sortierteAbfragen(trupp).find((a) => a.amZiel)?.zeitpunkt);
   const gemessen =
     druckAt !== undefined ? { druck: stand.letzterPunkt.druck, druckAt } : {};
   const vermutet = Math.round(stand.vermuteterDruck);
@@ -145,6 +148,7 @@ function toWidgetTrupp(
     return {
       ...base,
       ...(abmarschAt !== undefined ? { abmarschAt } : {}),
+      ...(amZielSeit !== undefined ? { amZielSeit } : {}),
       ...gemessen,
       vermutet,
       pausiertSeit,
@@ -155,6 +159,7 @@ function toWidgetTrupp(
   return {
     ...base,
     ...(abmarschAt !== undefined ? { abmarschAt } : {}),
+    ...(amZielSeit !== undefined ? { amZielSeit } : {}),
     ...gemessen,
     vermutet,
     barProMin: Math.round(stand.verbrauch.barProMin * 100) / 100,

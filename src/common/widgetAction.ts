@@ -6,6 +6,7 @@ export const ATEMSCHUTZ_WIDGET_ACTIONS = [
   'rueckkehr',
   'bereit',
   'anlegen',
+  'beenden',
 ] as const;
 export type AtemschutzWidgetAction = (typeof ATEMSCHUTZ_WIDGET_ACTIONS)[number];
 
@@ -42,6 +43,8 @@ export interface WidgetActionValues {
   druck?: number;
   amZiel?: boolean;
   rueckzug?: boolean;
+  /** Breathing air is off (`start`) or on again (`ende`), sent by the watch. */
+  pause?: 'start' | 'ende';
   bemerkung?: string;
   auftrag?: string;
   einsatzziel?: string;
@@ -62,6 +65,11 @@ export interface WidgetActionValues {
   feuerwehr?: string;
   mitglieder?: string[];
   entsendetAn?: string;
+  /**
+   * `anlegen` by the watch: a team without names, called "Trupp 1", "Trupp 2" …
+   * The request id becomes the document id (docs/wear-os.md).
+   */
+  quick?: boolean;
 }
 
 export interface WidgetActionRequest {
@@ -89,7 +97,7 @@ const STRING_VALUES = [
   'feuerwehr',
   'entsendetAn',
 ] as const;
-const BOOLEAN_VALUES = ['amZiel', 'rueckzug'] as const;
+const BOOLEAN_VALUES = ['amZiel', 'rueckzug', 'quick'] as const;
 
 function isSafeId(value: unknown): value is string {
   return (
@@ -126,6 +134,11 @@ export function parseWidgetActionRequest(raw: unknown): WidgetActionRequest | un
   }
   for (const key of BOOLEAN_VALUES) {
     if (typeof source[key] === 'boolean') values[key] = source[key] as boolean;
+  }
+  if (source.pause === 'start' || source.pause === 'ende') {
+    values.pause = source.pause;
+  } else if (source.pause !== undefined) {
+    return undefined;
   }
   if (source.vehicleId === '' || isSafeId(source.vehicleId)) {
     values.vehicleId = source.vehicleId as string;

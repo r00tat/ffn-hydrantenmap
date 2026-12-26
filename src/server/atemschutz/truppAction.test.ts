@@ -28,6 +28,7 @@ vi.mock('../firebase/admin', () => {
       collection: (name: string) => collection(`${path}/${id}/${name}`),
       get: async () => snap(`${path}/${id}`),
     }),
+    path,
     where: (_field: string, _op: string, key: string) => ({ path, key }),
   });
   return {
@@ -36,10 +37,10 @@ vi.mock('../firebase/admin', () => {
       runTransaction: (run: (tx: unknown) => unknown) =>
         run({
           get: async (ref: { path: string; key?: string }) =>
-            ref.key
+            ref.key || ref.path.endsWith('atemschutzTrupp')
               ? {
                   docs: [...docs]
-                    .filter(([p, d]) => p.startsWith(`${ref.path}/`) && d.truppKey === ref.key)
+                    .filter(([p, d]) => p.startsWith(`${ref.path}/`) && (!ref.key || d.truppKey === ref.key))
                     .map(([p]) => snap(p)),
                 }
               : snap(ref.path),
@@ -113,6 +114,20 @@ describe('planTruppAction', () => {
     ).toEqual({ diary: [] });
   });
 
+  it('records a pause without a diary entry, like the page', () => {
+    const plan = planned(request('druckabfrage', { pause: 'start' }));
+    expect(plan.report).toMatchObject({ pause: 'start' });
+    expect(plan.diary).toEqual([]);
+  });
+
+  it('ends the monitoring of a team that is not deployed', () => {
+    const now = '2026-12-24T10:00:05.000Z';
+    expect(planned(request('beenden'), { status: 'zurueck' }).patch).toEqual({ ueberwachungBis: now });
+    expect(planned(request('beenden'), { status: 'bereit' }).patch).toEqual({ status: 'abgemeldet' });
+    expect(planned(request('beenden'), { status: 'abgemeldet' })).toEqual({ diary: [] });
+    expect(() => planned(request('beenden'))).toThrow('Aktion passt nicht zum Status');
+  });
+
   it('rejects what does not fit the status or is implausible', () => {
     expect(() => planned(request('abmarsch'))).toThrow('Aktion passt nicht zum Status');
     expect(() => planned(request('druckabfrage', { druck: 200 }), { status: 'zurueck' })).toThrow(
@@ -174,6 +189,22 @@ describe('runTruppAction', () => {
     expect(inCollection('atemschutzTrupp')).toContainEqual(
       expect.objectContaining({ status: 'zugeteilt', laufendeNummer: 2, truppKey: 'k1' }),
     );
+  });
+
+  it('creates a numbered team without names once per request', async () => {
+    const create = { ...request('anlegen', { quick: true }), id: 'w1', targetId: '' };
+    await expect(runTruppAction(create, user)).resolves.toContain('Trupp 2 angelegt');
+    await expect(runTruppAction(create, user)).resolves.toContain('Trupp 2 angelegt');
+    expect(inCollection('atemschutzTrupp')).toHaveLength(2);
+    expect(docs.get('call/fc1/atemschutzTrupp/w1')).toMatchObject({
+      truppName: 'Trupp 2',
+      feuerwehr: '',
+      mitglieder: [],
+      status: 'bereit',
+      ueberwachungUids: ['uid1'],
+      createdBy: 'uid1',
+    });
+    expect(push).toHaveBeenCalledWith('fc1');
   });
 
   it('rejects an outdated and an unknown team', async () => {

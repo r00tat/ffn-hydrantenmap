@@ -82,6 +82,7 @@ class StatusComplication : SuspendingComplicationDataSourceService() {
 abstract class ShortcutComplication(
     private val icon: Int,
     private val label: Int,
+    private val shortLabel: Int,
     private val action: StartAction,
 ) : SuspendingComplicationDataSourceService() {
 
@@ -90,7 +91,7 @@ abstract class ShortcutComplication(
             MonochromaticImageComplicationData.Builder(image(icon), plain(getString(label)))
                 .setTapAction(action.pendingIntent(this)).build()
         // Watch faces with text slots only, limited to about seven characters.
-        ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(plain(getString(label).take(7).trim()), plain(getString(label)))
+        ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(plain(getString(shortLabel).take(7).trim()), plain(getString(label)))
             .setMonochromaticImage(image(icon)).setTapAction(action.pendingIntent(this)).build()
         else -> null
     }
@@ -98,6 +99,8 @@ abstract class ShortcutComplication(
     override suspend fun onComplicationRequest(request: ComplicationRequest) = getPreviewData(request.complicationType)
 }
 
-class AssistantComplication : ShortcutComplication(R.drawable.ic_mic, R.string.assistant, StartAction.ASSISTANT)
+class AssistantComplication : ShortcutComplication(R.drawable.ic_mic, R.string.assistant, R.string.assistant, StartAction.ASSISTANT)
 
-class MarkerComplication : ShortcutComplication(R.drawable.ic_track, R.string.marker, StartAction.MARKER)
+class MarkerComplication : ShortcutComplication(R.drawable.ic_track, R.string.marker, R.string.marker, StartAction.MARKER)
+
+class TeamsComplication : ShortcutComplication(R.drawable.ic_air, R.string.teams, R.string.teams_short, StartAction.TEAMS)

@@ -5985,7 +5985,8 @@
       "leereMeldung": "The report needs a pressure, “at target”, “retreat” or a remark.",
       "readOnly": "Read-only access to this operation.",
       "anlegen": "{trupp} created",
-      "anlegenInvalid": "Fire brigade and at least one name are required."
+      "anlegenInvalid": "Fire brigade and at least one name are required.",
+      "beenden": "End of monitoring {trupp}"
     },
     "zusagen": {
       "assign": "Assignment {name}",

@@ -30,6 +30,8 @@ const actions = {
   rueckkehr: vi.fn(),
   bereitZumAbmarsch: vi.fn(),
   anlegen: vi.fn(),
+  createQuick: vi.fn(),
+  anSammelplatz: vi.fn(),
 };
 vi.mock('./useTruppActions', async () => {
   class TransitionError extends Error {
@@ -110,6 +112,36 @@ describe('useAtemschutzWidgetAction', () => {
       entsendetAn: 'TLF',
     });
     expect(out.label).toContain('Trupp 3');
+  });
+
+  it('creates a team of the watch once, even if the server was faster', async () => {
+    const create = request({ id: 'w1', action: 'anlegen', targetId: '', values: { quick: true } });
+    getDocs.mockResolvedValue({ docs: [{ id: 't1', data: () => trupp }] });
+    actions.createQuick.mockResolvedValue('Trupp 2');
+    const { result } = setup();
+    expect((await result.current(create)).label).toBe('Trupp 2 angelegt');
+    expect(actions.createQuick).toHaveBeenCalledWith('w1', [expect.objectContaining({ id: 't1' })]);
+
+    getDocs.mockResolvedValue({
+      docs: [{ id: 'w1', data: () => ({ ...trupp, feuerwehr: '', truppName: 'Trupp 2' }) }],
+    });
+    expect((await result.current(create)).label).toBe('Trupp 2 angelegt');
+    expect(actions.createQuick).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes a pause on and ends the monitoring depending on the status', async () => {
+    const { result } = setup();
+    await result.current(request({ values: { zeitpunkt, pause: 'start' } }));
+    expect(actions.druckabfrage).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 't1' }),
+      expect.objectContaining({ pause: 'start', tagebuch: false }),
+    );
+    getDoc.mockResolvedValue(snapOf({ ...trupp, status: 'bereit' }));
+    await result.current(request({ action: 'beenden' }));
+    expect(actions.rueckkehr).toHaveBeenCalledWith(expect.anything(), { status: 'abgemeldet' });
+    getDoc.mockResolvedValue(snapOf({ ...trupp, status: 'zurueck' }));
+    await result.current(request({ action: 'beenden' }));
+    expect(actions.anSammelplatz).toHaveBeenCalled();
   });
 
   it('verlangt beim Anlegen Feuerwehr und mindestens einen Namen', async () => {

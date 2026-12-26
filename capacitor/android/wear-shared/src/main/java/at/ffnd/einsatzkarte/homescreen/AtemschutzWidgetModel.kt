@@ -27,6 +27,10 @@ data class AtemschutzWidgetTrupp(
     val rueckzugAt: Long? = null,
     /** Angetretener Rückzug; dann gibt es keine Zeitpunkte für die Farbe. */
     val rueckzugSeit: Long? = null,
+    /** Running pause; only the watch shows it. */
+    val pausiertSeit: Long? = null,
+    /** First report of the arrival; only for the watch. */
+    val amZielSeit: Long? = null,
     val achtungAt: Long? = null,
     val kritischAt: Long? = null,
     /** Zum Zeitpunkt `generatedAt`. */
@@ -131,6 +135,8 @@ object AtemschutzWidgetModel {
             abmarschAt = long(row, "abmarschAt"),
             rueckzugAt = long(row, "rueckzugAt"),
             rueckzugSeit = long(row, "rueckzugSeit"),
+            pausiertSeit = long(row, "pausiertSeit"),
+            amZielSeit = long(row, "amZielSeit"),
             achtungAt = long(row, "achtungAt"),
             kritischAt = long(row, "kritischAt"),
             dringlichkeit = WidgetColor.fromWire(string(row, "dringlichkeit")),
