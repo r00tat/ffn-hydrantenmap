@@ -15,19 +15,22 @@ import at.ffnd.einsatzkarte.wearlink.WearState
 import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class WatchUiState(
     /** Last answer of the phone, possibly of an earlier start of the app. */
     val phone: WearState? = null,
     /** `null` until the phone has answered or failed to for the first time. */
     val reachable: Boolean? = null,
+    /** Only set while [reachable] is `false`. */
+    val connectionProblem: ConnectionProblem? = null,
     val pendingPoints: Int = 0,
     /** Result of the last button press. */
     val error: WearError? = null,
@@ -58,6 +61,14 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     private var exchanges = emptyList<AssistantRequest.Exchange>()
     private var exchangesFirecall: String? = null
 
+    private val retries = Channel<Unit>(Channel.CONFLATED)
+
+    /** Asks the phone at once and shows that something is happening. */
+    fun retryConnection() {
+        mutableState.update { it.copy(reachable = null, connectionProblem = null, error = null) }
+        retries.trySend(Unit)
+    }
+
     /** Runs while the app is visible. */
     suspend fun poll() {
         while (true) {
@@ -75,7 +86,7 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 app.files.pending()
             }
             mutableState.update { it.copy(pendingPoints = pending) }
-            delay(POLL_MS)
+            withTimeoutOrNull(POLL_MS) { retries.receive() }
         }
     }
 
@@ -167,8 +178,11 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         attempt()
     }
 
-    private fun onAnswer(answer: WearState?) {
-        mutableState.update { it.copy(phone = answer ?: it.phone?.offline(), reachable = answer != null) }
+    private suspend fun onAnswer(answer: WearState?) {
+        val problem = if (answer == null) app.phone.diagnose() else null
+        mutableState.update {
+            it.copy(phone = answer ?: it.phone?.offline(), reachable = answer != null, connectionProblem = problem)
+        }
         // Allows starting a track later without the phone.
         answer?.let(app::remember)
     }

@@ -42,12 +42,13 @@ export async function clearWearContext(): Promise<void> {
   }
 }
 
-export async function getWatchStatus(): Promise<WatchStatus> {
-  if (!available()) return { connected: false, installed: false };
+/** `null` where there is no watch app: browser, iOS and older app versions. */
+export async function getWatchStatus(): Promise<WatchStatus | null> {
+  if (!available()) return null;
   try {
     return await Wear.getWatchStatus();
   } catch {
-    // Phones without the Wear OS part of Google Play services.
+    // Phones on which no watch has been set up yet.
     return { connected: false, installed: false };
   }
 }

@@ -4,12 +4,54 @@ on:
   pull_request:
     paths:
       - "capacitor/**"
+      # iOS only, the Android app does not use these.
       - "!capacitor/ios/**"
+      - "!capacitor/build-ios.sh"
       - ".github/workflows/android-ci.yml"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # The path filter above looks at the whole pull request, so every push to it
+  # would build again, even one that only touches the web app. This job compares
+  # the content of the Android files with the last state that passed.
+  changes:
+    name: "Check for Android changes"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      key: ${{ steps.content.outputs.key }}
+      verified: ${{ steps.verified.outputs.cache-hit }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Hash the Android files
+        id: content
+        run: |
+          set -euo pipefail
+          HASH=$(git ls-files --stage -- capacitor .github/workflows/android-ci.yml \
+            ':!capacitor/ios' ':!capacitor/build-ios.sh' | sha256sum | cut -d' ' -f1)
+          echo "key=android-verified-${HASH}" >> "$GITHUB_OUTPUT"
+
+      - name: Look for a successful build of the same files
+        id: verified
+        uses: actions/cache/restore@v6
+        with:
+          path: .android-verified
+          key: ${{ steps.content.outputs.key }}
+          lookup-only: true
+
   build:
     name: "Build Android App"
+    needs: changes
+    if: needs.changes.outputs.verified != 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -47,3 +89,13 @@ jobs:
       - name: Unit tests
         working-directory: capacitor/android
         run: ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest
+
+      # Only reached when everything above passed.
+      - name: Remember the verified state
+        run: touch .android-verified
+
+      - name: Save the verified state
+        uses: actions/cache/save@v6
+        with:
+          path: .android-verified
+          key: ${{ needs.changes.outputs.key }}

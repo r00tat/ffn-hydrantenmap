@@ -6224,8 +6224,14 @@
     "title": "Watch",
     "description": "With the Einsatzkarte on your watch you see the operation and measured values and control the recording from your wrist.",
     "install": "Install on watch",
-    "installed": "The Einsatzkarte is installed on your watch.",
+    "installed": "The Einsatzkarte is installed on your watch and connected.",
     "continueOnWatch": "The Play Store opens on your watch. Tap “Install” there.",
-    "openFailed": "The Play Store could not be opened on the watch."
+    "openFailed": "The Play Store could not be opened on the watch.",
+    "noWatch": "No connected watch found.",
+    "noWatchSteps": "You need a watch with Wear OS 3 or later. Pair it with this phone in the app of the watch manufacturer, turn on Bluetooth and keep it close. Then check again.",
+    "installSteps": "Tap “Install on watch” and then “Install” in the Play Store on the watch. The same Google account must be active on the watch.",
+    "installedSteps": "Open an operation here and then the Einsatzkarte on the watch. The operation appears there after a few seconds.",
+    "checkAgain": "Check again",
+    "checking": "Looking for the watch …"
   }
 }

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -36,6 +38,8 @@ import java.text.NumberFormat
 
 /** Everything the screens can trigger. */
 interface WatchActions {
+    fun retryConnection()
+    fun openStoreOnPhone()
     fun start(mode: RecordingMode)
     fun execute(command: WearCommand)
     fun pauseTrack(paused: Boolean)
@@ -69,33 +73,43 @@ fun WatchScreens(
     actions: WatchActions,
 ) {
     val nav = rememberSwipeDismissableNavController()
+    // The host keeps the destinations of its first composition. Plain
+    // parameters would stay at the values from the start of the app.
+    val currentState by rememberUpdatedState(state)
+    val currentTrack by rememberUpdatedState(track)
+    val currentWarnings by rememberUpdatedState(warnings)
+    val currentProblem by rememberUpdatedState(problem)
+    val currentActions by rememberUpdatedState(actions)
     MaterialTheme {
         AppScaffold {
             SwipeDismissableNavHost(nav, startDestination = Routes.HOME) {
                 composable(Routes.HOME) {
                     HomeScreen(
-                        state, track, problem, actions,
+                        currentState, currentTrack, currentProblem, currentActions,
                         onMarker = { nav.navigate(Routes.MARKER) },
                         onTeams = { nav.navigate(Routes.TEAMS) },
                     )
                 }
-                composable(Routes.MARKER) { MarkerScreen(problem, actions) }
+                composable(Routes.MARKER) { MarkerScreen(currentProblem, currentActions) }
                 composable(Routes.OUTCOME) {
-                    state.outcome?.let { OutcomeScreen(it, actions, onDone = { nav.popBackStack() }) }
+                    currentState.outcome?.let { OutcomeScreen(it, currentActions, onDone = { nav.popBackStack() }) }
                 }
                 composable(Routes.TEAMS) {
-                    TeamsScreen(state, warnings, problem, actions, onTeam = { nav.navigate("team/${Uri.encode(it)}") })
+                    TeamsScreen(
+                        currentState, currentWarnings, currentProblem, currentActions,
+                        onTeam = { nav.navigate("team/${Uri.encode(it)}") },
+                    )
                 }
                 composable(Routes.TEAM) { entry ->
                     val id = entry.arguments?.getString("id").orEmpty()
-                    TeamScreen(state, id, onAction = { nav.navigate("team/${Uri.encode(id)}/${it.wire}") })
+                    TeamScreen(currentState, id, onAction = { nav.navigate("team/${Uri.encode(id)}/${it.wire}") })
                 }
                 composable(Routes.TEAM_ACTION) { entry ->
                     TeamActionScreen(
-                        state,
+                        currentState,
                         entry.arguments?.getString("id").orEmpty(),
                         TruppAction.fromWire(entry.arguments?.getString("action")),
-                        actions,
+                        currentActions,
                     )
                 }
             }
@@ -151,7 +165,10 @@ private fun HomeScreen(
     val phone = state.phone
     WatchList {
         item { Title(state) }
-        if (state.reachable == false) item { Hint(stringResource(R.string.no_phone)) }
+        // Without a firecall the title says so already.
+        if (phone?.firecall != null && state.reachable != true) {
+            item { Hint(stringResource(if (state.reachable == null) R.string.loading else R.string.no_phone)) }
+        }
         (state.error ?: phone?.error)?.let { error ->
             item { Hint(stringResource(errorText(error)), isError = true) }
         }
@@ -175,6 +192,14 @@ private fun HomeScreen(
                 onPause = { actions.execute(if (it) WearCommand.PAUSE else WearCommand.RESUME) },
                 onStop = { actions.execute(WearCommand.STOP) },
             )
+        }
+        // Below the controls: a running recording must stay within reach.
+        setupHelp(state)?.let { help ->
+            item { Hint(stringResource(help.text)) }
+            if (help.opensStore) {
+                item { WideButton(stringResource(R.string.open_store_on_phone)) { actions.openStoreOnPhone() } }
+            }
+            item { WideButton(stringResource(R.string.retry_connection)) { actions.retryConnection() } }
         }
         if (phone?.firecall != null && phone.canWrite && phone.signedIn) {
             item { WideButton(stringResource(R.string.assistant)) { actions.askAssistant() } }
@@ -259,7 +284,13 @@ private fun Title(state: WatchUiState) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Text(
             text = firecall?.name
-                ?: stringResource(if (state.reachable == null) R.string.loading else R.string.no_firecall),
+                ?: stringResource(
+                    when (state.reachable) {
+                        null -> R.string.loading
+                        false -> R.string.no_phone
+                        true -> R.string.no_firecall
+                    },
+                ),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             maxLines = 3,

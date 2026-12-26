@@ -5,7 +5,9 @@ on:
     branches: [ main ]
     paths:
       - "capacitor/**"
+      # iOS only, the Android app does not use these.
       - "!capacitor/ios/**"
+      - "!capacitor/build-ios.sh"
       - ".github/workflows/android-release.yml"
   release:
     types: [ published ]
@@ -26,8 +28,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Most releases only change the web app, which the Android app loads from the
+  # server. Those need no new build. A manual run always builds.
+  changes:
+    name: "Check for Android changes"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # for git describe
+
+      - name: Compare with the previous release
+        id: compare
+        run: |
+          set -euo pipefail
+          CHANGED=true
+          if [[ "${GITHUB_EVENT_NAME}" == "release" ]]; then
+            PREVIOUS=$(git describe --tags --abbrev=0 --match='v*' "${GITHUB_SHA}^")
+            # With this workflow: a fix here is often about an upload that failed.
+            if git diff --quiet "${PREVIOUS}" "${GITHUB_SHA}" -- capacitor \
+              .github/workflows/android-release.yml \
+              ':!capacitor/ios' ':!capacitor/build-ios.sh'; then
+              CHANGED=false
+              echo "No Android changes since ${PREVIOUS}, no new build." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "changed=${CHANGED}" | tee -a "$GITHUB_OUTPUT"
+
   release:
     name: "Build & Publish AAB"
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
     runs-on: ubuntu-latest
     permissions:
       id-token: write # WIF
@@ -104,6 +142,8 @@ jobs:
             fi
             LATEST_TAG=$(git describe --tags --abbrev=0 --match='v*')
             VERSION_NAME="${LATEST_TAG#v}-alpha${ALPHA}"
+            # A manual run on a tag repeats a release and keeps its version.
+            if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then VERSION_NAME="${GITHUB_REF_NAME#v}"; fi
             if [[ "${PROMOTE_TO_PRODUCTION}" == "true" ]]; then
               TRACKS="internal production"
             else

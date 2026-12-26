@@ -28,6 +28,18 @@ die Commit-Betreffs seit dem letzten Tag als Stichpunkte; `chore`, `ci`, `docs`,
 `test`, `style`, `build` und `refactor` bleiben weg. Gebaut wird der Text von
 [`buildPlayReleaseNotes`](../src/server/play/releaseNotes.ts).
 
+Die Android-App wird nur neu gebaut und veröffentlicht, wenn sie sich seit dem
+vorigen Release geändert hat. Als Änderung zählt alles unter `capacitor/` außer
+`capacitor/ios/` und `capacitor/build-ios.sh`, dazu der Workflow selbst. Reine
+Web-Änderungen lädt die App vom Server; im Play Store bleiben dann die bisherige
+Version und ihr Text. Im PR gilt dasselbe je Push: Lief
+[android-ci.yml](../.github/workflows/android-ci.yml) mit demselben Stand schon
+durch, wird der Build übersprungen.
+
+Schlug der Android-Build eines Releases fehl, holt man ihn mit dessen Version nach,
+weil das nächste Release nur mit diesem Tag vergleicht:
+`gh workflow run android-release.yml --ref v3.4.0 -f alpha=0 -f promote_to_production=true`.
+
 Die iOS-App geht mit demselben Tag an TestFlight, sofern sie sich seit dem vorigen
 Release geändert hat; den
 Store-Text und die Freigabe macht man in App Store Connect

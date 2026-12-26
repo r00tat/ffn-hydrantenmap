@@ -21,6 +21,7 @@ import kotlinx.coroutines.withTimeout
 class PhoneClient(context: Context) {
     private val messages = Wearable.getMessageClient(context)
     private val capabilities = Wearable.getCapabilityClient(context)
+    private val nodes = Wearable.getNodeClient(context)
 
     suspend fun state(): WearState? = request(WearPaths.STATE, ByteArray(0))?.let(WearState::parse)
 
@@ -48,12 +49,32 @@ class PhoneClient(context: Context) {
         return null
     }
 
+    /** Why [state] got no answer. */
+    suspend fun diagnose(): ConnectionProblem = try {
+        withTimeout(DIAGNOSE_TIMEOUT_MS) {
+            when {
+                nodes.connectedNodes.await().isEmpty() -> ConnectionProblem.NO_PHONE
+                phoneApps().isEmpty() -> ConnectionProblem.NO_APP
+                else -> ConnectionProblem.NO_ANSWER
+            }
+        }
+    } catch (e: TimeoutCancellationException) {
+        ConnectionProblem.NO_ANSWER
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("PhoneClient", "looking for the phone failed", e)
+        ConnectionProblem.NO_PHONE
+    }
+
+    private suspend fun phoneApps() = capabilities
+        .getCapability(WearPaths.CAPABILITY_PHONE, CapabilityClient.FILTER_REACHABLE)
+        .await().nodes
+
     private suspend fun request(path: String, data: ByteArray): ByteArray? = try {
         withTimeout(TIMEOUT_MS) {
-            val nodes = capabilities
-                .getCapability(WearPaths.CAPABILITY_PHONE, CapabilityClient.FILTER_REACHABLE)
-                .await().nodes
-            val phone = nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull()
+            val apps = phoneApps()
+            val phone = apps.firstOrNull { it.isNearby } ?: apps.firstOrNull()
             phone?.let { messages.sendRequest(it.id, path, data).await() }
         }
     } catch (e: TimeoutCancellationException) {
@@ -68,6 +89,7 @@ class PhoneClient(context: Context) {
     private companion object {
         /** Leaves time to start the process on the phone. */
         const val TIMEOUT_MS = 8_000L
+        const val DIAGNOSE_TIMEOUT_MS = 3_000L
 
         /** Longer than the phone waits for the server. */
         const val ACTION_TIMEOUT_MS = 80_000L

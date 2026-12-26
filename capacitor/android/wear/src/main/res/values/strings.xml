@@ -89,4 +89,13 @@
     <string name="error_other_firecall">Am Handy ist ein anderer Einsatz gewählt</string>
     <string name="error_no_network">Das Handy erreicht den Server nicht</string>
     <string name="error_not_allowed">Dafür fehlt die Berechtigung</string>
+    <string name="help_connect_phone">Schalte am Handy Bluetooth ein und halte es in die Nähe der Uhr.</string>
+    <string name="help_install_app">Am Handy fehlt die Einsatzkarte, oder sie ist zu alt. Installiere oder aktualisiere sie dort.</string>
+    <string name="help_open_app">Öffne die Einsatzkarte am Handy und versuche es erneut.</string>
+    <string name="help_sign_in">Öffne die Einsatzkarte am Handy und melde dich dort mit Google an.</string>
+    <string name="help_select_firecall">Öffne am Handy in der Einsatzkarte einen Einsatz. Er erscheint dann hier.</string>
+    <string name="retry_connection">Erneut versuchen</string>
+    <string name="open_store_on_phone">Play Store am Handy öffnen</string>
+    <string name="continue_on_phone">Mach am Handy weiter</string>
+    <string name="store_failed">Der Play Store ließ sich am Handy nicht öffnen</string>
 </resources>
