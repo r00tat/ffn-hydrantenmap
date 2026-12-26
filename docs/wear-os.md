@@ -166,8 +166,16 @@ Alle starten `MainActivity` mit dem Extra `start` (`StartAction`).
 
 Es gibt **einen** Eintrag im Play Store. Die Uhr bekommt die App nicht
 automatisch mit: Der Knopf „Auf der Uhr installieren" im Profil öffnet den Play
-Store auf der Uhr, dort tippt man auf „Installieren". Der Knopf erscheint nur bei
-einer verbundenen Uhr.
+Store auf der Uhr, dort tippt man auf „Installieren". Der Abschnitt „Uhr" im
+Profil der Android-App nennt je nach Stand den nächsten Schritt (keine Uhr, App
+fehlt, verbunden) und prüft beim Zurückkehren in die App oder über „Erneut
+prüfen" neu.
+
+Die Uhr erklärt ebenso, was fehlt (`setupHelp`): kein Handy in Reichweite, App am
+Handy fehlt oder ist zu alt, keine Antwort, nicht angemeldet, kein Einsatz. „Erneut
+versuchen" fragt sofort, sonst geschieht das alle 2 s. Fehlt die App am Handy,
+öffnet ein Knopf dort den Play Store. Ob sie fehlt, erkennt die Uhr an der
+Capability `einsatzkarte_phone`.
 
 Lokal: `./gradlew :wear:assembleDebug` und das APK mit `adb` auf die Uhr. Beide
 Apps müssen mit demselben Schlüssel signiert sein, also beide Debug-Builds vom
@@ -176,9 +184,10 @@ selben Rechner.
 ## Veröffentlichen
 
 `android-release.yml` baut beide Pakete. Die Uhr-App lädt es nur hoch, wenn die
-Repository-Variable `WEAR_RELEASE_ENABLED` auf `true` steht. Dann geht sie bei
-jedem Push auf main in den internen Test und **mit jedem GitHub-Release auch in
-die Produktion**.
+Repository-Variable `WEAR_RELEASE_ENABLED` auf `true` steht. Dann geht sie bei einem
+Push auf main in den internen Test und **mit dem nächsten GitHub-Release auch in
+die Produktion**, jeweils nur bei Änderungen unter `capacitor/`
+([releases.md](releases.md)).
 
 Wear OS lässt sich in der Play Console erst aktivieren, wenn ein Uhr-Paket in
 einem Testkanal liegt. Das erste Paket wird deshalb von Hand hochgeladen:
