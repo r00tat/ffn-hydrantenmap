@@ -98,4 +98,6 @@
     <string name="open_store_on_phone">Play Store am Handy öffnen</string>
     <string name="continue_on_phone">Mach am Handy weiter</string>
     <string name="store_failed">Der Play Store ließ sich am Handy nicht öffnen</string>
+    <string name="help_no_team_data">Noch keine Daten. Öffne die Einsatzkarte am Handy.</string>
+    <string name="help_create_team">Noch keine Trupps. Lege am Handy unter Atemschutz einen an.</string>
 </resources>

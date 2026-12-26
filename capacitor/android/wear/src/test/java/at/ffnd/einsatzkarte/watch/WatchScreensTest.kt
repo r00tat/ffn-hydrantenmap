@@ -63,6 +63,20 @@ class WatchScreensTest {
     }
 
     @Test
+    fun `offers the teams without a team and says how to get one`() {
+        show()
+        val firecall = WearFirecall("fc1", "B2")
+        state = WatchUiState(WearState(firecall, signedIn = true), reachable = true)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Breathing apparatus"))
+        compose.onNodeWithText("Breathing apparatus").performClick()
+        compose.onNodeWithText("No data yet. Open the Einsatzkarte on your phone.").assertExists()
+
+        val teams = """{"firecallId":"fc1","firecallName":"B2","generatedAt":1,"canWrite":true,"trupps":[]}"""
+        state = WatchUiState(WearState(firecall, signedIn = true, atemschutz = teams), reachable = true)
+        compose.onNodeWithText("No teams yet. Create one on your phone under breathing apparatus.").assertExists()
+    }
+
+    @Test
     fun `shows the result of an action on the screen it has opened`() {
         show()
         val outcome = Outcome("o1", isAssistant = false, text = "Fire out", retry = {})

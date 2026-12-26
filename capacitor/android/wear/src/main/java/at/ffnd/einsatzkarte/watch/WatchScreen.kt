@@ -173,7 +173,9 @@ private fun HomeScreen(
             item { Hint(stringResource(errorText(error)), isError = true) }
         }
         problem?.let { item { Hint(stringResource(it), isError = true) } }
-        if (phone?.teams?.trupps?.isNotEmpty() == true) item { TeamsButton(phone.teams, onTeams) }
+        val hasTeams = phone?.teams?.trupps?.isNotEmpty() == true
+        // Teams on a mission come first, the mere entry stands with the other functions.
+        if (hasTeams) item { TeamsButton(phone?.teams, onTeams) }
         phone?.radiacode?.let { item { Radiacode(it) } }
         phone?.gas?.let { item { Gas(it) } }
 
@@ -206,6 +208,7 @@ private fun HomeScreen(
             item { WideButton(stringResource(R.string.marker), onClick = onMarker) }
             item { WideButton(stringResource(R.string.diary)) { actions.dictateDiaryEntry() } }
         }
+        if (phone?.firecall != null && !hasTeams) item { TeamsButton(phone.teams, onTeams) }
         startable(phone, track).forEach { mode ->
             item { WideButton(stringResource(startText(mode)), enabled = !state.busy) { actions.start(mode) } }
         }

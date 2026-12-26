@@ -110,6 +110,9 @@ Die Uhr zeigt den Stand des Atemschutz-Widgets
 kommt, zählt eine Uhr, die in den letzten 30 Tagen gefragt hat, bei der
 Registrierung als Widget vom Typ `atemschutz` (`WidgetDevice.hasWatch`).
 
+Der Eintrag „Atemschutz" ist bei gewähltem Einsatz immer da. Ohne Trupps steht dort,
+dass man am Handy einen anlegt, ohne Stand vom Handy, dass man die App öffnet.
+
 - **Aktionen** (Abmarsch, Druckabfrage, Rückkehr, wieder bereit) gehen als
   derselbe Auftrag wie vom Widget an die Web-Seite; das geht auch ohne Netz.
   Antwortet sie nicht binnen 4 s, führt der Server ihn aus

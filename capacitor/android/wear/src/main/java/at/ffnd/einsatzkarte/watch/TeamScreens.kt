@@ -86,7 +86,8 @@ fun TeamsScreen(
         item { Text(stringResource(R.string.teams), style = MaterialTheme.typography.titleMedium) }
         if (teams != null) item { AsOf(teams, now) }
         problem?.let { item { Hint(stringResource(it), isError = true) } }
-        if (teams?.trupps.isNullOrEmpty()) item { Hint(stringResource(R.string.no_teams)) }
+        if (teams == null) item { Hint(stringResource(R.string.help_no_team_data)) }
+        else if (teams.trupps.isEmpty()) item { Hint(stringResource(R.string.help_create_team)) }
         teams?.trupps?.forEach { team ->
             item {
                 FilledTonalButton(
