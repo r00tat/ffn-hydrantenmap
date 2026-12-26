@@ -1676,14 +1676,17 @@ export function quickTrupp(
 }
 
 /**
- * Ends the monitoring of a team that is not deployed, `undefined` if it is. A
- * returned one goes to the staging area as in the page, a waiting one leaves.
+ * Dismisses a team that is not deployed, `undefined` if it is. A returned one
+ * is handed to the staging area. So is one that was ready again or assigned but
+ * never went in: it still has to come back first (see `TRANSITIONS`).
  */
 export function endMonitoringPatch(
   trupp: Pick<AtemschutzTrupp, 'status'>,
   now: string,
-): Partial<AtemschutzTrupp> | undefined {
-  if (trupp.status === 'zurueck') return sammelplatzUebergabePatch({ jetzt: now });
+): TruppPatch | undefined {
+  if (trupp.status === 'zurueck' || trupp.status === 'zugeteilt') {
+    return { status: 'zurueck', ...sammelplatzUebergabePatch({ jetzt: now }) };
+  }
   return canTransition(trupp.status, 'abgemeldet') ? { status: 'abgemeldet' } : undefined;
 }
 

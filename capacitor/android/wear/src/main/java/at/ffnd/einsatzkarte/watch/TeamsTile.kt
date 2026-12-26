@@ -85,7 +85,7 @@ class TeamsTile : TileService() {
             return when {
                 team.status != TruppStatus.IM_EINSATZ -> context.getString(statusText(team.status))
                 team.rueckzugSeit != null -> context.getString(R.string.team_retreating)
-                team.pausiertSeit != null -> context.getString(R.string.paused)
+                team.pausiertSeit != null -> context.getString(R.string.action_pause)
                 retreatAt == null -> context.getString(R.string.team_inside)
                 now >= retreatAt -> context.getString(R.string.tile_overdue)
                 else -> context.getString(R.string.tile_retreat, DateFormat.getTimeFormat(context).format(Date(retreatAt)))

@@ -74,17 +74,17 @@ enum class TeamStep(val wire: String, val takesPressure: Boolean = true) {
 
 fun stepsFor(team: AtemschutzWidgetTrupp, canWrite: Boolean): List<TeamStep> = when {
     !canWrite -> emptyList()
-    team.status == TruppStatus.BEREIT -> listOf(TeamStep.START, TeamStep.END)
-    // Handed over by the staging area or provided again: it can only go in.
-    team.status == TruppStatus.ZUGETEILT -> listOf(TeamStep.START)
+    team.status == TruppStatus.BEREIT || team.status == TruppStatus.ZUGETEILT -> listOf(TeamStep.START, TeamStep.END)
     team.status == TruppStatus.ZURUECK -> listOf(TeamStep.READY, TeamStep.END)
     // The state says nothing about a pause during the retreat.
     team.rueckzugSeit != null -> listOf(TeamStep.REPORT, TeamStep.RETURN)
     else -> listOfNotNull(
+        // What ends the pause comes first.
+        TeamStep.RESUME.takeIf { team.pausiertSeit != null },
         TeamStep.REPORT,
         TeamStep.AT_TARGET.takeIf { team.amZielSeit == null },
         TeamStep.RETREAT,
-        if (team.pausiertSeit == null) TeamStep.PAUSE else TeamStep.RESUME,
+        TeamStep.PAUSE.takeIf { team.pausiertSeit == null },
         TeamStep.RETURN,
     )
 }

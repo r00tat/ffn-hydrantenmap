@@ -104,7 +104,7 @@
     <string name="confirm">Confirm</string>
     <string name="save_without_pressure">Without pressure</string>
     <string name="time_inside">%s deployed</string>
-    <string name="paused_for">Paused for %s</string>
+    <string name="paused_for">Pause for %s</string>
     <string name="teams_short">BA</string>
     <string name="teams_monitoring">Breathing apparatus monitoring</string>
     <string name="tile_overdue">Overdue!</string>

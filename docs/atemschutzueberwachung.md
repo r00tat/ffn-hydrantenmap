@@ -462,7 +462,7 @@ mit ihr.
 ### Statusknöpfe auf der Karte
 
 Im Einsatz stehen neben „Druckabfrage / Status" eigene Knöpfe mit Symbol:
-**Am Ziel** (Fahne), **Pause** bzw. **Fortsetzen** (Pause/Play), **Rückzug**
+**Ziel erreicht** (Fahne), **Pause** bzw. **Fortsetzen** (Pause/Play), **Rückmarsch**
 (Wende) und **Einsatz beenden** (Stopp); der Einsatzauftrag trägt das Play-Symbol. Am
 Funk zählt jeder Handgriff, und im Dialog verbargen sich Ankunft und Rückzug
 hinter einem Haken. Die Knöpfe öffnen denselben Dialog mit vorgewähltem
@@ -992,6 +992,29 @@ Ein schon gesetztes Ziel wird durch ein leeres Feld **nicht** gelöscht:
 als würde etwas nachgetragen, was schon passiert ist. Er schickt den Trupp aber
 wirklich in den Einsatz und startet die Zeitkontrolle, und genau das sagt er
 jetzt: **„In den Einsatz schicken"**.
+
+### Status, wie ihn der Benutzer sieht
+
+![Ablauf eines Trupps](../public/docs-assets/diagrams/atemschutz-ablauf-de.png)
+
+Seite, Handy-Widget und Uhr verwenden dieselben Wörter (`ueberwachung.status`), die
+nicht eins zu eins den gespeicherten Zuständen entsprechen:
+
+| Anzeige | `status` |
+| --- | --- |
+| Einsatzbereit | `bereit` oder `zugeteilt` |
+| Im Einsatz | `imEinsatz` |
+| Pause | `imEinsatz` mit offener Pause (`pausiertSeit`), kein eigener Zustand |
+| Einsatz beendet | `zurueck` |
+| Abgemeldet | `abgemeldet` |
+
+**Trupp abmelden** (`endMonitoringPatch`) geht aus jedem Zustand außer dem Einsatz. Ein
+`zugeteilt`er Trupp wird dabei `zurueck` und an den Sammelplatz übergeben, weil
+`zugeteilt` → `abgemeldet` nicht erlaubt ist. Der Sammelplatz behält seine eigenen
+Bezeichnungen, weil dort „zugeteilt" etwas anderes sagt als „bereit".
+
+Das Bild steht auch in der Hilfe (`/docs/atemschutz`). Quelle ist
+`docs/design/atemschutz-ablauf.html`, erzeugt mit `node scripts/renderAtemschutzAblauf.cjs`.
 
 ### Zugeteilt und bereit stehen zusammen
 

@@ -113,6 +113,8 @@ Registrierung als Widget vom Typ `atemschutz` (`WidgetDevice.hasWatch`).
 Der Eintrag „Atemschutz" ist bei gewähltem Einsatz immer da. Von dort geht der ganze
 Ablauf, auch **ohne Namen**:
 
+![Ablauf eines Trupps](../public/docs-assets/diagrams/atemschutz-ablauf-de.png)
+
 1. **Neuer Trupp**: ein Tipp, keine Eingabe. Er heißt „Trupp 1", „Trupp 2" … nach der
    höchsten Nummer im Einsatz (`nextTruppName`). Feuerwehr und Mitglieder bleiben leer
    und lassen sich auf der Seite nachtragen; ohne Feuerwehr lautet auch dort und im
@@ -126,7 +128,7 @@ Ablauf, auch **ohne Namen**:
    Trupp neu ausgerüstet hat, öffnet man ihn und tippt „Wieder einsatzbereit"; er
    steht dann als neue Zeile bei 2. „Trupp abmelden" übergibt ihn stattdessen wie auf
    der Seite an den Sammelplatz (`ueberwachungBis`); ein noch wartender Trupp wird
-   abgemeldet.
+   abgemeldet. Während einer **Pause** steht „Fortsetzen" an erster Stelle.
 
 Dazu gilt:
 

@@ -8,6 +8,10 @@ Dieses hier beschreibt, wie sie ineinandergreifen, und ist damit die Antwort
 auf die Frage, die aus keinem der beiden allein hervorgeht: *Wann geht ein
 Trupp unter Atemschutz?*
 
+So sieht ihn die taktische Einheit auf Seite, Handy-Widget und Uhr:
+
+![Ablauf eines Trupps](../public/docs-assets/diagrams/atemschutz-ablauf-de.png)
+
 ## Die drei Rollen
 
 **Der Atemschutzsammelplatz (ASSP)** stellt Trupps bereit, rüstet sie aus,

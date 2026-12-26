@@ -122,7 +122,10 @@ describe('planTruppAction', () => {
 
   it('ends the monitoring of a team that is not deployed', () => {
     const now = '2026-12-24T10:00:05.000Z';
-    expect(planned(request('beenden'), { status: 'zurueck' }).patch).toEqual({ ueberwachungBis: now });
+    expect(planned(request('beenden'), { status: 'zurueck' }).patch).toEqual({
+      status: 'zurueck',
+      ueberwachungBis: now,
+    });
     expect(planned(request('beenden'), { status: 'bereit' }).patch).toEqual({ status: 'abgemeldet' });
     expect(planned(request('beenden'), { status: 'abgemeldet' })).toEqual({ diary: [] });
     expect(() => planned(request('beenden'))).toThrow('Aktion passt nicht zum Status');

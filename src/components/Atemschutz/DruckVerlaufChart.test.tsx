@@ -113,7 +113,7 @@ describe('DruckVerlaufChart', () => {
     );
     const marken = screen.getAllByTestId('marke').map((x) => x.textContent);
     expect(marken).toContain('Ankunft');
-    expect(marken).toContain('Rückzug');
+    expect(marken).toContain('Rückmarsch');
     expect(marken).toContain('zurück');
   });
 

@@ -86,12 +86,13 @@ class TeamRulesTest {
     fun `offers what fits the state of the team`() {
         fun steps(t: AtemschutzWidgetTrupp) = stepsFor(t, canWrite = true)
         assertEquals(listOf(TeamStep.START, TeamStep.END), steps(team.copy(status = TruppStatus.BEREIT)))
+        assertEquals(listOf(TeamStep.START, TeamStep.END), steps(team.copy(status = TruppStatus.ZUGETEILT)))
         assertEquals(
             listOf(TeamStep.REPORT, TeamStep.AT_TARGET, TeamStep.RETREAT, TeamStep.PAUSE, TeamStep.RETURN),
             steps(team),
         )
         assertEquals(
-            listOf(TeamStep.REPORT, TeamStep.RETREAT, TeamStep.RESUME, TeamStep.RETURN),
+            listOf(TeamStep.RESUME, TeamStep.REPORT, TeamStep.RETREAT, TeamStep.RETURN),
             steps(team.copy(amZielSeit = 1, pausiertSeit = 2)),
         )
         assertEquals(listOf(TeamStep.REPORT, TeamStep.RETURN), steps(team.copy(rueckzugSeit = 1)))

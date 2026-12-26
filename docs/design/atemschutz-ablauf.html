@@ -1,0 +1,36 @@
+<!doctype html>
+<!--
+  Source of public/docs-assets/diagrams/atemschutz-ablauf-{de,en}.png, shown in
+  the help page and in docs/. Render with `node scripts/renderAtemschutzAblauf.cjs`.
+-->
+<html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#1c2430;width:880px;padding:28px;font:17px/1.35 "Noto Sans","DejaVu Sans",Arial,sans-serif}
+.wrap{position:relative;width:824px}
+.st{border:2.5px solid;border-radius:14px;padding:12px 16px;width:420px}.st b{font-size:21px}
+.n{display:inline-block;width:29px;height:29px;border-radius:50%;color:#fff;text-align:center;line-height:29px;font-weight:700;margin-right:8px}
+.d{color:#414b58;font-size:15.5px;margin-top:3px}
+.s1{border-color:#2563a8;background:#eef5fc}.s1 .n{background:#2563a8}
+.s2{border-color:#b3261e;background:#fdf0ef}.s2 .n{background:#b3261e}
+.s3{border-color:#00696f;background:#e9f6f6;position:absolute;left:560px;width:170px}.s3 .n{background:#00696f}
+.s4{border-color:#8a6100;background:#fdf6e3}.s4 .n{background:#8a6100}
+.s5{border-color:#68717d;background:#f2f3f5}.s5 .n{background:#68717d}
+.a{width:420px;height:66px;display:flex;align-items:center;justify-content:center;position:relative}
+.a:before{content:"";position:absolute;left:209px;top:0;bottom:9px;border-left:2.5px solid #414b58}
+.a:after{content:"";position:absolute;left:203px;bottom:0;border:7px solid transparent;border-top:10px solid #414b58;border-bottom:0}
+.k{background:#fff;border:1.5px solid #414b58;border-radius:18px;padding:4px 13px;font-weight:600;font-size:16px;z-index:1;white-space:nowrap}
+.f{position:absolute}ul{list-style:none;margin:9px 0 2px;padding:0}li{background:#fff;border:1px solid #d9b9b6;border-radius:8px;padding:5px 10px;margin-top:5px;font-size:15.5px}.st li b{font-size:15.5px}
+svg{position:absolute;left:0;top:0;overflow:visible}path{fill:none;stroke:#414b58;stroke-width:2.5}path.h{fill:#414b58;stroke:none}
+</style></head><body><div class="wrap" id="w"></div><script>
+const T={de:{neu:'+ Neuer Trupp',s1:'Einsatzbereit',d1:'Druck einstellen, 300 bar vorbelegt',start:'▶ Einsatz starten',s2:'Im Einsatz',d2:'Druck, Zeit im Einsatz, Restzeit, Warnungen',
+r:[['Druckabfrage','neuer Druck, neue Restzeit'],['Ziel erreicht','Ankunft mit Uhrzeit'],['Rückmarsch','keine Rückmarsch-Warnung mehr']],p:'Pause',pd:'Restzeit und Warnungen ruhen',on:'Pause',off:'Fortsetzen',
+stop:'■ Einsatz beenden',s4:'Einsatz beendet',d4:'Trupp rüstet sich neu aus',ab:'Trupp abmelden',s5:'Abgemeldet',d5:'Auch direkt aus „Einsatzbereit“ möglich',again:'Wieder<br>einsatzbereit'},
+en:{neu:'+ New team',s1:'Ready',d1:'Set the pressure, 300 bar by default',start:'▶ Start',s2:'Deployed',d2:'Pressure, time deployed, time left, warnings',
+r:[['Pressure report','new pressure, new time left'],['At target','arrival with its time'],['Retreat','no more retreat warnings']],p:'Pause',pd:'Time left and warnings rest',on:'Pause',off:'Resume',
+stop:'■ End deployment',s4:'Deployment ended',d4:'The team equips itself again',ab:'Dismiss team',s5:'Dismissed',d5:'Also possible directly from “Ready”',again:'Ready<br>again'}}[new URLSearchParams(location.search).get('lang')||'de'];
+const st=(c,n,b,d,x='')=>`<div class="st ${c}" id="${c}"><span class="n">${n}</span><b>${b}</b><div class="d">${d}</div>${x}</div>`,a=t=>`<div class="a"><span class="k">${t}</span></div>`,w=document.getElementById('w');
+w.innerHTML=a(T.neu)+st('s1',1,T.s1,T.d1)+a(T.start)+st('s2',2,T.s2,T.d2,'<ul>'+T.r.map(([b,d])=>`<li><b>${b}</b>: ${d}</li>`).join('')+'</ul>')+a(T.stop)+st('s4',4,T.s4,T.d4)+a(T.ab)+st('s5',5,T.s5,T.d5)+st('s3',3,T.p,T.pd)+`<svg id="v"></svg><span class="k f" id="on">${T.on}</span><span class="k f" id="off">${T.off}</span><span class="k f" id="ag" style="text-align:center">${T.again}</span>`;
+const e=i=>document.getElementById(i),mid=i=>e(i).offsetTop+e(i).offsetHeight/2,m=mid('s2'),p=e('s3'),X=785;p.style.top=m-p.offsetHeight/2+'px';
+const y1=m-30,y2=m+30,a1=mid('s1'),a4=mid('s4');
+e('v').innerHTML=`<path d="M421 ${y1}H550"/><path class="h" d="M559 ${y1}l-11-7v14z"/><path d="M559 ${y2}H432"/><path class="h" d="M421 ${y2}l11-7v14z"/><path d="M421 ${a4}H${X}V${a1}H432"/><path class="h" d="M421 ${a1}l11-7v14z"/>`;
+const put=(i,x,y)=>{e(i).style.left=x-e(i).offsetWidth/2+'px';e(i).style.top=y-e(i).offsetHeight/2+'px'};put('on',488,y1-22);put('off',488,y2+23);put('ag',690,a4);
+</script></body></html>

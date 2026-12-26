@@ -670,14 +670,14 @@
       "abmarschZeit": "Departure (connecting the air supply)",
       "druckabfrageTitle": "Pressure check / status",
       "meldungBearbeitenTitle": "Edit report",
-      "amZielTitle": "Arrived at the target",
-      "rueckzugTitle": "Withdrawal started",
+      "amZielTitle": "At target",
+      "rueckzugTitle": "Retreat started",
       "pauseStartTitle": "Pause – demand valve disconnected",
       "pauseEndeTitle": "End pause – demand valve connected",
       "pauseStartHint": "No air is used during the pause: pressure and deadlines stand still, warnings are suspended. Withdrawal and the thirds shift by the length of the pause.",
       "pauseEndeHint": "Breathing time runs again from now; warnings are rescheduled with the shifted times.",
       "druckVermutet": "Last estimated at about {druck} bar.",
-      "pausiertSeit": "Paused since {zeit}",
+      "pausiertSeit": "Pause since {zeit}",
       "abmarschBearbeitenTitle": "Edit departure",
       "rueckkehrBearbeitenTitle": "Edit return",
       "zeileBearbeiten": "Edit row",
@@ -697,17 +697,17 @@
       "amZielHint": "Only the pressure on arrival allows the turn-around pressure to be derived from twice the inbound pressure drop. Leave unchecked for an ordinary interim check.",
       "amZielFehltHinweis": "No arrival at the target has been recorded for this team yet. Until then the low pressure warning at 55 bar is the withdrawal point.",
       "amZielKurz": "arrival",
-      "rueckzug": "Team has started to withdraw",
+      "rueckzug": "Team has started its retreat",
       "rueckzugHint": "The “we are coming back” report. No further one-third or withdrawal warnings after it — only the reserve pressure is still watched.",
-      "rueckzugKurz": "Withdrawal",
-      "rueckzugSeit": "Withdrawal started",
+      "rueckzugKurz": "Retreat",
+      "rueckzugSeit": "Retreat started",
       "druckverlaufChart": "Pressure over time",
       "chart": {
         "drittel": "1/3",
         "zweiDrittel": "2/3",
         "ende": "calc. end",
         "ziel": "arrival",
-        "rueckzugAn": "withdrawal",
+        "rueckzugAn": "retreat",
         "zurueck": "back",
         "jetzt": "now",
         "gemessen": "measured",
@@ -754,10 +754,17 @@
       "geraetPerson": "Worn by",
       "geraetPersonKeine": "unassigned",
       "geraetePersonHint": "Assigning equipment to a person is usually done on return.",
+      "status": {
+        "bereit": "Ready",
+        "zugeteilt": "Ready",
+        "imEinsatz": "Deployed",
+        "zurueck": "Deployment ended",
+        "abgemeldet": "Dismissed"
+      },
       "sections": {
-        "imEinsatz": "Under breathing apparatus",
-        "bereit": "Ready to depart",
-        "zurueck": "Returned"
+        "imEinsatz": "Deployed",
+        "bereit": "Ready",
+        "zurueck": "Deployment ended"
       },
       "empty": {
         "imEinsatz": "No team under breathing apparatus.",
@@ -783,7 +790,8 @@
         "amZiel": "At target",
         "pause": "Pause",
         "fortsetzen": "Resume",
-        "rueckzug": "Withdraw"
+        "rueckzug": "Retreat",
+        "dismiss": "Dismiss team"
       },
       "errors": {
         "druckInvalid": "Pressure must be between 0 and 400 bar",
@@ -3227,7 +3235,8 @@
     "mcp": "MCP / Claude",
     "sybos": "Sybos transfer",
     "geraete": "Equipment & supplies",
-    "tastenkuerzel": "Keyboard shortcuts"
+    "tastenkuerzel": "Keyboard shortcuts",
+    "atemschutz": "Breathing apparatus"
   },
   "users": {
     "notMigrated": "{name} has not been migrated yet (old cost recovery flag); the groups were not changed. Run step 2 under “Permissions (migration)” first.",

@@ -27,7 +27,7 @@ data class AtemschutzWidgetTrupp(
     val rueckzugAt: Long? = null,
     /** Angetretener Rückzug; dann gibt es keine Zeitpunkte für die Farbe. */
     val rueckzugSeit: Long? = null,
-    /** Running pause; only the watch shows it. */
+    /** Running pause, a status of its own for the user. */
     val pausiertSeit: Long? = null,
     /** First report of the arrival; only for the watch. */
     val amZielSeit: Long? = null,

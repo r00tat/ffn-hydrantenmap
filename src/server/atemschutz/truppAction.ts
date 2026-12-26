@@ -77,7 +77,7 @@ export function planTruppAction(
   }
   const time = v.zeitpunkt ? new Date(v.zeitpunkt).toISOString() : now;
   const wrongStatus = () =>
-    reject(t('atemschutz.status', { status: tAtemschutz(`trupp.status.${trupp.status}`) }));
+    reject(t('atemschutz.status', { status: tAtemschutz(`ueberwachung.status.${trupp.status}`) }));
 
   switch (request.action) {
     case 'druckabfrage': {

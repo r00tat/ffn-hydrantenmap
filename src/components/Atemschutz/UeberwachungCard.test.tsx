@@ -50,6 +50,7 @@ interface RenderOptionen {
   canWrite?: boolean;
   istAktuell?: boolean;
   onBereitZumAbmarsch?: () => void;
+  onDismiss?: () => void;
   onAnSammelplatz?: () => void;
   onEditAbfrage?: (abfrage: Druckabfrage) => void;
   onEditEvent?: (event: 'abmarsch' | 'rueckkehr') => void;
@@ -64,6 +65,7 @@ function render(
     canWrite = true,
     istAktuell = true,
     onBereitZumAbmarsch = vi.fn(),
+    onDismiss = vi.fn(),
     onAnSammelplatz = vi.fn(),
     onEditAbfrage,
     onEditEvent,
@@ -84,6 +86,7 @@ function render(
       onGeraete={vi.fn()}
       onEinsatzauftrag={vi.fn()}
       onBereitZumAbmarsch={onBereitZumAbmarsch}
+      onDismiss={onDismiss}
       onRueckkehr={vi.fn()}
       onAnSammelplatz={onAnSammelplatz}
       onEditAbfrage={onEditAbfrage}
@@ -343,6 +346,14 @@ describe('UeberwachungCard mit zugeteilten Trupps', () => {
     expect(screen.getByText(/Keller Stiegenhaus links/)).toBeInTheDocument();
   });
 
+  it.each(['bereit', 'zugeteilt'] as const)('dismisses a waiting team (%s)', (status) => {
+    const onDismiss = vi.fn();
+    render(trupp({ status, abmarschZeit: undefined }), { onDismiss });
+    expect(screen.getByText('Einsatzbereit')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trupp abmelden' }));
+    expect(onDismiss).toHaveBeenCalled();
+  });
+
   it('makes a returned team ready first instead of sending it straight in', () => {
     const onBereitZumAbmarsch = vi.fn();
     render(trupp({ status: 'zurueck' }), { onBereitZumAbmarsch });
@@ -405,7 +416,7 @@ describe('UeberwachungCard: Ankunft und Rückzug sind Ereignisse', () => {
       { jetzt: nachAbmarsch(10) },
     );
     expect(
-      screen.getAllByText('Rückzug').filter((n) => n.tagName === 'P'),
+      screen.getAllByText('Rückmarsch').filter((n) => n.tagName === 'P'),
     ).toHaveLength(1);
   });
 
@@ -496,9 +507,9 @@ describe('UeberwachungCard: Statusknöpfe', () => {
   it('bietet im Einsatz Ankunft, Pause und Rückzug als eigene Knöpfe an', () => {
     const onEreignis = vi.fn();
     render(trupp(), { onEreignis });
-    fireEvent.click(screen.getByRole('button', { name: 'Am Ziel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ziel erreicht' }));
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Rückzug' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rückmarsch' }));
     expect(onEreignis.mock.calls.map((c) => c[0])).toEqual(['amZiel', 'pauseStart', 'rueckzug']);
   });
 
@@ -509,14 +520,16 @@ describe('UeberwachungCard: Statusknöpfe', () => {
       }),
       { jetzt: nachAbmarsch(9), onEreignis: vi.fn() },
     );
-    expect(screen.queryByRole('button', { name: 'Am Ziel' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Rückzug' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ziel erreicht' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Rückmarsch' })).toBeNull();
   });
 
   it('zeigt eine laufende Pause und bietet Fortsetzen an', () => {
     const onEreignis = vi.fn();
     render(trupp({ abfragen: [pause(5, 'start')] }), { jetzt: nachAbmarsch(9), onEreignis });
-    expect(screen.getByText(/Pausiert seit/)).toBeInTheDocument();
+    expect(screen.getByText(/Pause seit/)).toBeInTheDocument();
+    // A status of its own instead of "Im Einsatz".
+    expect(screen.queryByText('Im Einsatz')).toBeNull();
     // Die Pause steht auch im Verlauf.
     expect(screen.getAllByText('Pause').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
@@ -526,6 +539,6 @@ describe('UeberwachungCard: Statusknöpfe', () => {
 
   it('zeigt ohne Ereignis-Handler keine Statusknöpfe', () => {
     render(trupp());
-    expect(screen.queryByRole('button', { name: 'Am Ziel' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ziel erreicht' })).toBeNull();
   });
 });

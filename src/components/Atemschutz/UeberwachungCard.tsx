@@ -64,6 +64,8 @@ export interface UeberwachungCardProps {
   /** Erneut bereitstellen bei derselben Einheit — ohne Abmarsch. */
   onBereitZumAbmarsch: () => void;
   onRueckkehr: () => void;
+  /** Dismisses a team that waits for its order. */
+  onDismiss: () => void;
   /**
    * Statusknöpfe im Einsatz: Ankunft, Pause/Fortsetzen und Rückzug öffnen die
    * Druckabfrage mit vorgewähltem Ereignis. Ohne Handler entfallen sie.
@@ -112,6 +114,7 @@ export default function UeberwachungCard({
   onEinsatzauftrag,
   onBereitZumAbmarsch,
   onRueckkehr,
+  onDismiss,
   onEreignis,
   onAnSammelplatz,
   onEditAbfrage,
@@ -136,6 +139,8 @@ export default function UeberwachungCard({
   // ihn unter Atemschutz.
   const wartetAufAuftrag =
     trupp.status === 'bereit' || trupp.status === 'zugeteilt';
+  // A pause is a status of its own for whoever looks at the card.
+  const paused = imEinsatz ? stand?.pausiertSeit : undefined;
   const stufe = stand && imEinsatz ? dringlichkeit(stand) : 'ok';
   const warnungen = imEinsatz
     ? faelligeWarnungen(trupp, jetzt, { vorgabe })
@@ -237,17 +242,14 @@ export default function UeberwachungCard({
           </Typography>
           <Chip
             size="small"
-            color={imEinsatz ? 'warning' : wartetAufAuftrag ? 'success' : 'info'}
-            label={t(`trupp.status.${trupp.status}`)}
+            color={paused ? 'info' : imEinsatz ? 'warning' : wartetAufAuftrag ? 'success' : 'info'}
+            icon={paused ? <PauseIcon /> : undefined}
+            label={
+              paused
+                ? t('ueberwachung.pausiertSeit', { zeit: uhrzeit(paused) })
+                : t(`ueberwachung.status.${trupp.status}`)
+            }
           />
-          {imEinsatz && stand?.pausiertSeit && (
-            <Chip
-              size="small"
-              color="info"
-              icon={<PauseIcon />}
-              label={t('ueberwachung.pausiertSeit', { zeit: uhrzeit(stand.pausiertSeit) })}
-            />
-          )}
           {trupp.laufendeNummer > 1 && (
             <Chip
               size="small"
@@ -655,6 +657,11 @@ export default function UeberwachungCard({
               onClick={onEinsatzauftrag}
             >
               {t('ueberwachung.actions.einsatzauftrag')}
+            </Button>
+          )}
+          {wartetAufAuftrag && (
+            <Button size="small" onClick={onDismiss}>
+              {t('ueberwachung.actions.dismiss')}
             </Button>
           )}
           {imEinsatz && (

@@ -32,6 +32,7 @@ import {
   matchGeraete,
   merkeUmbenennung,
   mitUeberwachungsUid,
+  endMonitoringPatch,
   neuerUeberwachungsTrupp,
   nextTruppName,
   truppBasis,
@@ -2023,5 +2024,16 @@ describe('nextTruppName', () => {
     expect(
       nextTruppName([{ truppName: 'Trupp 2' }, { truppName: 'trupp 7 ' }, { truppName: 'Rettung 9' }, {}]),
     ).toBe('Trupp 8');
+  });
+});
+
+describe('endMonitoringPatch', () => {
+  it('dismisses every team that is not deployed', () => {
+    const now = '2026-12-26T10:00:00.000Z';
+    const handedOver = { status: 'zurueck', ueberwachungBis: now };
+    expect(endMonitoringPatch({ status: 'bereit' }, now)).toEqual({ status: 'abgemeldet' });
+    expect(endMonitoringPatch({ status: 'zugeteilt' }, now)).toEqual(handedOver);
+    expect(endMonitoringPatch({ status: 'zurueck' }, now)).toEqual(handedOver);
+    expect(endMonitoringPatch({ status: 'imEinsatz' }, now)).toBeUndefined();
   });
 });

@@ -31,7 +31,7 @@ const actions = {
   bereitZumAbmarsch: vi.fn(),
   anlegen: vi.fn(),
   createQuick: vi.fn(),
-  anSammelplatz: vi.fn(),
+  dismiss: vi.fn(),
 };
 vi.mock('./useTruppActions', async () => {
   class TransitionError extends Error {
@@ -129,19 +129,15 @@ describe('useAtemschutzWidgetAction', () => {
     expect(actions.createQuick).toHaveBeenCalledTimes(1);
   });
 
-  it('passes a pause on and ends the monitoring depending on the status', async () => {
+  it('passes a pause on and dismisses a team', async () => {
     const { result } = setup();
     await result.current(request({ values: { zeitpunkt, pause: 'start' } }));
     expect(actions.druckabfrage).toHaveBeenCalledWith(
       expect.objectContaining({ id: 't1' }),
       expect.objectContaining({ pause: 'start', tagebuch: false }),
     );
-    getDoc.mockResolvedValue(snapOf({ ...trupp, status: 'bereit' }));
     await result.current(request({ action: 'beenden' }));
-    expect(actions.rueckkehr).toHaveBeenCalledWith(expect.anything(), { status: 'abgemeldet' });
-    getDoc.mockResolvedValue(snapOf({ ...trupp, status: 'zurueck' }));
-    await result.current(request({ action: 'beenden' }));
-    expect(actions.anSammelplatz).toHaveBeenCalled();
+    expect(actions.dismiss).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
   });
 
   it('verlangt beim Anlegen Feuerwehr und mindestens einen Namen', async () => {

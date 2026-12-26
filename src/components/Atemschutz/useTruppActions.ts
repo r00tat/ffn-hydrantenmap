@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import {
   buildDruckabfrage,
   canTransition,
+  endMonitoringPatch,
   entsendePatch,
   naechsteZuteilung,
   neuerUeberwachungsTrupp,
@@ -219,6 +220,17 @@ export default function useTruppActions(
     [actorNow, firecallId],
   );
 
+  /** Dismisses a team that is not deployed. */
+  const dismiss = useCallback(
+    async (trupp: AtemschutzTrupp) => {
+      if (trupp.status === 'zurueck') return anSammelplatz(trupp);
+      const patch = endMonitoringPatch(trupp, actorNow().now);
+      if (!patch) throw new TransitionError(trupp.status);
+      return rueckkehr(trupp, patch);
+    },
+    [actorNow, anSammelplatz, rueckkehr],
+  );
+
   /**
    * Neuer Trupp der Überwachung (Widget-Popup „+"). `planeWarnung` schickt den
    * neuen Stand auch an die Widgets der anderen Geräte.
@@ -255,9 +267,10 @@ export default function useTruppActions(
       rueckkehr,
       bereitZumAbmarsch,
       anSammelplatz,
+      dismiss,
       anlegen,
       createQuick,
     }),
-    [actorNow, planeWarnung, druckabfrage, einsatzauftrag, rueckkehr, bereitZumAbmarsch, anSammelplatz, anlegen, createQuick],
+    [actorNow, planeWarnung, druckabfrage, einsatzauftrag, rueckkehr, bereitZumAbmarsch, anSammelplatz, dismiss, anlegen, createQuick],
   );
 }

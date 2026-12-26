@@ -184,13 +184,12 @@ export default function useAtemschutzWidgetAction() {
           await run.bereitZumAbmarsch(trupp);
           break;
         case 'beenden':
-          if (trupp.status === 'zurueck') await run.anSammelplatz(trupp);
-          else await run.rueckkehr(trupp, { status: 'abgemeldet' });
+          await run.dismiss(trupp);
           break;
       }
     } catch (err) {
       if (err instanceof TransitionError) {
-        throw new Error(tw('atemschutz.status', { status: ta(`trupp.status.${err.status}`) }));
+        throw new Error(tw('atemschutz.status', { status: ta(`ueberwachung.status.${err.status}`) }));
       }
       throw err;
     }

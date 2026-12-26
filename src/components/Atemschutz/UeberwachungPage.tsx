@@ -30,6 +30,7 @@ import {
   traegerUmbenennenPatch,
   sanitizeTruppGeraete,
   uebernahmePatch,
+  truppLabel,
   type AtemschutzTrupp,
   type Druckabfrage,
   type DruckabfrageInput,
@@ -78,6 +79,7 @@ import TruppDialog from './TruppDialog';
 import TruppEventDialog from './TruppEventDialog';
 import TruppZeitDialog from './TruppZeitDialog';
 import TruppGeraeteDialog from './TruppGeraeteDialog';
+import ConfirmDialog from '../dialogs/ConfirmDialog';
 import DruckabfrageDialog, { type DruckabfrageEreignis } from './DruckabfrageDialog';
 import EinsatzauftragDialog, {
   type EinsatzauftragEingabe,
@@ -145,6 +147,7 @@ type Dialog =
       trupp: AtemschutzTrupp;
     }
   | { art: 'rueckkehr'; trupp: AtemschutzTrupp }
+  | { art: 'dismiss'; trupp: AtemschutzTrupp }
   | { art: 'abfrageBearbeiten'; trupp: AtemschutzTrupp; abfrage: Druckabfrage }
   | { art: 'ereignisBearbeiten'; trupp: AtemschutzTrupp; event: TruppEvent };
 
@@ -165,6 +168,7 @@ type Dialog =
  */
 export default function UeberwachungPage() {
   const t = useTranslations('atemschutz');
+  const tCommon = useTranslations('common');
   const firecallId = useFirecallId();
   const firecall = useFirecall();
   const fleet = useOwnFleet();
@@ -609,6 +613,7 @@ export default function UeberwachungPage() {
       onGeraete={() => setDialog({ art: 'geraete', trupp })}
       onEinsatzauftrag={() => setDialog({ art: 'einsatzauftrag', trupp })}
       onRueckkehr={() => setDialog({ art: 'rueckkehr', trupp })}
+      onDismiss={() => setDialog({ art: 'dismiss', trupp })}
       onEreignis={(ereignis) => setDialog({ art: 'druckabfrage', trupp, ereignis })}
       onBereitZumAbmarsch={() =>
         void truppActions.bereitZumAbmarsch(trupp).catch(ignoreTransition)
@@ -936,6 +941,19 @@ export default function UeberwachungPage() {
           onSave={(eingabe) =>
             truppActions.einsatzauftrag(dialog.trupp, eingabe).catch(ignoreTransition)
           }
+        />
+      )}
+
+      {dialog?.art === 'dismiss' && (
+        <ConfirmDialog
+          title={t('ueberwachung.actions.dismiss')}
+          text={truppLabel(dialog.trupp)}
+          yes={tCommon('yes')}
+          no={tCommon('no')}
+          onConfirm={(confirmed) => {
+            if (confirmed) void truppActions.dismiss(dialog.trupp).catch(ignoreTransition);
+            setDialog(undefined);
+          }}
         />
       )}
 

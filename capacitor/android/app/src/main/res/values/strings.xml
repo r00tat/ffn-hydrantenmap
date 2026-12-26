@@ -57,10 +57,11 @@
     <string name="widget_atemschutz_config_title">Atemschutz-Widget</string>
     <string name="widget_atemschutz_done">Fertig</string>
     <!-- Wie atemschutz.trupp.status.* in messages/de.json -->
-    <string name="widget_atemschutz_status_bereit">In Bereitschaft</string>
-    <string name="widget_atemschutz_status_zugeteilt">Zugeteilt</string>
+    <string name="widget_atemschutz_status_bereit">Einsatzbereit</string>
+    <string name="widget_atemschutz_status_zugeteilt">Einsatzbereit</string>
     <string name="widget_atemschutz_status_imEinsatz">Im Einsatz</string>
-    <string name="widget_atemschutz_status_zurueck">Zurück &amp; Regeneration</string>
+    <string name="widget_atemschutz_status_zurueck">Einsatz beendet</string>
+    <string name="widget_atemschutz_status_pause">Pause</string>
     <!-- Popups am Atemschutz-Widget (AtemschutzActionActivity) -->
     <string name="widget_action_abmarsch">Abmarsch</string>
     <string name="widget_action_druckabfrage">Druckabfrage</string>
@@ -71,7 +72,7 @@
     <string name="widget_action_zeit">Uhrzeit</string>
     <string name="widget_action_druck">Druck in bar</string>
     <string name="widget_action_am_ziel">Am Einsatzziel</string>
-    <string name="widget_action_rueckzug">Rückzug angetreten</string>
+    <string name="widget_action_rueckzug">Rückmarsch angetreten</string>
     <string name="widget_action_bemerkung">Bemerkung</string>
     <string name="widget_action_auftrag">Auftrag</string>
     <string name="widget_action_einsatzziel">Einsatzziel</string>
