@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PLAY_RELEASE_NOTES_MAX_LENGTH,
+  buildAppStoreReleaseNotes,
   buildPlayReleaseNotes,
   notesFromCommitSubjects,
   summaryFromReleaseBody,
@@ -169,5 +170,34 @@ describe('buildPlayReleaseNotes', () => {
 
   it('liefert leeren Text, wenn es nichts zu sagen gibt', () => {
     expect(buildPlayReleaseNotes({})).toBe('');
+  });
+});
+
+describe('buildAppStoreReleaseNotes', () => {
+  const notes = (summary: string) =>
+    buildAppStoreReleaseNotes(`## Zusammenfassung\n${summary}\n\n## What's Changed\n* feat: x`);
+
+  it('drops only the sentences about other platforms', () => {
+    expect(
+      notes(
+        'Neu ist die App für die Uhr (Wear OS): Trupps, Marker, z. B. am Handgelenk. ' +
+          'Die Karte lädt z. B. Hydranten schneller. In der Android-App gibt es ein Widget.'
+      )
+    ).toBe('Die Karte lädt z. B. Hydranten schneller.');
+  });
+
+  it('keeps the paragraphs', () => {
+    expect(notes('Erstens.\n\nNur für Android.\n\nZweitens.')).toBe('Erstens.\n\nZweitens.');
+  });
+
+  it('is never empty', () => {
+    expect(notes('Nur für Android.')).toBe('Fehlerbehebungen und Verbesserungen.');
+    expect(buildAppStoreReleaseNotes(undefined)).not.toBe('');
+  });
+
+  it('is not cut to the length of the Play Store', () => {
+    expect(notes('Ein Satz mehr. '.repeat(100)).length).toBeGreaterThan(
+      PLAY_RELEASE_NOTES_MAX_LENGTH
+    );
   });
 });
