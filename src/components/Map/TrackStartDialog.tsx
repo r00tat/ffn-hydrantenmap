@@ -31,7 +31,8 @@ import {
 } from '../../hooks/radiacode/types';
 import { RadiacodeStatus } from '../../hooks/radiacode/useRadiacodeDevice';
 
-export type TrackMode = 'gps' | 'radiacode' | 'gas';
+/** `both` records with the Radiacode and the gas detector at the same time. */
+export type TrackMode = 'gps' | 'radiacode' | 'gas' | 'both';
 
 export type LayerChoice =
   | { type: 'existing'; id: string }
@@ -39,7 +40,10 @@ export type LayerChoice =
 
 export interface TrackStartConfig {
   mode: TrackMode;
+  /** Layer of the Radiacode, `null` if it does not record. */
   layer: LayerChoice | null;
+  /** Layer of the gas detector, `null` if it does not record. */
+  gasLayer: LayerChoice | null;
   sampleRate: SampleRateSpec;
   device: RadiacodeDeviceRef | null;
 }
@@ -101,6 +105,67 @@ const RADIACODE_STATUS_COLOR: Record<
 
 const NEW_LAYER_VALUE = '__new__';
 
+/** Existing layer or the name of a new one, for one measuring device. */
+function LayerSelect({
+  id,
+  label,
+  nameLabel,
+  layers,
+  selection,
+  name,
+  onSelect,
+  onNameChange,
+}: {
+  id: string;
+  label: string;
+  nameLabel: string;
+  layers: FirecallLayer[];
+  selection: string;
+  name: string;
+  onSelect: (value: string) => void;
+  onNameChange: (value: string) => void;
+}) {
+  return (
+    <>
+      <FormControl fullWidth>
+        <InputLabel id={id}>{label}</InputLabel>
+        <Select
+          labelId={id}
+          label={label}
+          value={selection}
+          onChange={(e) => onSelect(e.target.value)}
+        >
+          {layers.map((l) => (
+            <MenuItem key={l.id} value={l.id}>
+              {l.name}
+            </MenuItem>
+          ))}
+          <MenuItem value={NEW_LAYER_VALUE}>Neuer Layer…</MenuItem>
+        </Select>
+      </FormControl>
+
+      {selection === NEW_LAYER_VALUE && (
+        <TextField
+          label={nameLabel}
+          value={name}
+          onChange={(e) => onNameChange(e.target.value)}
+          fullWidth
+        />
+      )}
+    </>
+  );
+}
+
+function layerChoice(
+  selection: string,
+  name: string,
+  defaultName: string,
+): LayerChoice {
+  return selection === NEW_LAYER_VALUE
+    ? { type: 'new', name: name.trim() || defaultName }
+    : { type: 'existing', id: selection };
+}
+
 type RateKind = SampleRate | 'custom';
 
 export default function TrackStartDialog({
@@ -115,7 +180,8 @@ export default function TrackStartDialog({
 }: TrackStartDialogProps) {
   const t = useTranslations('gasmessung');
   const [mode, setMode] = useState<TrackMode>('gps');
-  const existingLayers = mode === 'gas' ? gas.layers : existingRadiacodeLayers;
+  const withRadiacode = mode === 'radiacode' || mode === 'both';
+  const withGas = mode === 'gas' || mode === 'both';
 
   const defaultNewLayerName = useMemo(
     () => `Messung ${formatTimestamp(new Date())}`,
@@ -130,6 +196,8 @@ export default function TrackStartDialog({
 
   const [layerSelection, setLayerSelection] = useState<string>(NEW_LAYER_VALUE);
   const [newLayerName, setNewLayerName] = useState<string>(defaultNewLayerName);
+  const [gasSelection, setGasSelection] = useState<string>(NEW_LAYER_VALUE);
+  const [gasLayerName, setGasLayerName] = useState<string>(defaultGasLayerName);
   const [sampleRate, setSampleRate] = useState<SampleRate>('normal');
   const [rateKind, setRateKind] = useState<RateKind>('normal');
   const [customInterval, setCustomInterval] = useState<string>('');
@@ -138,11 +206,10 @@ export default function TrackStartDialog({
 
   const handleModeChange = (value: TrackMode) => {
     setMode(value);
-    // The layers of one measuring device do not fit the other.
     setLayerSelection(NEW_LAYER_VALUE);
-    setNewLayerName(
-      value === 'gas' ? defaultGasLayerName : defaultNewLayerName,
-    );
+    setNewLayerName(defaultNewLayerName);
+    setGasSelection(NEW_LAYER_VALUE);
+    setGasLayerName(defaultGasLayerName);
   };
 
   const handleRateKindChange = (value: RateKind) => {
@@ -157,8 +224,8 @@ export default function TrackStartDialog({
     }
   };
 
-  const handleLayerChange = (value: string) => {
-    setLayerSelection(value);
+  /** The sampling rate follows the layer chosen last; it applies to both devices. */
+  const adoptSampleRate = (value: string, layers: FirecallLayer[]) => {
     if (value === NEW_LAYER_VALUE) {
       setSampleRate('normal');
       setRateKind('normal');
@@ -166,7 +233,7 @@ export default function TrackStartDialog({
       setCustomDistance('');
       setCustomDose('');
     } else {
-      const chosen = existingLayers.find((l) => l.id === value);
+      const chosen = layers.find((l) => l.id === value);
       if (chosen?.sampleRate) {
         if (isCustomSampleRate(chosen.sampleRate)) {
           setRateKind('custom');
@@ -209,32 +276,24 @@ export default function TrackStartDialog({
     const d = parsePositive(customDistance);
     if (i !== undefined) out.intervalSec = i;
     if (d !== undefined) out.distanceM = d;
-    if (mode === 'radiacode') {
+    if (withRadiacode) {
       const dose = parsePositive(customDose);
       if (dose !== undefined) out.doseRateDeltaUSvH = dose;
     }
     return out;
   };
 
-  const buildLayerChoice = (): LayerChoice | null => {
-    if (mode === 'gps') return null;
-    if (layerSelection === NEW_LAYER_VALUE) {
-      return {
-        type: 'new',
-        name:
-          newLayerName.trim() ||
-          (mode === 'gas' ? defaultGasLayerName : defaultNewLayerName),
-      };
-    }
-    return { type: 'existing', id: layerSelection };
-  };
-
   const handleStart = () => {
     onStart({
       mode,
-      layer: buildLayerChoice(),
+      layer: withRadiacode
+        ? layerChoice(layerSelection, newLayerName, defaultNewLayerName)
+        : null,
+      gasLayer: withGas
+        ? layerChoice(gasSelection, gasLayerName, defaultGasLayerName)
+        : null,
       sampleRate: buildSampleRate(),
-      device: mode === 'radiacode' ? defaultDevice : null,
+      device: withRadiacode ? defaultDevice : null,
     });
   };
 
@@ -242,10 +301,11 @@ export default function TrackStartDialog({
     rateKind === 'custom' &&
     customInterval.trim() === '' &&
     customDistance.trim() === '' &&
+    // A dose rate alone would never trigger a point of the gas detector.
     (mode !== 'radiacode' || customDose.trim() === '');
   const radiacodeGate =
-    mode === 'radiacode' && radiacodeStatus !== 'connected';
-  const gasGate = mode === 'gas' && !gas.ready;
+    withRadiacode && radiacodeStatus !== 'connected';
+  const gasGate = withGas && !gas.ready;
   const startDisabled = radiacodeGate || gasGate || customEmpty;
   const startDisabledTooltip = radiacodeGate
     ? 'Radiacode nicht verbunden — bitte zuerst verbinden'
@@ -282,37 +342,47 @@ export default function TrackStartDialog({
                 control={<Radio />}
                 label={t('trackMode')}
               />
+              <FormControlLabel
+                value="both"
+                control={<Radio />}
+                label={t('trackModeBoth')}
+              />
             </RadioGroup>
           </FormControl>
 
-          {mode !== 'gps' && (
-            <>
-              <FormControl fullWidth>
-                <InputLabel id="track-layer-label">Layer</InputLabel>
-                <Select
-                  labelId="track-layer-label"
-                  label="Layer"
-                  value={layerSelection}
-                  onChange={(e) => handleLayerChange(e.target.value)}
-                >
-                  {existingLayers.map((l) => (
-                    <MenuItem key={l.id} value={l.id}>
-                      {l.name}
-                    </MenuItem>
-                  ))}
-                  <MenuItem value={NEW_LAYER_VALUE}>Neuer Layer…</MenuItem>
-                </Select>
-              </FormControl>
-
-              {layerSelection === NEW_LAYER_VALUE && (
-                <TextField
-                  label="Name des neuen Layers"
-                  value={newLayerName}
-                  onChange={(e) => setNewLayerName(e.target.value)}
-                  fullWidth
-                />
-              )}
-            </>
+          {withRadiacode && (
+            <LayerSelect
+              id="track-layer-label"
+              label={withGas ? t('radiacodeLayer') : 'Layer'}
+              nameLabel={
+                withGas ? t('newRadiacodeLayer') : 'Name des neuen Layers'
+              }
+              layers={existingRadiacodeLayers}
+              selection={layerSelection}
+              name={newLayerName}
+              onSelect={(value) => {
+                setLayerSelection(value);
+                adoptSampleRate(value, existingRadiacodeLayers);
+              }}
+              onNameChange={setNewLayerName}
+            />
+          )}
+          {withGas && (
+            <LayerSelect
+              id="track-gas-layer-label"
+              label={withRadiacode ? t('gasLayer') : 'Layer'}
+              nameLabel={
+                withRadiacode ? t('newGasLayer') : 'Name des neuen Layers'
+              }
+              layers={gas.layers}
+              selection={gasSelection}
+              name={gasLayerName}
+              onSelect={(value) => {
+                setGasSelection(value);
+                adoptSampleRate(value, gas.layers);
+              }}
+              onNameChange={setGasLayerName}
+            />
           )}
 
           <FormControl>
@@ -366,7 +436,7 @@ export default function TrackStartDialog({
                 slotProps={{ htmlInput: { min: 0, step: 'any' } }}
                 fullWidth
               />
-              {mode === 'radiacode' && (
+              {withRadiacode && (
                 <TextField
                   label="Dosisleistungs-Delta (µSv/h)"
                   type="number"
@@ -379,7 +449,7 @@ export default function TrackStartDialog({
             </Stack>
           )}
 
-          {mode === 'radiacode' && (
+          {withRadiacode && (
             <Box
               sx={{
                 display: 'flex',
@@ -410,10 +480,10 @@ export default function TrackStartDialog({
             </Box>
           )}
 
-          {mode === 'gas' && gas.problem && (
+          {withGas && gas.problem && (
             <Alert severity="error">{gas.problem}</Alert>
           )}
-          {mode === 'gas' && (
+          {withGas && (
             <Box
               sx={{
                 display: 'flex',

@@ -66,6 +66,13 @@ für Marker und Tagebucheinträge.
 Die Uhr startet sie nur, wenn das Gerät **bereits mit dem Handy verbunden** ist.
 Die Punkte bekommen die Position des Handys. Die Abtastrate ist „normal".
 
+Beide dürfen gleichzeitig aufzeichnen, eine GPS-Spur läuft nur allein
+(`WearRules.isFree`). Pause und Stopp gelten für beide. Der Zustand nennt sie als Liste
+`recordings`; das einzelne Feld `recording` bleibt für ältere Uhr-Apps. Auch
+`recordingChanged` meldet der Seite eine Liste. Fehlt sie (ältere Handy-App), behält die
+Seite eine laufende Gasmessung bei und bietet bei zwei Aufzeichnungen keine Pause an,
+weil diese App nur einen Service pausieren würde.
+
 Die Gasmessung braucht den Standort erst ab der Aufzeichnung. Android kann das
 einem Service im Hintergrund verweigern; die Uhr meldet dann, dass man die App
 am Handy öffnen soll.
@@ -109,6 +116,13 @@ Die Uhr zeigt den Stand des Atemschutz-Widgets
 ([startbildschirm.md](startbildschirm.md)). Damit er auch ohne abgelegtes Widget
 kommt, zählt eine Uhr, die in den letzten 30 Tagen gefragt hat, bei der
 Registrierung als Widget vom Typ `atemschutz` (`WidgetDevice.hasWatch`).
+
+**„Stand hh:mm"** ist die Zeit der letzten Änderung an den Trupps oder des letzten
+Aktualisierens, nicht der letzten Verbindung, und bleibt deshalb ohne Meldung stehen. **„Aktualisieren"** darunter holt den
+Stand über das Handy vom Server (`POST /api/wear/teams`), nie von der Seite: Eine
+eingeschlafene Seite würde einen alten Stand bestätigen. Das braucht Netz am Handy. Kommt
+während der Abfrage ein anderer Stand an, bleibt dieser (`saveRefreshed`). Lesen genügt,
+auch Gäste ohne Schreibrecht können aktualisieren.
 
 Der Eintrag „Atemschutz" ist bei gewähltem Einsatz immer da. Von dort geht der ganze
 Ablauf, auch **ohne Namen**:

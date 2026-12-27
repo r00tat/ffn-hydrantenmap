@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   dialog: null as unknown,
   addItem: vi.fn(),
   startGasRecording: vi.fn(),
+  startRadiacodeRecording: vi.fn(),
   showSnackbar: vi.fn(),
   gas: {} as object,
   gps: {} as object,
@@ -33,7 +34,8 @@ vi.mock('../providers/GasDetectorProvider', () => ({ useGasDetector: () => mocks
 vi.mock('../providers/GpsProvider', () => ({
   useGpsProvider: () => ({
     isRecording: false,
-    mode: null,
+    tracks: {},
+    startRadiacodeRecording: mocks.startRadiacodeRecording,
     startGasRecording: mocks.startGasRecording,
     ...mocks.gps,
   }),
@@ -51,7 +53,8 @@ import RecordButton from './RecordButton';
 const dialog = () => mocks.dialog as TrackStartDialogProps;
 const NEW_LAYER: TrackStartConfig = {
   mode: 'gas',
-  layer: { type: 'new', name: 'Messung' },
+  layer: null,
+  gasLayer: { type: 'new', name: 'Messung' },
   sampleRate: 'normal',
   device: null,
 };
@@ -96,11 +99,21 @@ describe('RecordButton — gas measurement', () => {
   it('tells the user when the recording cannot be started', async () => {
     mocks.startGasRecording.mockRejectedValue(new Error('no gas detector connected'));
     await show();
-    await start({ ...NEW_LAYER, layer: { type: 'existing', id: 'l' } });
+    await start({ ...NEW_LAYER, gasLayer: { type: 'existing', id: 'l' } });
     expect(mocks.showSnackbar).toHaveBeenCalledWith(
       'Die Aufzeichnung konnte nicht gestartet werden.',
       'error',
     );
+  });
+
+  it('records with both devices, and with one if the other fails', async () => {
+    const device = { id: 'r', name: 'RC', serial: '1' };
+    mocks.addItem.mockImplementation(async (layer: { layerType: string }) => ({ id: layer.layerType }));
+    mocks.startGasRecording.mockRejectedValue(new Error('gone'));
+    await show();
+    await start({ ...NEW_LAYER, mode: 'both', layer: { type: 'new', name: 'Strahlung' }, device });
+    expect(mocks.startGasRecording).toHaveBeenCalledWith('gas', 'normal');
+    expect(mocks.startRadiacodeRecording).toHaveBeenCalledWith(device, 'radiacode', 'normal');
   });
 
   it.each([

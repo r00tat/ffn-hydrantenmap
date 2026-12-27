@@ -40,6 +40,8 @@ Der ASSP wird nur bei größeren Einsätzen gebraucht und ist für die Logistik 
 3. Druck mit − und + oder der Krone einstellen und **Einsatz starten**
 4. Jede Meldung wird vor dem Speichern bestätigt. Vorgeschlagen ist der geschätzte Druck: mit dem gemeldeten vergleichen, bei Bedarf ändern und **Speichern**. Hat der Trupp keinen Druck gemeldet, **Ohne Druck** antippen (nicht bei der Druckabfrage)
 
+„Stand“ zeigt, von wann die Daten sind. Er springt nur weiter, wenn sich bei den Trupps etwas ändert. **Aktualisieren** holt den Stand neu vom Server; dafür braucht das Handy Netz.
+
 Namen und Feuerwehr lassen sich später auf der Seite nachtragen. Für den schnellen Zugriff gibt es die Kachel und die Zifferblatt-Verknüpfung **Atemschutzüberwachung**.
 
 :::warning

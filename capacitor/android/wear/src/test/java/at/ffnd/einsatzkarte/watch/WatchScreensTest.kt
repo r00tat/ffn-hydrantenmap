@@ -4,10 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -16,7 +18,9 @@ import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetTrupp
 import at.ffnd.einsatzkarte.homescreen.TruppStatus
 import at.ffnd.einsatzkarte.wearlink.RecordingMode
 import at.ffnd.einsatzkarte.wearlink.WearCommand
+import at.ffnd.einsatzkarte.wearlink.WearError
 import at.ffnd.einsatzkarte.wearlink.WearFirecall
+import at.ffnd.einsatzkarte.wearlink.WearRecording
 import at.ffnd.einsatzkarte.wearlink.WearReply
 import at.ffnd.einsatzkarte.wearlink.WearState
 import org.junit.Assert.assertEquals
@@ -126,6 +130,45 @@ class WatchScreensTest {
         assertEquals("REPORT 210", called.last())
     }
 
+    @Test
+    fun `asks for a new state of the teams and tells why it failed`() {
+        show()
+        state = WatchUiState(
+            WearState(
+                WearFirecall("fc1", "B2"), canWrite = true, signedIn = true,
+                atemschutz = """{"firecallId":"fc1","firecallName":"B2","generatedAt":1000,"canWrite":true,"trupps":[]}""",
+            ),
+            reachable = true,
+        )
+        tap("Breathing apparatus")
+        tap("Refresh")
+        assertEquals(listOf("refresh"), called)
+        state = state.copy(refreshingTeams = true)
+        tap("Refreshing …")
+        assertEquals(listOf("refresh"), called)
+        state = state.copy(refreshingTeams = false, refreshProblem = WearReply.failed(WearError.FAILED, "No answer"))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("No answer"))
+        compose.onNodeWithText("No answer").assertExists()
+    }
+
+    @Test
+    fun `shows both recordings with one set of controls`() {
+        show()
+        state = WatchUiState(
+            WearState(
+                WearFirecall("fc1", "B2"),
+                recordings = listOf(WearRecording(RecordingMode.RADIACODE, false), WearRecording(RecordingMode.GAS, false)),
+            ),
+            reachable = true,
+        )
+        // The list only composes what is on the screen, so go to each one.
+        for (text in listOf("Radiacode", "Gas measurement", "Stop")) {
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+            compose.onNodeWithText(text).assertExists()
+        }
+        compose.onAllNodesWithText("Pause").assertCountEquals(1)
+    }
+
     private fun tap(text: String) {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
         compose.onNodeWithText(text).performClick()
@@ -165,6 +208,7 @@ class WatchScreensTest {
         override fun dictateDiaryEntry() = Unit
         override fun askAssistant() = Unit
         override fun createTeam() { called += "create" }
+        override fun refreshTeams() { called += "refresh" }
         override fun runTeamStep(teamId: String, step: TeamStep, timeMs: Long, pressure: Int?) { called += "$step $pressure" }
         override fun setWarnings(enabled: Boolean) = Unit
     }

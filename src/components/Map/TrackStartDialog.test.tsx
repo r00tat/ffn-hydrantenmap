@@ -400,7 +400,7 @@ describe('TrackStartDialog — gas measurement', () => {
         gas={{ ...gas, ready: false, supported: false, problem: 'No Bluetooth' }}
       />,
     );
-    fireEvent.click(screen.getByLabelText(/Gasmessung/));
+    fireEvent.click(screen.getByLabelText(/^Gasmessung/));
     expect(screen.getByRole('alert')).toHaveTextContent('No Bluetooth');
     expect(screen.getByText('Kein Gerät verbunden')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Verbinden' })).toBeDisabled();
@@ -409,16 +409,47 @@ describe('TrackStartDialog — gas measurement', () => {
   it('starts a gas recording in a new layer', () => {
     const onStart = vi.fn();
     render(<TrackStartDialog open onClose={vi.fn()} onStart={onStart} gas={gas} />);
-    fireEvent.click(screen.getByLabelText(/Gasmessung/));
+    fireEvent.click(screen.getByLabelText(/^Gasmessung/));
     expect(screen.getByText('X-am 2800')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Starten' }));
     expect(onStart).toHaveBeenCalledWith(
       expect.objectContaining({
         mode: 'gas',
         sampleRate: 'normal',
-        layer: { type: 'new', name: expect.stringMatching(/^Gasmessung /) },
+        layer: null,
+        gasLayer: { type: 'new', name: expect.stringMatching(/^Gasmessung /) },
       }),
     );
+  });
+
+  it('records with both devices only if both are connected', () => {
+    const onStart = vi.fn();
+    const device = { id: 'abc', name: 'RC-102', serial: 'SN1' };
+    const dialog = (status: 'idle' | 'connected') => (
+      <TrackStartDialog
+        open
+        onClose={vi.fn()}
+        onStart={onStart}
+        defaultDevice={device}
+        radiacodeStatus={status}
+        gas={gas}
+      />
+    );
+    const { rerender } = render(dialog('idle'));
+    fireEvent.click(screen.getByLabelText(/Strahlen- und Gasmessung/));
+    expect(screen.getByRole('button', { name: 'Starten' })).toBeDisabled();
+
+    rerender(dialog('connected'));
+    fireEvent.mouseDown(screen.getByLabelText('Layer Gasmessung'));
+    fireEvent.click(screen.getByRole('option', { name: 'Gas alt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Starten' }));
+    expect(onStart).toHaveBeenCalledWith({
+      mode: 'both',
+      layer: { type: 'new', name: expect.stringMatching(/^Messung /) },
+      gasLayer: { type: 'existing', id: 'g1' },
+      sampleRate: 'normal',
+      device,
+    });
   });
 
   it('cannot start without a connection, but offers to connect', () => {
@@ -431,7 +462,7 @@ describe('TrackStartDialog — gas measurement', () => {
         gas={{ ...gas, ready: false, onConnect }}
       />,
     );
-    fireEvent.click(screen.getByLabelText(/Gasmessung/));
+    fireEvent.click(screen.getByLabelText(/^Gasmessung/));
     expect(screen.getByRole('button', { name: 'Starten' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Verbinden' }));
     expect(onConnect).toHaveBeenCalled();

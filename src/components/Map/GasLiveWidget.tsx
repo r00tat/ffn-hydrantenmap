@@ -35,9 +35,6 @@ export default function GasLiveWidget({ visible }: { visible: boolean }) {
     <Box
       data-testid="gas-live-widget"
       sx={{
-        position: 'absolute',
-        bottom: 120,
-        left: 80,
         bgcolor: color,
         color: '#fff',
         borderRadius: 1,

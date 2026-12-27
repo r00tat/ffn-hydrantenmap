@@ -30,10 +30,14 @@ class WatchRulesTest {
     }
 
     @Test
-    fun `offers nothing to start during a recording`() {
+    fun `offers next to a recording what the phone allows`() {
         assertEquals(online.canStart, startable(online, null))
         assertTrue(startable(online, WatchTrack("t")).isEmpty())
-        assertTrue(startable(online.copy(recording = WearRecording(RecordingMode.GAS, false)), null).isEmpty())
+        val measuring = online.copy(
+            recordings = listOf(WearRecording(RecordingMode.GAS, false)),
+            canStart = setOf(RecordingMode.RADIACODE),
+        )
+        assertEquals(setOf(RecordingMode.RADIACODE), startable(measuring, null))
     }
 
     @Test

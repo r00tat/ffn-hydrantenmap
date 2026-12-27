@@ -97,6 +97,7 @@ const ALWAYS_ON: Record<string, string> = {
   'src/app/api/users/[uid]/messaging/route.ts': ACCOUNT,
   'src/app/api/users/[uid]/route.ts': ADMIN,
   'src/app/api/users/route.ts': ADMIN,
+  'src/app/api/wear/teams/route.ts': 'running teams must stay visible',
   'src/app/api/wear/trupp/route.ts': 'running teams must be brought to an end',
   'src/app/blaulicht-sms/actions.ts': 'alarms are the source of firecalls',
   'src/app/blaulicht-sms/credentialsActions.ts': GROUP,
