@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   pause: vi.fn(),
   resume: vi.fn(),
   onChange: undefined as ((state: object) => void) | undefined,
+  onStop: undefined as (() => void) | undefined,
+  radiacodeRecorder: vi.fn(),
 }));
 vi.mock('../../hooks/recording/recordingControl', () => ({
   isPauseSupported: () => true,
@@ -38,13 +40,16 @@ vi.mock('../../hooks/recording/useGpsLineRecorder', () => ({
   useGpsLineRecorder: () => ({ startRecording: vi.fn(), stopRecording: vi.fn() }),
 }));
 vi.mock('../../hooks/recording/useRadiacodePointRecorder', () => ({
-  useRadiacodePointRecorder: vi.fn(),
+  useRadiacodePointRecorder: (params: { active: boolean; layerId: string }) =>
+    mocks.radiacodeRecorder(params.active, params.layerId),
 }));
 vi.mock('../../hooks/recording/useGasPointRecorder', () => ({
   useGasPointRecorder: (params: { active: boolean }) => mocks.gasRecorder(params.active),
 }));
 vi.mock('../../hooks/radiacode/useNotificationStopListener', () => ({
-  useNotificationStopListener: vi.fn(),
+  useNotificationStopListener: (onStop: () => void) => {
+    mocks.onStop = onStop;
+  },
 }));
 vi.mock('./RadiacodeProvider', () => ({
   useRadiacode: () => ({ measurement: null, device: null }),
@@ -57,6 +62,9 @@ vi.mock('./PositionProvider', () => ({
 }));
 
 import { GpsProvider, GpsProviderContextValue, useGpsProvider } from './GpsProvider';
+
+/** Of the last render: one for the Radiacode, one for the gas detector. */
+const targets = () => mocks.addItemTarget.mock.calls.slice(-2).map(([target]) => target);
 
 describe('GpsProvider', () => {
   beforeEach(() => {
@@ -78,10 +86,10 @@ describe('GpsProvider', () => {
     await act(() => start(result.current));
     mocks.firecallId = 'fc-new';
     rerender();
-    expect(mocks.addItemTarget).toHaveBeenLastCalledWith('fc-start');
+    expect(targets()).toContain('fc-start');
 
     await act(() => result.current.stopRecording());
-    expect(mocks.addItemTarget).toHaveBeenLastCalledWith(null);
+    expect(targets()).toEqual([null, null]);
   });
 
   const setup = () =>
@@ -125,11 +133,66 @@ describe('GpsProvider', () => {
       mocks.onChange!({ mode: 'radiacode', paused: true, firecallId: 'fc-watch', layerId: 'l1' }),
     );
     expect(result.current).toMatchObject({
-      mode: 'radiacode', isPaused: true, isRecording: true, layerId: 'l1',
+      isPaused: true, isRecording: true, tracks: { radiacode: { layerId: 'l1' } },
     });
-    expect(mocks.addItemTarget).toHaveBeenLastCalledWith('fc-watch');
+    expect(targets()).toEqual(['fc-watch', null]);
 
     act(() => mocks.onChange!({ paused: false }));
-    expect(result.current).toMatchObject({ mode: null, isPaused: false, isRecording: false });
+    expect(result.current).toMatchObject({ tracks: {}, isPaused: false, isRecording: false });
+  });
+
+  const RADIACODE = { id: 'r', name: 'R', serial: '1' };
+  const startBoth = async (gps: () => GpsProviderContextValue) => {
+    await act(() => gps().startGasRecording('gas-layer', 'normal'));
+    await act(() => gps().startRadiacodeRecording(RADIACODE, 'rc-layer', 'normal'));
+  };
+
+  it('records with both devices, each in its own layer', async () => {
+    const { result } = setup();
+    await startBoth(() => result.current);
+    expect(result.current.tracks).toMatchObject({
+      gas: { layerId: 'gas-layer' },
+      radiacode: { layerId: 'rc-layer' },
+    });
+    expect(mocks.gasRecorder).toHaveBeenLastCalledWith(true);
+    expect(mocks.radiacodeRecorder).toHaveBeenLastCalledWith(true, 'rc-layer');
+
+    await act(() => result.current.stopRecording());
+    expect(result.current.tracks).toEqual({});
+  });
+
+  it('ends only the Radiacode when its notification asks for it', async () => {
+    const { result } = setup();
+    await startBoth(() => result.current);
+    await act(async () => mocks.onStop!());
+    expect(Object.keys(result.current.tracks)).toEqual(['gas']);
+  });
+
+  it('follows both recordings of the app', async () => {
+    mocks.native = true;
+    const { result } = setup();
+    await act(async () => undefined);
+    const radiacode = { mode: 'radiacode', paused: true, firecallId: 'fc', layerId: 'a' };
+    const gas = { mode: 'gas', paused: false, firecallId: 'fc', layerId: 'b' };
+    act(() => mocks.onChange!({ ...radiacode, recordings: [radiacode, gas] }));
+    expect(result.current).toMatchObject({
+      tracks: { radiacode: { layerId: 'a' }, gas: { layerId: 'b' } },
+      isPaused: false,
+      canPause: true,
+    });
+    act(() => mocks.onChange!({ ...gas, recordings: [gas] }));
+    expect(Object.keys(result.current.tracks)).toEqual(['gas']);
+  });
+
+  it('keeps the gas recording an older app does not report, but cannot pause it', async () => {
+    mocks.native = true;
+    const { result } = setup();
+    await act(async () => undefined);
+    await startBoth(() => result.current);
+    act(() =>
+      mocks.onChange!({ mode: 'radiacode', paused: false, firecallId: 'fc', layerId: 'rc-layer' }),
+    );
+    expect(result.current.tracks.gas?.layerId).toBe('gas-layer');
+    expect(result.current.canPause).toBe(false);
   });
 });

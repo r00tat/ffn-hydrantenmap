@@ -8,7 +8,7 @@ object WearRules {
     data class Situation(
         val signedIn: Boolean,
         val context: WearContext?,
-        val recording: Boolean,
+        val recording: Set<RecordingMode>,
         val radiacodeConnected: Boolean,
         val gasConnected: Boolean,
     )
@@ -18,11 +18,16 @@ object WearRules {
         s.context == null -> WearError.NO_FIRECALL
         !s.signedIn -> WearError.NOT_SIGNED_IN
         !s.context.canWrite -> WearError.READ_ONLY
-        s.recording -> WearError.ALREADY_RECORDING
+        !isFree(mode, s.recording) -> WearError.ALREADY_RECORDING
         mode == RecordingMode.RADIACODE && !(s.radiacodeConnected && s.context.radiacode != null) -> WearError.NO_DEVICE
         mode == RecordingMode.GAS && !(s.gasConnected && s.context.gas != null) -> WearError.NO_DEVICE
         else -> null
     }
+
+    /** The two measuring devices record side by side, a GPS track only alone. */
+    private fun isFree(mode: RecordingMode, recording: Set<RecordingMode>): Boolean =
+        if (mode == RecordingMode.GPS) recording.isEmpty()
+        else mode !in recording && RecordingMode.GPS !in recording
 
     fun canStart(s: Situation): Set<RecordingMode> =
         RecordingMode.entries.filter { startError(it, s) == null }.toSet()

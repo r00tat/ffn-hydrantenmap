@@ -62,6 +62,9 @@
     <string name="no_teams">Keine Trupps</string>
     <string name="more_teams">%d weitere am Handy</string>
     <string name="as_of">Stand %s</string>
+    <string name="refresh">Aktualisieren</string>
+    <string name="refreshing">Wird aktualisiert …</string>
+    <string name="refresh_no_answer">Keine Antwort vom Handy</string>
     <string name="team_ready">Einsatzbereit</string>
     <string name="team_inside">Im Einsatz</string>
     <string name="team_returned">Einsatz beendet</string>

@@ -1,5 +1,6 @@
 package at.ffnd.einsatzkarte.wearlink
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -9,7 +10,10 @@ class WearProtocolTest {
         firecall = WearFirecall("fc1", "B2 Wohnhausbrand", 1000L, null),
         canWrite = true,
         signedIn = true,
-        recording = WearRecording(RecordingMode.GAS, paused = true),
+        recordings = listOf(
+            WearRecording(RecordingMode.RADIACODE, paused = false),
+            WearRecording(RecordingMode.GAS, paused = true),
+        ),
         radiacode = RadiacodeValues(connected = true, doseRateUSvH = 0.12, cps = 7.5),
         gas = GasValues(connected = true, values = listOf("CO 5 ppm"), status = "O2: A1"),
         canStart = setOf(RecordingMode.GPS),
@@ -35,8 +39,15 @@ class WearProtocolTest {
         val json = """{"canStart":["gps","laser"],"recording":{"mode":"laser"},"error":"new","x":1}"""
         val state = WearState.parse(json.toByteArray())!!
         assertEquals(setOf(RecordingMode.GPS), state.canStart)
-        assertNull(state.recording)
+        assertEquals(emptyList<WearRecording>(), state.recordings)
         assertEquals(WearError.FAILED, state.error)
+    }
+
+    @Test
+    fun `understands and serves an app that knows only one recording`() {
+        val old = """{"recording":{"mode":"gas","paused":true}}"""
+        assertEquals(listOf(WearRecording(RecordingMode.GAS, true)), WearState.parse(old.toByteArray())!!.recordings)
+        assertEquals("radiacode", JSONObject(String(full.toBytes())).getJSONObject("recording").getString("mode"))
     }
 
     @Test

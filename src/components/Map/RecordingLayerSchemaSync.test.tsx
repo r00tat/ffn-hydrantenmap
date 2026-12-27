@@ -3,7 +3,7 @@ import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  gps: { mode: 'gas' as string | null, layerId: 'l', weather: {} as object | null },
+  gps: { tracks: {} as object, weather: {} as object | null },
   updateItem: vi.fn(async () => {}),
   canEdit: true,
   live: {} as object,
@@ -19,7 +19,10 @@ vi.mock('../providers/GasDetectorProvider', () => ({
   }),
 }));
 vi.mock('../../hooks/useFirecallLayers', () => ({
-  useFirecallLayers: () => ({ l: { id: 'l', name: 'L', type: 'layer', dataSchema: [] } }),
+  useFirecallLayers: () => ({
+    l: { id: 'l', name: 'L', type: 'layer', dataSchema: [] },
+    r: { id: 'r', name: 'R', type: 'layer', dataSchema: [] },
+  }),
 }));
 vi.mock('../../hooks/useFirecallItemUpdate', () => ({
   default: () => mocks.updateItem,
@@ -55,7 +58,7 @@ describe('RecordingLayerSchemaSync', () => {
 
   it('writes nothing in history mode', async () => {
     mocks.canEdit = false;
-    mocks.gps = { mode: 'gas', layerId: 'l', weather: {} };
+    mocks.gps = { tracks: { gas: { layerId: 'l' } }, weather: {} };
     await show();
     expect(mocks.updateItem).not.toHaveBeenCalled();
   });
@@ -66,7 +69,7 @@ describe('RecordingLayerSchemaSync', () => {
       type: 'layer',
       dataSchema: [{ key: 'own', label: 'Own', unit: '', type: 'text' }],
     };
-    mocks.gps = { mode: 'gas', layerId: 'l', weather: {} };
+    mocks.gps = { tracks: { gas: { layerId: 'l' } }, weather: {} };
     await show();
     expect(mocks.updateItem).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'l', name: 'Renamed' }),
@@ -75,7 +78,7 @@ describe('RecordingLayerSchemaSync', () => {
   });
 
   it('adds gas and weather fields in one update', async () => {
-    mocks.gps = { mode: 'gas', layerId: 'l', weather: {} };
+    mocks.gps = { tracks: { gas: { layerId: 'l' } }, weather: {} };
     await show();
     expect(writtenKeys()).toHaveLength(1);
     expect(writtenKeys()[0]).toEqual(
@@ -84,14 +87,22 @@ describe('RecordingLayerSchemaSync', () => {
   });
 
   it('adds no gas fields to a Radiacode layer', async () => {
-    mocks.gps = { mode: 'radiacode', layerId: 'l', weather: {} };
+    mocks.gps = { tracks: { radiacode: { layerId: 'l' } }, weather: {} };
     await show();
     expect(writtenKeys()[0]).toContain('wetter_wind');
     expect(writtenKeys()[0]).not.toContain('co_ppm');
   });
 
+  it('completes both layers when both devices record', async () => {
+    mocks.gps = { tracks: { radiacode: { layerId: 'r' }, gas: { layerId: 'l' } }, weather: {} };
+    await show();
+    const [radiacode, gas] = writtenKeys();
+    expect(radiacode).not.toContain('co_ppm');
+    expect(gas).toContain('co_ppm');
+  });
+
   it('does nothing while nothing is recorded', async () => {
-    mocks.gps = { mode: null, layerId: 'l', weather: {} };
+    mocks.gps = { tracks: {}, weather: {} };
     await show();
     expect(mocks.updateItem).not.toHaveBeenCalled();
   });

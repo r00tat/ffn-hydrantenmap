@@ -4,6 +4,7 @@ import { doc } from 'firebase/firestore';
 import { useEffect, useRef } from 'react';
 import { mergeWeatherSchema } from '../../common/stationWeather';
 import { mergeGasSchema } from '../../hooks/gasdetector/reading';
+import { GasChannelReading } from '../../hooks/gasdetector/types';
 import { cachedDocData } from '../../hooks/cachedDocData';
 import { useFirecallId } from '../../hooks/useFirecall';
 import { useFirecallLayers } from '../../hooks/useFirecallLayers';
@@ -19,6 +20,25 @@ import {
 import { useGasDetector } from '../providers/GasDetectorProvider';
 import { useGpsProvider } from '../providers/GpsProvider';
 
+/** One per recording: the Radiacode and the gas detector use their own layers. */
+export default function RecordingLayerSchemaSync() {
+  const { tracks } = useGpsProvider();
+  const { reading } = useGasDetector();
+  return (
+    <>
+      {tracks.radiacode?.layerId && (
+        <LayerSchemaSync layerId={tracks.radiacode.layerId} />
+      )}
+      {tracks.gas?.layerId && (
+        <LayerSchemaSync
+          layerId={tracks.gas.layerId}
+          channels={reading?.channels}
+        />
+      )}
+    </>
+  );
+}
+
 /**
  * Adds data fields to the recording layer that it does not know yet: a gas or
  * unit that appears later (another device, a switch from %LEL to Vol%) and the
@@ -27,19 +47,20 @@ import { useGpsProvider } from '../providers/GpsProvider';
  * For the same reason the update starts from the live document: in history mode,
  * and shortly after leaving it, the layers of the page are those of a snapshot.
  */
-export default function RecordingLayerSchemaSync() {
-  const { mode, layerId, weather } = useGpsProvider();
-  const { reading } = useGasDetector();
+function LayerSchemaSync({
+  layerId,
+  channels,
+}: {
+  layerId: string;
+  channels?: GasChannelReading[];
+}) {
+  const { weather } = useGpsProvider();
   const layers = useFirecallLayers();
   const updateItem = useFirecallItemUpdate();
   const firecallId = useFirecallId();
   const canEdit = useMapEditorCanEdit();
   const updatingRef = useRef(false);
-  const layer =
-    (mode === 'gas' || mode === 'radiacode') && layerId
-      ? layers[layerId]
-      : undefined;
-  const channels = mode === 'gas' ? reading?.channels : undefined;
+  const layer = layers[layerId];
   const hasWeather = weather !== null;
 
   useEffect(() => {

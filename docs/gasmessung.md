@@ -103,7 +103,11 @@ Verbindung und Aufzeichnung liegen im Plugin `GasDetector`.
 
 `GasDetectorService` ist bewusst vom `RadiacodeForegroundService` getrennt: Beide
 Geräte können gleichzeitig verbunden sein, und ein Fehler im neuen Teil kann die
-Strahlenmessung nicht mitreißen. Aufzeichnen kann nur eines zur selben Zeit.
+Strahlenmessung nicht mitreißen. Beide können
+auch gleichzeitig aufzeichnen („Strahlen- und Gasmessung" im Dialog), jedes in seine
+eigene Ebene, weil Felder und Heatmap verschieden sind. Die Abtastrate gilt für beide,
+Pause und Stopp auf der Karte auch. „Beenden" in einer Benachrichtigung beendet nur die
+Aufzeichnung dieses Service. Eine GPS-Spur läuft nur allein.
 
 - Reißt die Verbindung ab, verbindet der Service nach 1,5/5/15/30 s neu, bis
   jemand trennt. Kam noch nie eine zustande, gibt er nach 5 Minuten auf.

@@ -22,7 +22,7 @@ object WearStatePush {
         main.post {
             try {
                 val state = WearBridge(app).state()
-                    .copy(recording = null, radiacode = null, gas = null, error = null, canStart = emptySet())
+                    .copy(recordings = emptyList(), radiacode = null, gas = null, error = null, canStart = emptySet())
                 Wearable.getDataClient(app)
                     // Not urgent would mean: possibly half an hour later.
                     .putDataItem(PutDataRequest.create(WearPaths.PUSHED_STATE).setData(state.toBytes()).setUrgent())

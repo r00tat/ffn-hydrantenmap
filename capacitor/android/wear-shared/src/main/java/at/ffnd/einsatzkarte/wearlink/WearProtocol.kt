@@ -39,6 +39,9 @@ object WearPaths {
     /** Action on a team as in `src/common/widgetAction.ts`. */
     const val TRUPP = "/einsatzkarte/trupp"
 
+    /** `{id}` → the state of the teams is read from the server again. */
+    const val REFRESH_TEAMS = "/einsatzkarte/refresh-teams"
+
     /** [WearNote] */
     const val NOTE = "/einsatzkarte/note"
 
@@ -105,7 +108,14 @@ data class WearFirecall(
     val endedAt: Long? = null,
 )
 
-data class WearRecording(val mode: RecordingMode, val paused: Boolean)
+data class WearRecording(val mode: RecordingMode, val paused: Boolean) {
+    internal fun toJson(): JSONObject = JSONObject().put("mode", mode.wire).put("paused", paused)
+
+    internal companion object {
+        fun of(json: JSONObject): WearRecording? =
+            RecordingMode.of(json.text("mode"))?.let { WearRecording(it, json.optBoolean("paused")) }
+    }
+}
 
 /** `null` values mean "no measured value" and must never be shown as 0. */
 data class RadiacodeValues(
@@ -126,7 +136,8 @@ data class WearState(
     val firecall: WearFirecall? = null,
     val canWrite: Boolean = false,
     val signedIn: Boolean = false,
-    val recording: WearRecording? = null,
+    /** The Radiacode and the gas detector can record at the same time. */
+    val recordings: List<WearRecording> = emptyList(),
     val radiacode: RadiacodeValues? = null,
     val gas: GasValues? = null,
     val canStart: Set<RecordingMode> = emptySet(),
@@ -149,9 +160,9 @@ data class WearState(
         }
         put("canWrite", canWrite)
         put("signedIn", signedIn)
-        recording?.let {
-            put("recording", JSONObject().put("mode", it.mode.wire).put("paused", it.paused))
-        }
+        // Older watch apps only know the one.
+        recordings.firstOrNull()?.let { put("recording", it.toJson()) }
+        put("recordings", JSONArray(recordings.map { it.toJson() }))
         radiacode?.let {
             put(
                 "radiacode",
@@ -183,9 +194,8 @@ data class WearState(
                 },
                 canWrite = json.optBoolean("canWrite"),
                 signedIn = json.optBoolean("signedIn"),
-                recording = json.optJSONObject("recording")?.let { r ->
-                    RecordingMode.of(r.text("mode"))?.let { WearRecording(it, r.optBoolean("paused")) }
-                },
+                recordings = (json.optJSONArray("recordings").objects()
+                    ?: listOfNotNull(json.optJSONObject("recording"))).mapNotNull(WearRecording::of),
                 radiacode = json.optJSONObject("radiacode")?.let {
                     RadiacodeValues(it.optBoolean("connected"), it.double("doseRate"), it.double("cps"))
                 },
@@ -354,6 +364,9 @@ private fun JSONObject.long(key: String): Long? = if (isNull(key)) null else opt
 
 private fun JSONObject.double(key: String): Double? =
     if (isNull(key)) null else optDouble(key).takeIf(Double::isFinite)
+
+private fun JSONArray?.objects(): List<JSONObject>? =
+    this?.let { array -> (0 until array.length()).mapNotNull(array::optJSONObject) }
 
 private fun JSONArray?.strings(): List<String> =
     if (this == null) emptyList() else (0 until length()).map { optString(it) }

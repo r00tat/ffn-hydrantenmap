@@ -52,6 +52,18 @@ class AtemschutzWidgetStore(context: Context) {
         }
     }
 
+    /**
+     * State the watch has asked the server for. [before] is the state when the
+     * request started: whatever arrived since then is newer and stays.
+     *
+     * @return `false` if [stateJson] is not a state of [firecallId]
+     */
+    @Synchronized
+    fun saveRefreshed(firecallId: String, before: String?, stateJson: String): Boolean {
+        if (AtemschutzWidgetModel.parse(stateJson)?.firecallId != firecallId) return false
+        return loadJson(firecallId) != before || save(stateJson)
+    }
+
     /** Vorschläge für „Neuer Trupp"; `false` bei kaputtem JSON. */
     fun saveHints(json: String): Boolean {
         if (json.isBlank()) return false

@@ -39,6 +39,8 @@ The staging area is only needed at larger operations and is responsible for logi
 3. Set the pressure with − and + or the crown and tap **Start deployment**
 4. Every report is confirmed before it is saved. The estimated pressure is suggested: compare it with the reported one, change it if needed and tap **Save**. If the team has not reported a pressure, tap **Without pressure** (not for a pressure check)
 
+"As of" shows how old the data is. It only moves on when something changes for the teams. **Refresh** fetches the current state from the server; the phone needs a network connection for that.
+
 Names and fire brigade can be added later on the page. The tile and the watch face shortcut **Breathing apparatus monitoring** give quick access.
 
 :::warning

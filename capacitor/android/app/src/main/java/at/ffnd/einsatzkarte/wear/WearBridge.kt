@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import at.ffnd.einsatzkarte.RadiacodeForegroundService
 import at.ffnd.einsatzkarte.gasdetector.GasDetectorService
+import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetProvider
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetStore
 import at.ffnd.einsatzkarte.homescreen.HomeScreenPlugin
 import at.ffnd.einsatzkarte.homescreen.WidgetActionBus
@@ -52,7 +53,7 @@ class WearBridge(private val appContext: Context) {
             firecall = context?.firecall,
             canWrite = context?.canWrite == true,
             signedIn = situation.signedIn,
-            recording = RecordingControl.state()?.let { WearRecording(it.mode, it.paused) },
+            recordings = RecordingControl.states().map { WearRecording(it.mode, it.paused) },
             radiacode = if (radiacode?.getDeviceAddress() == null) null else RadiacodeValues(
                 connected = radiacode.isDeviceConnected(),
                 doseRateUSvH = measurement?.dosisleistungUSvH,
@@ -85,7 +86,7 @@ class WearBridge(private val appContext: Context) {
     private fun situation(context: WearContext?) = WearRules.Situation(
         signedIn = FirebaseAuth.getInstance().currentUser != null,
         context = context,
-        recording = RecordingControl.state() != null,
+        recording = RecordingControl.states().map { it.mode }.toSet(),
         radiacodeConnected = RadiacodeForegroundService.getInstance()?.isDeviceConnected() == true,
         gasConnected = GasDetectorService.instance?.state == GasDetectorService.State.CONNECTED,
     )
@@ -111,7 +112,7 @@ class WearBridge(private val appContext: Context) {
             // The gas detector only now needs the location, which Android can
             // refuse to a service while the app is in the background.
             Log.w(TAG, "starting $mode from the watch failed", e)
-            RecordingControl.stop()
+            RecordingControl.stop(mode)
             return WearError.OPEN_PHONE_APP
         }
         layer.set(WearDocuments.layer(device, context.creator, System.currentTimeMillis(), ZoneId.systemDefault()))
@@ -194,6 +195,27 @@ class WearBridge(private val appContext: Context) {
                 override fun onFallback() = viaServer()
             },
         )
+    }
+
+    /**
+     * Current state of the teams for "Stand hh:mm" on the watch. Always from the
+     * server: the stored state only changes with the teams, and a page that has
+     * slept would confirm an old one.
+     */
+    fun refreshTeams(done: (WearReply) -> Unit) {
+        val firecallId = contexts.load()?.firecall?.id ?: return done(WearReply.failed(WearError.NO_FIRECALL))
+        val store = AtemschutzWidgetStore(appContext)
+        val before = store.loadJson(firecallId)
+        val body = JSONObject().put("firecallId", firecallId).toString().toByteArray()
+        WearServer(appContext).post("/api/wear/teams", body) { reply ->
+            if (reply.status != WearReply.Status.OK) return@post done(reply)
+            if (!store.saveRefreshed(firecallId, before, reply.message.orEmpty())) {
+                return@post done(WearReply.failed(WearError.FAILED))
+            }
+            AtemschutzWidgetProvider.renderAll(appContext)
+            WearStatePush.push(appContext)
+            done(WearReply.ok())
+        }
     }
 
     private fun collection(context: WearContext, firecallId: String, name: String): CollectionReference {

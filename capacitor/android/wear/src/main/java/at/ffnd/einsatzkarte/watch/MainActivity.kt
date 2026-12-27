@@ -165,6 +165,7 @@ class MainActivity : ComponentActivity(), WatchActions {
     }
 
     override fun createTeam() = model.createTeam()
+    override fun refreshTeams() = model.refreshTeams()
 
     override fun runTeamStep(teamId: String, step: TeamStep, timeMs: Long, pressure: Int?) {
         model.runTeamStep(teamId, step, timeMs, pressure)

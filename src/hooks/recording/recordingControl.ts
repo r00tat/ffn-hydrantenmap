@@ -5,17 +5,23 @@ import {
 } from '@capacitor/core';
 import type { GpsRecordingMode } from '../../components/providers/GpsProvider';
 
-/**
- * State of the recording in the native services, whoever changed it: this
- * page, the notification or the watch (docs/wear-os.md).
- */
-export interface NativeRecordingState {
-  /** Missing while nothing is recorded. */
+interface NativeRecording {
   mode?: GpsRecordingMode;
   paused: boolean;
   firecallId?: string;
   /** Missing for a GPS track, which is a line and has no layer. */
   layerId?: string;
+}
+
+/**
+ * State of the recordings in the native services, whoever changed it: this
+ * page, the notification or the watch (docs/wear-os.md).
+ * The fields on top are those of the first recording; `mode` is missing while
+ * nothing is recorded.
+ */
+export interface NativeRecordingState extends NativeRecording {
+  /** All of them. Missing in Android app versions that only report one. */
+  recordings?: NativeRecording[];
 }
 
 interface RecordingPlugin {

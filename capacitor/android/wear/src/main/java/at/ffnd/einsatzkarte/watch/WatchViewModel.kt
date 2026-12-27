@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
 
 data class WatchUiState(
     /** Last answer of the phone, possibly of an earlier start of the app. */
@@ -41,6 +42,9 @@ data class WatchUiState(
     /** The action shown on its own screen. */
     val outcome: Outcome? = null,
     val teamChanges: List<TeamChange> = emptyList(),
+    val refreshingTeams: Boolean = false,
+    /** Failure of the last refresh of the teams. */
+    val refreshProblem: WearReply? = null,
 ) {
     /** The teams of the phone with what the watch has just saved. */
     val teams: AtemschutzWidgetState? get() = withChanges(phone?.teams, phone?.firecall?.id, teamChanges)
@@ -160,6 +164,21 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         val team = AtemschutzWidgetTrupp(id, name = "", status = TruppStatus.BEREIT)
         act("", team = TeamTarget(id)) { firecallId ->
             changeTeam(firecallId, id, team, newTeamRequest(id, firecallId))
+        }
+    }
+
+    /** The phone only gets a new state when a team changes, so its time may be old. */
+    fun refreshTeams() {
+        if (state.value.refreshingTeams) return
+        mutableState.update { it.copy(refreshingTeams = true, refreshProblem = null) }
+        viewModelScope.launch {
+            val request = JSONObject().put("id", UUID.randomUUID().toString()).toString().toByteArray()
+            val reply = app.phone.act(WearPaths.REFRESH_TEAMS, request)
+                ?: WearReply.failed(WearError.FAILED, text(R.string.refresh_no_answer))
+            if (reply.status == WearReply.Status.OK) app.phone.state()?.let { onAnswer(it) }
+            mutableState.update {
+                it.copy(refreshingTeams = false, refreshProblem = reply.takeIf { r -> r.status != WearReply.Status.OK })
+            }
         }
     }
 

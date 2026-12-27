@@ -289,14 +289,14 @@ class RadiacodeForegroundService : Service() {
     // The functions below change the recording: main thread only. The page goes
     // through intents, the watch calls them directly (docs/wear-os.md).
 
-    fun recordingState(): RecordingState? {
+    fun recordingStates(): List<RecordingState> = listOfNotNull(
         trackRecorder?.let {
-            return RecordingState(RecordingMode.RADIACODE, it.paused, it.config.firecallId, it.config.layerId)
-        }
-        return gpsTrackRecorder?.let {
+            RecordingState(RecordingMode.RADIACODE, it.paused, it.config.firecallId, it.config.layerId)
+        },
+        gpsTrackRecorder?.let {
             RecordingState(RecordingMode.GPS, it.paused, it.config.firecallId, null)
-        }
-    }
+        },
+    )
 
     fun setRecordingPaused(paused: Boolean) {
         trackRecorder?.paused = paused
@@ -1153,7 +1153,7 @@ class RadiacodeForegroundService : Service() {
     private fun updateNotificationForState() {
         val track = gpsTrackRecorder != null || trackRecorder != null
         val liveShare = liveLocationPusher != null
-        val paused = recordingState()?.paused == true
+        val paused = recordingStates().any { it.paused }
         val title = when {
             paused -> getString(R.string.recording_notification_paused)
             // Verbindungsaufbau bzw. Reconnect-Schleife: `radiaCode` ist dann
