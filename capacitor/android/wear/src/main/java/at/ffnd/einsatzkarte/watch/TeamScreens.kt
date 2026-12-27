@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.FilledTonalIconButton
@@ -50,6 +51,7 @@ import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetState
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetTrupp
 import at.ffnd.einsatzkarte.homescreen.TruppStatus
 import at.ffnd.einsatzkarte.homescreen.WidgetColor
+import at.ffnd.einsatzkarte.wearlink.WearError
 import java.util.Date
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -111,7 +113,7 @@ fun TeamsScreen(
             item { IconTextButton(R.drawable.ic_add, R.string.new_team) { actions.createTeam() } }
         }
         if (teams == null) item { Hint(stringResource(R.string.help_no_team_data)) }
-        else item { AsOf(teams, now) }
+        asOf(state, now, actions)
         item {
             SwitchButton(
                 checked = warnings,
@@ -172,7 +174,7 @@ fun TeamScreen(state: WatchUiState, teamId: String, actions: WatchActions, onSte
             item { Hint(stringResource(R.string.pressure_measured, pressure, clock(measuredAt))) }
         }
         team.ziel?.let { item { Hint(it) } }
-        item { AsOf(teams, now) }
+        asOf(state, now, actions)
     }
 }
 
@@ -320,11 +322,28 @@ private fun TeamTitle(team: AtemschutzWidgetTrupp) = Column(
     )
 }
 
-@Composable
-private fun AsOf(teams: AtemschutzWidgetState, now: Long) = Hint(
-    stringResource(R.string.as_of, clock(teams.generatedAt)),
-    isError = AtemschutzWidgetModel.isStale(teams, now),
-)
+/** Time of the state, with a button to ask for a new one. */
+private fun ScalingLazyListScope.asOf(state: WatchUiState, now: Long, actions: WatchActions) {
+    state.teams?.let { teams ->
+        item {
+            Hint(
+                stringResource(R.string.as_of, clock(teams.generatedAt)),
+                isError = AtemschutzWidgetModel.isStale(teams, now),
+            )
+        }
+    }
+    state.refreshProblem?.let { problem ->
+        item { Hint(problem.message ?: stringResource(errorText(problem.error ?: WearError.FAILED)), isError = true) }
+    }
+    if (state.phone?.firecall != null) {
+        item {
+            WideButton(
+                stringResource(if (state.refreshingTeams) R.string.refreshing else R.string.refresh),
+                enabled = !state.refreshingTeams,
+            ) { actions.refreshTeams() }
+        }
+    }
+}
 
 @Composable
 private fun timeText(team: AtemschutzWidgetTrupp, now: Long): String {

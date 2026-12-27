@@ -13,36 +13,43 @@ data class RecordingState(
 )
 
 /**
- * One view of the recording, whichever service runs it. Used by the page
+ * One view of the recordings, whichever service runs them: the Radiacode and
+ * the gas detector can record at the same time. Used by the page
  * ([RecordingPlugin]) and by the watch. Changes only on the main thread.
  */
 object RecordingControl {
-    private var reported: RecordingState? = null
+    private var reported = emptyList<RecordingState>()
 
-    fun state(): RecordingState? {
-        RadiacodeForegroundService.getInstance()?.recordingState()?.let { return it }
-        return GasDetectorService.instance?.recordingState()
-    }
+    fun states(): List<RecordingState> =
+        RadiacodeForegroundService.getInstance()?.recordingStates().orEmpty() +
+            listOfNotNull(GasDetectorService.instance?.recordingState())
 
-    /** @return `false` if nothing is recorded. */
+    /** Applies to all recordings. @return `false` if nothing is recorded. */
     fun setPaused(paused: Boolean): Boolean {
-        val current = state() ?: return false
-        if (current.mode == RecordingMode.GAS) GasDetectorService.instance?.setRecordingPaused(paused)
-        else RadiacodeForegroundService.getInstance()?.setRecordingPaused(paused)
-        return true
+        val current = states()
+        if (current.any { it.mode == RecordingMode.GAS }) GasDetectorService.instance?.setRecordingPaused(paused)
+        if (current.any { it.mode != RecordingMode.GAS }) {
+            RadiacodeForegroundService.getInstance()?.setRecordingPaused(paused)
+        }
+        return current.isNotEmpty()
     }
 
-    /** @return `false` if nothing is recorded. */
+    /** Ends all recordings. @return `false` if nothing is recorded. */
     fun stop(): Boolean {
-        val current = state() ?: return false
-        if (current.mode == RecordingMode.GAS) GasDetectorService.instance?.stopTrack()
-        else RadiacodeForegroundService.getInstance()?.stopRecordings()
-        return true
+        val current = states()
+        current.forEach { stop(it.mode) }
+        return current.isNotEmpty()
     }
 
-    /** The services call this after everything that may have changed the recording. */
+    /** Ends only this recording, another device keeps recording. */
+    fun stop(mode: RecordingMode) {
+        if (mode == RecordingMode.GAS) GasDetectorService.instance?.stopTrack()
+        else RadiacodeForegroundService.getInstance()?.stopRecordings()
+    }
+
+    /** The services call this after everything that may have changed a recording. */
     fun changed() {
-        val current = state()
+        val current = states()
         if (current == reported) return
         reported = current
         RecordingPlugin.emit(current)

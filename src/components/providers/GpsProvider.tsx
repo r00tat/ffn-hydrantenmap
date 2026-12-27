@@ -58,21 +58,34 @@ import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
 
 export type GpsRecordingMode = 'gps' | 'radiacode' | 'gas';
 
+export interface RecordingTrack {
+  /** `null` for a GPS track and until the native service has told it. */
+  layerId: string | null;
+  /** A recording stays in the firecall it was started in, like in the native
+   * services: the layer does not exist in another one. */
+  firecallId: string | null;
+  sampleRate: SampleRateSpec;
+}
+
+/** The Radiacode and the gas detector can record at the same time. */
+export type RecordingTracks = Partial<Record<GpsRecordingMode, RecordingTrack>>;
+
+const ALL_MODES: GpsRecordingMode[] = ['gps', 'radiacode', 'gas'];
+const NO_TRACK: RecordingTrack = {
+  layerId: null,
+  firecallId: null,
+  sampleRate: 'normal',
+};
+
 export interface GpsProviderContextValue {
   isRecording: boolean;
+  /** Pausing applies to all tracks. */
   isPaused: boolean;
-  /** False in app versions whose services cannot pause. */
+  /** False in app versions whose services cannot pause what is recorded. */
   canPause: boolean;
-  mode: GpsRecordingMode | null;
-  isRadiacodeTracking: boolean; // Native status
-  isGpsTracking: boolean; // Native status
-  
-  // Configuration
-  layerId: string | null;
-  sampleRate: SampleRateSpec;
+  tracks: RecordingTracks;
   /** Weather near the current position while a detector is in use. */
   weather: StationWeather | null;
-  device: RadiacodeDeviceRef | null;
 
   // Actions
   startGpsRecording: (layerId: string, sampleRate: SampleRateSpec) => Promise<void>;
@@ -81,6 +94,33 @@ export interface GpsProviderContextValue {
   stopRecording: () => Promise<void>;
   pauseRecording: () => Promise<void>;
   resumeRecording: () => Promise<void>;
+}
+
+function without(tracks: RecordingTracks, modes: GpsRecordingMode[]): RecordingTracks {
+  const next = { ...tracks };
+  for (const mode of modes) delete next[mode];
+  return next;
+}
+
+/** What the page shows after a message of the native services. */
+function tracksFromNative(
+  previous: RecordingTracks,
+  state: NativeRecordingState,
+): RecordingTracks {
+  const next: RecordingTracks = {};
+  // An app version without the list only reports the Radiacode or GPS service
+  // while that one records, so it says nothing about the gas detector.
+  const isPartial = !state.recordings && state.mode && state.mode !== 'gas';
+  if (isPartial && previous.gas) next.gas = previous.gas;
+  for (const { mode, layerId, firecallId } of state.recordings ?? [state]) {
+    if (!mode) continue;
+    next[mode] = {
+      layerId: layerId ?? null,
+      firecallId: firecallId ?? null,
+      sampleRate: previous[mode]?.sampleRate ?? 'normal',
+    };
+  }
+  return next;
 }
 
 export default GpsProvider;
@@ -100,26 +140,18 @@ interface GpsProviderProps {
 }
 
 export function GpsProvider({ children }: GpsProviderProps) {
-  const [isRadiacodeTracking, setIsRadiacodeTracking] = useState(false);
-  const [isGpsTracking, setIsGpsTracking] = useState(false);
-  
-  const [mode, setMode] = useState<GpsRecordingMode | null>(null);
+  const [tracks, setTracks] = useState<RecordingTracks>({});
   const [isPaused, setIsPaused] = useState(false);
-  const [layerId, setLayerId] = useState<string | null>(null);
-  const [sampleRate, setSampleRate] = useState<SampleRateSpec>('normal');
-  const [device, setDevice] = useState<RadiacodeDeviceRef | null>(null);
+  /** Whether the app knows and pauses all recordings at once. */
+  const [nativeKnowsAll, setNativeKnowsAll] = useState(false);
 
   const [position, isPositionSet] = usePositionContext();
   const { measurement, device: radiacodeDevice } = useRadiacode();
   const { reading: gasReading, device: gasDevice } = useGasDetector();
   const firecallId = useFirecallId();
   const { email: creatorEmail } = useFirebaseLogin();
-  // A recording stays in the firecall it was started in, like in the Android
-  // services: the layer does not exist in another one.
-  const [recordingFirecallId, setRecordingFirecallId] = useState<string | null>(
-    null,
-  );
-  const addFirecallItem = useFirecallItemAdd(recordingFirecallId);
+  const addRadiacodeItem = useFirecallItemAdd(tracks.radiacode?.firecallId ?? null);
+  const addGasItem = useFirecallItemAdd(tracks.gas?.firecallId ?? null);
   const firestoreDb = process.env.NEXT_PUBLIC_FIRESTORE_DB || '';
 
   // Sync with native state on mount
@@ -127,14 +159,11 @@ export function GpsProvider({ children }: GpsProviderProps) {
     if (isNativeTrackingAvailable() || isNativeGpsTrackingAvailable()) {
       if (typeof RadiacodeNotification.getState === 'function') {
         RadiacodeNotification.getState().then((state) => {
-          setIsRadiacodeTracking(state.radiacodeTracking);
-          setIsGpsTracking(state.gpsTracking);
-          
-          if (state.radiacodeTracking) {
-            setMode('radiacode');
-          } else if (state.gpsTracking) {
-            setMode('gps');
-          }
+          setTracks((current) => ({
+            ...(state.radiacodeTracking ? { radiacode: NO_TRACK } : {}),
+            ...(state.gpsTracking ? { gps: NO_TRACK } : {}),
+            ...current,
+          }));
         }).catch(err => {
           console.warn('[GpsProvider] Failed to get native state', err);
         });
@@ -143,7 +172,7 @@ export function GpsProvider({ children }: GpsProviderProps) {
   }, []);
 
   const weather = useStationWeather(
-    mode === 'gas' || mode === 'radiacode' || !!gasReading || !!measurement,
+    !!tracks.gas || !!tracks.radiacode || !!gasReading || !!measurement,
     isPositionSet ? position : null,
   );
   useEffect(() => {
@@ -156,21 +185,21 @@ export function GpsProvider({ children }: GpsProviderProps) {
   }, [weather]);
 
   const gpsRecorder = useGpsLineRecorder({
-    active: mode === 'gps',
+    active: !!tracks.gps,
     paused: isPaused,
-    layerId: layerId,
-    sampleRate: sampleRate,
+    layerId: tracks.gps?.layerId ?? null,
+    sampleRate: tracks.gps?.sampleRate ?? 'normal',
   });
 
   useRadiacodePointRecorder({
-    active: mode === 'radiacode' && !isPaused,
-    layerId: layerId ?? '',
-    sampleRate: sampleRate,
+    active: !!tracks.radiacode && !isPaused,
+    layerId: tracks.radiacode?.layerId ?? '',
+    sampleRate: tracks.radiacode?.sampleRate ?? 'normal',
     device: radiacodeDevice,
     measurement,
     weather,
     position: isPositionSet ? { lat: position.lat, lng: position.lng } : null,
-    addItem: addFirecallItem,
+    addItem: addRadiacodeItem,
     firecallId: firecallId ?? '',
     creatorEmail: creatorEmail ?? '',
     firestoreDb,
@@ -183,13 +212,15 @@ export function GpsProvider({ children }: GpsProviderProps) {
     GasDetector.getState()
       .then(({ trackLayerId }) => {
         if (!trackLayerId) return;
-        setMode('gas');
-        setLayerId(trackLayerId);
+        setTracks((current) => ({
+          ...current,
+          gas: { ...(current.gas ?? NO_TRACK), layerId: trackLayerId },
+        }));
       })
       .catch((err) => console.warn('[GpsProvider] gas state failed', err));
     return removeWhenReady(
       GasDetector.addListener('trackStopped', () => {
-        setMode((current) => (current === 'gas' ? null : current));
+        setTracks((current) => without(current, ['gas']));
       }),
     );
   }, []);
@@ -198,16 +229,14 @@ export function GpsProvider({ children }: GpsProviderProps) {
   useEffect(() => {
     if (!isRecordingPluginAvailable()) return;
     const apply = (state: NativeRecordingState) => {
-      const next = state.mode ?? null;
-      setMode(next);
-      setIsPaused(state.paused);
-      setIsRadiacodeTracking(next === 'radiacode');
-      setIsGpsTracking(next === 'gps');
-      setLayerId(state.layerId ?? null);
-      setRecordingFirecallId(state.firecallId ?? null);
+      const running = state.recordings ?? (state.mode ? [state] : []);
+      setNativeKnowsAll(!!state.recordings);
+      setTracks((current) => tracksFromNative(current, state));
+      setIsPaused(running.length > 0 && running.every((r) => r.paused));
     };
     Recording.getState()
       .then((state) => {
+        setNativeKnowsAll(!!state.recordings);
         if (state.mode) apply(state);
       })
       .catch((err) => console.warn('[GpsProvider] recording state failed', err));
@@ -219,25 +248,28 @@ export function GpsProvider({ children }: GpsProviderProps) {
     .join(' ');
 
   useGasPointRecorder({
-    active: mode === 'gas' && !isPaused,
-    layerId: layerId ?? '',
-    sampleRate,
+    active: !!tracks.gas && !isPaused,
+    layerId: tracks.gas?.layerId ?? '',
+    sampleRate: tracks.gas?.sampleRate ?? 'normal',
     deviceLabel: gasDeviceLabel,
     reading: gasReading,
     weather,
     position: isPositionSet ? position : null,
-    addItem: addFirecallItem,
+    addItem: addGasItem,
   });
 
-  const isRecording = mode !== null || isRadiacodeTracking || isGpsTracking;
+  const modes = ALL_MODES.filter((mode) => tracks[mode]);
+  const isRecording = modes.length > 0;
+  const canPause =
+    isPauseSupported() &&
+    (modes.length < 2 || !isRecordingPluginAvailable() || nativeKnowsAll);
+
 const startRadiacodeRecording = useCallback(async (d: RadiacodeDeviceRef, lId: string, rate: SampleRateSpec) => {
-  setMode('radiacode');
+  setTracks((current) => ({
+    ...current,
+    radiacode: { layerId: lId, firecallId: firecallId ?? null, sampleRate: rate },
+  }));
   setIsPaused(false);
-  setRecordingFirecallId(firecallId ?? null);
-  setLayerId(lId);
-  setSampleRate(rate);
-  setDevice(d);
-  setIsRadiacodeTracking(true);
 
   if (isNativeTrackingAvailable()) {
     await nativeStartTrack({
@@ -252,11 +284,11 @@ const startRadiacodeRecording = useCallback(async (d: RadiacodeDeviceRef, lId: s
 }, [firecallId, creatorEmail, firestoreDb]);
 
 const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) => {
-  setMode('gps');
+  setTracks((current) => ({
+    ...current,
+    gps: { layerId: lId, firecallId: null, sampleRate: rate },
+  }));
   setIsPaused(false);
-  setLayerId(lId);
-  setSampleRate(rate);
-  setIsGpsTracking(true);
 
   if (isPositionSet) {
     // For GPS mode, the gpsRecorder (web) handles the native bridge itself
@@ -278,40 +310,37 @@ const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) 
           ...serializeSampleRateToBridge(rate),
         });
       }
-      setMode('gas');
+      setTracks((current) => ({
+        ...current,
+        gas: { layerId: lId, firecallId: firecallId ?? null, sampleRate: rate },
+      }));
       setIsPaused(false);
-      setRecordingFirecallId(firecallId ?? null);
-      setLayerId(lId);
-      setSampleRate(rate);
     },
     [firecallId, gasDeviceLabel, creatorEmail, firestoreDb],
   );
 
-  const stopRecording = useCallback(async () => {
-    if (mode === 'gas' && isGasDetectorPluginAvailable()) {
+  const stopTracks = useCallback(async (stopped: GpsRecordingMode[]) => {
+    if (stopped.includes('gas') && tracks.gas && isGasDetectorPluginAvailable()) {
       await GasDetector.stopTrack().catch((err) =>
         console.error('[GpsProvider] gas stopTrack failed', err),
       );
     }
-    if (mode === 'gps' && isPositionSet) {
+    if (stopped.includes('gps') && tracks.gps && isPositionSet) {
       await gpsRecorder.stopRecording(L.latLng(position));
     }
-    
-    setMode(null);
-    setIsPaused(false);
-    setRecordingFirecallId(null);
-    setLayerId(null);
-    setDevice(null);
-    setIsRadiacodeTracking(false);
-    setIsGpsTracking(false);
-    
-    if (isNativeTrackingAvailable()) {
+
+    setTracks((current) => without(current, stopped));
+    if (Object.keys(without(tracks, stopped)).length === 0) setIsPaused(false);
+
+    if (stopped.includes('radiacode') && isNativeTrackingAvailable()) {
       await nativeStopTrack().catch(() => null);
     }
-    if (isNativeGpsTrackingAvailable()) {
+    if (stopped.includes('gps') && isNativeGpsTrackingAvailable()) {
       await nativeStopGpsTrack().catch(() => null);
     }
-  }, [gpsRecorder, isPositionSet, mode, position]);
+  }, [gpsRecorder, isPositionSet, position, tracks]);
+
+  const stopRecording = useCallback(() => stopTracks(ALL_MODES), [stopTracks]);
 
   const pauseRecording = useCallback(async () => {
     if (isRecordingPluginAvailable()) await Recording.pause();
@@ -324,11 +353,12 @@ const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) 
   }, []);
 
   // „Tracking beenden" der FGS-Notification: stoppt eine laufende
-  // GPS-/Radiacode-Aufzeichnung über den regulären stopRecording()-Pfad.
+  // GPS-/Radiacode-Aufzeichnung über den regulären Stop-Pfad. Die Gasmessung
+  // hat ihre eigene Notification und läuft weiter.
   useNotificationStopListener(() => {
-    if (mode !== null || isRadiacodeTracking || isGpsTracking) {
-      stopRecording().catch((err) =>
-        console.warn('[GpsProvider] stopRecording after stopRequested failed', err),
+    if (tracks.radiacode || tracks.gps) {
+      stopTracks(['radiacode', 'gps']).catch((err) =>
+        console.warn('[GpsProvider] stopping after stopRequested failed', err),
       );
     }
   });
@@ -336,14 +366,9 @@ const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) 
   const value = useMemo(() => ({
     isRecording,
     isPaused,
-    canPause: isPauseSupported(),
-    mode,
-    isRadiacodeTracking,
-    isGpsTracking,
-    layerId,
-    sampleRate,
+    canPause,
+    tracks,
     weather,
-    device,
     startGpsRecording,
     startRadiacodeRecording,
     startGasRecording,
@@ -353,13 +378,9 @@ const startGpsRecording = useCallback(async (lId: string, rate: SampleRateSpec) 
   }), [
     isRecording,
     isPaused,
-    mode,
-    isRadiacodeTracking,
-    isGpsTracking,
-    layerId,
-    sampleRate,
+    canPause,
+    tracks,
     weather,
-    device,
     startGpsRecording,
     startRadiacodeRecording,
     startGasRecording,

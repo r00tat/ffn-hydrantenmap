@@ -2,6 +2,7 @@ package at.ffnd.einsatzkarte.recording
 
 import android.os.Handler
 import android.os.Looper
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -24,7 +25,7 @@ class RecordingPlugin : Plugin() {
 
     @PluginMethod
     fun getState(call: PluginCall) {
-        main.post { call.resolve(toJson(RecordingControl.state())) }
+        main.post { call.resolve(toJson(RecordingControl.states())) }
     }
 
     @PluginMethod
@@ -43,16 +44,20 @@ class RecordingPlugin : Plugin() {
         @Volatile private var active: RecordingPlugin? = null
 
         /** On the main thread, like every change of the recording. */
-        internal fun emit(state: RecordingState?) {
-            active?.notifyListeners("recordingChanged", toJson(state))
+        internal fun emit(states: List<RecordingState>) {
+            active?.notifyListeners("recordingChanged", toJson(states))
         }
 
-        private fun toJson(state: RecordingState?): JSObject {
-            val json = JSObject().put("paused", state?.paused ?: false)
-            if (state != null) {
-                json.put("mode", state.mode.wire).put("firecallId", state.firecallId)
-                state.layerId?.let { json.put("layerId", it) }
-            }
+        private fun toJson(states: List<RecordingState>): JSObject {
+            // The fields of the first recording stay on top for pages that only know one.
+            val json = states.firstOrNull()?.let(::toJson) ?: JSObject().put("paused", false)
+            return json.put("recordings", JSArray(states.map(::toJson)))
+        }
+
+        private fun toJson(state: RecordingState): JSObject {
+            val json = JSObject().put("mode", state.mode.wire).put("paused", state.paused)
+                .put("firecallId", state.firecallId)
+            state.layerId?.let { json.put("layerId", it) }
             return json
         }
     }

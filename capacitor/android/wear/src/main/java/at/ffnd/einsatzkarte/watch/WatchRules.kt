@@ -9,14 +9,15 @@ import java.util.Locale
  * track. Measured values would look current, so they go.
  */
 fun WearState.offline(): WearState = copy(
-    recording = null,
+    recordings = emptyList(),
     radiacode = null,
     gas = null,
     canStart = if (canWrite && firecall != null) setOf(RecordingMode.GPS) else emptySet(),
 )
 
+/** The phone decides what may run next to its recordings; a track of the watch runs alone. */
 fun startable(phone: WearState?, watchTrack: WatchTrack?): Set<RecordingMode> =
-    if (phone == null || phone.recording != null || watchTrack != null) emptySet() else phone.canStart
+    if (phone == null || watchTrack != null) emptySet() else phone.canStart
 
 /** "1:05" for the hours and minutes since the alarm, `null` for an implausible time. */
 fun elapsedText(startedAt: Long?, nowMs: Long): String? {

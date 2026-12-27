@@ -19,7 +19,7 @@ class WearContextTest {
               "dataSchema":[{"key":"cps"}]}}}""",
     )!!
     private val situation = WearRules.Situation(
-        signedIn = true, context = context, recording = false,
+        signedIn = true, context = context, recording = emptySet(),
         radiacodeConnected = true, gasConnected = true,
     )
     private val vienna = ZoneId.of("Europe/Vienna")
@@ -50,8 +50,18 @@ class WearContextTest {
         assertEquals(WearError.NO_FIRECALL, error(situation.copy(context = null)))
         assertEquals(WearError.NOT_SIGNED_IN, error(situation.copy(signedIn = false)))
         assertEquals(WearError.READ_ONLY, error(situation.copy(context = context.copy(canWrite = false))))
-        assertEquals(WearError.ALREADY_RECORDING, error(situation.copy(recording = true)))
+        assertEquals(WearError.ALREADY_RECORDING, error(situation.copy(recording = setOf(RecordingMode.RADIACODE))))
         assertEquals(WearError.NO_DEVICE, WearRules.startError(RecordingMode.GAS, situation))
+    }
+
+    @Test
+    fun `lets the two measuring devices record side by side`() {
+        val both = situation.copy(context = context.copy(gas = context.radiacode))
+        fun startable(vararg recording: RecordingMode) = WearRules.canStart(both.copy(recording = recording.toSet()))
+        assertEquals(setOf(RecordingMode.GAS), startable(RecordingMode.RADIACODE))
+        assertEquals(setOf(RecordingMode.RADIACODE), startable(RecordingMode.GAS))
+        assertEquals(emptySet<RecordingMode>(), startable(RecordingMode.RADIACODE, RecordingMode.GAS))
+        assertEquals(emptySet<RecordingMode>(), startable(RecordingMode.GPS))
     }
 
     @Test

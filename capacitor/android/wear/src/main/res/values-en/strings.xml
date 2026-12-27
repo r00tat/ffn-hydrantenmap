@@ -62,6 +62,9 @@
     <string name="no_teams">No teams</string>
     <string name="more_teams">%d more on the phone</string>
     <string name="as_of">As of %s</string>
+    <string name="refresh">Refresh</string>
+    <string name="refreshing">Refreshing …</string>
+    <string name="refresh_no_answer">No answer from the phone</string>
     <string name="team_ready">Ready</string>
     <string name="team_inside">Deployed</string>
     <string name="team_returned">Deployment ended</string>

@@ -39,9 +39,6 @@ export default function RadiacodeLiveWidget({
     <Box
       data-dose-level={level}
       sx={{
-        position: 'absolute',
-        bottom: 120,
-        left: 80,
         bgcolor: DOSE_COLOR[level],
         color: '#fff',
         borderRadius: 1,

@@ -3,6 +3,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import RadioButtonCheckedIcon from '@mui/icons-material/RadioButtonChecked';
 import Box from '@mui/material/Box';
 import Fab from '@mui/material/Fab';
+import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -33,7 +34,7 @@ export default function RecordButton() {
     isRecording,
     isPaused,
     canPause,
-    mode,
+    tracks,
     startGpsRecording,
     startRadiacodeRecording,
     startGasRecording,
@@ -110,72 +111,64 @@ export default function RecordButton() {
     }
   }, [scan]);
 
-  const handleStart = useCallback(
-    async (config: TrackStartConfig) => {
-      setDialogOpen(false);
-      if (config.mode === 'gps') {
-        await startGpsRecording(
-          config.layer?.type === 'existing' ? config.layer.id : '',
-          config.sampleRate,
-        );
-        return;
-      }
-      if (config.mode === 'gas') {
-        if (!config.layer) return;
-        try {
-          let gasLayerId: string;
-          if (config.layer.type === 'new') {
-            const layer = createGasLayer(
-              config.layer.name,
-              gasReading?.channels ?? [],
-            );
-            layer.sampleRate = config.sampleRate;
-            gasLayerId = (await addFirecallItem(layer)).id;
-          } else {
-            gasLayerId = config.layer.id;
-          }
-          await startGasRecording(gasLayerId, config.sampleRate);
-        } catch (err) {
-          console.error('[GasDetector] starting the recording failed', err);
-          showSnackbar(t('startFailed'), 'error');
+  const startGas = useCallback(
+    async ({ gasLayer, sampleRate }: TrackStartConfig) => {
+      if (!gasLayer) return;
+      try {
+        let gasLayerId: string;
+        if (gasLayer.type === 'new') {
+          const layer = createGasLayer(
+            gasLayer.name,
+            gasReading?.channels ?? [],
+          );
+          layer.sampleRate = sampleRate;
+          gasLayerId = (await addFirecallItem(layer)).id;
+        } else {
+          gasLayerId = gasLayer.id;
         }
-        return;
+        await startGasRecording(gasLayerId, sampleRate);
+      } catch (err) {
+        console.error('[GasDetector] starting the recording failed', err);
+        showSnackbar(t('startFailed'), 'error');
       }
-      // radiacode mode
-      if (!config.device) return;
+    },
+    [addFirecallItem, gasReading, showSnackbar, startGasRecording, t],
+  );
+
+  const startRadiacode = useCallback(
+    async ({ device, layer: choice, sampleRate }: TrackStartConfig) => {
+      if (!device || !choice) return;
       let targetLayerId: string;
-      if (config.layer?.type === 'new') {
-        const layer = createRadiacodeLayer(config.layer.name);
-        layer.sampleRate = config.sampleRate;
-        const ref = await addFirecallItem(layer);
-        targetLayerId = ref.id;
-      } else if (config.layer?.type === 'existing') {
-        targetLayerId = config.layer.id;
+      if (choice.type === 'new') {
+        const layer = createRadiacodeLayer(choice.name);
+        layer.sampleRate = sampleRate;
+        targetLayerId = (await addFirecallItem(layer)).id;
       } else {
-        return;
+        targetLayerId = choice.id;
       }
 
       try {
-        await connectDevice(config.device);
-        await startRadiacodeRecording(
-          config.device,
-          targetLayerId,
-          config.sampleRate,
-        );
+        await connectDevice(device);
+        await startRadiacodeRecording(device, targetLayerId, sampleRate);
       } catch (err) {
         console.error('[RADIACODE] connect failed', err);
       }
     },
-    [
-      connectDevice,
-      addFirecallItem,
-      startGpsRecording,
-      startRadiacodeRecording,
-      startGasRecording,
-      gasReading,
-      showSnackbar,
-      t,
-    ],
+    [addFirecallItem, connectDevice, startRadiacodeRecording],
+  );
+
+  const handleStart = useCallback(
+    async (config: TrackStartConfig) => {
+      setDialogOpen(false);
+      if (config.mode === 'gps') {
+        await startGpsRecording('', config.sampleRate);
+        return;
+      }
+      // One device that fails must not keep the other from recording.
+      if (config.mode !== 'radiacode') await startGas(config);
+      if (config.mode !== 'gas') await startRadiacode(config);
+    },
+    [startGpsRecording, startGas, startRadiacode],
   );
 
   const handleStop = useCallback(() => {
@@ -248,8 +241,13 @@ export default function RecordButton() {
           </Tooltip>
         )}
       </Box>
-      <RadiacodeLiveWidget visible={isRecording && mode === 'radiacode'} />
-      <GasLiveWidget visible={isRecording && mode === 'gas'} />
+      <Stack
+        spacing={1}
+        sx={{ position: 'absolute', bottom: 120, left: canPause ? 112 : 80 }}
+      >
+        <RadiacodeLiveWidget visible={!!tracks.radiacode} />
+        <GasLiveWidget visible={!!tracks.gas} />
+      </Stack>
       <TrackStartDialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}

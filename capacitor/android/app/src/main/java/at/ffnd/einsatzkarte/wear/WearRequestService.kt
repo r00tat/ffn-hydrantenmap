@@ -45,6 +45,7 @@ class WearRequestService : WearableListenerService() {
                 (if (note == null) WearReply.failed(WearError.FAILED) else bridge.addNote(note)).toBytes()
             }
             WearPaths.TRUPP -> job(request) { json, done -> bridge.runTruppAction(json, done) }
+            WearPaths.REFRESH_TEAMS -> job(request) { _, done -> bridge.refreshTeams(done) }
             WearPaths.ASSISTANT -> job(request) { _, done ->
                 WearServer(applicationContext).post("/api/wear/assistant", request, done)
             }

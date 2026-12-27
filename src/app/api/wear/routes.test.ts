@@ -4,13 +4,15 @@ import { ApiException } from '../errors';
 
 vi.mock('server-only', () => ({}));
 
-const { user, verify, feature, quota, assistant, trupp } = vi.hoisted(() => ({
+const { user, verify, feature, quota, assistant, trupp, access, teams } = vi.hoisted(() => ({
   user: vi.fn(),
   verify: vi.fn(),
   feature: vi.fn(),
   quota: vi.fn(),
   assistant: vi.fn(),
   trupp: vi.fn(),
+  access: vi.fn(),
+  teams: vi.fn(),
 }));
 vi.mock('../../../server/auth/userRequired', () => ({ default: user }));
 vi.mock('../../../server/auth/verifyUserAuthorizedForFirecall', () => ({
@@ -20,9 +22,14 @@ vi.mock('../../../server/groups/featureCheck', () => ({ assertGroupFeature: feat
 vi.mock('../../../server/ai/liveTokenQuota', () => ({ consumeLiveTokenQuota: quota }));
 vi.mock('../../../server/ai/wearAssistant', () => ({ runWearAssistant: assistant }));
 vi.mock('../../../server/atemschutz/truppAction', () => ({ runTruppAction: trupp }));
+vi.mock('../../../server/widgets/widgetDevices', () => ({ widgetAccessFor: access }));
+vi.mock('../../../server/widgets/atemschutzWidgetUpdate', () => ({
+  loadAtemschutzWidgetState: teams,
+}));
 
 const { POST: postAssistant } = await import('./assistant/route');
 const { POST: postTrupp } = await import('./trupp/route');
+const { POST: postTeams } = await import('./teams/route');
 
 const post = (body: unknown) =>
   new NextRequest('https://example.com/api/wear', { method: 'POST', body: JSON.stringify(body) });
@@ -88,6 +95,21 @@ describe('/api/wear', () => {
     feature.mockRejectedValueOnce(new ApiException('off', { status: 403 }));
     expect((await postTrupp(post(create))).status).toBe(403);
     expect(trupp).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the current teams to everyone who may see the firecall', async () => {
+    access.mockResolvedValue({ allowed: true, canWrite: false });
+    teams.mockResolvedValue((canWrite: boolean) => ({ firecallId: 'fc1', canWrite }));
+    const res = await postTeams(post({ firecallId: 'fc1' }));
+    expect(JSON.parse((await res.json()).message)).toEqual({ firecallId: 'fc1', canWrite: false });
+    expect(verify).toHaveBeenCalledWith(expect.anything(), 'fc1');
+
+    expect((await postTeams(post({ firecallId: 'a/b' }))).status).toBe(400);
+    verify.mockRejectedValueOnce(new ApiException('no', { status: 403 }));
+    expect((await postTeams(post({ firecallId: 'fc1' }))).status).toBe(403);
+    verify.mockResolvedValueOnce({ id: 'fc1', group: 'ffnd', deleted: true });
+    expect((await postTeams(post({ firecallId: 'fc1' }))).status).toBe(404);
+    expect(teams).toHaveBeenCalledTimes(1);
   });
 
   it('hides the details of unexpected errors', async () => {

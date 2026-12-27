@@ -49,6 +49,7 @@ interface WatchActions {
     fun dictateDiaryEntry()
     fun askAssistant()
     fun createTeam()
+    fun refreshTeams()
     fun runTeamStep(teamId: String, step: TeamStep, timeMs: Long, pressure: Int?)
     fun setWarnings(enabled: Boolean)
 }
@@ -200,10 +201,11 @@ private fun HomeScreen(
         if (state.pendingPoints > 0) {
             item { Hint(pluralStringResource(R.plurals.points_pending, state.pendingPoints, state.pendingPoints)) }
         }
-        phone?.recording?.let { recording ->
-            item { Status(stringResource(modeText(recording.mode)), recording.paused) }
+        val recordings = phone?.recordings.orEmpty()
+        recordings.forEach { item { Status(stringResource(modeText(it.mode)), it.paused) } }
+        if (recordings.isNotEmpty()) {
             controls(
-                recording.paused,
+                recordings.all { it.paused },
                 enabled = !state.busy,
                 onPause = { actions.execute(if (it) WearCommand.PAUSE else WearCommand.RESUME) },
                 onStop = { actions.execute(WearCommand.STOP) },
@@ -394,7 +396,7 @@ private fun startText(mode: RecordingMode) = when (mode) {
     RecordingMode.GAS -> R.string.start_gas
 }
 
-private fun errorText(error: WearError) = when (error) {
+fun errorText(error: WearError) = when (error) {
     WearError.NOT_SIGNED_IN -> R.string.error_not_signed_in
     WearError.NO_FIRECALL -> R.string.error_no_firecall
     WearError.READ_ONLY -> R.string.error_read_only
