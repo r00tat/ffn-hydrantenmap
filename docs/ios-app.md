@@ -1,6 +1,6 @@
 # iOS-App
 
-Die iOS-App ist gebaut, aber noch **nicht veröffentlicht**. Diese Datei beschreibt,
+Die iOS-App geht an TestFlight, ist aber noch **nicht im App Store**. Diese Datei beschreibt,
 wie sie aufgebaut ist, was sich gegenüber Android unterscheidet und welche Schritte
 sie aktiv schalten.
 
@@ -205,6 +205,7 @@ Dateien als Base64, etwa mit `base64 -i datei | pbcopy`.
 | Secret | `APP_STORE_CONNECT_API_ISSUER_ID` | Issuer-ID |
 | Variable | `APPLE_TEAM_ID` | Team-ID |
 | Variable | `IOS_BUILD_ENABLED` | `true`, **zuletzt setzen** |
+| Variable | `IOS_STORE_RELEASE_ENABLED` | `true` erst nach der ersten Freigabe im [App Store](#app-store) |
 
 `ios-ci.yml` braucht keine Secrets, dort genügt eine leere Plist zum Übersetzen.
 
@@ -246,14 +247,15 @@ Entscheidung:
 - [x] **5.1.1, Konto löschen:** Apps mit Registrierung brauchen das Löschen des
       Kontos in der App. Eingebaut auf der Profilseite, siehe
       [auth-und-origins.md](auth-und-origins.md#eigenes-konto-löschen).
+- [ ] Offene Risiken in [ios-app-store.md](ios-app-store.md#offene-risiken-bei-der-prüfung) klären
 - [ ] Demo-Zugang mit Beispieldaten und Datenschutz-URL bereitstellen
 - [ ] Hintergrund-Standort und Bluetooth in den Prüfhinweisen begründen
 
 ## Versionen
 
 [ios-release.yml](../.github/workflows/ios-release.yml) lädt zu TestFlight hoch,
-bei einem Push auf `main` ebenso wie bei einem Release. Die Freigabe für den Store
-macht man **von Hand in App Store Connect**, anders als bei Android.
+bei einem Push auf `main` ebenso wie bei einem Release. In den App Store kommt nur ein
+Release, siehe [App Store](#app-store).
 
 iOS erlaubt nur Zahlen in der Version. Ein Release `v3.4.0` wird zu `3.4.0`, ein
 Build von `main` danach zur nächsten Patch-Version `3.4.1`, weil Apple eine
@@ -264,14 +266,45 @@ Commit-Zähler, Laufnummer und Versuch.
 
 Nach dem Upload wartet der Job „Publish to external testers", bis Apple den Build
 verarbeitet hat, ordnet ihn der TestFlight-Gruppe **Extern** zu und reicht ihn zur
-**Beta-Prüfung** ein ([distribute.ts](../src/server/testflight/distribute.ts)).
+**Beta-Prüfung** ein ([distribute.ts](../src/server/appStoreConnect/distribute.ts)).
 Externe Tester bekommen ihn erst nach Apples Freigabe. Der Text „Zu testen" ist
 derselbe wie „Was ist neu" im Play Store. Die interne Gruppe erhält jeden Build
 automatisch.
 
 Apple prüft je Version nur einen Build gleichzeitig. Wartet dort noch ein anderer,
 endet der Job mit einer Warnung, und man reicht den neuen Build später von Hand
-ein. Die Prüfung für den App Store löst der Job **nicht** aus.
+ein.
+
+### App Store
+
+**Die erste Version reicht man von Hand ein.** Texte, Prüfhinweise und Angaben zum
+Datenschutz stehen fertig in [ios-app-store.md](ios-app-store.md):
+
+1. Offene Punkte unter [Prüfung durch Apple](#7-prüfung-durch-apple) und
+   [Am Gerät prüfen](#6-am-gerät-prüfen) erledigen
+2. In App Store Connect eine Version anlegen, die Texte einfügen, den Build eines
+   Releases auswählen und einreichen
+3. Nach Apples Freigabe die Repository-Variable `IOS_STORE_RELEASE_ENABLED` auf `true`
+   setzen
+
+Danach reicht der Job „Submit to the App Store" den Build jedes GitHub-Releases selbst
+ein ([submitForReview.ts](../src/server/appStoreConnect/submitForReview.ts)), und Apple
+veröffentlicht ihn nach der Freigabe automatisch (`AFTER_APPROVAL`). Beschreibung und
+Screenshots übernimmt Apple aus der vorigen Version. „Was ist neu" kommt aus der
+Zusammenfassung des Releases, **ohne Sätze über andere Plattformen**: Apple lehnt Texte
+ab, die Android nennen (Richtlinie 2.3.10).
+
+In diesen Fällen reicht der Job nichts ein, ändert nichts und endet mit einer Warnung:
+
+- Es war noch nie eine Version im Store.
+- Apple prüft gerade eine andere Version, oder sie wartet auf die Veröffentlichung.
+- Apple hat etwas abgelehnt. Dann muss jemand in App Store Connect antworten.
+
+Danach holt man es mit `gh workflow run ios-release.yml --ref v3.4.0` nach. Das nächste
+Release tut es nur, wenn sich dann wieder etwas an der iOS-App geändert hat.
+
+Eine von Hand vorbereitete, noch nicht eingereichte Version übernimmt der Job und
+ersetzt dabei Versionsnummer, Build und „Was ist neu".
 
 ### Xcode-Version
 

@@ -6,6 +6,11 @@
  */
 export const APPLE_SIGN_IN_MARKER = 'EinsatzkarteAppleSignIn';
 
+/** Every iOS build in use carries the marker, no other app or browser does. */
+export function isIosApp(userAgent: string): boolean {
+  return userAgent.includes(APPLE_SIGN_IN_MARKER);
+}
+
 export function supportsAppleSignIn(userAgent: string): boolean {
   return userAgent.includes(APPLE_SIGN_IN_MARKER);
 }

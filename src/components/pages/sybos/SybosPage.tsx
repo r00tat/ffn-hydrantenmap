@@ -69,6 +69,7 @@ import {
 } from './sybosExtras';
 import { AusgabeTable, GeraeteTable, TruppProtokollView } from './SybosAtemschutz';
 import { AttachmentList, DriveFiles } from './SybosFiles';
+import { useAiConsent } from '../../aiConsent/AiConsentProvider';
 import { generateSybosSummary } from './sybosSummary';
 import {
   useAtemschutzReport,
@@ -444,7 +445,9 @@ export default function SybosPage() {
     ],
   );
 
+  const { ensureConsent } = useAiConsent();
   const generate = useCallback(async () => {
+    if (!(await ensureConsent())) return;
     setGenerating(true);
     try {
       const summary = await generateSybosSummary(
@@ -462,7 +465,7 @@ export default function SybosPage() {
     } finally {
       setGenerating(false);
     }
-  }, [saveSummary, sections, showSnackbar, t]);
+  }, [ensureConsent, saveSummary, sections, showSnackbar, t]);
 
   const copyAll = useCallback(() => {
     const all = buildAiContext([

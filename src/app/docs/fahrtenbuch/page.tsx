@@ -1,9 +1,9 @@
 import { getLocale } from 'next-intl/server';
 import DocsMarkdown from '../../../components/docs/DocsMarkdown';
-import { loadDocsContent } from '../../../components/docs/loadDocsContent';
+import { loadDocsContentForRequest } from '../../../components/docs/loadDocsContentForRequest';
 
 export default async function FahrtenbuchDocsPage() {
   const locale = await getLocale();
-  const markdown = await loadDocsContent('fahrtenbuch', locale);
+  const markdown = await loadDocsContentForRequest('fahrtenbuch', locale);
   return <DocsMarkdown markdown={markdown} />;
 }

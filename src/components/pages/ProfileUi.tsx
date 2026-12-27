@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
+import AiConsentSetting from '../aiConsent/AiConsentSetting';
 import AppleAccountLink from '../auth/AppleAccountLink';
 import DeleteAccount from '../auth/DeleteAccount';
 import PasskeyManager from '../auth/PasskeyManager';
@@ -136,6 +137,8 @@ export default function ProfileUi() {
       <LanguageSelector />
 
       {isAuthorized && <MenuFavoritesSettings />}
+
+      {isAuthorized && <AiConsentSetting />}
 
       {isAuthorized && <WatchAppInstall />}
 

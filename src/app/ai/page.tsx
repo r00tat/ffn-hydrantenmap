@@ -20,6 +20,7 @@ import { useHoseLineDraft } from '../../hooks/useHoseLineDraft';
 import { AiAssistantResult } from '../../hooks/aiAssistant/types';
 import { useFirecallAIQueryStream } from './aiQuery';
 import { instructionSet } from './assistantInstructions';
+import { useAiConsent } from '../../components/aiConsent/AiConsentProvider';
 import AiAssistantButton from '../../components/Map/AiAssistantButton';
 import { FirecallItem } from '../../components/firebase/firestore';
 
@@ -31,10 +32,11 @@ function AssistantQuery({ firecallItems }: { firecallItems: FirecallItem[] }) {
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<AiAssistantResult | null>(null);
   const { processText } = useAiAssistant(firecallItems);
+  const { ensureConsent } = useAiConsent();
   const { confirmAllDrafts, discardAllDrafts } = useHoseLineDraft();
 
   const askQuestion = useCallback(async () => {
-    if (!question.trim()) return;
+    if (!question.trim() || !(await ensureConsent())) return;
     setIsLoading(true);
     setResult(null);
     try {
@@ -46,7 +48,7 @@ function AssistantQuery({ firecallItems }: { firecallItems: FirecallItem[] }) {
     } finally {
       setIsLoading(false);
     }
-  }, [processText, question]);
+  }, [ensureConsent, processText, question]);
 
   const handleClarification = useCallback(async (option: string) => {
     setIsLoading(true);
@@ -173,11 +175,12 @@ function TextGenerationQuery({ systemInstruction }: { systemInstruction?: string
     query,
     isQuerying: isLoading,
   } = useFirecallAIQueryStream();
+  const { ensureConsent } = useAiConsent();
 
   const askQuestion = useCallback(async () => {
-    if (!question.trim()) return;
+    if (!question.trim() || !(await ensureConsent())) return;
     await query(question, systemInstruction);
-  }, [query, question, systemInstruction]);
+  }, [ensureConsent, query, question, systemInstruction]);
 
   return (
     <>

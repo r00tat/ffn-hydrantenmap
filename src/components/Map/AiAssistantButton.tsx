@@ -18,6 +18,7 @@ import useAiLiveAssistant from '../../hooks/aiAssistant/useAiLiveAssistant';
 import { useHoseLineDraft } from '../../hooks/useHoseLineDraft';
 import { FirecallItem } from '../firebase/firestore';
 import type { AiAssistantResult } from '../../hooks/aiAssistant/types';
+import { useAiConsent } from '../aiConsent/AiConsentProvider';
 import AiActionToast, { AiToastState } from './AiActionToast';
 import AiMemoryNotes from './AiMemoryNotes';
 import { useOnlineOnly } from '../site/OnlineOnly';
@@ -83,6 +84,7 @@ function EnabledAiAssistantButton({ firecallItems, containerSx }: AiAssistantBut
   const { confirmAllDrafts, discardAllDrafts } = useHoseLineDraft();
   const { offline, hint: offlineHint } = useOnlineOnly();
   const { warn: logWarn } = useDebugLogging();
+  const { ensureConsent } = useAiConsent();
 
   const [toast, setToast] = useState<AiToastState>({
     open: false,
@@ -199,6 +201,8 @@ function EnabledAiAssistantButton({ firecallItems, containerSx }: AiAssistantBut
       return;
     }
 
+    if (!(await ensureConsent())) return;
+
     playStartBeep();
 
     if (live.isSupported && liveAvailability.canTry()) {
@@ -235,7 +239,7 @@ function EnabledAiAssistantButton({ firecallItems, containerSx }: AiAssistantBut
     maxRecordingTimerRef.current = setTimeout(() => {
       void stopAndProcess('sprachbefehl (zeitlimit)');
     }, MAX_RECORDING_TIME_MS);
-  }, [live, liveAvailability, logWarn, recorderState, startRecording, stopAndProcess, t]);
+  }, [ensureConsent, live, liveAvailability, logWarn, recorderState, startRecording, stopAndProcess, t]);
 
   const handleClick = useCallback(async (event: React.MouseEvent) => {
     event.stopPropagation();

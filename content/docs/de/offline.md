@@ -88,9 +88,11 @@ Hast du dich in den letzten 90 Tagen online angemeldet und die App benutzt, öff
 
 Alle Seiten der App lädt das Gerät nach dem Start im Hintergrund vor – auch die des aktuellen Einsatzes, etwa die Atemschutzüberwachung. Offline wechselst du also wie gewohnt zwischen den Seiten. Innerhalb eines Einsatzes – Karte, Einsatztagebuch, Atemschutz und so weiter – und beim Wechsel zu einem anderen Einsatz über die Einsatzliste geht das ohne Neuladen; bei anderen Seiten lädt die Seite dabei einmal neu. Damit das klappt, sollte die App nach der Anmeldung etwa eine Minute online offen gewesen sein. Ausgenommen sind nur Verwaltung, Anmeldung und Seiten zu einzelnen Abrechnungen oder Fahrzeugen; die zeigen offline „Offline – Seite nicht verfügbar" mit einem Knopf **Zur Karte**.
 
+<!-- not-ios -->
 :::warning
 In der Android-App ist der Start ohne Netz noch nicht auf allen Geräten verlässlich. Lass die App während des Einsatzes geöffnet, statt sie zu beenden. Startet sie ohne Daten, meldet sie sich beim nächsten Verbindungsaufbau von selbst wieder an.
 :::
+<!-- /not-ios -->
 
 ### Atemschutzüberwachung offline
 
@@ -99,7 +101,7 @@ Ohne Verbindung kommen keine Push-Nachrichten vom Server. Die geöffnete Überwa
 - Lass die **Überwachungsseite geöffnet** auf dem Gerät, auf dem die Druckabfragen erfasst werden
 - Solange ein Trupp im Einsatz ist, hält die App den Bildschirm an (wo der Browser das unterstützt); ein Hinweis auf der Seite zeigt das an
 - Nach dem Reconnect werden die Warnungen am Server für alle Trupps im Einsatz neu geplant
-- **In der Android-App** kommen die Warnungen auch bei gesperrtem Bildschirm und wenn die App geschlossen ist. Erscheint auf der Überwachungsseite der Hinweis zu exakten Alarmen, tippe auf **Exakte Alarme erlauben** und schalte „Alarme & Erinnerungen“ ein – sonst können sich Warnungen um einige Minuten verspäten. Ein Tipp auf die Warnung öffnet die Überwachungsseite.
+- **In der <!-- not-ios -->Android-<!-- /not-ios -->App** kommen die Warnungen auch bei gesperrtem Bildschirm und wenn die App geschlossen ist.<!-- not-ios --> Erscheint auf der Überwachungsseite der Hinweis zu exakten Alarmen, tippe auf **Exakte Alarme erlauben** und schalte „Alarme & Erinnerungen“ ein – sonst können sich Warnungen um einige Minuten verspäten.<!-- /not-ios --> Ein Tipp auf die Warnung öffnet die Überwachungsseite.
 
 :::warning
 Andere Geräte sehen die Druckabfragen erst nach dem Reconnect. Überwache einen Trupp offline immer auf dem Gerät, auf dem du die Werte erfasst.

@@ -80,6 +80,9 @@ export default function Datenschutz() {
           <li>UID (eindeutige Nutzerkennung)</li>
           <li>Zeitpunkt der letzten Anmeldung</li>
         </ul>
+        Bei „Mit Apple anmelden“ übermittelt uns Apple Ihren Namen und Ihre
+        E-Mail-Adresse. Verbergen Sie die E-Mail-Adresse, erhalten wir
+        stattdessen eine von Apple erzeugte Weiterleitungs­adresse.
       </Typography>
       <Typography variant="h5">Einsatz- und Nutzungsdaten</Typography>
       <Typography
@@ -115,12 +118,13 @@ export default function Datenschutz() {
           marginBottom: '16px',
         }}
       >
-        Sofern Sie der Nutzung Ihres Gerätestandorts über den Browser zustimmen,
+        Sofern Sie der Nutzung Ihres Gerätestandorts im Browser oder in der App
+        zustimmen,
         wird Ihre aktuelle Position zur Anzeige auf der Karte verwendet. Die
-        Standortdaten werden lokal im Browser verarbeitet und nur bei
+        Standortdaten werden lokal auf Ihrem Gerät verarbeitet und nur bei
         ausdrücklicher Aktion (z.B. Positionsfreigabe im Einsatz) an den Server
-        übermittelt. Sie können die Freigabe jederzeit in den
-        Browser-Einstellungen widerrufen.
+        übermittelt. Sie können die Freigabe jederzeit in den Einstellungen des
+        Browsers oder des Geräts widerrufen.
       </Typography>
       <Typography
         sx={{
@@ -134,6 +138,16 @@ export default function Datenschutz() {
         (etwa weil der Akku leer ist), wird er nach einer Stunde automatisch
         entfernt.
       </Typography>
+      <Typography
+        sx={{
+          marginBottom: '16px',
+        }}
+      >
+        Beim Aufzeichnen einer Wegstrecke oder von Messwerten (Strahlung, Gas)
+        werden Position, Zeit und Messwert beim Einsatz gespeichert. In der App
+        laufen Live-Standort und Aufzeichnung auch bei gesperrtem Bildschirm
+        weiter, bis Sie sie beenden.
+      </Typography>
       <Typography variant="h5">Push-Benachrichtigungen</Typography>
       <Typography
         sx={{
@@ -141,23 +155,49 @@ export default function Datenschutz() {
         }}
       >
         Für Push-Benachrichtigungen (z.B. bei neuen Einsätzen) verwenden wir
-        Firebase Cloud Messaging. Hierfür wird ein eindeutiger Gerätetoken
+        Firebase Cloud Messaging; auf Apple-Geräten stellt Apple die Nachrichten
+        zu. Hierfür wird ein eindeutiger Gerätetoken
         erzeugt und mit Ihrem Benutzerkonto verknüpft, sofern Sie der
         Benachrichtigung zustimmen. Die Zustimmung kann jederzeit in den
         Browser- bzw. Geräteeinstellungen widerrufen werden.
       </Typography>
-      <Typography variant="h5">Sprach-Assistent</Typography>
+      <Typography variant="h5">Absturz- und Fehlerberichte der App</Typography>
       <Typography
         sx={{
           marginBottom: '16px',
         }}
       >
-        Der Sprach-Assistent ist optional und wird nur auf Ihre Aktion hin
-        gestartet. Solange er läuft, werden Ihre Sprach­aufnahme und ein
-        Überblick über den geöffneten Einsatz (z.B. Elemente auf der Karte) an
-        Google (Gemini) übermittelt und dort verarbeitet, um Ihre Anweisung
-        auszuführen. Die Abschrift des Gesprächs und die Notizen des Assistenten
+        Die App für Handy und Tablet übermittelt Abstürze und technische Fehler
+        an Firebase Crashlytics (Google). Enthalten sind Fehlerbeschreibung,
+        Gerätemodell, Version von Betriebssystem und App, eine Kennung der
+        Installation sowie Ihre UID, damit wir Fehler zuordnen und beheben
+        können. Im Browser wird Crashlytics nicht verwendet.
+      </Typography>
+      <Typography variant="h5">Sprach-Assistent und KI-Funktionen</Typography>
+      <Typography
+        sx={{
+          marginBottom: '16px',
+        }}
+      >
+        Der Sprach-Assistent und die übrigen KI-Funktionen (Fragen und Texte zum
+        Einsatz, Zusammenfassung für den Einsatzbericht) sind optional und werden
+        nur auf Ihre Aktion hin gestartet. Vor der ersten Verwendung holen wir
+        Ihre ausdrückliche Zustimmung ein; Sie können sie jederzeit im Profil
+        widerrufen. Übermittelt werden Ihre Sprach­aufnahme oder Ihr Text, Daten
+        des geöffneten Einsatzes samt darin enthaltenen Namen (z.B. Karte,
+        Tagebuch, Fahrzeuge, Atemschutz­trupps) und beim Sprach-Assistenten Ihr
+        Standort, sofern freigegeben. Google (Gemini) verarbeitet sie, um Ihre
+        Anweisung auszuführen. Die Abschrift des Gesprächs und die Notizen des Assistenten
         werden nur lokal auf Ihrem Gerät gespeichert.
+      </Typography>
+      <Typography
+        sx={{
+          marginBottom: '16px',
+        }}
+      >
+        Unabhängig davon wertet der Server beim E-Mail-Import von Einsatzorten
+        die an das Postfach der Feuerwehr gesendeten Meldungen mit Google Gemini
+        aus.
       </Typography>
       <Typography variant="h5">Cookies und lokale Speicherung</Typography>
       <Typography
@@ -263,7 +303,8 @@ export default function Datenschutz() {
             <b>Google Ireland Limited</b> (Firebase / Google Cloud Platform /
             Google Workspace) – Hosting (Cloud Run), Datenbank (Firestore),
             Authentifizierung, Cloud Messaging, File Storage, Missbrauchs­schutz
-            (App Check / reCAPTCHA Enterprise), Sprach-Assistent (Gemini),
+            (App Check / reCAPTCHA Enterprise), Absturzberichte (Crashlytics),
+            Sprach-Assistent und KI-Funktionen (Gemini),
             Routen­berechnung (Google Maps Routes API, nur Koordinaten),
             E-Mail-Versand und Ablage von Einsatzfotos (Google Drive). Eine
             Übermittlung in Drittländer (USA) kann nicht ausgeschlossen werden;
@@ -285,6 +326,10 @@ export default function Datenschutz() {
         }}
       >
         <ul>
+          <li>
+            <b>Apple</b> – bei „Mit Apple anmelden“ und bei der Zustellung von
+            Push-Benachrichtigungen auf Apple-Geräten.
+          </li>
           <li>
             <b>Österreichischer Bundesfeuerwehrverband</b> – Bei einer
             Kennzeichen­abfrage wird das eingegebene Kennzeichen an die Abfrage
@@ -457,7 +502,7 @@ export default function Datenschutz() {
         ).
       </Typography>
       <Typography variant="body2" color="text.secondary">
-        Stand: September 2026
+        Stand: Dezember 2026
       </Typography>
       <Box sx={{ mt: 4 }}>
         <Link component={NextLink} href="/about">

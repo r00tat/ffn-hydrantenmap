@@ -172,6 +172,37 @@ export function truncateForPlay(
   return `${text.slice(0, maxLength - 1)}…`;
 }
 
+/** Limit of App Store Connect per language. */
+const APP_STORE_NOTES_MAX_LENGTH = 4000;
+
+/** Apple rejects texts that name other platforms (guideline 2.3.10). */
+const OTHER_PLATFORM = /\b(android|wear os|google play|play store|play console)\b/i;
+
+/** Needs two letters before the period, so that "z. B." stays together. */
+const SENTENCE_BREAK = /(?<=[\p{L}\d]{2}[.!?]["”“»)]*)\s+(?=[\p{Lu}„])/u;
+
+/**
+ * "What's New" for the App Store: the summary of the release without the
+ * sentences about other platforms. Never empty, because Apple requires it.
+ */
+export function buildAppStoreReleaseNotes(releaseBody: string | undefined): string {
+  const text = summaryFromReleaseBody(releaseBody)
+    .split('\n')
+    .map((line) =>
+      line
+        .split(SENTENCE_BREAK)
+        .filter((sentence) => !OTHER_PLATFORM.test(sentence))
+        .join(' ')
+    )
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return truncateForPlay(
+    text || 'Fehlerbehebungen und Verbesserungen.',
+    APP_STORE_NOTES_MAX_LENGTH
+  );
+}
+
 export interface PlayReleaseNotesInput {
   /** Beschreibung des GitHub-Releases, falls der Build aus einem stammt. */
   releaseBody?: string;

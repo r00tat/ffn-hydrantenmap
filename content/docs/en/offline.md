@@ -88,9 +88,11 @@ If you signed in online and used the app within the last 90 days, it opens witho
 
 After starting, the device loads all pages of the app in the background – including those of the current operation, such as breathing apparatus monitoring. Offline you switch between pages as usual. Within an operation – map, operations diary, breathing apparatus and so on – and when switching to another operation from the list of operations, this works without reloading; for other pages the page reloads once when you do. For this to work, the app should have been open and online for about a minute after signing in. Only administration, sign-in and pages for individual invoices or vehicles are left out; offline they show "Offline – page not available" with a **Go to map** button.
 
+<!-- not-ios -->
 :::warning
 In the Android app, starting without network is not yet reliable on every device. Keep the app open during the operation instead of closing it. If it starts without data, it signs in again by itself as soon as the connection is back.
 :::
+<!-- /not-ios -->
 
 ### Breathing apparatus monitoring offline
 
@@ -99,7 +101,7 @@ Without a connection no push messages arrive from the server. The open monitorin
 - Keep the **monitoring page open** on the device where the pressure readings are recorded
 - While a team is deployed, the app keeps the screen on (where the browser supports it); a note on the page shows this
 - After reconnecting, the server warnings are re-planned for all deployed teams
-- **In the Android app** warnings also arrive with the screen locked and with the app closed. If the monitoring page shows the note about exact alarms, tap **Allow exact alarms** and turn on “Alarms & reminders” – otherwise warnings may be delayed by several minutes. Tapping a warning opens the monitoring page.
+- **In the <!-- not-ios -->Android <!-- /not-ios -->app** warnings also arrive with the screen locked and with the app closed.<!-- not-ios --> If the monitoring page shows the note about exact alarms, tap **Allow exact alarms** and turn on “Alarms & reminders” – otherwise warnings may be delayed by several minutes.<!-- /not-ios --> Tapping a warning opens the monitoring page.
 
 :::warning
 Other devices only see the pressure readings after reconnecting. When offline, always monitor a team on the device where you record the readings.

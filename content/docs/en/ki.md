@@ -2,6 +2,8 @@
 
 The AI assistant uses artificial intelligence to answer questions about the current operation, create summaries and help with public relations work. The assistant has access to all data of the active operation.
 
+On first use the app asks whether data may be sent to Google Gemini. Without consent only the AI features stay off. You can revoke the consent in the **profile** under "AI features".
+
 ## Features
 
 - Ask questions about the operation and get AI-generated answers

@@ -38,7 +38,9 @@ Beim Iterieren über Schlüssel (z.B. Sidebar-Listen) muss das Array `as const` 
 
 ## Markdown-Doku
 
-Statische Texte unter `/docs/<slug>` liegen in `content/docs/{de,en}/<slug>.md` und werden von `loadDocsContent(slug, locale)` geladen. Fehlt eine englische Übersetzung, wird automatisch die deutsche Version verwendet.
+Statische Texte unter `/docs/<slug>` liegen in `content/docs/{de,en}/<slug>.md` und werden von `loadDocsContentForRequest(slug, locale)` geladen. Fehlt eine englische Übersetzung, wird automatisch die deutsche Version verwendet.
+
+Apple lehnt Apps ab, die andere mobile Plattformen nennen (Richtlinie 2.3.10). Was nur außerhalb der iOS-App gilt, steht deshalb zwischen `<!-- not-ios -->` und `<!-- /not-ios -->`, was nur dort gilt, zwischen `<!-- ios -->` und `<!-- /ios -->`. Beides geht auch mitten im Satz. Der Server erkennt die App am User-Agent (`isIosApp`), `platformContent.test.ts` prüft jede Seite. In den Nachrichtenkatalogen heißt es neutral „App".
 
 ## Kataloge im Bundle, nicht in der Seite
 

@@ -41,9 +41,9 @@ weil das nächste Release nur mit diesem Tag vergleicht:
 `gh workflow run android-release.yml --ref v3.4.0 -f alpha=0 -f promote_to_production=true`.
 
 Die iOS-App geht mit demselben Tag an TestFlight, sofern sie sich seit dem vorigen
-Release geändert hat; den
-Store-Text und die Freigabe macht man in App Store Connect
-([ios-app.md](ios-app.md#versionen)).
+Release geändert hat. Ist `IOS_STORE_RELEASE_ENABLED` gesetzt, wird sie danach auch für
+den App Store eingereicht, mit derselben Zusammenfassung ohne die Sätze über andere
+Plattformen ([ios-app.md](ios-app.md#app-store)).
 
 ```bash
 gh release create v<version> --title "v<version> <Kurzbeschreibung>" --notes "$(cat <<'EOF'
