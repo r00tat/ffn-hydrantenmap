@@ -21,6 +21,12 @@ vi.mock('../../../common/terrain/terrainClient', () => ({
   }),
 }));
 
+vi.mock('../../firebase/firebase', () => ({ firestore: {}, auth: {} }));
+vi.mock('../../../app/firebaseAuth', () => ({ firebaseTokenLogin: vi.fn() }));
+vi.mock('../../../hooks/useFirebaseLogin', () => ({
+  default: () => ({ email: 'muster@example.com' }),
+}));
+vi.mock('../../../hooks/useFirecall', () => ({ useFirecallId: () => 'fc1' }));
 vi.mock('../../../hooks/useFirecallItemUpdate', () => ({
   default: () => async () => undefined,
 }));

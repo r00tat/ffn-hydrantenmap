@@ -142,8 +142,25 @@ Datenschema einer Aufzeichnung zieht `noteDerivedWrite` in den Schritten nach
 eine fremde Änderung daneben sichtbar bleibt. Beim Zurücknehmen kommen
 Straßenverlauf und Profil des alten Stands mit, sonst fehlten sie offline.
 
+Die Wasserausbreitung rechnet unter Umständen minutenlang. `useWasserstandLauf`
+schreibt deshalb nur die berechneten Felder und nicht den Stand vom Beginn des
+Laufs, der ein Rückgängig oder eine fremde Änderung dazwischen überschriebe.
+Wurde das Element inzwischen gelöscht oder haben sich Ort, Basishöhe, Zuschlag
+oder Umkreis geändert, verwirft er das Ergebnis und sagt es im Panel.
+
 **Ein Schritt ist eine Aktion:** Mehrfachauswahl, Ebene samt ihren Elementen,
 Import und Umsortieren gehen ganz oder gar nicht zurück (`undoGroup`).
+
+**Die Reihenfolge im Stapel ist die der Aktionen.** Ein Schritt kommt deshalb
+gleich nach dem Absetzen des Schreibvorgangs auf den Stapel, nie nach einem
+Warten auf den Server: Offline käme er sonst erst beim Reconnect und läge über
+allem, was seither geschah. Beim Löschen einer Ebene sind ihre Elemente erst
+nach einer Abfrage bekannt. Der Schritt steht sofort und trägt bis dahin
+`pending`, die Elemente kommen mit `addToUndoStep` dazu. Ein Rückgängig wartet so
+lange, sonst nähme es nur die halbe Löschung zurück; ein zweiter Druck während
+des Wartens zählt nicht. Dasselbe gilt, solange die berechneten Felder einer
+Ebene nachgezogen werden. Scheitert die Abfrage, bleibt der Schritt mit der
+Ebene allein, denn mehr wurde dann nicht geschrieben.
 
 ## Wer Einträge anlegen darf
 

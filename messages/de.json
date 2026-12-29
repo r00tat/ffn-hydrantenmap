@@ -2923,6 +2923,7 @@
     "progressFill": "{blocks} Blöcke, {cells} Zellen geflutet",
     "progressBands": "Ringe: Block {blocks} von {total}",
     "aborted": "Abgebrochen. Es wurde nichts gespeichert.",
+    "outdated": "Das Element wurde während der Berechnung geändert oder gelöscht. Das Ergebnis wurde nicht gespeichert.",
     "failed": "Die Berechnung ist fehlgeschlagen.",
     "resultArea": "Fläche {value} ha",
     "resultMaxDepth": "größte Tiefe {value} m",

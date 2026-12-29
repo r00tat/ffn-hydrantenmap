@@ -9,6 +9,7 @@ import {
 import { v4 as uuid } from 'uuid';
 import { allSettled } from '../common/promise';
 import { auth, firestore } from '../components/firebase/firebase';
+import { commitBatchLocal } from '../lib/firestoreClient';
 import { pushUndo } from './undo/undoStore';
 import { logAuditChange } from './useAuditLog';
 import {
@@ -127,7 +128,10 @@ export default async function copyAndSaveFirecallItems(
     batch.set(doc(item.type === 'layer' ? layerCol : itemCol, item.id), data);
   });
 
-  await batch.commit();
+  // Not awaited: offline the confirmation never comes, and the undo step has to
+  // be recorded before whatever the user does next. A rejection ends up in the
+  // list of sync errors.
+  void commitBatchLocal(batch, `${item.name || item.type} kopieren`);
 
   const user = auth.currentUser?.email;
   if (user) {

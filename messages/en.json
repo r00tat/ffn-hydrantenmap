@@ -2923,6 +2923,7 @@
     "progressFill": "{blocks} blocks, {cells} cells flooded",
     "progressBands": "Outlines: block {blocks} of {total}",
     "aborted": "Cancelled. Nothing was saved.",
+    "outdated": "The element was changed or deleted during the calculation. The result was not saved.",
     "failed": "The calculation failed.",
     "resultArea": "Area {value} ha",
     "resultMaxDepth": "greatest depth {value} m",

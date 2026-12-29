@@ -19,6 +19,11 @@ export interface UndoStep {
   /** Writes with the same group belong to one user action. */
   group?: string;
   changes: UndoChange[];
+  /**
+   * Settles once the action has written everything that belongs to it. Until
+   * then an undo would take back only half of it, so `useUndo` waits.
+   */
+  pending?: Promise<unknown>;
 }
 
 /**
@@ -66,11 +71,12 @@ export interface UndoInput {
   kind: UndoKind;
   group?: string;
   changes: Omit<UndoChange, 'changed'>[];
+  /** See `UndoStep.pending`. Must always settle, also after an error. */
+  pending?: Promise<unknown>;
 }
 
-export function pushUndo({ firecallId, user, kind, group, changes }: UndoInput) {
-  if (!firecallId || firecallId === 'unknown' || !user) return;
-  const undoable = changes
+function undoableChanges(changes: UndoInput['changes']): UndoChange[] {
+  return changes
     .filter(
       (c) =>
         !!c.id &&
@@ -79,7 +85,26 @@ export function pushUndo({ firecallId, user, kind, group, changes }: UndoInput) 
     )
     .map(createUndoChange)
     .filter((c): c is UndoChange => c !== undefined);
-  if (undoable.length === 0) return;
+}
+
+/**
+ * Records a step. **Call it right after issuing the write, never after waiting
+ * for the server:** the order on the stack has to be the order of the actions.
+ * What only becomes known later is added with `addToUndoStep`.
+ *
+ * @returns the id of the step, `undefined` if there is nothing to undo
+ */
+export function pushUndo({
+  firecallId,
+  user,
+  kind,
+  group,
+  changes,
+  pending,
+}: UndoInput): number | undefined {
+  if (!firecallId || firecallId === 'unknown' || !user) return undefined;
+  const undoable = undoableChanges(changes);
+  if (undoable.length === 0) return undefined;
 
   const key = stackKey(firecallId, user);
   const steps = stacks.get(key) ?? NO_STEPS;
@@ -88,29 +113,63 @@ export function pushUndo({ firecallId, user, kind, group, changes }: UndoInput) 
     setStack(
       key,
       steps.map((s) =>
-        s === existing ? { ...s, changes: [...s.changes, ...undoable] } : s
+        s === existing
+          ? {
+              ...s,
+              changes: [...s.changes, ...undoable],
+              pending: pending ? Promise.all([s.pending, pending]) : s.pending,
+            }
+          : s
       )
     );
-    return;
+    return existing.id;
   }
+  const id = nextId++;
   setStack(
     key,
-    [...steps, { id: nextId++, kind, group, changes: undoable }].slice(
+    [...steps, { id, kind, group, changes: undoable, pending }].slice(
       -MAX_UNDO_STEPS
+    )
+  );
+  return id;
+}
+
+/**
+ * Adds writes that followed from an action to its step. Nothing happens if the
+ * step is gone: on their own they would be half an action.
+ */
+export function addToUndoStep(
+  firecallId: string,
+  user: string | null | undefined,
+  id: number,
+  changes: UndoInput['changes']
+) {
+  const steps = getUndoSteps(firecallId, user);
+  if (!user || !steps.some((s) => s.id === id)) return;
+  const undoable = undoableChanges(changes);
+  setStack(
+    stackKey(firecallId, user),
+    steps.map((s) =>
+      s.id === id ? { ...s, changes: [...s.changes, ...undoable] } : s
     )
   );
 }
 
-/** Takes the last step off the stack. */
+/** Takes a step off the stack; `undefined` if it is no longer there. */
 export function takeUndo(
   firecallId: string,
-  user: string
+  user: string,
+  id: number
 ): UndoStep | undefined {
-  const key = stackKey(firecallId, user);
-  const steps = stacks.get(key) ?? NO_STEPS;
-  const last = steps[steps.length - 1];
-  if (last) setStack(key, steps.slice(0, -1));
-  return last;
+  const steps = getUndoSteps(firecallId, user);
+  const step = steps.find((s) => s.id === id);
+  if (step) {
+    setStack(
+      stackKey(firecallId, user),
+      steps.filter((s) => s !== step)
+    );
+  }
+  return step;
 }
 
 /** Puts a step back whose write failed, so the user can try again. */

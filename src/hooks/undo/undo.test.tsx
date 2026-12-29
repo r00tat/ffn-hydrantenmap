@@ -8,6 +8,8 @@ const fake = vi.hoisted(() => {
   const docs = new Map<string, Data>();
   const DELETE = { fake: 'deleteField' };
   let counter = 0;
+  // Set by a test to let the server take its time, or fail.
+  const server: { answer?: Promise<unknown> } = {};
   const path = (parts: unknown[]) =>
     parts
       .map((p) =>
@@ -40,6 +42,7 @@ const fake = vi.hoisted(() => {
   };
   return {
     docs,
+    server,
     module: {
       doc: (...parts: unknown[]) =>
         ref(
@@ -55,7 +58,10 @@ const fake = vi.hoisted(() => {
       addDoc: never,
       deleteDoc: never,
       deleteField: () => DELETE,
-      getDocs: find,
+      getDocs: async (q: { path: string; layer?: string }) => {
+        await server.answer;
+        return find(q);
+      },
       getDocsFromCache: find,
       // Reads its state when called, like the queue of the SDK.
       getDocFromCache: (r: { path: string }) => {
@@ -83,7 +89,12 @@ const derived = vi.hoisted(() => vi.fn());
 vi.mock('firebase/firestore', () => fake.module);
 vi.mock('../../components/firebase/firebase', () => ({
   firestore: {},
-  auth: {},
+  auth: { currentUser: { email: 'muster@example.com' } },
+}));
+vi.mock('../../components/inputs/FileUploader', () => ({ uploadFile: vi.fn() }));
+vi.mock('../useExport', () => ({
+  blobFromBase64String: vi.fn(),
+  downloadAttachmentBase64: vi.fn(),
 }));
 vi.mock('../../app/firebaseAuth', () => ({ firebaseTokenLogin: vi.fn() }));
 vi.mock('../auth/ensureFreshAuth', () => ({
@@ -109,6 +120,7 @@ vi.mock(
 );
 
 import type { FirecallItem } from '../../components/firebase/firestore';
+import copyAndSaveFirecallItems from '../copyLayer';
 import useFirecallItemAdd from '../useFirecallItemAdd';
 import useFirecallItemUpdate, { type UndoMode } from '../useFirecallItemUpdate';
 import { recordItemPatches } from './recordUndo';
@@ -163,6 +175,7 @@ async function drag(lat: number) {
 
 beforeEach(() => {
   fake.docs.clear();
+  fake.server.answer = undefined;
   derived.mockReset();
   resetUndoForTests();
   fake.docs.set(PATH, { ...marker });
@@ -321,6 +334,144 @@ describe('undo', () => {
       { id: 'gone-too', type: 'marker', patch: { lat: 1 } },
     ]);
     expect(steps()).toHaveLength(0);
+  });
+});
+
+describe('undo while the server is slow', () => {
+  const layer = { type: 'layer', name: 'Ebene' };
+  const LAYER = 'call/fc1/layer/l1';
+  const FREE = 'call/fc1/item/m2';
+
+  /** Holds back every answer of the server until it is resolved. */
+  function holdServer() {
+    let resolve!: () => void;
+    let reject!: (err: Error) => void;
+    fake.server.answer = new Promise<void>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    fake.server.answer.catch(() => undefined);
+    return { resolve, reject };
+  }
+
+  const dragFree = async (lat = 7) => {
+    const recorded = recordItemPatches('fc1', USER, 'move', [
+      { id: 'm2', type: 'marker', name: 'Marker 2', patch: { lat } },
+    ]);
+    fake.docs.set(FREE, { ...fake.docs.get(FREE), lat });
+    await recorded;
+  };
+
+  const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
+
+  beforeEach(() => {
+    fake.docs.set(LAYER, layer);
+    fake.docs.set(PATH, { ...marker, layer: 'l1' });
+    fake.docs.set(FREE, { ...marker, name: 'Marker 2' });
+  });
+
+  it('records a copy without the confirmation of the server', async () => {
+    await dragFree();
+    await copyAndSaveFirecallItems(
+      'fc1',
+      item({ ...marker, id: 'm1', layer: 'l1' })
+    );
+    expect(steps().map((s) => s.kind)).toEqual(['move', 'create']);
+    expect(audit()).toEqual([
+      expect.objectContaining({
+        action: 'create',
+        elementName: 'Marker 1 Kopie',
+      }),
+    ]);
+
+    // The copy goes first, not the move before it.
+    expect(await undo()).toBe('done');
+    expect(live(FREE).lat).toBe(7);
+    expect(
+      [...fake.docs.values()].find((d) => d.name === 'Marker 1 Kopie')
+    ).toMatchObject({ deleted: true });
+  });
+
+  it('keeps a deleted layer below what the user did afterwards', async () => {
+    const server = holdServer();
+    const deleting = update()(item({ ...layer, id: 'l1', deleted: true }));
+    await waitFor(() => expect(steps()).toHaveLength(1));
+    await dragFree();
+    server.resolve();
+    await deleting;
+
+    expect(steps().map((s) => s.kind)).toEqual(['delete', 'move']);
+    expect(steps()[0].changes.map((c) => c.id)).toEqual(['l1', 'm1']);
+    expect(await undo()).toBe('done');
+    expect(live(FREE).lat).toBe(1);
+    expect(fake.docs.get(LAYER)?.deleted).toBe(true);
+    expect(await undo()).toBe('done');
+    expect(fake.docs.get(LAYER)?.deleted).toBe(false);
+    expect(fake.docs.get(PATH)?.deleted).toBe(false);
+  });
+
+  it('waits with the undo until the elements of the layer are deleted too', async () => {
+    const server = holdServer();
+    const deleting = update()(item({ ...layer, id: 'l1', deleted: true }));
+    await waitFor(() => expect(steps()).toHaveLength(1));
+    const { result } = renderHook(() => useUndo());
+
+    const pressed = result.current.undo();
+    // An impatient second press must not take back one more action.
+    const again = result.current.undo();
+    await settle();
+    expect(fake.docs.get(LAYER)?.deleted).toBe(true);
+
+    server.resolve();
+    await act(async () => {
+      await deleting;
+      expect((await pressed)?.outcome).toBe('done');
+      expect(await again).toBeUndefined();
+    });
+    expect(fake.docs.get(LAYER)?.deleted).toBe(false);
+    expect(fake.docs.get(PATH)?.deleted).toBe(false);
+    expect(steps()).toHaveLength(0);
+  });
+
+  it('can still take the layer back when its elements could not be read', async () => {
+    const server = holdServer();
+    const deleting = update()(item({ ...layer, id: 'l1', deleted: true }));
+    await waitFor(() => expect(steps()).toHaveLength(1));
+    server.reject(new Error('unavailable'));
+    await expect(deleting).rejects.toThrow('unavailable');
+
+    expect(audit()).toHaveLength(1);
+    expect(await undo()).toBe('done');
+    expect(fake.docs.get(LAYER)?.deleted).toBe(false);
+  });
+
+  it('keeps the step of a layer whose recalculation fails', async () => {
+    const server = holdServer();
+    const dataSchema = [
+      { key: 'sum', label: 'Sum', type: 'computed', formula: '1 + 1' },
+    ];
+    const saving = update()(
+      item({ ...layer, id: 'l1', name: 'Neu', dataSchema })
+    );
+    await waitFor(() => expect(steps()).toHaveLength(1));
+    server.reject(new Error('unavailable'));
+    await expect(saving).rejects.toThrow('unavailable');
+
+    expect(audit()).toHaveLength(1);
+    fake.server.answer = undefined;
+    expect(await undo()).toBe('done');
+    expect(fake.docs.get(LAYER)).toMatchObject({ name: 'Ebene' });
+  });
+
+  it('adds nothing to a step that has fallen off the stack', async () => {
+    const server = holdServer();
+    const deleting = update()(item({ ...layer, id: 'l1', deleted: true }));
+    await waitFor(() => expect(steps()).toHaveLength(1));
+    for (let i = 0; i < MAX_UNDO_STEPS; i++) await dragFree(10 + i);
+    server.resolve();
+    await deleting;
+    expect(steps()).toHaveLength(MAX_UNDO_STEPS);
+    expect(steps().every((s) => s.kind === 'move')).toBe(true);
   });
 });
 

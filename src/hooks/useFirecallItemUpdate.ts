@@ -26,12 +26,8 @@ import { isAuthError } from './auth/ensureFreshAuth';
 import { auditActionForUpdate } from '../common/auditAction';
 import { cachedDocData } from './cachedDocData';
 import { recomputeLayerItems } from './recomputeLayerItems';
-import { noteDerivedWrite, pushUndo } from './undo/undoStore';
-import {
-  differingFields,
-  type UndoChange,
-  type UndoKind,
-} from '../common/undoChange';
+import { addToUndoStep, noteDerivedWrite, pushUndo } from './undo/undoStore';
+import { differingFields, type UndoKind } from '../common/undoChange';
 
 // Die Item-Klassen-Registry (`../components/FirecallItems/elements`) lädt alle
 // Elementklassen auf Modulebene, und mehrere davon hängen an `leaflet`. Ein
@@ -93,6 +89,8 @@ export default function useFirecallItemUpdate(defaultUndo: UndoMode = 'none') {
         }: ${JSON.stringify(item)}`
       );
 
+      // A layer is followed by writes to its elements, see below.
+      let layerDone: () => void = () => undefined;
       try {
         const itemRef = doc(
           firestore,
@@ -111,15 +109,32 @@ export default function useFirecallItemUpdate(defaultUndo: UndoMode = 'none') {
         const collectionName = itemClass.firebaseCollectionName();
         // Only the full document from the cache will do: `previousItem` may be
         // partial, and an undo would write it back as if it were complete.
-        const undoChanges: Omit<UndoChange, 'changed'>[] = [];
+        let undoStep: number | undefined;
         if (undo === 'record' && cachedPrevious && item.id) {
-          undoChanges.push({
-            collection: collectionName,
-            id: '' + item.id,
-            type: item.type,
-            name: item.name || '',
-            before: cachedPrevious,
-            after: newData,
+          // Right away and not after the elements of a layer: reading them can
+          // wait for the server, and what the user does in the meantime would
+          // end up below this step.
+          undoStep = pushUndo({
+            firecallId,
+            user: email,
+            kind: undoKind ?? (item.deleted === true ? 'delete' : 'update'),
+            group: undoGroup,
+            changes: [
+              {
+                collection: collectionName,
+                id: '' + item.id,
+                type: item.type,
+                name: item.name || '',
+                before: cachedPrevious,
+                after: newData,
+              },
+            ],
+            pending:
+              item.type === 'layer'
+                ? new Promise<void>((resolve) => {
+                    layerDone = resolve;
+                  })
+                : undefined,
           });
         } else if (undo === 'derived' && cachedPrevious && item.id) {
           const written = differingFields(cachedPrevious, newData);
@@ -133,6 +148,20 @@ export default function useFirecallItemUpdate(defaultUndo: UndoMode = 'none') {
             })
           );
         }
+
+        // Also before the elements of a layer: the change is written, whatever
+        // becomes of them.
+        const prev = cachedPrevious || previousItem || item.original;
+        logChange({
+          action: auditActionForUpdate(prev, newData),
+          elementType: item.type,
+          elementId: item.id || '',
+          elementName: item.name || '',
+          ...(prev
+            ? { previousValue: { ...prev, original: undefined, eventHandlers: undefined } }
+            : {}),
+          newValue: newData,
+        });
 
         // Straßen-Routing und Höhenprofil hängen an Feldern, die hier
         // gespeichert werden: an den Optionen selbst, am Routing-Profil, an den
@@ -172,23 +201,29 @@ export default function useFirecallItemUpdate(defaultUndo: UndoMode = 'none') {
                 updatedBy: email,
               });
             });
+            // Read before the commit, the documents still are as they were.
+            const previous = active.map((d) => ({ id: d.id, data: d.data() }));
             commitBatchLocal(batch, `Ebene ${item.id} löschen`);
-            active.forEach((d) => {
-              const data = d.data();
-              if (undoChanges.length > 0) {
-                undoChanges.push({
+            if (undoStep !== undefined) {
+              addToUndoStep(
+                firecallId,
+                email,
+                undoStep,
+                previous.map(({ id, data }) => ({
                   collection: FIRECALL_ITEMS_COLLECTION_ID,
-                  id: d.id,
+                  id,
                   type: data.type,
                   name: data.name || '',
                   before: data,
                   after: { ...data, deleted: true, deletedWithLayer: item.id },
-                });
-              }
+                }))
+              );
+            }
+            previous.forEach(({ id, data }) => {
               logChange({
                 action: 'delete',
                 elementType: data.type,
-                elementId: d.id,
+                elementId: id,
                 elementName: data.name || '',
                 previousValue: data,
                 newValue: { deleted: true, deletedWithLayer: item.id },
@@ -206,26 +241,6 @@ export default function useFirecallItemUpdate(defaultUndo: UndoMode = 'none') {
             email
           );
         }
-
-        const prev = cachedPrevious || previousItem || item.original;
-        logChange({
-          action: auditActionForUpdate(prev, newData),
-          elementType: item.type,
-          elementId: item.id || '',
-          elementName: item.name || '',
-          ...(prev
-            ? { previousValue: { ...prev, original: undefined, eventHandlers: undefined } }
-            : {}),
-          newValue: newData,
-        });
-        // Last, so that a deleted layer and its elements are one step.
-        pushUndo({
-          firecallId,
-          user: email,
-          kind: undoKind ?? (item.deleted === true ? 'delete' : 'update'),
-          group: undoGroup,
-          changes: undoChanges,
-        });
       } catch (err) {
         console.error('Failed to update firecall item:', err);
         const reloadAction = {
@@ -246,6 +261,8 @@ export default function useFirecallItemUpdate(defaultUndo: UndoMode = 'none') {
           );
         }
         throw err;
+      } finally {
+        layerDone();
       }
     },
     [defaultUndo, email, firecallId, logChange, showSnackbar]
