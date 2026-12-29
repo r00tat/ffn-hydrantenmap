@@ -294,7 +294,7 @@ export default function FirecallItemFields({
               slotProps={{ inputLabel: { shrink: true } }}
               format="hex8"
               onChange={(newValue) => setItemField(key, newValue)}
-              isAlphaHidden={false}
+              hideAlpha={false}
               fullWidth
               id={key}
               label={label}
