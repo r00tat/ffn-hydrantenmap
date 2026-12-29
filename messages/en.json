@@ -2548,6 +2548,7 @@
     "duration": "over {duration}",
     "countRate": "Count rate: {value}",
     "noValue": "no reading",
+    "position": "Location: {position}",
     "deviceError": "The detector reports a device error.",
     "deviceWarning": "The detector reports a device warning."
   },

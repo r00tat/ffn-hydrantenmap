@@ -190,6 +190,7 @@ export default function Gasmessung() {
           </Button>
         )}
         <MeasurementDiaryButton
+          connected={status === 'connected'}
           buildEntry={(at) =>
             buildGasDiaryEntry(
               reading,

@@ -9,6 +9,18 @@ const mocks = vi.hoisted(() => ({
   canWrite: true,
   addItem: vi.fn(async () => ({ id: 'new' })),
   addItemTarget: vi.fn(),
+  enableTracking: vi.fn(),
+  location: undefined as unknown,
+}));
+vi.mock('../providers/PositionProvider', () => ({
+  // The first value is the fire station until there is a fix.
+  usePositionContext: () => [
+    { lat: 47.9482913, lng: 16.848222 },
+    !!mocks.location,
+    mocks.location,
+    mocks.enableTracking,
+    false,
+  ],
 }));
 vi.mock('../firebase/firebase', () => ({
   default: {},
@@ -74,6 +86,10 @@ const entryAt = (at: number, text = 'CO: 12 ppm'): Diary => ({
   name: 'Gasmessung',
   beschreibung: text,
 });
+const fix = (lat: number) => ({
+  timestamp: Date.now(),
+  coords: { latitude: lat, longitude: 16.8, accuracy: 8 },
+});
 const button = () => screen.getByRole('button', { name: 'Ins Einsatztagebuch' });
 
 describe('MeasurementDiaryButton', () => {
@@ -81,11 +97,12 @@ describe('MeasurementDiaryButton', () => {
     vi.clearAllMocks();
     mocks.firecallId = 'fc1';
     mocks.canWrite = true;
+    mocks.location = undefined;
   });
 
   it('is disabled and says why', () => {
     const { rerender } = renderWithIntl(
-      <MeasurementDiaryButton buildEntry={() => null} />,
+      <MeasurementDiaryButton connected buildEntry={() => null} />,
     );
     expect(button()).toBeDisabled();
     expect(button().parentElement).toHaveAttribute(
@@ -94,7 +111,7 @@ describe('MeasurementDiaryButton', () => {
     );
 
     mocks.canWrite = false;
-    rerender(<MeasurementDiaryButton buildEntry={entryAt} />);
+    rerender(<MeasurementDiaryButton connected buildEntry={entryAt} />);
     expect(button()).toBeDisabled();
     expect(button().parentElement).toHaveAttribute(
       'title',
@@ -103,7 +120,7 @@ describe('MeasurementDiaryButton', () => {
 
     mocks.canWrite = true;
     mocks.firecallId = 'unknown';
-    rerender(<MeasurementDiaryButton buildEntry={(at) => entryAt(at)} />);
+    rerender(<MeasurementDiaryButton connected buildEntry={(at) => entryAt(at)} />);
     expect(button()).toBeDisabled();
     expect(button().parentElement).toHaveAttribute(
       'title',
@@ -111,24 +128,53 @@ describe('MeasurementDiaryButton', () => {
     );
   });
 
-  it('opens the entry dialog and saves the readings of the tap', async () => {
+  it('asks for the position only with a connected device', () => {
     const { rerender } = renderWithIntl(
-      <MeasurementDiaryButton buildEntry={(at) => entryAt(at)} />,
+      <MeasurementDiaryButton connected={false} buildEntry={() => null} />,
     );
+    expect(mocks.enableTracking).not.toHaveBeenCalled();
+    rerender(<MeasurementDiaryButton connected buildEntry={() => null} />);
+    expect(mocks.enableTracking).toHaveBeenCalledTimes(1);
+  });
+
+  it('works without a position and then saves no coordinates', async () => {
+    renderWithIntl(<MeasurementDiaryButton connected buildEntry={entryAt} />);
+    fireEvent.click(button());
+    expect(
+      await screen.findByLabelText('Beschreibung', undefined, {
+        timeout: 10_000,
+      }),
+    ).toHaveValue('CO: 12 ppm');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    });
+    await waitFor(() => expect(mocks.addItem).toHaveBeenCalledTimes(1));
+    const saved = (mocks.addItem.mock.calls as unknown as [Diary][])[0][0];
+    expect(saved).not.toHaveProperty('lat');
+    expect(saved).not.toHaveProperty('lng');
+  }, 15_000);
+
+  it('opens the entry dialog and saves the readings of the tap', async () => {
+    mocks.location = fix(47.9);
+    const { rerender } = renderWithIntl(
+      <MeasurementDiaryButton connected buildEntry={(at) => entryAt(at)} />,
+    );
+    const text = 'CO: 12 ppm\nStandort: 47.90000, 16.80000 (± 8 m)';
     const before = Date.now();
     fireEvent.click(button());
     const after = Date.now();
     const note = await screen.findByLabelText('Beschreibung', undefined, {
       timeout: 10_000,
     });
-    expect(note).toHaveValue('CO: 12 ppm');
+    expect(note).toHaveValue(text);
 
-    // New readings and another current firecall do not change the open entry.
+    // New readings, a new position and another current firecall do not change the open entry.
     mocks.firecallId = 'fc2';
+    mocks.location = fix(47.5);
     rerender(
-      <MeasurementDiaryButton buildEntry={(at) => entryAt(at, 'CO: 99 ppm')} />,
+      <MeasurementDiaryButton connected buildEntry={(at) => entryAt(at, 'CO: 99 ppm')} />,
     );
-    expect(note).toHaveValue('CO: 12 ppm');
+    expect(note).toHaveValue(text);
 
     fireEvent.change(screen.getByLabelText('Bezeichnung'), {
       target: { value: 'Gasmessung Keller' },
@@ -143,7 +189,9 @@ describe('MeasurementDiaryButton', () => {
       art: 'M',
       nummer: 7,
       name: 'Gasmessung Keller',
-      beschreibung: 'CO: 12 ppm',
+      beschreibung: text,
+      lat: 47.9,
+      lng: 16.8,
     });
     const time = Date.parse(saved.datum);
     expect(time).toBeGreaterThanOrEqual(before);

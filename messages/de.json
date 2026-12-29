@@ -2548,6 +2548,7 @@
     "duration": "über {duration}",
     "countRate": "Zählrate: {value}",
     "noValue": "kein Messwert",
+    "position": "Standort: {position}",
     "deviceError": "Das Messgerät meldet einen Gerätefehler.",
     "deviceWarning": "Das Messgerät meldet eine Gerätewarnung."
   },

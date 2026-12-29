@@ -6,6 +6,8 @@ import type { RadiacodeMeasurement } from '../../hooks/radiacode/types';
 import {
   buildGasDiaryEntry,
   buildRadiationDiaryEntry,
+  keepMeasuredPosition,
+  withMeasuringPosition,
   type MeasurementDiaryTranslator,
 } from './measurementDiaryEntry';
 
@@ -37,6 +39,45 @@ const gas = (
   deviceWarning: false,
   channels,
   ...partial,
+});
+
+describe('measuring position', () => {
+  const entry = buildRadiationDiaryEntry(
+    { dosisleistung: 0.1, cps: 3, timestamp: AT },
+    'RC-103',
+    AT,
+    t,
+  )!;
+  const fix = (timestamp: number, accuracy = 7.6) =>
+    ({
+      timestamp,
+      coords: { latitude: 47.948701, longitude: 16.8481, accuracy },
+    }) as GeolocationPosition;
+
+  it('adds a current fix as text and as coordinates', () => {
+    const located = withMeasuringPosition(entry, fix(AT - 15_000), AT, t);
+    expect(located).toEqual({
+      ...entry,
+      lat: 47.948701,
+      lng: 16.8481,
+      beschreibung: `${entry.beschreibung}\nStandort: 47.94870, 16.84810 (± 8 m)`,
+    });
+  });
+
+  it('leaves the entry alone without a current fix', () => {
+    expect(withMeasuringPosition(entry, undefined, AT, t)).toBe(entry);
+    expect(withMeasuringPosition(entry, fix(AT - 15_001), AT, t)).toBe(entry);
+  });
+
+  it('keeps coordinates only while the text names them', () => {
+    const located = withMeasuringPosition(entry, fix(AT), AT, t);
+    expect(keepMeasuredPosition(located, located)).toEqual(located);
+    const removed = { ...located, beschreibung: 'Standort: Keller' };
+    expect(keepMeasuredPosition(removed, located)).not.toHaveProperty('lat');
+    // The dialog fills in the fire station.
+    const station = { ...entry, lat: 47.9482913, lng: 16.848222 };
+    expect(keepMeasuredPosition(station, entry)).toEqual(entry);
+  });
 });
 
 describe('buildGasDiaryEntry', () => {

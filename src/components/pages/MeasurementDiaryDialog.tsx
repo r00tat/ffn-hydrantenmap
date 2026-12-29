@@ -2,6 +2,7 @@
 
 import type { Diary } from '../firebase/firestore';
 import { useDiaries } from './EinsatzTagebuch';
+import { keepMeasuredPosition } from './measurementDiaryEntry';
 import { DocumentEntryDialog } from './useDocumentEntryDialog';
 
 /** The usual dialog for a new diary entry, filled with measured values. */
@@ -23,6 +24,7 @@ export default function MeasurementDiaryDialog({
       nummer={diaryCounter}
       prefill={entry}
       firecallId={firecallId}
+      prepareSave={(item) => keepMeasuredPosition(item, entry)}
       onClose={onClose}
       autoFocusField="name"
     />

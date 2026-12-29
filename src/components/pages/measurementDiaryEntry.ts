@@ -1,4 +1,5 @@
 import type { useTranslations } from 'next-intl';
+import { formatDecimal } from '../../common/coordinates';
 import {
   formatDose,
   formatDoseRate,
@@ -15,11 +16,58 @@ import {
 } from '../../hooks/gasdetector/reading';
 import type { GasReading } from '../../hooks/gasdetector/types';
 import type { RadiacodeMeasurement } from '../../hooks/radiacode/types';
-import type { Diary } from '../firebase/firestore';
+import type { Diary, FirecallItem } from '../firebase/firestore';
 
 export type MeasurementDiaryTranslator = ReturnType<
   typeof useTranslations<'measurementDiary'>
 >;
+
+/**
+ * A fix older than this is not where the measurement was taken: 15 s is 20 m on
+ * foot. Same limit as for the readings and for the points that the iOS app and
+ * the watch record.
+ */
+export const MAX_POSITION_AGE_MS = 15_000;
+
+/**
+ * Adds the device position as the measuring location. Without a current fix
+ * the entry stays as it is; the user can type the location.
+ */
+export function withMeasuringPosition(
+  entry: Diary,
+  location: GeolocationPosition | undefined,
+  at: number,
+  t: MeasurementDiaryTranslator,
+): Diary {
+  if (!location || Math.abs(at - location.timestamp) > MAX_POSITION_AGE_MS) {
+    return entry;
+  }
+  const { latitude: lat, longitude: lng, accuracy } = location.coords;
+  const line = t('position', {
+    position: withNote(
+      formatDecimal(lat, lng),
+      Number.isFinite(accuracy) ? `± ${Math.round(accuracy)} m` : undefined,
+    ),
+  });
+  return { ...entry, lat, lng, beschreibung: `${entry.beschreibung}\n${line}` };
+}
+
+/**
+ * The item dialog gives every entry coordinates, by default those of the fire
+ * station, and does not show them for a diary entry. Keeps them only if they
+ * were measured and the text still names them.
+ */
+export function keepMeasuredPosition(
+  saved: FirecallItem,
+  entry: Diary,
+): FirecallItem {
+  const { lat, lng, ...rest } = saved;
+  return entry.lat !== undefined &&
+    entry.lng !== undefined &&
+    saved.beschreibung?.includes(formatDecimal(entry.lat, entry.lng))
+    ? { ...rest, lat: entry.lat, lng: entry.lng }
+    : rest;
+}
 
 function withNote(text: string, note: string | undefined): string {
   return note ? `${text} (${note})` : text;

@@ -120,6 +120,7 @@ export default function Dosimetrie() {
       >
         <RadiacodeConnectionControls />
         <MeasurementDiaryButton
+          connected={status === 'connected'}
           buildEntry={(at) =>
             buildRadiationDiaryEntry(
               // While reconnecting the last measurement stays on the page.
