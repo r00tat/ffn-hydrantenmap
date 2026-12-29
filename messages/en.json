@@ -2518,6 +2518,23 @@
     "bootloader": "Bootloader:",
     "serial": "Serial number:"
   },
+  "measurementDiary": {
+    "button": "Add to operation log",
+    "tooltip": "Transfer the current readings to the operation log",
+    "noFirecall": "No operation selected",
+    "readOnly": "You can only read this operation",
+    "noReading": "No current reading",
+    "gasTitle": "Gas measurement",
+    "radiationTitle": "Radiation measurement",
+    "device": "Device: {name}",
+    "doseRate": "Dose rate: {value}",
+    "totalDose": "Total dose (accumulated): {value}",
+    "duration": "over {duration}",
+    "countRate": "Count rate: {value}",
+    "noValue": "no reading",
+    "deviceError": "The detector reports a device error.",
+    "deviceWarning": "The detector reports a device warning."
+  },
   "radiacode": {
     "connected": "Connected — {name} ({serial})",
     "connecting": "Connecting …",

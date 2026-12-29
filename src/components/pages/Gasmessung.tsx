@@ -31,6 +31,8 @@ import { degreesToCompass } from '../../common/compass';
 import { isWeatherCurrent } from '../../common/stationWeather';
 import { GasSample, useGasDetector } from '../providers/GasDetectorProvider';
 import { useGpsProvider } from '../providers/GpsProvider';
+import MeasurementDiaryButton from './MeasurementDiaryButton';
+import { buildGasDiaryEntry } from './measurementDiaryEntry';
 
 const STATUS_COLOR: Record<
   GasDetectorStatus,
@@ -124,6 +126,7 @@ function ChannelTile({
 export default function Gasmessung() {
   const t = useTranslations('gasmessung');
   const tSimulation = useTranslations('simulation');
+  const tDiary = useTranslations('measurementDiary');
   const {
     support,
     status,
@@ -186,6 +189,16 @@ export default function Gasmessung() {
             {tSimulation('start')}
           </Button>
         )}
+        <MeasurementDiaryButton
+          buildEntry={(at) =>
+            buildGasDiaryEntry(
+              reading,
+              device?.name || reading?.model || 'X-am',
+              at,
+              tDiary,
+            )
+          }
+        />
         {current?.batteryPct !== undefined && (
           <Chip
             size="small"

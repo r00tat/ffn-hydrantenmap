@@ -14,9 +14,12 @@ import {
   formatDose,
   formatDoseRate,
   formatDuration,
+  formatRelativeError,
   LEVEL_COLOR,
 } from '../../common/doseFormat';
 import { useRadiacode } from '../providers/RadiacodeProvider';
+import MeasurementDiaryButton from './MeasurementDiaryButton';
+import { buildRadiationDiaryEntry } from './measurementDiaryEntry';
 import RadiacodeConnectionControls from './RadiacodeConnectionControls';
 
 function MetricTile({
@@ -70,14 +73,11 @@ function MetricTile({
   );
 }
 
-function formatErr(pct: number | undefined): string | undefined {
-  if (pct === undefined || !Number.isFinite(pct)) return undefined;
-  return `± ${pct.toFixed(1)} %`;
-}
-
 export default function Dosimetrie() {
   const t = useTranslations('dosimetrie');
-  const { deviceInfo, measurement, history, error } = useRadiacode();
+  const tDiary = useTranslations('measurementDiary');
+  const { status, device, deviceInfo, measurement, history, error } =
+    useRadiacode();
   const [logScale, setLogScale] = useState(false);
 
   const rateLevel = measurement
@@ -115,9 +115,26 @@ export default function Dosimetrie() {
       <Stack
         direction="row"
         spacing={1}
+        useFlexGap
         sx={{ alignItems: 'center', flexWrap: 'wrap' }}
       >
         <RadiacodeConnectionControls />
+        <MeasurementDiaryButton
+          buildEntry={(at) =>
+            buildRadiationDiaryEntry(
+              // While reconnecting the last measurement stays on the page.
+              status === 'connected' ? measurement : null,
+              [
+                device?.name || 'Radiacode',
+                device?.serial && `(${device.serial})`,
+              ]
+                .filter(Boolean)
+                .join(' '),
+              at,
+              tDiary,
+            )
+          }
+        />
       </Stack>
 
       {error && <Alert severity="error">{error}</Alert>}
@@ -128,7 +145,7 @@ export default function Dosimetrie() {
           value={rateFmt.value}
           unit={rateFmt.unit}
           color={rateColor}
-          footer={formatErr(measurement?.dosisleistungErrPct)}
+          footer={formatRelativeError(measurement?.dosisleistungErrPct)}
         />
         <MetricTile
           label={t('totalDose')}
@@ -146,7 +163,7 @@ export default function Dosimetrie() {
           label={t('countRate')}
           value={measurement ? String(Math.round(measurement.cps)) : '—'}
           unit={measurement ? 'cps' : undefined}
-          footer={formatErr(measurement?.cpsErrPct)}
+          footer={formatRelativeError(measurement?.cpsErrPct)}
         />
       </Stack>
 

@@ -45,6 +45,21 @@ Das läuft in der Web-Oberfläche. Ist die Android-App im Hintergrund oder der
 Bildschirm gesperrt, kann die Meldung erst beim Öffnen kommen; der native
 Service schreibt nur Messpunkte und keine Tagebucheinträge.
 
+## Messwerte von Hand ins Tagebuch
+
+„Ins Einsatztagebuch" auf den Seiten Gasmessung und Strahlenmessung öffnet den
+üblichen Dialog für einen neuen Eintrag, ausgefüllt mit den aktuellen Werten
+(`MeasurementDiaryButton`, Texte in `measurementDiaryEntry.ts`). Den Messort
+ergänzt man dort selbst.
+
+- **Werte, Uhrzeit und Einsatz gelten vom Tippen an.** Der offene Dialog ändert
+  sich nicht mehr, auch wenn inzwischen ein anderer Einsatz der aktuelle wird.
+- **Ohne aktuellen Wert ist der Knopf gesperrt.** Die 15 s gelten hier auch für
+  den Radiacode. Hat nur ein Teil der Gaskanäle einen Wert, steht bei den anderen
+  „kein Messwert", nie 0; Alarm und Kanalfehler stehen in Klammern dahinter.
+- **Außerhalb von `/einsatz/…`** geht der Eintrag in den Einsatz aus der Kopfzeile:
+  den zuletzt gewählten, sonst den neuesten.
+
 ## Ein Feld je Gas und Einheit
 
 Datenfelder heißen `co_ppm`, `ch4_ueg`, `ch4_vol`. Dasselbe Gas kann im Betrieb

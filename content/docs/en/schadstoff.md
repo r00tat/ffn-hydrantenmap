@@ -64,6 +64,7 @@ A detailed guide for peak detection, nuclide identification and chart usage can 
 2. Open "Gas measurement" in the menu and press **Connect**
 3. The first time, compare the number code on both devices and confirm it
 4. To record on the map, press the record button and choose "Gas measurement (Dräger X-am)". With "Radiation and gas measurement (Radiacode and X-am)" both devices record at the same time, each in its own layer
+5. Press **Add to operation log** to copy the current readings into a new log entry, add the measuring location there and save. The button is disabled while there is no current reading. The "Radiation measurement" page (Radiacode) has it as well
 
 In the app the recording continues while the screen is locked. On a computer you need Chrome or Edge, and the page has to stay open. It does not work in the browser on iPhone and iPad.
 

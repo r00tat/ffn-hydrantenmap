@@ -1,8 +1,17 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithIntl as render } from '../../test-utils/intlRender';
+import type { Diary } from '../firebase/firestore';
 import { RadiacodeContextValue } from '../providers/RadiacodeProvider';
+
+vi.mock('../../hooks/useFirecall', () => ({ useFirecallId: () => 'fc1' }));
+vi.mock('../../hooks/useFirecallWriteAccess', () => ({ default: () => true }));
+vi.mock('./MeasurementDiaryDialog', () => ({
+  default: ({ entry }: { entry: Diary }) => (
+    <div role="dialog">{`${entry.name}\n${entry.beschreibung}`}</div>
+  ),
+}));
 
 vi.mock('../../hooks/useFirecallItemAdd', () => ({
   default: () => vi.fn(async () => ({ id: 'mock-doc' })),
@@ -187,5 +196,49 @@ describe('Dosimetrie — kein Spektrum mehr', () => {
     );
     render(<Dosimetrie />);
     expect(screen.queryByTestId('spectrum-chart')).not.toBeInTheDocument();
+  });
+});
+
+describe('Dosimetrie: transfer to the diary', () => {
+  const button = () =>
+    screen.getByRole('button', { name: 'Ins Einsatztagebuch' });
+  const connected = (
+    timestamp: number,
+    partial: Partial<RadiacodeContextValue> = {},
+  ) =>
+    fixture({
+      status: 'connected',
+      device: { id: 'id', name: 'RC-103', serial: 'SN' },
+      measurement: { dosisleistung: 0.25, cps: 7, dose: 456, timestamp },
+      ...partial,
+    });
+
+  it('opens the entry with the current readings', async () => {
+    mockedUseRadiacode.mockReturnValue(connected(Date.now()));
+    render(<Dosimetrie />);
+    fireEvent.click(button());
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toBe(
+      [
+        'Strahlenmessung',
+        'Gerät: RC-103 (SN)',
+        'Dosisleistung: 0.25 µSv/h',
+        'Gesamtdosis (akkumuliert): 456.00 µSv',
+        'Zählrate: 7 cps',
+      ].join('\n'),
+    );
+  });
+
+  it('is disabled without a current measurement', () => {
+    for (const value of [
+      fixture(),
+      connected(Date.now() - 20_000),
+      connected(Date.now(), { status: 'reconnecting' }),
+    ]) {
+      mockedUseRadiacode.mockReturnValue(value);
+      render(<Dosimetrie />);
+      expect(button()).toBeDisabled();
+      cleanup();
+    }
   });
 });

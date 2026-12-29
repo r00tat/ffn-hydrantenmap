@@ -2518,6 +2518,23 @@
     "bootloader": "Bootloader:",
     "serial": "Seriennummer:"
   },
+  "measurementDiary": {
+    "button": "Ins Einsatztagebuch",
+    "tooltip": "Aktuelle Messwerte ins Einsatztagebuch übertragen",
+    "noFirecall": "Kein Einsatz ausgewählt",
+    "readOnly": "Du kannst diesen Einsatz nur lesen",
+    "noReading": "Kein aktueller Messwert",
+    "gasTitle": "Gasmessung",
+    "radiationTitle": "Strahlenmessung",
+    "device": "Gerät: {name}",
+    "doseRate": "Dosisleistung: {value}",
+    "totalDose": "Gesamtdosis (akkumuliert): {value}",
+    "duration": "über {duration}",
+    "countRate": "Zählrate: {value}",
+    "noValue": "kein Messwert",
+    "deviceError": "Das Messgerät meldet einen Gerätefehler.",
+    "deviceWarning": "Das Messgerät meldet eine Gerätewarnung."
+  },
   "radiacode": {
     "connected": "Verbunden — {name} ({serial})",
     "connecting": "Verbindet …",
