@@ -18,7 +18,6 @@ import {
   merkeUmbenennung,
   PA_SAETZE,
   PA_TYPEN,
-  sanitizeMitglieder,
   sanitizePersonen,
   truppLabel,
   type AtemschutzTrupp,
@@ -39,6 +38,9 @@ export interface UeberwachungEingabe {
   auftrag: string;
   /** Die taktische Einheit, der der Trupp zugeordnet ist. */
   entsendetAn: string;
+  /** Department and name, completed for a team started without details. */
+  feuerwehr: string;
+  truppName: string;
   /** Die Namen des Trupps — hier nachgetragen oder korrigiert. */
   mitglieder: string[];
   /** Korrigierte Namen — die Träger der Geräte ziehen mit. */
@@ -54,6 +56,8 @@ export interface UeberwachungDialogProps {
   vorgabe: Geraetesatz;
   /** Namen aus dem Einsatz — Mannschaft, ASSP-Leitung, Truppmitglieder. */
   personSuggestions: string[];
+  /** Fire departments of the inventory. */
+  feuerwehren: string[];
   /** Fahrzeuge und taktische Einheiten des Einsatzes. */
   einheitVorschlaege: string[];
   /** Ob die Verantwortung erstmals übernommen wird. */
@@ -83,6 +87,7 @@ export default function UeberwachungDialog({
   trupp,
   vorgabe,
   personSuggestions,
+  feuerwehren,
   einheitVorschlaege,
   istUebernahme,
   onClose,
@@ -111,6 +116,8 @@ export default function UeberwachungDialog({
   const [einsatzziel, setEinsatzziel] = useState(trupp.einsatzziel ?? '');
   const [auftrag, setAuftrag] = useState(trupp.auftrag ?? '');
   const [entsendetAn, setEntsendetAn] = useState(trupp.entsendetAn ?? '');
+  const [feuerwehr, setFeuerwehr] = useState(trupp.feuerwehr ?? '');
+  const [truppName, setTruppName] = useState(trupp.truppName ?? '');
   const [umbenennungen, setUmbenennungen] = useState<Umbenennungen>({});
   const [mitglieder, setMitglieder] = useState<string[]>(
     () => trupp.mitglieder ?? [],
@@ -128,7 +135,6 @@ export default function UeberwachungDialog({
 
   const aktuellerSatz = paTyp === 'custom' ? satz : PA_SAETZE[paTyp];
   const dauer = rechnerischeEinsatzdauerMin(aktuellerSatz);
-  const ohneMitglieder = sanitizeMitglieder(mitglieder).length === 0;
 
   const setSatzFeld = (feld: keyof Geraetesatz, wert: string) => {
     const zahl = Number(wert.replace(',', '.'));
@@ -146,6 +152,8 @@ export default function UeberwachungDialog({
         einsatzziel,
         auftrag,
         entsendetAn,
+        feuerwehr,
+        truppName,
         mitglieder,
         umbenennungen,
         paTyp,
@@ -186,6 +194,25 @@ export default function UeberwachungDialog({
               </Typography>
             </>
           )}
+          <Autocomplete
+            freeSolo
+            fullWidth
+            options={feuerwehren}
+            value={feuerwehr}
+            onInputChange={(_, next) => setFeuerwehr(next ?? '')}
+            onChange={(_, next) =>
+              setFeuerwehr(typeof next === 'string' ? next : '')
+            }
+            renderInput={(params) => (
+              <TextField {...params} label={t('trupp.feuerwehr')} />
+            )}
+          />
+          <TextField
+            fullWidth
+            label={t('trupp.name')}
+            value={truppName}
+            onChange={(e) => setTruppName(e.target.value)}
+          />
           {/* Die Namen sind hier änderbar und nicht nur am Sammelplatz: Ein
               Trupp, der bei der eigenen Einheit erfasst wurde, hat keinen
               anderen Dialog, in dem ein nur mit Vornamen erfasster Name zu
@@ -307,7 +334,7 @@ export default function UeberwachungDialog({
         <Button onClick={onClose}>{tCommon('cancel')}</Button>
         <Button
           variant="contained"
-          disabled={saving || !(dauer > 0) || ohneMitglieder}
+          disabled={saving || !(dauer > 0)}
           onClick={handleSave}
         >
           {istUebernahme

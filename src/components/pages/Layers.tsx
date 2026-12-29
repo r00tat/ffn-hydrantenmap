@@ -207,7 +207,7 @@ export default function LayersPage() {
     filterFn: filterDisplayableItems,
   });
 
-  const updateFirecallItem = useFirecallItemUpdate();
+  const updateFirecallItem = useFirecallItemUpdate('record');
 
   // Layers sorted descending by zIndex for display (top of list = highest z = renders on top)
   const displayLayers = useMemo(
@@ -246,7 +246,7 @@ export default function LayersPage() {
     return elements;
   }, [items, layers]);
 
-  const addItem = useFirecallItemAdd();
+  const addItem = useFirecallItemAdd(undefined, { undoable: true });
 
   const dialogClose = useCallback(
     async (item?: FirecallItem) => {

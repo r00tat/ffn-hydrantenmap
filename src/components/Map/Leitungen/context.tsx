@@ -4,6 +4,7 @@ import useFirebaseLogin from '../../../hooks/useFirebaseLogin';
 import { useFirecallId } from '../../../hooks/useFirecall';
 import { addDocLocal } from '../../../lib/firestoreClient';
 import { logAuditChange } from '../../../hooks/useAuditLog';
+import { pushUndo } from '../../../hooks/undo/undoStore';
 import { firestore } from '../../firebase/firebase';
 import {
   FIRECALL_COLLECTION_ID,
@@ -87,6 +88,21 @@ export const useLeitungsProvider = (): Leitungen => {
             newValue: newItem,
           });
         }
+
+        pushUndo({
+          firecallId,
+          user: email,
+          kind: 'create',
+          changes: [
+            {
+              collection: FIRECALL_ITEMS_COLLECTION_ID,
+              id: docRef.id,
+              type: newItem.type,
+              name: newItem.name || '',
+              after: newItem,
+            },
+          ],
+        });
 
         // Gesetzt, bevor das Abgeleitete nachgezogen wird: Die Auswahl auf der
         // Seite soll nicht auf Routing und Höhenprofil warten — der Rechner

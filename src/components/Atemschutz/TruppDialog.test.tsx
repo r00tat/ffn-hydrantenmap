@@ -99,3 +99,38 @@ describe('TruppDialog: Namen korrigieren', () => {
   });
 });
 
+
+describe('TruppDialog: new team without input', () => {
+  it('saves at once with the suggested name, nothing else is mandatory', async () => {
+    const { onSave } = render({ defaultName: 'Trupp 2' });
+    expect(screen.getByLabelText(/Truppname/)).toHaveValue('Trupp 2');
+    expect(screen.getByLabelText(/Feuerwehr/)).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).toMatchObject({ truppName: 'Trupp 2', feuerwehr: '', mitglieder: [] });
+    // Not asked at the staging area, so it must not be cleared either.
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty('entsendetAn');
+  });
+
+  it('lets a preselected fire department be cleared', async () => {
+    const { onSave } = render({ defaultFeuerwehr: 'Neusiedl am See' });
+    const field = screen.getByLabelText(/Feuerwehr/);
+    expect(field).toHaveValue('Neusiedl am See');
+    fireEvent.change(field, { target: { value: '' } });
+    expect(field).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].feuerwehr).toBe('');
+  });
+
+  it('goes on to the start without closing itself', async () => {
+    const onSaveAndStart = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    const { onSave } = render({ defaultName: 'Trupp 1', onSaveAndStart, onClose });
+    fireEvent.click(screen.getByRole('button', { name: /starten/ }));
+    await waitFor(() => expect(onSaveAndStart).toHaveBeenCalled());
+    expect(onSaveAndStart.mock.calls[0][0].truppName).toBe('Trupp 1');
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

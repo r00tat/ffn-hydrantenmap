@@ -10,7 +10,7 @@ import {
   rueckkehrPatch,
   truppLabel,
   validateDruckabfrage,
-  validateTruppInput,
+  withTruppName,
   type AtemschutzTrupp,
   type DruckabfrageInput,
   type TruppInput,
@@ -87,25 +87,25 @@ export default function useAtemschutzWidgetAction() {
     if (action === 'anlegen') {
       if (!latest.current.hasFeature) throw new Error(tw('featureDisabled'));
       const v = request.values;
-      if (v.quick) {
+      const loadTeams = async () => {
         const teams = collection(firestore, FIRECALL_COLLECTION_ID, current, ATEMSCHUTZ_TRUPP_COLLECTION_ID);
-        const existing = (await getDocs(teams)).docs.map((d) => ({
-          ...(d.data() as AtemschutzTrupp),
-          id: d.id,
-        }));
+        return (await getDocs(teams)).docs.map((d) => ({ ...(d.data() as AtemschutzTrupp), id: d.id }));
+      };
+      if (v.quick) {
+        const existing = await loadTeams();
         // The server may have been faster than this page (docs/wear-os.md).
         const known = existing.find((e) => e.id === request.id);
         const name = known ? truppLabel(known) : await run.createQuick(request.id, existing);
         return { label: tw('atemschutz.anlegen', { trupp: name }) };
       }
-      const input: TruppInput = {
+      const entered: TruppInput = {
         truppName: v.truppName,
         feuerwehr: v.feuerwehr ?? '',
         mitglieder: v.mitglieder ?? [],
         entsendetAn: v.entsendetAn,
       };
-      // Wie der Dialog: Feuerwehr und mindestens ein Name.
-      if (validateTruppInput(input).length > 0) throw new Error(tw('atemschutz.anlegenInvalid'));
+      // Nothing is mandatory; only the number of a nameless team needs the others.
+      const input = entered.truppName?.trim() ? entered : withTruppName(entered, await loadTeams());
       await run.anlegen(input);
       return {
         label: tw('atemschutz.anlegen', {

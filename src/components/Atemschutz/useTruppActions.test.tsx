@@ -177,3 +177,20 @@ describe('useTruppActions', () => {
     expect(() => ignoreTransition(new Error('kaputt'))).toThrow('kaputt');
   });
 });
+
+describe('useTruppActions: new team', () => {
+  it('returns the written team so that it can be started without the listener', async () => {
+    const actions = setup();
+    const team = await actions.anlegen({ feuerwehr: '', mitglieder: [], truppName: 'Trupp 1' });
+    expect(team).toMatchObject({ id: 'neu-1', status: 'bereit', truppName: 'Trupp 1', createdBy: 'uid-1' });
+    await actions.einsatzauftrag(team!, {
+      entsendetAn: '',
+      auftrag: '',
+      einsatzziel: '',
+      ueberwachtVon: '',
+      abmarschZeit: '2026-12-18T10:00:00.000Z',
+      druckAbmarsch: 300,
+    });
+    expect(calls).toEqual(['addTrupp', 'plan:neu-1', 'updateTrupp', 'tagebuch:auftrag', 'plan:neu-1']);
+  });
+});

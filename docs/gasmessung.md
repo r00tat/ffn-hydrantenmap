@@ -45,6 +45,32 @@ Das läuft in der Web-Oberfläche. Ist die Android-App im Hintergrund oder der
 Bildschirm gesperrt, kann die Meldung erst beim Öffnen kommen; der native
 Service schreibt nur Messpunkte und keine Tagebucheinträge.
 
+## Messwerte von Hand ins Tagebuch
+
+„Ins Einsatztagebuch" auf den Seiten Gasmessung und Strahlenmessung öffnet den
+üblichen Dialog für einen neuen Eintrag, ausgefüllt mit den aktuellen Werten
+und dem Standort des Geräts (`MeasurementDiaryButton`, Texte in
+`measurementDiaryEntry.ts`). Alles lässt sich dort noch ändern.
+
+- **Werte, Uhrzeit, Standort und Einsatz gelten vom Tippen an.** Der offene Dialog ändert
+  sich nicht mehr, auch wenn inzwischen ein anderer Einsatz der aktuelle wird.
+- **Ohne aktuellen Wert ist der Knopf gesperrt.** Die 15 s gelten hier auch für
+  den Radiacode. Hat nur ein Teil der Gaskanäle einen Wert, steht bei den anderen
+  „kein Messwert", nie 0; Alarm und Kanalfehler stehen in Klammern dahinter.
+- **Der Standort darf höchstens 15 s alt sein**, wie die Messwerte und wie bei der
+  Aufzeichnung auf iOS und der Uhr: Zu Fuß sind das 20 m, und in einem Gebäude
+  stünde sonst der letzte Punkt vor der Tür da. Ohne aktuellen Standort fehlt die
+  Zeile und man trägt den Messort selbst ein; gewartet wird nicht.
+- **Die Ortung startet erst mit einem verbundenen Gerät.** Das bloße Öffnen der
+  Seite fragt nicht nach der Berechtigung.
+- **`lat`/`lng` am Eintrag** stehen nur, solange der Text sie nennt. Der
+  Elementdialog gibt sonst jedem Tagebucheintrag unsichtbar die Koordinaten des
+  Feuerwehrhauses mit (`keepMeasuredPosition`).
+- **Keine Adresse:** Die App kann Adressen nur suchen, nicht zu einer Position
+  finden.
+- **Außerhalb von `/einsatz/…`** geht der Eintrag in den Einsatz aus der Kopfzeile:
+  den zuletzt gewählten, sonst den neuesten.
+
 ## Ein Feld je Gas und Einheit
 
 Datenfelder heißen `co_ppm`, `ch4_ueg`, `ch4_vol`. Dasselbe Gas kann im Betrieb

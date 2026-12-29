@@ -143,12 +143,13 @@ describe('useAtemschutzWidgetAction', () => {
     expect(actions.anSammelplatz).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
   });
 
-  it('verlangt beim Anlegen Feuerwehr und mindestens einen Namen', async () => {
+  it('creates a team from an empty form with the next number', async () => {
     const { result } = setup();
-    await expect(
-      result.current(request({ action: 'anlegen', targetId: '', values: { feuerwehr: 'FF', mitglieder: [' '] } })),
-    ).rejects.toThrow();
-    expect(actions.anlegen).not.toHaveBeenCalled();
+    const out = await result.current(request({ action: 'anlegen', targetId: '', values: {} }));
+    expect(actions.anlegen).toHaveBeenCalledWith(
+      expect.objectContaining({ truppName: 'Trupp 2', feuerwehr: '', mitglieder: [] }),
+    );
+    expect(out.label).toBe('Trupp 2 angelegt');
   });
 
   it('rejects a new team when the group has the module switched off', async () => {

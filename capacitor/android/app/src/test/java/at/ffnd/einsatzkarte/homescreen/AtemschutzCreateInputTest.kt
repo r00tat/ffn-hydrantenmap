@@ -25,30 +25,22 @@ class AtemschutzCreateInputTest {
 
     @Test
     fun valuesTrimAndDropEmptyNames() {
-        val result = AtemschutzCreateInput.values(
+        val values = AtemschutzCreateInput.values(
             truppName = " Trupp 3 ",
             feuerwehr = " FF Muster ",
             names = listOf(" Max Muster ", "", "  "),
             einheit = " ",
         )
         assertEquals(
-            AtemschutzCreateInput.Result.Ok(
-                mapOf("truppName" to "Trupp 3", "feuerwehr" to "FF Muster", "mitglieder" to listOf("Max Muster")),
-            ),
-            result,
+            mapOf("truppName" to "Trupp 3", "feuerwehr" to "FF Muster", "mitglieder" to listOf("Max Muster")),
+            values,
         )
     }
 
     @Test
-    fun requiresFeuerwehrAndOneName() {
-        assertEquals(
-            AtemschutzCreateInput.Result.MissingFeuerwehr,
-            AtemschutzCreateInput.values(null, " ", listOf("Max"), null),
-        )
-        assertEquals(
-            AtemschutzCreateInput.Result.MissingNames,
-            AtemschutzCreateInput.values(null, "FF", listOf(" ", ""), null),
-        )
+    fun nothingIsMandatory() {
+        assertEquals(emptyMap<String, Any>(), AtemschutzCreateInput.values(null, " ", listOf(" ", "", null), ""))
+        assertEquals(mapOf("entsendetAn" to "TLF"), AtemschutzCreateInput.values("", null, emptyList(), " TLF "))
     }
 
     @Test

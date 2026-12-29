@@ -84,6 +84,84 @@ gelöscht ist; im aktuellen Stand der aktuelle.
 Verlauf und Audit-Log verlangen Schreibrecht am Einsatz, Nur-Lese-Gäste sehen
 die Knöpfe nicht.
 
+## Rückgängig auf der Karte
+
+Der Knopf „Rückgängig" (`MapUndoButton`, auch Strg/Cmd+Z) nimmt die letzten
+eigenen Änderungen an Elementen zurück: Anlegen (weich löschen), Ändern,
+Verschieben, Drehen und Löschen. Er steht nur im Bearbeitungsmodus, fehlt also
+für Nur-Lese-Gäste und im Verlauf.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `src/common/undoChange.ts` | Reine Logik: geänderte Felder, fremde Änderung erkennen, Rückschreibung |
+| `src/hooks/undo/undoStore.ts` | Stapel je Einsatz und Benutzer |
+| `src/hooks/undo/recordUndo.ts` | Aufnahme für Schreibvorgänge mit `merge` (Ziehen, Drehen, Punkte, Mehrfachauswahl) |
+| `src/hooks/undo/performUndo.ts` | Prüfen, zurückschreiben, protokollieren |
+
+**Nur im Arbeitsspeicher, höchstens 20 Schritte, kein Wiederholen.** Nach einem
+Neuladen weiß niemand mehr, was „die letzte Aktion" war; für alles Ältere gibt
+es die drei Wege oben.
+
+**Warum nicht aus dem Audit-Log gespeist:** Dort laufen zwar fast alle
+Schreibvorgänge durch, aber die Werte sind bereinigt (verschachtelte Arrays als
+JSON) und der Vorzustand ist oft nur ein Teil des Dokuments. Zurückgeschrieben
+würden damit falsche Werte. Der Stapel nimmt deshalb die Rohdaten aus dem
+lokalen Cache, vor dem Schreiben gelesen. Fehlt das Dokument dort, entsteht kein
+Schritt.
+
+**Aufgenommen wird nur, was sich dazu anmeldet:** `useFirecallItemUpdate('record')`
+und `useFirecallItemAdd(undefined, { undoable: true })`. Die Vorgabe ist aus,
+damit ein neuer automatischer Schreibvorgang nicht versehentlich als Aktion des
+Benutzers gilt. Nicht auf dem Stapel sind:
+
+- Einsatztagebuch und Geschäftsbuch. Sie sind Dokumentation und werden bewusst
+  berichtigt oder gelöscht, nicht im Vorbeigehen zurückgenommen (auch in
+  `undoStore.ts` ausgeschlossen, falls ein Aufrufer sie anmeldet).
+- Aufzeichnungen (GPS, Radiacode, X-am) samt der dafür angelegten Ebene.
+- Der KI-Assistent: Er hat für angelegte Elemente ein eigenes Rückgängig, zwei
+  Wege nähmen dasselbe doppelt zurück. Bestätigte Leitungsvorschläge zählen
+  dagegen als eigene Aktion.
+- Einsatz, Einsatzorte, Kostenersatz und Kartenebenen (keine Elemente) sowie
+  Aktionen, die neben dem Element auch Besatzung oder Einsatzorte ändern
+  (Einsatzmittel, Einteilung, Zuordnung zum Einsatzort). Nur das Element
+  zurückzunehmen hinterließe einen halben Stand.
+- Das Wiederherstellen selbst.
+
+**Fremde Änderungen werden nie überschrieben.** Vor dem Zurückschreiben muss das
+ganze Element noch so aussehen, wie es der Schritt hinterlassen hat, nicht nur
+die Felder des Schritts: Wer seither daran gearbeitet hat, hat sich auf den
+sichtbaren Stand verlassen. Sonst sagt eine Meldung Bescheid, und der Schritt
+fällt weg. Dasselbe gilt für eine neue Ebene, in der inzwischen andere Elemente
+liegen. Geschrieben werden nur die geänderten Felder.
+
+**Berechnetes zählt nicht als fremd:** Straßenverlauf und Höhenprofil einer
+Leitung bleiben beim Vergleich außen vor, weil sie jederzeit und auch von anderen
+Geräten kommen. Berechnete Felder einer Ebene, die Wasserausbreitung und das
+Datenschema einer Aufzeichnung zieht `noteDerivedWrite` in den Schritten nach
+(`useFirecallItemUpdate('derived')`), und zwar nur die berechneten Felder, damit
+eine fremde Änderung daneben sichtbar bleibt. Beim Zurücknehmen kommen
+Straßenverlauf und Profil des alten Stands mit, sonst fehlten sie offline.
+
+Die Wasserausbreitung rechnet unter Umständen minutenlang. `useWasserstandLauf`
+schreibt deshalb nur die berechneten Felder und nicht den Stand vom Beginn des
+Laufs, der ein Rückgängig oder eine fremde Änderung dazwischen überschriebe.
+Wurde das Element inzwischen gelöscht oder haben sich Ort, Basishöhe, Zuschlag
+oder Umkreis geändert, verwirft er das Ergebnis und sagt es im Panel.
+
+**Ein Schritt ist eine Aktion:** Mehrfachauswahl, Ebene samt ihren Elementen,
+Import und Umsortieren gehen ganz oder gar nicht zurück (`undoGroup`).
+
+**Die Reihenfolge im Stapel ist die der Aktionen.** Ein Schritt kommt deshalb
+gleich nach dem Absetzen des Schreibvorgangs auf den Stapel, nie nach einem
+Warten auf den Server: Offline käme er sonst erst beim Reconnect und läge über
+allem, was seither geschah. Beim Löschen einer Ebene sind ihre Elemente erst
+nach einer Abfrage bekannt. Der Schritt steht sofort und trägt bis dahin
+`pending`, die Elemente kommen mit `addToUndoStep` dazu. Ein Rückgängig wartet so
+lange, sonst nähme es nur die halbe Löschung zurück; ein zweiter Druck während
+des Wartens zählt nicht. Dasselbe gilt, solange die berechneten Felder einer
+Ebene nachgezogen werden. Scheitert die Abfrage, bleibt der Schritt mit der
+Ebene allein, denn mehr wurde dann nicht geschrieben.
+
 ## Wer Einträge anlegen darf
 
 Die Firestore-Regel für `call/{id}/auditlog` lässt das Anlegen nur mit

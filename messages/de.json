@@ -164,7 +164,9 @@
       "dialogTitleNew": "Trupp erfassen",
       "dialogTitleEdit": "Trupp bearbeiten",
       "name": "Truppname",
-      "nameHint": "Optional, z.B. „Trupp 1“",
+      "nameHint": "Leer = nächste freie Nummer",
+      "optionalHint": "Alles ist optional und lässt sich später ergänzen.",
+      "saveAndStart": "Anlegen und starten …",
       "feuerwehr": "Feuerwehr",
       "mitglieder": "Truppmitglieder",
       "mitgliederHint": "Namen eintippen und mit Enter übernehmen. Einen Namen antippen, um ihn zu korrigieren.",
@@ -203,11 +205,7 @@
       "zugeteiltAn": "Zugeteilt an",
       "seit": "seit {zeit}",
       "delete": "Trupp löschen",
-      "deleteConfirm": "Soll diese Zeile wirklich gelöscht werden? Frühere Bereitstellungen desselben Trupps bleiben bestehen.",
-      "errors": {
-        "feuerwehrMissing": "Feuerwehr muss angegeben sein",
-        "mitgliederMissing": "Mindestens ein Truppmitglied muss angegeben sein"
-      }
+      "deleteConfirm": "Soll diese Zeile wirklich gelöscht werden? Frühere Bereitstellungen desselben Trupps bleiben bestehen."
     },
     "ausruestung": {
       "search": "Suchen",
@@ -1080,6 +1078,22 @@
     "searchLabel": "Adresse oder Koordinaten",
     "searchTooltip": "Adresse oder Koordinaten suchen",
     "rotateHandle": "Ziehen zum Drehen, mit Shift in 15°-Schritten"
+  },
+  "mapUndo": {
+    "tooltip": "Rückgängig: {action}",
+    "done": "Rückgängig gemacht: {action}",
+    "changedSince": "Nicht rückgängig gemacht: {action}. Das Element wurde inzwischen geändert.",
+    "layerInUse": "Nicht rückgängig gemacht: {action}. Die Ebene enthält inzwischen andere Elemente.",
+    "failed": "Rückgängig fehlgeschlagen: {action}. Bitte erneut versuchen.",
+    "element": "Element",
+    "elements": "{count} Elemente",
+    "actions": {
+      "create": "{name} angelegt",
+      "update": "{name} geändert",
+      "move": "{name} verschoben",
+      "rotate": "{name} gedreht",
+      "delete": "{name} gelöscht"
+    }
   },
   "drawing": {
     "undoLast": "Letzten Strich rückgängig",
@@ -2011,7 +2025,7 @@
     },
     "groupSettings": {
       "feuerwehrName": "Eigene Feuerwehr",
-      "feuerwehrNameHelp": "Schreibweise wie in den Atemschutz-Stammdaten, z.B. „Neusiedl am See“. Steuert, ob eine Füllung als zu verrechnen vorbelegt wird.",
+      "feuerwehrNameHelp": "Schreibweise wie in den Atemschutz-Stammdaten, z.B. „Neusiedl am See“. Steuert, ob eine Füllung als zu verrechnen vorbelegt wird, und wird bei neuen Trupps der Atemschutzüberwachung vorausgewählt.",
       "feuerwehrNameSaved": "Feuerwehr gespeichert",
       "saveFeuerwehrName": "Feuerwehr speichern"
     },
@@ -2518,6 +2532,24 @@
     "bootloader": "Bootloader:",
     "serial": "Seriennummer:"
   },
+  "measurementDiary": {
+    "button": "Ins Einsatztagebuch",
+    "tooltip": "Aktuelle Messwerte ins Einsatztagebuch übertragen",
+    "noFirecall": "Kein Einsatz ausgewählt",
+    "readOnly": "Du kannst diesen Einsatz nur lesen",
+    "noReading": "Kein aktueller Messwert",
+    "gasTitle": "Gasmessung",
+    "radiationTitle": "Strahlenmessung",
+    "device": "Gerät: {name}",
+    "doseRate": "Dosisleistung: {value}",
+    "totalDose": "Gesamtdosis (akkumuliert): {value}",
+    "duration": "über {duration}",
+    "countRate": "Zählrate: {value}",
+    "noValue": "kein Messwert",
+    "position": "Standort: {position}",
+    "deviceError": "Das Messgerät meldet einen Gerätefehler.",
+    "deviceWarning": "Das Messgerät meldet eine Gerätewarnung."
+  },
   "radiacode": {
     "connected": "Verbunden — {name} ({serial})",
     "connecting": "Verbindet …",
@@ -2891,6 +2923,7 @@
     "progressFill": "{blocks} Blöcke, {cells} Zellen geflutet",
     "progressBands": "Ringe: Block {blocks} von {total}",
     "aborted": "Abgebrochen. Es wurde nichts gespeichert.",
+    "outdated": "Das Element wurde während der Berechnung geändert oder gelöscht. Das Ergebnis wurde nicht gespeichert.",
     "failed": "Die Berechnung ist fehlgeschlagen.",
     "resultArea": "Fläche {value} ha",
     "resultMaxDepth": "größte Tiefe {value} m",
@@ -5542,6 +5575,7 @@
         "location": "Einsatzort setzen",
         "addElement": "Element hinzufügen (Auswahl)",
         "toggleEdit": "Bearbeiten ein/aus",
+        "undo": "Letzte Änderung auf der Karte rückgängig",
         "line": "Linie zeichnen",
         "tacticalUnit": "Taktische Einheit hinzufügen",
         "circle": "Kreis setzen",
@@ -6007,7 +6041,6 @@
       "leereMeldung": "Die Meldung braucht einen Druck, „am Ziel“, „Rückzug“ oder eine Bemerkung.",
       "readOnly": "Nur Lesezugriff auf diesen Einsatz.",
       "anlegen": "{trupp} angelegt",
-      "anlegenInvalid": "Feuerwehr und mindestens ein Name fehlen.",
       "beenden": "{trupp} abgemeldet",
       "assp": "{trupp} an den ASSP übergeben"
     },

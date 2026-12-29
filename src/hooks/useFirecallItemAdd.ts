@@ -11,6 +11,7 @@ import useFirebaseLogin from './useFirebaseLogin';
 import { useFirecallId } from './useFirecall';
 import { useAuditLog } from './useAuditLog';
 import { isAuthError } from './auth/ensureFreshAuth';
+import { pushUndo } from './undo/undoStore';
 
 // The item-class registry (`../components/FirecallItems/elements`) imports all
 // element classes at module top level — several of those (Marker, Area, Line …)
@@ -26,15 +27,28 @@ async function getFirebaseCollectionName(type: string | undefined) {
   return getItemClass(type).firebaseCollectionName();
 }
 
+export interface FirecallItemAddOptions {
+  /**
+   * Put the new elements on the undo stack. Only for actions of the user that
+   * consist of nothing but elements — not for recordings, the assistant or
+   * writes that also change crew or locations.
+   */
+  undoable?: boolean;
+}
+
 /** @param targetFirecallId Firecall to write to instead of the current one. */
-export default function useFirecallItemAdd(targetFirecallId?: string | null) {
+export default function useFirecallItemAdd(
+  targetFirecallId?: string | null,
+  { undoable = false }: FirecallItemAddOptions = {}
+) {
   const currentFirecallId = useFirecallId();
   const firecallId = targetFirecallId || currentFirecallId;
   const { email } = useFirebaseLogin();
   const logChange = useAuditLog();
   const showSnackbar = useSnackbar();
   return useCallback(
-    async (item: FirecallItem) => {
+    /** @param undoGroup Joins several new elements into one undo step. */
+    async (item: FirecallItem, undoGroup?: string) => {
       const newData: any = {
         datum: new Date().toISOString(),
         ...Object.entries(item)
@@ -80,6 +94,24 @@ export default function useFirecallItemAdd(targetFirecallId?: string | null) {
           newValue: newData,
         });
 
+        if (undoable) {
+          pushUndo({
+            firecallId,
+            user: email,
+            kind: 'create',
+            group: undoGroup,
+            changes: [
+              {
+                collection: itemCollection,
+                id: docRef.id,
+                type: item.type,
+                name: item.name || '',
+                after: newData,
+              },
+            ],
+          });
+        }
+
         return docRef;
       } catch (err) {
         console.error('Failed to add firecall item:', err);
@@ -103,6 +135,6 @@ export default function useFirecallItemAdd(targetFirecallId?: string | null) {
         throw err;
       }
     },
-    [email, firecallId, logChange, showSnackbar]
+    [email, firecallId, logChange, showSnackbar, undoable]
   );
 }

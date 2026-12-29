@@ -19,7 +19,15 @@ import {
 } from '../components/firebase/firestore';
 import { ATS_FUNKTION } from '../common/vehicle-utils';
 import useFirebaseLogin from './useFirebaseLogin';
+import { isOffline, subscribeConnectivity } from '../lib/connectivity';
 import { subscribeRetryingAfterPendingWrites } from '../lib/snapshotRetry';
+
+/**
+ * How long a cached latest firecall waits for the server's answer. After that
+ * it is shown anyway: on a very slow connection the previous firecall is
+ * better than none.
+ */
+export const LAST_FIRECALL_SERVER_TIMEOUT_MS = 5_000;
 
 export const defaultFirecall: Firecall = {
   id: 'unknown',
@@ -45,7 +53,13 @@ export const FirecallContext = createContext<FirecallContextType>({
 
 export function useLastFirecall() {
   const [firecall, setFirecall] = useState<Firecall>(defaultFirecall);
-  const { isAuthorized, hasFirebaseUser, groups, firecall: firecallClaim } = useFirebaseLogin();
+  const {
+    isAuthorized,
+    hasFirebaseUser,
+    groups,
+    firecall: firecallClaim,
+    offlineAuth,
+  } = useFirebaseLogin();
 
   useEffect(() => {
     // `hasFirebaseUser` zusätzlich zu `isAuthorized`: letzteres ist beim ersten
@@ -60,21 +74,61 @@ export function useLastFirecall() {
           orderBy('date', 'desc'),
           limit(1),
         );
-        const unsub = onSnapshot(q, async (querySnapshot) => {
-          if (!querySnapshot.empty) {
+        // The cached answer may be the previous firecall. Shown right away, it
+        // ends up in the first menu link tapped (`/einsatz/<id>/…`), and the
+        // address then outranks the server's answer for good. So it is held
+        // back until the server answers — unless there is none to wait for.
+        let published = false;
+        let timedOut = false;
+        let held: Firecall | undefined;
+        const publish = (fc: Firecall) => {
+          published = true;
+          setFirecall(fc);
+        };
+        const publishHeld = () => {
+          if (!published && held) publish(held);
+        };
+        const noServer = () => timedOut || offlineAuth || isOffline();
+
+        const timer = setTimeout(() => {
+          timedOut = true;
+          publishHeld();
+        }, LAST_FIRECALL_SERVER_TIMEOUT_MS);
+        const unsubConnectivity = subscribeConnectivity(() => {
+          if (noServer()) publishHeld();
+        });
+        const unsub = onSnapshot(
+          q,
+          // Without this the server confirming an unchanged cache is silent.
+          { includeMetadataChanges: true },
+          (querySnapshot) => {
+            if (querySnapshot.empty) {
+              held = undefined;
+              console.info(`no firecalls received`);
+              return;
+            }
+            // Pure metadata changes must not re-render every consumer.
+            if (published && querySnapshot.docChanges().length === 0) return;
             const firstDoc = querySnapshot.docs[0];
             const fc: Firecall = {
               id: firstDoc.id,
               group: 'ffnd',
               ...firstDoc.data(),
             } as Firecall;
-            setFirecall(fc);
-            // console.log(`Current firecall ${fc.id} ${fc.name} ${fc.date}`, fc);
-          } else {
-            console.info(`no firecalls received`);
-          }
-        });
+            if (!published && querySnapshot.metadata.fromCache && !noServer()) {
+              held = fc;
+              return;
+            }
+            publish(fc);
+          },
+          (err) => {
+            console.warn('could not watch the latest firecall', err);
+            publishHeld();
+          },
+        );
         return () => {
+          clearTimeout(timer);
+          unsubConnectivity();
           unsub();
         };
       } else {
@@ -99,7 +153,7 @@ export function useLastFirecall() {
     } else {
       return () => {};
     }
-  }, [firecallClaim, groups, hasFirebaseUser, isAuthorized]);
+  }, [firecallClaim, groups, hasFirebaseUser, isAuthorized, offlineAuth]);
 
   return firecall;
 }

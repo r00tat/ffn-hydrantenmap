@@ -17,6 +17,7 @@ import {
   FirecallItem,
 } from '../../../firebase/firestore';
 import { logAuditChange } from '../../../../hooks/useAuditLog';
+import { recordItemPatches } from '../../../../hooks/undo/recordUndo';
 import { FirecallItemBase } from '../FirecallItemBase';
 import {
   useIsItemSelected,
@@ -70,6 +71,9 @@ async function updateFircallItemPos(
       lng: newPos.lng,
     };
 
+    void recordItemPatches(firecallId, email, 'move', [
+      { id: fcItem.id, type: fcItem.type, name: fcItem.name, patch: updatePos },
+    ]);
     setDocLocal(
       doc(
         firestore,
@@ -108,6 +112,14 @@ async function updateFirecallItemRotation(
   // liefert. Gespeichert wird auf ganze Grad gerundet.
   const newRotation = String(Math.round(rotation) % 360);
 
+  void recordItemPatches(firecallId, email, 'rotate', [
+    {
+      id: fcItem.id,
+      type: fcItem.type,
+      name: fcItem.name,
+      patch: { rotation: newRotation },
+    },
+  ]);
   setDocLocal(
     doc(
       firestore,

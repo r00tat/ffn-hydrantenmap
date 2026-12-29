@@ -15,6 +15,9 @@ vi.mock('./AddFirecallItem', () => ({ default: () => null }));
 vi.mock('./AiAssistantButton', () => ({ default: () => null }));
 vi.mock('./RecordButton', () => ({ default: () => null }));
 vi.mock('./SearchButton', () => ({ default: () => null }));
+vi.mock('./MapUndoButton', () => ({
+  default: () => <button>undo</button>,
+}));
 vi.mock('../firebase/firestoreHooks', () => ({
   useFirecallItems: () => [],
 }));
@@ -81,6 +84,13 @@ describe('MapActionButtons', () => {
 
     expect(screen.queryByTestId('EditIcon')).toBeNull();
     expect(screen.queryByTestId('VisibilityIcon')).toBeNull();
+  });
+
+  it('offers undo only while editing', () => {
+    renderButtons();
+    expect(screen.queryByText('undo')).toBeNull();
+    renderButtons({ editable: true });
+    expect(screen.getByText('undo')).toBeVisible();
   });
 
   it('shows the history exit button instead while browsing history', () => {

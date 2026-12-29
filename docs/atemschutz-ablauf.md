@@ -76,7 +76,7 @@ auf der Seite der Atemschutzüberwachung.
 
 | # | Wer | Handlung | Status | Wirkung |
 | --- | --- | --- | --- | --- |
-| 1 | Einheit | „Trupp erfassen" auf der Überwachungsseite | `bereit` | Mit taktischer Einheit, weil sie in derselben Sekunde feststeht |
+| 1 | Einheit | „Trupp erfassen" auf der Überwachungsseite | `bereit` | Ohne Pflichtfelder, die eigene Einheit ist vorbelegt. „Anlegen und starten …" führt direkt zu 2 |
 | 2 | Einheit | „Einsatz starten" (Einsatzauftrag) | `imEinsatz` | Uhr startet · Tagebucheintrag |
 | 3 | Einheit | Meldungen, Rückzug, „Einsatz beenden" | `zurueck` | Wie oben, Zeilen 5–8 |
 | 4 | Einheit | „Wieder einsatzbereit", sobald der Trupp neu ausgerüstet ist | neue Zeile `zugeteilt` | Trupp bleibt bei der Einheit und wartet auf den nächsten Auftrag, weiter mit 2 |

@@ -25,9 +25,9 @@ import {
   editDruckabfrage,
   entsendePatch,
   mitUeberwachungsUid,
-  neuerUeberwachungsTrupp,
-  truppBasis,
-  traegerUmbenennenPatch,
+  nextTruppName,
+  ownFeuerwehr,
+  withTruppName,
   sanitizeTruppGeraete,
   uebernahmePatch,
   truppLabel,
@@ -52,6 +52,7 @@ import useAtemschutzGeraete, {
 import { dedupePersonNames } from '../../common/personNameMatch';
 import useAtemschutzPersonSuggestions from '../../hooks/useAtemschutzPersonSuggestions';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
+import useGroupFeuerwehrName from '../../hooks/useGroupFeuerwehrName';
 import useFirecall, { useFirecallId } from '../../hooks/useFirecall';
 import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
 import useOwnFleet from '../../hooks/useOwnFleet';
@@ -68,10 +69,8 @@ import { requestPermission } from '../firebase/messaging';
 import useTicker from '../../hooks/useTicker';
 import useVehicles from '../../hooks/useVehicles';
 import {
-  addTrupp,
   deleteDruckabfrage,
   replaceDruckabfrage,
-  updateTrupp,
   updateTruppEvent,
   updateUeberwachung,
 } from './atemschutzStore';
@@ -138,13 +137,15 @@ const PUSH_HINWEIS: Record<
 };
 
 type Dialog =
-  | { art: 'trupp'; trupp?: AtemschutzTrupp }
+  | { art: 'trupp' }
   | { art: 'ueberwachung'; trupp: AtemschutzTrupp }
   | { art: 'druckabfrage'; trupp: AtemschutzTrupp; ereignis?: DruckabfrageEreignis }
   | { art: 'geraete'; trupp: AtemschutzTrupp }
   | {
       art: 'einsatzauftrag';
       trupp: AtemschutzTrupp;
+      /** Opened right after creating the team. */
+      justCreated?: boolean;
     }
   | { art: 'rueckkehr'; trupp: AtemschutzTrupp }
   | { art: 'dismiss'; trupp: AtemschutzTrupp }
@@ -204,6 +205,8 @@ export default function UeberwachungPage() {
     asspLeiter: firecall?.asspLeiter,
     asspFuellpersonal: firecall?.asspFuellpersonal,
   });
+
+  const defaultFeuerwehr = ownFeuerwehr(useGroupFeuerwehrName(groupId), feuerwehren);
 
   // Der Gerätesatz, mit dem gerechnet wird, solange am Trupp keiner steht —
   // abgelesen aus dem eigenen Flaschenbestand.
@@ -476,36 +479,41 @@ export default function UeberwachungPage() {
   }, [actorNow, canWrite, firecallId, meineEinheit, trupps.aktuell, uid]);
 
 
-  const handleSaveTrupp = useCallback(
-    async (input: TruppInput, trupp?: AtemschutzTrupp) => {
-      const stamp = actorNow();
-      // Aus dem Dialog, sonst aus dem Reiter bzw. der eigenen Einheit.
-      const basis = truppBasis(input, zielEinheit);
-      if (trupp?.id) {
-        await updateTrupp(
-          firecallId,
-          trupp.id,
-          {
-            ...basis,
-            ...traegerUmbenennenPatch(
-              trupp,
-              basis.mitglieder,
-              input.umbenennungen,
-            ),
-          },
-          stamp,
-        );
-        return;
-      }
-      await addTrupp(firecallId, neuerUeberwachungsTrupp(input, stamp, zielEinheit), stamp);
-      // Wer hier einen Trupp erfasst, überwacht ihn ab sofort — und braucht
-      // damit die Warnungen. Ohne diesen Aufruf gäbe es für einen Trupp, der
-      // nie über eine Übernahme lief, weder Erlaubnis noch Push-Token.
+  const createTeam = useCallback(
+    (input: TruppInput) => truppActions.anlegen(withTruppName(input, trupps.protokoll)),
+    [truppActions, trupps.protokoll],
+  );
+
+  const handleCreate = useCallback(
+    async (input: TruppInput) => {
+      await createTeam(input);
+      // Whoever creates a team here monitors it from now on and needs the
+      // warnings; without a takeover nothing else would register the push token.
       void registerMessaging().catch((err) => {
         console.warn('Push-Registrierung fehlgeschlagen', err);
       });
     },
-    [actorNow, firecallId, registerMessaging, zielEinheit],
+    [createTeam, registerMessaging],
+  );
+
+  /**
+   * Goes on with the team as it was written, not with the one from the
+   * listener. The clock starts only when the start dialog is confirmed; if it
+   * is cancelled, the team stays ready. The push token follows with the start.
+   */
+  const handleCreateAndStart = useCallback(
+    async (input: TruppInput) => {
+      const trupp = await createTeam(input);
+      setDialog(
+        trupp && {
+          art: 'einsatzauftrag',
+          // A unit cleared in the first dialog must not be preselected again.
+          trupp: { ...trupp, entsendetAn: trupp.entsendetAn ?? '' },
+          justCreated: true,
+        },
+      );
+    },
+    [createTeam],
   );
 
   const handleUebernahme = useCallback(
@@ -523,6 +531,8 @@ export default function UeberwachungPage() {
           einsatzziel: input.einsatzziel,
           auftrag: input.auftrag,
           entsendetAn: input.entsendetAn,
+          feuerwehr: input.feuerwehr,
+          truppName: input.truppName,
           mitglieder: input.mitglieder,
           umbenennungen: input.umbenennungen,
           paTyp: input.paTyp,
@@ -860,17 +870,18 @@ export default function UeberwachungPage() {
 
       {dialog?.art === 'trupp' && (
         <TruppDialog
-          key={dialog.trupp?.id ?? 'new'}
           open
-          trupp={dialog.trupp}
           feuerwehren={feuerwehren}
+          defaultName={nextTruppName(trupps.protokoll)}
+          defaultFeuerwehr={defaultFeuerwehr}
           personSuggestions={suggestions}
           // Anders als am Sammelplatz: Wer den Trupp bei seiner eigenen Einheit
           // erfasst, weiß in derselben Sekunde, zu welcher er gehört.
           einheitVorschlaege={einheiten}
           einheitVorgabe={zielEinheit}
           onClose={() => setDialog(undefined)}
-          onSave={(input) => handleSaveTrupp(input, dialog.trupp)}
+          onSave={handleCreate}
+          onSaveAndStart={handleCreateAndStart}
         />
       )}
 
@@ -885,6 +896,7 @@ export default function UeberwachungPage() {
             displayName ?? email ?? '',
             ...suggestions,
           ])}
+          feuerwehren={feuerwehren}
           einheitVorschlaege={einheiten}
           istUebernahme={!dialog.trupp.ueberwachungSeit}
           onClose={() => setDialog(undefined)}
@@ -937,6 +949,7 @@ export default function UeberwachungPage() {
             ...suggestions,
           ])}
           einheitVorgabe={zielEinheit}
+          focusPressure={dialog.justCreated}
           onClose={() => setDialog(undefined)}
           onSave={(eingabe) =>
             truppActions.einsatzauftrag(dialog.trupp, eingabe).catch(ignoreTransition)

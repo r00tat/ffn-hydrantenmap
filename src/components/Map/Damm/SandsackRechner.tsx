@@ -162,7 +162,7 @@ export default function SandsackRechner({
   showEnableSwitch = true,
 }: SandsackRechnerProps) {
   const t = useTranslations('dammbau');
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
   const addItem = useFirecallItemAdd();
   const showSnackbar = useSnackbar();
   const linien = useDammLinien();

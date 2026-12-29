@@ -2,7 +2,7 @@
 
 Tastenkürzel für die Arbeit am PC: Suche (`/`), Übersicht (`?`), neue Einträge in
 Einsatztagebuch und Geschäftsbuch (`T`, `G`), Elemente auf der Karte (`M`, `F`, `O`,
-`L`, `A`, `N`, `E`), Navigation (`Umschalt` + Buchstabe) und der Bug-Report
+`L`, `A`, `N`, `E`), Rückgängig (`Strg/Cmd+Z`), Navigation (`Umschalt` + Buchstabe) und der Bug-Report
 (`Alt+B`, mit Umschalt für einen Bereich). Die Benutzerdoku steht in
 [content/docs/de/tastenkuerzel.md](../content/docs/de/tastenkuerzel.md).
 
@@ -56,10 +56,18 @@ einem Formular heraus geht, ohne ein Zeichen zu verschlucken.
 ## Alt auf dem Mac: die physische Taste
 
 Mit Alt (Option) liefert macOS in `event.key` ein anderes Zeichen — `Option+B`
-ergibt `∫`. Sobald Alt, Strg oder Meta gedrückt sind, gilt deshalb bei
-Buchstaben und Ziffern die physische Taste aus `event.code` (`KeyB`). Ohne
-Modifikator zählt dagegen `event.key`, damit auf einer deutschen Tastatur `Z`
-auch das Z ist und nicht die Taste, die auf US-Layout Z heißt.
+ergibt `∫`. Mit Alt gilt deshalb bei Buchstaben und Ziffern die physische Taste
+aus `event.code` (`KeyB`). Ohne Modifikator und mit Strg oder Cmd zählt dagegen
+`event.key`, damit auf einer deutschen Tastatur `Z` auch das Z ist und nicht die
+Taste, die auf US-Layout Z heißt.
+
+## Strg oder Cmd: `Mod`
+
+`Mod+Z` (Rückgängig auf der Karte) greift mit Strg **und** mit Cmd, damit eine
+Vorgabe auf PC und Mac passt; `findConflicts` prüft gegen beide. In
+Eingabefeldern und Dialogen bleibt das Rückgängig des Browsers. Beim
+Freihandzeichnen nimmt das Kürzel den letzten Strich zurück, beim Zeichnen einer
+Leitung, Linie oder Fläche ruht es.
 
 ## Satzzeichen ignorieren Umschalt
 

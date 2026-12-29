@@ -315,7 +315,9 @@ export default function UeberwachungCard({
           )}
         </Stack>
 
-        <Typography variant="body2">{trupp.mitglieder.join(' · ')}</Typography>
+        {trupp.mitglieder.length > 0 && (
+          <Typography variant="body2">{trupp.mitglieder.join(' · ')}</Typography>
+        )}
 
         {/* Die Zuordnung steht in der Textzeile und nicht als Chip: Im Kopf
             stehen schon Zustand, Bereitstellung und die Vermerke der Übergabe —

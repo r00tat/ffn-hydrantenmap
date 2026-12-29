@@ -147,15 +147,13 @@
     <string name="radiacode_notification_action_exit_app">App beenden</string>
     <string name="radiacode_notification_background_hint">Läuft im Hintergrund · zum Beenden tippen</string>
     <string name="widget_create_title">Neuer Trupp</string>
-    <string name="widget_create_trupp_name">Truppname (optional)</string>
-    <string name="widget_create_feuerwehr">Feuerwehr</string>
-    <string name="widget_create_name1">Truppführer</string>
+    <string name="widget_create_trupp_name">Truppname (leer = nächste Nummer)</string>
+    <string name="widget_create_feuerwehr">Feuerwehr (optional)</string>
+    <string name="widget_create_name1">Truppführer (optional)</string>
     <string name="widget_create_name2">Truppmann 1</string>
     <string name="widget_create_name3">Truppmann 2</string>
     <string name="widget_create_einheit">Einheit (optional)</string>
     <string name="widget_create_save">Anlegen</string>
-    <string name="widget_create_feuerwehr_missing">Feuerwehr fehlt</string>
-    <string name="widget_create_names_missing">Mindestens ein Name</string>
     <string name="gasdetector_channel">Gasmessung</string>
     <string name="gasdetector_desc">Hinweis, während das Gasmessgerät verbunden ist.</string>
     <string name="gasdetector_connecting">Gasmessgerät – Verbindung wird hergestellt …</string>

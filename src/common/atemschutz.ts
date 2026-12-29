@@ -1601,38 +1601,96 @@ export function sanitizeMitglieder(mitglieder: string[]): string[] {
 }
 
 /**
- * Harte Validierung des Trupps.
- *
- * Bewusst *keine* Forderung nach genau drei Namen: Ein Sicherheitstrupp aus
- * zweien und ein einzelner Melder kommen vor, und ein Formular, das den
- * Regelfall zur Vorschrift macht, zwingt am Sammelplatz zu Falscheingaben.
- */
-export function validateTruppInput(input: TruppInput): string[] {
-  const errors: string[] = [];
-  if (!input.feuerwehr?.trim()) errors.push('feuerwehrMissing');
-  if (sanitizeMitglieder(input.mitglieder).length === 0) {
-    errors.push('mitgliederMissing');
-  }
-  return errors;
-}
-
-/**
- * Die Felder eines Trupps aus der Eingabe des Dialogs bzw. des Widget-Popups,
- * bereinigt. Die Einheit kommt aus der Eingabe, sonst aus [zielEinheit]: Wer
- * bei seinem Fahrzeug einen Trupp erfasst, erfasst ihn für dieses.
+ * The fields of a new team from the dialog or the widget popup, cleaned up.
+ * Nothing is mandatory: a team is started first and completed later.
  */
 export function truppBasis(
   input: TruppInput,
-  zielEinheit?: string,
 ): Pick<AtemschutzTrupp, 'feuerwehr' | 'mitglieder' | 'truppName' | 'bemerkung' | 'entsendetAn'> {
-  const einheit = input.entsendetAn?.trim() || zielEinheit?.trim();
   return {
     feuerwehr: input.feuerwehr.trim(),
     mitglieder: sanitizeMitglieder(input.mitglieder),
     ...(input.truppName?.trim() ? { truppName: input.truppName.trim() } : {}),
     ...(input.bemerkung?.trim() ? { bemerkung: input.bemerkung.trim() } : {}),
-    ...(einheit ? { entsendetAn: einheit } : {}),
+    ...(input.entsendetAn?.trim() ? { entsendetAn: input.entsendetAn.trim() } : {}),
   };
+}
+
+type TruppTextField =
+  | 'feuerwehr'
+  | 'truppName'
+  | 'bemerkung'
+  | 'entsendetAn'
+  | 'auftrag'
+  | 'einsatzziel'
+  | 'ueberwachtVon';
+
+/**
+ * The text fields that differ from the team. `undefined` means "not asked", an
+ * empty value clears the field; it is written as `''` because Firestore rejects
+ * `undefined`. Unchanged fields stay out, so another device keeps its edit.
+ */
+function changedTexts(
+  trupp: Partial<AtemschutzTrupp>,
+  input: Partial<Record<TruppTextField, string>>,
+): Partial<Pick<AtemschutzTrupp, TruppTextField>> {
+  const patch: Partial<Pick<AtemschutzTrupp, TruppTextField>> = {};
+  for (const [key, raw] of Object.entries(input) as [TruppTextField, string | undefined][]) {
+    if (raw === undefined) continue;
+    const value = raw.trim();
+    if (value !== (trupp[key] ?? '')) patch[key] = value;
+  }
+  return patch;
+}
+
+/**
+ * Completes or corrects an existing team; cleared fields are really cleared.
+ *
+ * Only a team without fire department *and* name would have no label at all, so
+ * it keeps its name then.
+ */
+export function truppDetailsPatch(
+  trupp: Partial<AtemschutzTrupp>,
+  input: Partial<TruppInput>,
+): Partial<AtemschutzTrupp> {
+  const { feuerwehr, truppName, bemerkung, entsendetAn } = input;
+  const patch: Partial<AtemschutzTrupp> = changedTexts(trupp, {
+    feuerwehr,
+    truppName,
+    bemerkung,
+    entsendetAn,
+  });
+  if (
+    ('feuerwehr' in patch || 'truppName' in patch) &&
+    !truppLabel({ feuerwehr: '', ...trupp, ...patch })
+  ) {
+    patch.truppName = trupp.truppName?.trim() || `Trupp ${trupp.laufendeNummer ?? 1}`;
+  }
+  if (input.mitglieder) {
+    const mitglieder = sanitizeMitglieder(input.mitglieder);
+    if (mitglieder.join('\n') !== (trupp.mitglieder ?? []).join('\n')) {
+      patch.mitglieder = mitglieder;
+      Object.assign(patch, traegerUmbenennenPatch(trupp, mitglieder, input.umbenennungen));
+    }
+  }
+  return patch;
+}
+
+/**
+ * The group's own fire department in the spelling of the inventory, or
+ * `undefined` if the inventory does not know it. `groupName` is maintained by
+ * hand and may be spelled differently (docs/atemschutzsammelplatz.md); a value
+ * the inventory does not confirm is not used as a preselection.
+ */
+export function ownFeuerwehr(
+  groupName: string | undefined,
+  inventory: readonly string[],
+): string | undefined {
+  const name = groupName?.trim();
+  if (!name) return undefined;
+  if (inventory.includes(name)) return name;
+  const matches = inventory.filter((fw) => normalizeCode(fw) === normalizeCode(name));
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 /**
@@ -1643,10 +1701,9 @@ export function truppBasis(
 export function neuerUeberwachungsTrupp(
   input: TruppInput,
   stamp: { userId: string; now: string },
-  zielEinheit?: string,
 ): Omit<AtemschutzTrupp, 'id' | 'createdAt' | 'createdBy' | 'updatedAt' | 'updatedBy'> {
   return {
-    ...truppBasis(input, zielEinheit),
+    ...truppBasis(input),
     truppKey: newTruppKey(),
     laufendeNummer: 1,
     status: 'bereit',
@@ -1662,6 +1719,14 @@ export function nextTruppName(trupps: readonly Pick<AtemschutzTrupp, 'truppName'
   return `Trupp ${Math.max(0, ...numbers) + 1}`;
 }
 
+/** A new team always gets a name, otherwise it could not be told apart. */
+export function withTruppName(
+  input: TruppInput,
+  trupps: readonly Pick<AtemschutzTrupp, 'truppName'>[],
+): TruppInput {
+  return input.truppName?.trim() ? input : { ...input, truppName: nextTruppName(trupps) };
+}
+
 /**
  * A team created with one tap on the watch. Without a fire brigade its label is
  * just "Trupp 1"; brigade and names can be added in the page.
@@ -1671,7 +1736,7 @@ export function quickTrupp(
   stamp: { userId: string; now: string },
 ) {
   return neuerUeberwachungsTrupp(
-    { feuerwehr: '', mitglieder: [], truppName: nextTruppName(trupps) },
+    withTruppName({ feuerwehr: '', mitglieder: [] }, trupps),
     stamp,
   );
 }
@@ -1754,11 +1819,8 @@ export function mitUeberwachungsUid(
 export type UeberwachungPatch = Partial<AtemschutzTrupp>;
 
 export interface UebernahmeInput {
-  /** Der bestehende Zustand — entscheidet, ob die Übernahme neu ist. */
-  trupp: Pick<
-    AtemschutzTrupp,
-    'ueberwachungSeit' | 'ueberwachungUids' | 'truppGeraete'
-  >;
+  /** The team as it is: decides whether the takeover is new and what changed. */
+  trupp: Partial<AtemschutzTrupp>;
   jetzt: string;
   uid: string;
   ueberwachtVon?: string;
@@ -1775,6 +1837,9 @@ export interface UebernahmeInput {
    * Trupp bekommen hat.
    */
   entsendetAn?: string;
+  /** Completed later, e.g. for a team that was started without any details. */
+  feuerwehr?: string;
+  truppName?: string;
   /**
    * Die Namen der Truppmitglieder — nachgetragen oder korrigiert, etwa wenn
    * der Trupp zunächst nur mit Vornamen erfasst wurde.
@@ -1795,8 +1860,8 @@ export interface UebernahmeInput {
  * (FH-06 5.3.4). Würde er bei jeder Änderung neu gestempelt, verschöbe sich der
  * Beleg mit jeder nachträglich getippten Bemerkung nach vorn.
  *
- * Leere Felder fehlen im Patch, statt als `undefined` darin zu stehen —
- * Firestore lehnt `undefined` ab, dieselbe Vorsicht wie in `entsendePatch`.
+ * The dialog shows the current values, so an emptied field is meant to be
+ * cleared; a missing or unchanged one stays out of the patch (`changedTexts`).
  */
 export function uebernahmePatch(input: UebernahmeInput): UeberwachungPatch {
   const patch: UeberwachungPatch = {
@@ -1807,26 +1872,12 @@ export function uebernahmePatch(input: UebernahmeInput): UeberwachungPatch {
   };
   if (!input.trupp.ueberwachungSeit) patch.ueberwachungSeit = input.jetzt;
 
-  const person = input.ueberwachtVon?.trim();
-  if (person) patch.ueberwachtVon = person;
-  const ziel = input.einsatzziel?.trim();
-  if (ziel) patch.einsatzziel = ziel;
-  const auftrag = input.auftrag?.trim();
-  if (auftrag) patch.auftrag = auftrag;
-  // Leer heißt „nicht angefasst" und nicht „löschen": Eine am Sammelplatz
-  // eingetragene Einheit soll eine Übernahme ohne Angabe nicht wegwerfen.
-  const einheit = input.entsendetAn?.trim();
-  if (einheit) patch.entsendetAn = einheit;
-  // Ein Trupp ohne Mitglieder ist keiner: Eine leere Liste lässt die
-  // vorhandenen Namen stehen, statt sie zu löschen.
-  const mitglieder = sanitizeMitglieder(input.mitglieder ?? []);
-  if (mitglieder.length > 0) {
-    patch.mitglieder = mitglieder;
-    Object.assign(
-      patch,
-      traegerUmbenennenPatch(input.trupp, mitglieder, input.umbenennungen),
-    );
-  }
+  const { ueberwachtVon, einsatzziel, auftrag } = input;
+  Object.assign(
+    patch,
+    changedTexts(input.trupp, { ueberwachtVon, einsatzziel, auftrag }),
+    truppDetailsPatch(input.trupp, input),
+  );
 
   if (input.paTyp) {
     patch.paTyp = input.paTyp;

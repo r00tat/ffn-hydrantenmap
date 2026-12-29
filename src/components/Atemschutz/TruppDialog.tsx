@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -10,6 +9,7 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import {
   MAX_TRUPP_MITGLIEDER,
@@ -17,7 +17,6 @@ import {
   merkeUmbenennung,
   type TruppInput,
   type Umbenennungen,
-  validateTruppInput,
 } from '../../common/atemschutz';
 import PersonChipsInput from './PersonChipsInput';
 
@@ -38,8 +37,20 @@ export interface TruppDialogProps {
    * aktiven Reiters. Am bestehenden Trupp gilt sein eigener Wert.
    */
   einheitVorgabe?: string;
+  /** Name of a **new** team, so that it can be saved without any input. */
+  defaultName?: string;
+  /**
+   * Fire department of a **new** team. Only for the monitoring page: at the
+   * staging area teams of other departments arrive.
+   */
+  defaultFeuerwehr?: string;
   onClose: () => void;
   onSave: (input: TruppInput) => Promise<void>;
+  /**
+   * Main action for a new team: create it and go on to the start dialog. The
+   * caller replaces this dialog, so it is not closed from here.
+   */
+  onSaveAndStart?: (input: TruppInput) => Promise<void>;
 }
 
 export default function TruppDialog({
@@ -49,14 +60,21 @@ export default function TruppDialog({
   personSuggestions,
   einheitVorschlaege,
   einheitVorgabe,
+  defaultName,
+  defaultFeuerwehr,
   onClose,
   onSave,
+  onSaveAndStart,
 }: TruppDialogProps) {
   const t = useTranslations('atemschutz');
   const tCommon = useTranslations('common');
 
-  const [truppName, setTruppName] = useState(trupp?.truppName ?? '');
-  const [feuerwehr, setFeuerwehr] = useState(trupp?.feuerwehr ?? '');
+  // `undefined` until edited: the defaults may only arrive once the teams and
+  // the group are loaded.
+  const [editedName, setTruppName] = useState<string>();
+  const [editedFeuerwehr, setFeuerwehr] = useState<string>();
+  const truppName = editedName ?? (trupp ? trupp.truppName : defaultName) ?? '';
+  const feuerwehr = editedFeuerwehr ?? (trupp ? trupp.feuerwehr : defaultFeuerwehr) ?? '';
   const [umbenennungen, setUmbenennungen] = useState<Umbenennungen>({});
   const [mitglieder, setMitglieder] = useState<string[]>(
     () => trupp?.mitglieder ?? [],
@@ -72,16 +90,16 @@ export default function TruppDialog({
     feuerwehr,
     mitglieder,
     bemerkung,
-    entsendetAn,
+    // Not asked, not sent: otherwise saving would clear the unit.
+    ...(einheitVorschlaege ? { entsendetAn } : {}),
     umbenennungen,
   };
-  const fehler = validateTruppInput(input);
+  const startAction = trupp ? undefined : onSaveAndStart;
 
-  const handleSave = async () => {
+  const save = async (action: () => Promise<void>) => {
     setSaving(true);
     try {
-      await onSave(input);
-      onClose();
+      await action();
     } finally {
       setSaving(false);
     }
@@ -94,23 +112,31 @@ export default function TruppDialog({
       </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
+          {!trupp && (
+            <Typography variant="body2" color="text.secondary">
+              {t('trupp.optionalHint')}
+            </Typography>
+          )}
           <Autocomplete
             freeSolo
             fullWidth
             options={feuerwehren}
             value={feuerwehr}
-            onInputChange={(_, next) => setFeuerwehr(next ?? '')}
+            onInputChange={(_, next, reason) => {
+              // `reset` only mirrors the value, it is no input by the user.
+              if (reason !== 'reset') setFeuerwehr(next ?? '');
+            }}
             onChange={(_, next) =>
               setFeuerwehr(typeof next === 'string' ? next : '')
             }
             renderInput={(params) => (
-              <TextField {...params} required label={t('trupp.feuerwehr')} />
+              <TextField {...params} label={t('trupp.feuerwehr')} />
             )}
           />
           <TextField
             fullWidth
             label={t('trupp.name')}
-            helperText={t('trupp.nameHint')}
+            helperText={trupp ? undefined : t('trupp.nameHint')}
             value={truppName}
             onChange={(e) => setTruppName(e.target.value)}
           />
@@ -153,26 +179,31 @@ export default function TruppDialog({
             value={bemerkung}
             onChange={(e) => setBemerkung(e.target.value)}
           />
-          {fehler.length > 0 && (
-            <Alert severity="warning">
-              {fehler
-                .map((key) =>
-                  t(`trupp.errors.${key}` as 'trupp.errors.feuerwehrMissing'),
-                )
-                .join(' · ')}
-            </Alert>
-          )}
         </Stack>
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={{ flexWrap: 'wrap', rowGap: 1 }}>
         <Button onClick={onClose}>{tCommon('cancel')}</Button>
         <Button
-          variant="contained"
-          disabled={saving || fehler.length > 0}
-          onClick={handleSave}
+          variant={startAction ? 'text' : 'contained'}
+          disabled={saving}
+          onClick={() =>
+            save(async () => {
+              await onSave(input);
+              onClose();
+            })
+          }
         >
           {tCommon('save')}
         </Button>
+        {startAction && (
+          <Button
+            variant="contained"
+            disabled={saving}
+            onClick={() => save(() => startAction(input))}
+          >
+            {t('trupp.saveAndStart')}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );

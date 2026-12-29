@@ -24,6 +24,7 @@ import {
 import type { LagekarteParseResult } from '../../common/lagekarte/types';
 import { formatTimestamp } from '../../common/time-format';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
+import { newUndoGroup } from '../../hooks/undo/undoStore';
 import { useFirecallMapLayerActions } from '../../hooks/useFirecallMapLayers';
 import DataSchemaEditor from '../FirecallItems/DataSchemaEditor';
 import VisuallyHiddenInput from '../upload/VisuallyHiddenInput';
@@ -220,7 +221,7 @@ export default function LayerImport() {
   const [everyNth, setEveryNth] = useState(1);
   const [useMetadataAsLayerName, setUseMetadataAsLayerName] = useState(false);
   const [gpxAsPoints, setGpxAsPoints] = useState(false);
-  const addFirecallItem = useFirecallItemAdd();
+  const addFirecallItem = useFirecallItemAdd(undefined, { undoable: true });
   const { addMapLayer } = useFirecallMapLayerActions();
   const t = useTranslations('lagekarte');
 
@@ -407,6 +408,9 @@ export default function LayerImport() {
     if (!preview) return;
     setPreview(null);
     setUploadInProgress(true);
+    // One import is one undo step.
+    const undoGroup = newUndoGroup();
+    const addItem = (item: FirecallItem) => addFirecallItem(item, undoGroup);
 
     try {
       if (preview.format === 'lagekarte') {
@@ -418,7 +422,7 @@ export default function LayerImport() {
 
         const layerIdByIndex = new Map<number, string>();
         for (const index of [...usedIndices].sort((a, b) => a - b)) {
-          const layer = await addFirecallItem({
+          const layer = await addItem({
             ...result.layers[index],
             name: layerNames[index] || result.layers[index].name,
           } as FirecallItem);
@@ -427,7 +431,7 @@ export default function LayerImport() {
 
         await Promise.allSettled([
           ...result.items.map(({ item, layerIndex }) =>
-            addFirecallItem({
+            addItem({
               ...item,
               layer: layerIdByIndex.get(layerIndex),
             } as FirecallItem)
@@ -435,7 +439,7 @@ export default function LayerImport() {
           // Tagebucheinträge tragen keine Ebene — sie stehen im Einsatztagebuch,
           // nicht auf der Karte.
           ...result.diaries.map((diary) =>
-            addFirecallItem({ ...diary } as FirecallItem)
+            addItem({ ...diary } as FirecallItem)
           ),
         ]);
 
@@ -453,7 +457,7 @@ export default function LayerImport() {
         const sampled = downsample(result.records, everyNth);
         const items = csvRecordsToItems(result, sampled, schema, headerToSchemaKey);
 
-        const layer = await addFirecallItem({
+        const layer = await addItem({
           name: layerName,
           type: 'layer',
           dataSchema: schema,
@@ -463,7 +467,7 @@ export default function LayerImport() {
         await Promise.allSettled(
           items
             .map((i) => ({ ...i, layer: layer.id }))
-            .map(addFirecallItem)
+            .map(addItem)
         );
       } else {
         const effective =
@@ -472,7 +476,7 @@ export default function LayerImport() {
         const fcItems = parseGeoJson(geoJson, schema, headerToSchemaKey);
         const formatLabel = preview.format === 'kml' ? 'KML' : 'GPX';
 
-        const layer = await addFirecallItem({
+        const layer = await addItem({
           name:
             layerName || `${formatLabel} Import ${formatTimestamp(new Date())}`,
           type: 'layer',
@@ -480,7 +484,7 @@ export default function LayerImport() {
         } as FirecallItem);
 
         await Promise.allSettled(
-          fcItems.map((i) => ({ ...i, layer: layer.id })).map(addFirecallItem)
+          fcItems.map((i) => ({ ...i, layer: layer.id })).map(addItem)
         );
       }
     } catch (err) {

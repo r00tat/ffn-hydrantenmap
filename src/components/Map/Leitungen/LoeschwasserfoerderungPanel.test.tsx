@@ -242,7 +242,10 @@ describe('LoeschwasserfoerderungPanel', () => {
 
     // Und die Parameter werden mit gespeichert.
     expect(updateItem).toHaveBeenCalledWith(
-      expect.objectContaining({ foerderung: 'true' })
+      expect.objectContaining({ foerderung: 'true' }),
+      undefined,
+      // One undo step together with the pumps.
+      { undoGroup: expect.any(String) }
     );
   });
 
@@ -347,7 +350,9 @@ describe('LoeschwasserfoerderungPanel', () => {
     // und die Zusammenfassung am Element hängen am gespeicherten Feld.
     await waitFor(() =>
       expect(updateItem).toHaveBeenCalledWith(
-        expect.objectContaining({ foerderung: 'true' })
+        expect.objectContaining({ foerderung: 'true' }),
+        undefined,
+        { undo: 'derived' }
       )
     );
   });

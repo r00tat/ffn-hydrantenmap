@@ -64,7 +64,7 @@ export default function WasserstandRechner({
   autoStart,
 }: WasserstandRechnerProps) {
   const t = useTranslations('wasserstand');
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
   const lauf = useWasserstandLauf();
   const params = useMemo(() => wasserstandParams(item), [item]);
   const [zuschlag, setZuschlag] = useState(params.zuschlag);
@@ -280,7 +280,7 @@ export default function WasserstandRechner({
 
         {lauf.state.phase === 'aborted' && (
           <Alert severity="info" sx={{ mt: 2 }}>
-            {t('aborted')}
+            {lauf.state.error === 'changed' ? t('outdated') : t('aborted')}
           </Alert>
         )}
         {lauf.state.phase === 'failed' && (

@@ -29,6 +29,8 @@ On desktop an inline form is available right in the table. On mobile use the FAB
 5. Optional: add a **description** with additional details
 6. Click the button to save the entry
 
+To copy readings from a Radiacode or Dräger X-am, use **Add to operation log** on the "Radiation measurement" and "Gas measurement" pages.
+
 :::info
 Tip: The entry types follow the command staff scheme: M = message (information), B = command (instruction), F = question (query).
 :::

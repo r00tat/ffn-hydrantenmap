@@ -15,9 +15,10 @@ import {
   handoverPatch,
   newTruppKey,
   nextBereitstellung,
-  sanitizeMitglieder,
-  traegerUmbenennenPatch,
+  truppBasis,
+  truppDetailsPatch,
   truppLabel,
+  withTruppName,
   type AtemschutzFuellung,
   type AtemschutzGeraet,
   type AtemschutzTrupp,
@@ -215,39 +216,14 @@ export default function AtemschutzPage() {
     async (input: TruppInput, trupp?: AtemschutzTrupp) => {
       const now = new Date().toISOString();
       const stamp: AtemschutzActor = { userId: actor.userId, now };
-      const basis = {
-        feuerwehr: input.feuerwehr.trim(),
-        mitglieder: sanitizeMitglieder(input.mitglieder),
-        ...(input.truppName?.trim()
-          ? { truppName: input.truppName.trim() }
-          : {}),
-        ...(input.bemerkung?.trim()
-          ? { bemerkung: input.bemerkung.trim() }
-          : {}),
-      };
-
       if (trupp?.id) {
-        // Korrigierte Namen ziehen die Träger der Geräte mit — sonst stünde
-        // die Flasche weiter beim Vornamen.
-        await updateTrupp(
-          firecallId,
-          trupp.id,
-          {
-            ...basis,
-            ...traegerUmbenennenPatch(
-              trupp,
-              basis.mitglieder,
-              input.umbenennungen,
-            ),
-          },
-          stamp,
-        );
+        await updateTrupp(firecallId, trupp.id, truppDetailsPatch(trupp, input), stamp);
         return;
       }
       await addTrupp(
         firecallId,
         {
-          ...basis,
+          ...truppBasis(withTruppName(input, trupps.protokoll)),
           truppKey: newTruppKey(),
           laufendeNummer: 1,
           status: 'bereit',
@@ -256,7 +232,7 @@ export default function AtemschutzPage() {
         stamp,
       );
     },
-    [actor.userId, firecallId],
+    [actor.userId, firecallId, trupps.protokoll],
   );
 
   const handlePatchTrupp = useCallback(

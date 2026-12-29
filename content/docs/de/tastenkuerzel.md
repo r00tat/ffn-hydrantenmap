@@ -29,6 +29,7 @@ Am PC erreichst du die wichtigsten Funktionen der Einsatzkarte mit der Tastatur 
 | B | Neue Ebene anlegen (auf der Karte) |
 | N | Element hinzufügen mit Typauswahl (auf der Karte) |
 | E | Bearbeiten ein/aus (auf der Karte) |
+| Strg + Z (Mac: ⌘ + Z) | Letzte Änderung rückgängig (auf der Karte, im Bearbeitungsmodus) |
 | Umschalt + K | Zur Karte |
 | Umschalt + T | Zum Einsatztagebuch |
 | Umschalt + G | Zum Geschäftsbuch |

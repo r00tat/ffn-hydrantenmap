@@ -220,16 +220,25 @@ export default function useTruppActions(
   );
 
   /**
-   * Neuer Trupp der Überwachung (Widget-Popup „+"). `planeWarnung` schickt den
-   * neuen Stand auch an die Widgets der anderen Geräte.
+   * New team of the monitoring (page and widget popup). Returns the team as it
+   * was written, so the page can go on with it at once, also offline.
+   * `planeWarnung` sends the new state to the widgets of the other devices too.
    */
   const anlegen = useCallback(
-    async (input: TruppInput): Promise<string | undefined> => {
+    async (input: TruppInput): Promise<AtemschutzTrupp | undefined> => {
       if (!hatEinsatz) return undefined;
       const stamp = actorNow();
-      const id = await addTrupp(firecallId, neuerUeberwachungsTrupp(input, stamp), stamp);
+      const data = neuerUeberwachungsTrupp(input, stamp);
+      const id = await addTrupp(firecallId, data, stamp);
       await planeWarnung(id);
-      return id;
+      return {
+        ...data,
+        id,
+        createdAt: stamp.now,
+        createdBy: stamp.userId,
+        updatedAt: stamp.now,
+        updatedBy: stamp.userId,
+      };
     },
     [actorNow, firecallId, hatEinsatz, planeWarnung],
   );

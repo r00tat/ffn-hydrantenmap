@@ -537,7 +537,7 @@ export function buildArchiveReport(
     'Atemschutztrupps',
     sortByDate(backup.atemschutzTrupps ?? [], (t) => t.bereitSeit),
     [
-      { label: 'Trupp', value: (t) => t.truppName ?? `Trupp ${t.laufendeNummer}` },
+      { label: 'Trupp', value: (t) => t.truppName || `Trupp ${t.laufendeNummer}` },
       { label: 'Feuerwehr', value: (t) => t.feuerwehr },
       { label: 'Mitglieder', weight: 1.5, value: (t) => t.mitglieder },
       { label: 'Status', value: (t) => t.status },
@@ -556,7 +556,7 @@ export function buildArchiveReport(
           ]),
       },
     ],
-    (t) => keyText((t.mitglieder ?? []).join(', '), t.truppName),
+    (t) => keyText((t.mitglieder ?? []).join(', '), t.truppName, t.feuerwehr),
   );
 
   addTable(

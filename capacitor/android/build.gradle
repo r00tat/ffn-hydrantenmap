@@ -22,6 +22,10 @@ buildscript {
 allprojects {
     repositories {
         google()
+        // Google's mirror of Maven Central, asked first: Maven Central keeps
+        // answering CI runners with 429 for the 159 MB Robolectric runtime, and
+        // Gradle does not try the next repository after such an error.
+        maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
         mavenCentral()
     }
 }

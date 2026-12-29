@@ -10,7 +10,7 @@ export interface ItemOverlayOptions {
 }
 
 export default function ItemOverlay({ item, close }: ItemOverlayOptions) {
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
 
   const onClose = useCallback(
     (item?: FirecallItem) => {

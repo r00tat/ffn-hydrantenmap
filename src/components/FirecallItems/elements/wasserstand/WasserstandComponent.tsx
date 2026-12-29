@@ -73,7 +73,7 @@ export default function WasserstandComponent({
   const paneProps = pane ? { pane } : {};
   const t = useTranslations('wasserstand');
   const editable = useMapEditable();
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
   /**
    * Gerade angelegt heißt: Rechner auf und rechnen.
    *
@@ -195,12 +195,16 @@ export default function WasserstandComponent({
           dragend: async (event) => {
             const moved = (event.target as L.Marker).getLatLng();
             const basis = await wasserstandBasis([moved.lat, moved.lng]);
-            await updateItem({
-              ...item,
-              lat: moved.lat,
-              lng: moved.lng,
-              ...(basis ?? {}),
-            });
+            await updateItem(
+              {
+                ...item,
+                lat: moved.lat,
+                lng: moved.lng,
+                ...(basis ?? {}),
+              },
+              undefined,
+              { undoKind: 'move' }
+            );
           },
         }}
       >

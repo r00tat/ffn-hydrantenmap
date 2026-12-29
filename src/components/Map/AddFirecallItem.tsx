@@ -2,6 +2,7 @@ import L from 'leaflet';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useMap, useMapEvent } from 'react-leaflet';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
+import { newUndoGroup } from '../../hooks/undo/undoStore';
 import FirecallItemDialog from '../FirecallItems/FirecallItemDialog';
 import { fcItemClasses, getItemInstance } from '../FirecallItems/elements';
 import {
@@ -48,7 +49,7 @@ export default function AddFirecallItem({
   const [userPosition, gotPosition, , enableTracking] = usePositionContext();
   const leitungen = useLeitungen();
   const drawingCtx = useDrawing();
-  const addFirecallItem = useFirecallItemAdd();
+  const addFirecallItem = useFirecallItemAdd(undefined, { undoable: true });
   const addLocationDiary = useLocationDiary();
   const [fzgDrawing, setFzgDrawing] = useState<FirecallItem>();
   const {
@@ -157,13 +158,14 @@ export default function AddFirecallItem({
         setLastSelectedLayer(items[0].layer || '');
       }
       const pos = getDefaultPosition();
+      const undoGroup = newUndoGroup();
       for (const fzg of items) {
         addFirecallItem({
           datum: new Date().toISOString(),
           lat: pos.lat,
           lng: pos.lng,
           ...fzg,
-        });
+        }, undoGroup);
       }
     },
     [addFirecallItem, getDefaultPosition, setEditFirecallItemIsOpen, setLastSelectedLayer],

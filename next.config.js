@@ -46,7 +46,13 @@ function firebaseAuthUpstream() {
  * gesetzt sein. Nur `https://`-Origins werden übernommen, damit ein
  * Tippfehler die Direktive nicht aufweicht (etwa ein `*`).
  */
-const DEFAULT_MONITOR_FRAME_ANCESTORS = ['https://dashboard.blaulichtsms.net'];
+const DEFAULT_MONITOR_FRAME_ANCESTORS = [
+  'https://dashboard.blaulichtsms.net',
+  // Dashboard v4 runs on v4.dashboard.prod.blaulichtsms.net. The wildcard keeps
+  // the monitors alive when BlaulichtSMS moves on to the next version.
+  'https://dashboard.prod.blaulichtsms.net',
+  'https://*.dashboard.prod.blaulichtsms.net',
+];
 
 function monitorFrameAncestors() {
   const configured = (process.env.MONITOR_FRAME_ANCESTORS || '')

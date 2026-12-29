@@ -1,13 +1,21 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../test-utils/intlRender';
 import {
   GasDetectorContext,
   GasDetectorContextValue,
 } from '../providers/GasDetectorProvider';
+import type { Diary } from '../firebase/firestore';
 import Gasmessung from './Gasmessung';
 
+vi.mock('../../hooks/useFirecall', () => ({ useFirecallId: () => 'fc1' }));
+vi.mock('../../hooks/useFirecallWriteAccess', () => ({ default: () => true }));
+vi.mock('./MeasurementDiaryDialog', () => ({
+  default: ({ entry }: { entry: Diary }) => (
+    <div role="dialog">{`${entry.name}\n${entry.beschreibung}`}</div>
+  ),
+}));
 vi.mock('@mui/x-charts/LineChart', () => ({ LineChart: () => null }));
 vi.mock('../providers/GpsProvider', () => ({
   useGpsProvider: () => ({
@@ -102,5 +110,41 @@ describe('Gasmessung', () => {
     expect(ch4).toHaveTextContent('—');
     expect(ch4).toHaveTextContent('Kein gültiger Messwert');
     expect(screen.getByText(/Gerätewarnung/)).toBeInTheDocument();
+  });
+
+  describe('transfer to the diary', () => {
+    const button = () =>
+      screen.getByRole('button', { name: 'Ins Einsatztagebuch' });
+    const co = {
+      id: 0, gas: 'CO', cas: '', unit: 'ppm', value: 120, decimals: 0, state: 0x08,
+    };
+    const showCo = (updatedAt: number) =>
+      show({
+        status: 'connected',
+        device: { id: 'd', name: 'X-am 2800' },
+        reading: {
+          timestamp: updatedAt,
+          deviceError: false,
+          deviceWarning: false,
+          channels: [{ ...co, updatedAt }],
+        },
+      });
+
+    it('opens the entry with the current readings', async () => {
+      showCo(Date.now());
+      fireEvent.click(button());
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog.textContent).toBe(
+        'Gasmessung\nGerät: X-am 2800\nCO: 120 ppm (A2)',
+      );
+    });
+
+    it('is disabled without a reading and with expired values', () => {
+      show({});
+      expect(button()).toBeDisabled();
+      cleanup();
+      showCo(Date.now() - 20_000);
+      expect(button()).toBeDisabled();
+    });
   });
 });

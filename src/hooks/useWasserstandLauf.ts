@@ -1,6 +1,8 @@
 'use client';
 
+import { deleteField, doc } from 'firebase/firestore';
 import { useCallback, useRef, useState } from 'react';
+import { auditActionForUpdate } from '../common/auditAction';
 import type { LatLngPosition } from '../common/geo';
 import { terrainClient } from '../common/terrain/terrainClient';
 import type { TerrainLevelId } from '../common/terrain/terrainIndexTypes';
@@ -13,8 +15,19 @@ import {
   serialiseWasserBaender,
   wasserstandSignature,
 } from '../common/terrain/wasserstand';
-import type { Wasserstand } from '../components/firebase/firestore';
-import useFirecallItemUpdate from './useFirecallItemUpdate';
+import { sameValue, type DocData } from '../common/undoChange';
+import { firestore } from '../components/firebase/firebase';
+import {
+  FIRECALL_COLLECTION_ID,
+  FIRECALL_ITEMS_COLLECTION_ID,
+  type Wasserstand,
+} from '../components/firebase/firestore';
+import { updateDocLocal } from '../lib/firestoreClient';
+import { cachedDocData } from './cachedDocData';
+import { noteDerivedWrite } from './undo/undoStore';
+import { useAuditLog } from './useAuditLog';
+import useFirebaseLogin from './useFirebaseLogin';
+import { useFirecallId } from './useFirecall';
 
 /**
  * Einen Flutlauf anstoßen, verfolgen und das Ergebnis ans Element schreiben.
@@ -38,7 +51,29 @@ export interface LaufState {
   level?: TerrainLevelId;
   /** Ergebnis des letzten Laufs — auch das leere mit `reason`. */
   summary?: FloodSummary;
+  /** `aborted` with `changed`: the element no longer matched the run. */
   error?: string;
+}
+
+/**
+ * What a run is based on. Surcharge and radius come from the panel and are
+ * written along, but a value stored meanwhile by somebody else must not be
+ * overwritten either.
+ */
+const INPUT_FIELDS = [
+  'lat',
+  'lng',
+  'wasserBasisHoehe',
+  'wasserZuschlag',
+  'wasserRadius',
+] as const;
+
+/** Whether the element is still the one the run started from. */
+function stillMatches(item: Wasserstand, current: DocData): boolean {
+  return (
+    current.deleted !== true &&
+    INPUT_FIELDS.every((key) => sameValue(item[key], current[key]))
+  );
 }
 
 export interface WasserstandLauf {
@@ -52,9 +87,75 @@ export interface WasserstandLauf {
 }
 
 export default function useWasserstandLauf(): WasserstandLauf {
-  const updateItem = useFirecallItemUpdate();
+  const firecallId = useFirecallId();
+  const { email } = useFirebaseLogin();
+  const logChange = useAuditLog();
   const [state, setState] = useState<LaufState>({ phase: 'idle' });
   const abortRef = useRef<(() => void) | undefined>(undefined);
+
+  /**
+   * Writes only what the run has computed. It takes seconds to minutes, and the
+   * element from its start would overwrite everything that has happened since:
+   * an undo, a deletion, the change of somebody else.
+   *
+   * @returns false if the result no longer belongs to the element
+   */
+  const saveResult = useCallback(
+    async (item: Wasserstand, result: Partial<Wasserstand>) => {
+      const ref = doc(
+        firestore,
+        FIRECALL_COLLECTION_ID,
+        firecallId,
+        FIRECALL_ITEMS_COLLECTION_ID,
+        '' + item.id
+      );
+      const previous = await cachedDocData(ref);
+      if (!previous || !stillMatches(item, previous)) return false;
+
+      const updatedAt = new Date().toISOString();
+      const fields = Object.entries(result);
+      // An update: it cannot bring a missing element back. Values the last run
+      // had and this one does not have to go.
+      updateDocLocal(ref, {
+        ...Object.fromEntries(
+          fields.map(([key, value]) => [key, value ?? deleteField()])
+        ),
+        updatedAt,
+        updatedBy: email,
+      });
+
+      const withResult = (data: DocData): DocData => {
+        const next: DocData = { ...data, ...result };
+        for (const [key, value] of fields) {
+          if (value === undefined || value === null) delete next[key];
+        }
+        return next;
+      };
+      // The flooded area follows from the element the user placed or moved: no
+      // undo step, but no foreign change to earlier ones either.
+      noteDerivedWrite(
+        firecallId,
+        FIRECALL_ITEMS_COLLECTION_ID,
+        '' + item.id,
+        withResult
+      );
+      const newValue: DocData = {
+        ...withResult(previous),
+        updatedAt,
+        updatedBy: email,
+      };
+      logChange({
+        action: auditActionForUpdate(previous, newValue),
+        elementType: item.type,
+        elementId: '' + item.id,
+        elementName: item.name || '',
+        previousValue: previous,
+        newValue,
+      });
+      return true;
+    },
+    [email, firecallId, logChange]
+  );
 
   const run = useCallback(
     async (
@@ -92,8 +193,9 @@ export default function useWasserstandLauf(): WasserstandLauf {
           wasserZuschlag: zuschlag,
           wasserRadius: radiusM,
         };
-        const gerechnet: Wasserstand = {
-          ...draft,
+        const saved = await saveResult(item, {
+          wasserZuschlag: zuschlag,
+          wasserRadius: radiusM,
           wasserBaender: serialiseWasserBaender(summary.baender),
           wasserStufe: summary.levelId,
           wasserFlaecheM2: summary.areaM2,
@@ -106,8 +208,11 @@ export default function useWasserstandLauf(): WasserstandLauf {
           wasserRandModell: summary.edgeBlocks,
           wasserVereinfachungM: summary.toleranzM,
           wasserInselnVerworfen: summary.inselnVerworfen,
-        };
-        await updateItem(gerechnet);
+        });
+        if (!saved) {
+          setState({ phase: 'aborted', error: 'changed' });
+          return undefined;
+        }
         setState({ phase: 'done', summary, level: summary.levelId });
         return summary;
       } catch (err) {
@@ -123,7 +228,7 @@ export default function useWasserstandLauf(): WasserstandLauf {
         abortRef.current = undefined;
       }
     },
-    [updateItem]
+    [saveResult]
   );
 
   const start = useCallback(

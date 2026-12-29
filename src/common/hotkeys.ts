@@ -5,7 +5,8 @@
  * ohne Browser testbar sind. Hintergrund in docs/tastenkuerzel.md.
  *
  * **Schreibweise:** Modifikatoren in fester Reihenfolge `Ctrl+Alt+Shift+Meta`,
- * dann die Taste. Buchstaben groß (`M`), Satzzeichen wie getippt (`/`, `?`),
+ * dann die Taste. `Mod` stands for Cmd or Ctrl, whichever is pressed.
+ * Buchstaben groß (`M`), Satzzeichen wie getippt (`/`, `?`),
  * benannte Tasten wie in `KeyboardEvent.key` (`Escape`, `F1`).
  */
 
@@ -69,6 +70,7 @@ export const HOTKEY_ACTIONS = [
   { id: 'map.layer', group: 'map', defaultBinding: 'B' },
   { id: 'map.addElement', group: 'map', defaultBinding: 'N' },
   { id: 'map.toggleEdit', group: 'map', defaultBinding: 'E' },
+  { id: 'map.undo', group: 'map', defaultBinding: 'Mod+Z' },
 
   // Navigation
   { id: 'navigation.map', group: 'navigation', defaultBinding: 'Shift+K' },
@@ -129,6 +131,8 @@ export interface ParsedBinding {
   ctrl: boolean;
   meta: boolean;
   shift: boolean;
+  /** Cmd or Ctrl, only set if the binding uses it. */
+  mod?: boolean;
 }
 
 const MODIFIER_ALIASES: Record<string, keyof Omit<ParsedBinding, 'key'>> = {
@@ -140,6 +144,7 @@ const MODIFIER_ALIASES: Record<string, keyof Omit<ParsedBinding, 'key'>> = {
   cmd: 'meta',
   command: 'meta',
   shift: 'shift',
+  mod: 'mod',
 };
 
 const MODIFIER_KEYS = new Set(['Alt', 'Control', 'Meta', 'Shift', 'AltGraph']);
@@ -206,6 +211,7 @@ export function parseBinding(binding: string | null | undefined): ParsedBinding 
 
 function serialize(parsed: ParsedBinding): string {
   const parts: string[] = [];
+  if (parsed.mod) parts.push('Mod');
   if (parsed.ctrl) parts.push('Ctrl');
   if (parsed.alt) parts.push('Alt');
   if (parsed.shift) parts.push('Shift');
@@ -231,6 +237,7 @@ const MAC_SYMBOLS: Record<string, string> = {
   Alt: '⌥',
   Shift: '⇧',
   Meta: '⌘',
+  Mod: '⌘',
 };
 
 /** Anzeige-Schreibweise, auf dem Mac mit den üblichen Symbolen. */
@@ -240,7 +247,7 @@ export function formatBinding(
 ): string {
   const normalized = normalizeBinding(binding);
   if (!normalized) return '';
-  if (!mac) return normalized;
+  if (!mac) return normalized.replace(/^Mod\+/, 'Ctrl+');
   const parts = normalized === '+' ? ['+'] : normalized.split('+');
   const key = parts.pop() ?? '';
   return parts.map((part) => MAC_SYMBOLS[part] ?? part).join('') + key;
@@ -254,15 +261,21 @@ export type HotkeyKeyEvent = Pick<
 /**
  * Die Taste eines Ereignisses. Mit Alt (Option) liefert macOS ein anderes
  * Zeichen (`Option+B` = `∫`); dann zählt die physische Taste aus `code`.
+ *
+ * With Ctrl or Cmd alone `key` still holds the letter of the layout and has
+ * to win: on a German keyboard the Z sits on the physical `KeyY`.
  */
 function eventKey(event: HotkeyKeyEvent): string {
-  if (event.altKey || event.ctrlKey || event.metaKey) {
+  const raw = event.key ?? '';
+  if (
+    event.altKey ||
+    ((event.ctrlKey || event.metaKey) && !isAlphanumeric(raw.toLowerCase()))
+  ) {
     const letter = /^Key([A-Z])$/.exec(event.code ?? '');
     if (letter) return letter[1].toLowerCase();
     const digit = /^Digit(\d)$/.exec(event.code ?? '');
     if (digit) return digit[1];
   }
-  const raw = event.key ?? '';
   return raw.length === 1 ? raw.toLowerCase() : raw;
 }
 
@@ -274,8 +287,12 @@ export function matchesBinding(
   if (!parsed) return false;
   if (eventKey(event) !== parsed.key) return false;
   if (event.altKey !== parsed.alt) return false;
-  if (event.ctrlKey !== parsed.ctrl) return false;
-  if (event.metaKey !== parsed.meta) return false;
+  if (parsed.mod) {
+    if (event.ctrlKey === event.metaKey) return false;
+  } else {
+    if (event.ctrlKey !== parsed.ctrl) return false;
+    if (event.metaKey !== parsed.meta) return false;
+  }
   if (isPunctuation(parsed.key)) return true;
   return event.shiftKey === parsed.shift;
 }
@@ -331,7 +348,16 @@ export function findConflicts(bindings: HotkeyBindings): HotkeyConflict[] {
     const id = action.id as HotkeyActionId;
     const binding = normalizeBinding(bindings[id]);
     if (!binding) continue;
-    byBinding.set(binding, [...(byBinding.get(binding) ?? []), id]);
+    // `Mod` collides with both the Ctrl and the Cmd variant.
+    const variants = binding.startsWith('Mod+')
+      ? ['Ctrl+', 'Meta+'].map((modifier) =>
+          normalizeBinding(binding.replace('Mod+', modifier)),
+        )
+      : [binding];
+    for (const variant of variants) {
+      if (!variant) continue;
+      byBinding.set(variant, [...(byBinding.get(variant) ?? []), id]);
+    }
   }
   return [...byBinding.entries()]
     .filter(([, actions]) => actions.length > 1)

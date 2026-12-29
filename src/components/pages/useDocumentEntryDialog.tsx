@@ -22,25 +22,34 @@ export function DocumentEntryDialog({
   nummer,
   onClose,
   autoFocusField,
+  prefill,
+  firecallId,
+  prepareSave,
 }: {
   kind: DocumentEntryKind;
   /** Vorschlag für die laufende Nummer, im Dialog änderbar. */
   nummer: number;
   onClose: (saved?: FirecallItem) => void;
   autoFocusField?: string;
+  /** Initial content of the entry, editable in the dialog. */
+  prefill?: Partial<FirecallItem>;
+  /** Firecall to write to instead of the current one. */
+  firecallId?: string;
+  /** Last change to the entry before it is saved. */
+  prepareSave?: (item: FirecallItem) => FirecallItem;
 }) {
-  const addItem = useFirecallItemAdd();
+  const addItem = useFirecallItemAdd(firecallId);
   const close = useCallback(
     (item?: FirecallItem) => {
       onClose(item);
-      if (item) void addItem(item);
+      if (item) void addItem(prepareSave ? prepareSave(item) : item);
     },
-    [addItem, onClose],
+    [addItem, onClose, prepareSave],
   );
   return (
     <FirecallItemDialog
       type={kind}
-      item={{ type: kind, nummer } as Partial<FirecallItem> as FirecallItem}
+      item={{ ...prefill, type: kind, nummer } as Partial<FirecallItem> as FirecallItem}
       onClose={close}
       allowTypeChange={false}
       autoFocusField={autoFocusField}

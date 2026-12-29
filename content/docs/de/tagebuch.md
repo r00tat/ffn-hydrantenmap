@@ -29,6 +29,8 @@ Am Desktop steht ein Inline-Formular direkt in der Tabelle zur Verfügung. Auf M
 5. Optional: Ergänze eine **Beschreibung** mit zusätzlichen Details
 6. Klicke auf den Button, um den Eintrag zu speichern
 
+Messwerte von Radiacode und Dräger X-am übernimmst du auf den Seiten "Strahlenmessung" und "Gasmessung" mit **Ins Einsatztagebuch**.
+
 :::info
 Tipp: Die Eintragsarten folgen dem Stabsarbeits-Schema: M = Meldung (Information), B = Befehl (Anweisung), F = Frage (Rückfrage).
 :::

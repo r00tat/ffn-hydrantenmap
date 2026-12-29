@@ -26,6 +26,12 @@ export function formatDose(microSv: number): FormattedValue {
   return { value: microSv.toFixed(2), unit: 'µSv' };
 }
 
+/** Relative uncertainty, `undefined` if the device does not report one. */
+export function formatRelativeError(pct: number | undefined): string | undefined {
+  if (pct === undefined || !Number.isFinite(pct)) return undefined;
+  return `± ${pct.toFixed(1)} %`;
+}
+
 export function doseRateLevel(microSvPerHour: number): DoseRateLevel {
   if (microSvPerHour < 1) return 'normal';
   if (microSvPerHour < 10) return 'elevated';

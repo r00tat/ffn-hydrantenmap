@@ -164,7 +164,9 @@
       "dialogTitleNew": "Add team",
       "dialogTitleEdit": "Edit team",
       "name": "Team name",
-      "nameHint": "Optional, e.g. “Team 1”",
+      "nameHint": "Empty = next free number",
+      "optionalHint": "Everything is optional and can be added later.",
+      "saveAndStart": "Create and start …",
       "feuerwehr": "Brigade",
       "mitglieder": "Team members",
       "mitgliederHint": "Type a name and press Enter. Tap a name to correct it.",
@@ -203,11 +205,7 @@
       "zugeteiltAn": "Assigned to",
       "seit": "since {zeit}",
       "delete": "Delete team",
-      "deleteConfirm": "Really delete this row? Earlier deployments of the same team remain.",
-      "errors": {
-        "feuerwehrMissing": "Brigade is required",
-        "mitgliederMissing": "At least one team member is required"
-      }
+      "deleteConfirm": "Really delete this row? Earlier deployments of the same team remain."
     },
     "ausruestung": {
       "search": "Search",
@@ -1080,6 +1078,22 @@
     "searchLabel": "Address or coordinates",
     "searchTooltip": "Search for an address or coordinates",
     "rotateHandle": "Drag to rotate, hold Shift for 15° steps"
+  },
+  "mapUndo": {
+    "tooltip": "Undo: {action}",
+    "done": "Undone: {action}",
+    "changedSince": "Not undone: {action}. The element has been changed since.",
+    "layerInUse": "Not undone: {action}. The layer now contains other elements.",
+    "failed": "Undo failed: {action}. Please try again.",
+    "element": "Element",
+    "elements": "{count} elements",
+    "actions": {
+      "create": "{name} created",
+      "update": "{name} changed",
+      "move": "{name} moved",
+      "rotate": "{name} rotated",
+      "delete": "{name} deleted"
+    }
   },
   "drawing": {
     "undoLast": "Undo last stroke",
@@ -2011,7 +2025,7 @@
     },
     "groupSettings": {
       "feuerwehrName": "Own fire brigade",
-      "feuerwehrNameHelp": "Spelled as in the breathing apparatus master data, e.g. \"Neusiedl am See\". Determines whether a filling is pre-set as billable.",
+      "feuerwehrNameHelp": "Spelled as in the breathing apparatus master data, e.g. \"Neusiedl am See\". Determines whether a filling is pre-set as billable, and is preselected for new teams in the breathing apparatus monitoring.",
       "feuerwehrNameSaved": "Fire brigade saved",
       "saveFeuerwehrName": "Save fire brigade"
     },
@@ -2518,6 +2532,24 @@
     "bootloader": "Bootloader:",
     "serial": "Serial number:"
   },
+  "measurementDiary": {
+    "button": "Add to operation log",
+    "tooltip": "Transfer the current readings to the operation log",
+    "noFirecall": "No operation selected",
+    "readOnly": "You can only read this operation",
+    "noReading": "No current reading",
+    "gasTitle": "Gas measurement",
+    "radiationTitle": "Radiation measurement",
+    "device": "Device: {name}",
+    "doseRate": "Dose rate: {value}",
+    "totalDose": "Total dose (accumulated): {value}",
+    "duration": "over {duration}",
+    "countRate": "Count rate: {value}",
+    "noValue": "no reading",
+    "position": "Location: {position}",
+    "deviceError": "The detector reports a device error.",
+    "deviceWarning": "The detector reports a device warning."
+  },
   "radiacode": {
     "connected": "Connected — {name} ({serial})",
     "connecting": "Connecting …",
@@ -2891,6 +2923,7 @@
     "progressFill": "{blocks} blocks, {cells} cells flooded",
     "progressBands": "Outlines: block {blocks} of {total}",
     "aborted": "Cancelled. Nothing was saved.",
+    "outdated": "The element was changed or deleted during the calculation. The result was not saved.",
     "failed": "The calculation failed.",
     "resultArea": "Area {value} ha",
     "resultMaxDepth": "greatest depth {value} m",
@@ -5542,6 +5575,7 @@
         "location": "Place operation site",
         "addElement": "Add element (choose type)",
         "toggleEdit": "Toggle editing",
+        "undo": "Undo the last change on the map",
         "line": "Draw line",
         "tacticalUnit": "Add tactical unit",
         "circle": "Place circle",
@@ -6007,7 +6041,6 @@
       "leereMeldung": "The report needs a pressure, “at target”, “retreat” or a remark.",
       "readOnly": "Read-only access to this operation.",
       "anlegen": "{trupp} created",
-      "anlegenInvalid": "Fire brigade and at least one name are required.",
       "beenden": "{trupp} dismissed",
       "assp": "{trupp} handed over to the staging area"
     },

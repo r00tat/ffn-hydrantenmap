@@ -65,7 +65,7 @@ function KeinEinsatz() {
 function HochwasserInhalt() {
   const t = useTranslations('wasserstand');
   const szenarien = useWasserstandSzenarien();
-  const addItem = useFirecallItemAdd();
+  const addItem = useFirecallItemAdd(undefined, { undoable: true });
   const [position] = usePositionContext();
   const [selectedId, setSelectedId] = useState<string>();
 

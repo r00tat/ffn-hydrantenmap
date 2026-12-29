@@ -19,8 +19,10 @@ import {
   FIRECALL_COLLECTION_ID,
   FIRECALL_ITEMS_COLLECTION_ID,
 } from '../../firebase/firestore';
+import { commitBatchLocal } from '../../../lib/firestoreClient';
 import useFirebaseLogin from '../../../hooks/useFirebaseLogin';
 import { logAuditChange } from '../../../hooks/useAuditLog';
+import { pushUndo } from '../../../hooks/undo/undoStore';
 import { useFirecallId } from '../../../hooks/useFirecall';
 
 interface DrawingSessionItem {
@@ -141,7 +143,10 @@ export const useDrawingProvider = (): DrawingContextValue => {
         );
         batch.set(strokeRef, { ...stroke, points: stroke.points.flat() });
       }
-      await batch.commit();
+      // Not awaited: offline the confirmation never comes, and the undo step
+      // has to be recorded before whatever the user does next. A rejection
+      // ends up in the list of sync errors.
+      void commitBatchLocal(batch, `Zeichnung ${sessionItem.name}`);
 
       if (email) {
         logAuditChange(firecallId, email, {
@@ -153,12 +158,28 @@ export const useDrawingProvider = (): DrawingContextValue => {
         });
       }
 
+      pushUndo({
+        firecallId,
+        user: email,
+        kind: 'create',
+        changes: [
+          {
+            collection: FIRECALL_ITEMS_COLLECTION_ID,
+            id: itemRef.id,
+            type: 'drawing',
+            name: sessionItem.name,
+            after: drawingData,
+          },
+        ],
+      });
+
       setIsDrawing(false);
       setStrokes([]);
       setSessionItem(undefined);
     } catch (error) {
       console.error('Failed to save drawing:', error);
-      // Keep drawing mode open so user can retry
+      // The write was not even accepted locally: keep drawing mode open so
+      // that the user can retry.
     }
   }, [sessionItem, strokes, firecallId, email]);
 
