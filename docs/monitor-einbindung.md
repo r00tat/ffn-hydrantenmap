@@ -123,11 +123,24 @@ gegen einen Claim, der nicht mehr gilt.
 ## Einbetten: `frame-ancestors`
 
 Alle Seiten senden `X-Frame-Options: DENY`, außer `/monitor/*`: Dort steht
-`Content-Security-Policy: frame-ancestors 'self' https://dashboard.blaulichtsms.net`
+`Content-Security-Policy: frame-ancestors 'self'` mit den Adressen des
+BlaulichtSMS-Dashboards: `https://dashboard.blaulichtsms.net` (alt),
+`https://dashboard.prod.blaulichtsms.net` und
+`https://*.dashboard.prod.blaulichtsms.net` (Dashboard v4 und folgende)
 ([next.config.js](../next.config.js)). Nur die CSP kann eine fremde Origin
 erlauben. Eine andere Liste kommt über `MONITOR_FRAME_ANCESTORS` (durch Leerzeichen
 oder Kommas getrennt, nur `https://`-Origins); `headers()` wird **beim Build** ausgewertet,
 die Variable muss also zum Build gesetzt sein.
+
+**Fehlerbild einer fehlenden Adresse:** Statt des Monitors steht im Dashboard
+die graue Fehlerseite von Chromium, „einsatz.ffnd.at hat die Verbindung
+abgelehnt". Das sieht wie ein Absturz aus, und ein Neustart ändert nichts. So
+geschehen im Dezember 2026, als der Raspberry Pi auf das Dashboard v4
+(`v4.dashboard.prod.blaulichtsms.net`) umgestellt wurde. Der Grund steht nur
+in der Konsole des Browsers („Refused to frame …"), nicht in den Logs des
+Raspberry Pi: Dessen Überwachung prüft das Dashboard, nicht die eingebettete
+Seite. Eine Fehlerseite im iframe lädt sich nicht selbst neu; nach dem Ausrollen
+der Korrektur muss das Dashboard einmal neu geladen werden.
 
 Die Seite ist eine öffentliche Route (`PUBLIC_ROUTE_PREFIXES`), steht nicht in
 der App-Shell und hat im Service Worker eine `NetworkOnly`-Regel: Ein
