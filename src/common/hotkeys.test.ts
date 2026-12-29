@@ -116,6 +116,45 @@ describe('matchesBinding', () => {
   });
 });
 
+describe('Mod', () => {
+  it('matches Ctrl and Cmd, but not both or none', () => {
+    const z = { key: 'z', code: 'KeyZ' };
+    expect(matchesBinding(key({ ...z, ctrlKey: true }), 'Mod+Z')).toBe(true);
+    expect(matchesBinding(key({ ...z, metaKey: true }), 'Mod+Z')).toBe(true);
+    expect(matchesBinding(key(z), 'Mod+Z')).toBe(false);
+    expect(
+      matchesBinding(key({ ...z, ctrlKey: true, metaKey: true }), 'Mod+Z'),
+    ).toBe(false);
+    expect(
+      matchesBinding(
+        key({ key: 'Z', code: 'KeyZ', ctrlKey: true, shiftKey: true }),
+        'Mod+Z',
+      ),
+    ).toBe(false);
+  });
+
+  it('follows the letter of the layout, not the physical key', () => {
+    // German keyboard: Z is on KeyY and Y on KeyZ.
+    expect(
+      matchesBinding(key({ key: 'z', code: 'KeyY', ctrlKey: true }), 'Mod+Z'),
+    ).toBe(true);
+    expect(
+      matchesBinding(key({ key: 'y', code: 'KeyZ', ctrlKey: true }), 'Mod+Z'),
+    ).toBe(false);
+  });
+
+  it('is shown as the key of the platform', () => {
+    expect(formatBinding('Mod+Z', { mac: true })).toBe('⌘Z');
+    expect(formatBinding('Mod+Z')).toBe('Ctrl+Z');
+  });
+
+  it('conflicts with an explicit Ctrl binding', () => {
+    expect(
+      findConflicts(resolveBindings({ 'map.vehicle': 'Ctrl+Z' })),
+    ).toEqual([{ binding: 'Ctrl+Z', actions: ['map.vehicle', 'map.undo'] }]);
+  });
+});
+
 describe('bindingFromEvent', () => {
   it('records a combination', () => {
     expect(

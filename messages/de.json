@@ -1081,6 +1081,22 @@
     "searchTooltip": "Adresse oder Koordinaten suchen",
     "rotateHandle": "Ziehen zum Drehen, mit Shift in 15°-Schritten"
   },
+  "mapUndo": {
+    "tooltip": "Rückgängig: {action}",
+    "done": "Rückgängig gemacht: {action}",
+    "changedSince": "Nicht rückgängig gemacht: {action}. Das Element wurde inzwischen geändert.",
+    "layerInUse": "Nicht rückgängig gemacht: {action}. Die Ebene enthält inzwischen andere Elemente.",
+    "failed": "Rückgängig fehlgeschlagen: {action}. Bitte erneut versuchen.",
+    "element": "Element",
+    "elements": "{count} Elemente",
+    "actions": {
+      "create": "{name} angelegt",
+      "update": "{name} geändert",
+      "move": "{name} verschoben",
+      "rotate": "{name} gedreht",
+      "delete": "{name} gelöscht"
+    }
+  },
   "drawing": {
     "undoLast": "Letzten Strich rückgängig",
     "redoLast": "Letzten Strich wiederherstellen",
@@ -5559,6 +5575,7 @@
         "location": "Einsatzort setzen",
         "addElement": "Element hinzufügen (Auswahl)",
         "toggleEdit": "Bearbeiten ein/aus",
+        "undo": "Letzte Änderung auf der Karte rückgängig",
         "line": "Linie zeichnen",
         "tacticalUnit": "Taktische Einheit hinzufügen",
         "circle": "Kreis setzen",

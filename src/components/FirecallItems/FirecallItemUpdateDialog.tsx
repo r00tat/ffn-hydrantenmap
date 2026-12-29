@@ -17,7 +17,7 @@ export default function FirecallItemUpdateDialog({
   allowTypeChange,
 }: FirecallItemUpdateDialogOptions) {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
   const itemElement = useMemo(() => getItemInstance(item), [item]);
 
   const updateFn = useCallback(

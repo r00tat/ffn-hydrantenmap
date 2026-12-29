@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { FirecallLayer } from '../components/firebase/firestore';
+import { newUndoGroup } from './undo/undoStore';
 import useFirecallItemUpdate from './useFirecallItemUpdate';
 
 /**
@@ -29,12 +30,13 @@ export function reorderedLayers(
 export default function useLayerReorder(
   displayLayers: readonly FirecallLayer[],
 ): (activeId: string, overId: string) => void {
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
   return useCallback(
     (activeId, overId) => {
+      const undoGroup = newUndoGroup();
       reorderedLayers(displayLayers, activeId, overId).forEach((layer) => {
         // The hook already reports a failure to the user.
-        updateItem(layer).catch(() => undefined);
+        updateItem(layer, undefined, { undoGroup }).catch(() => undefined);
       });
     },
     [displayLayers, updateItem],

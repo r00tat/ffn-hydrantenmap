@@ -41,7 +41,7 @@ function useSearchPlace() {
 }
 
 function useAddPlace() {
-  const addFirecallItem = useFirecallItemAdd();
+  const addFirecallItem = useFirecallItemAdd(undefined, { undoable: true });
   const map = useMap();
   return useCallback(
     async (query: string, place: OSMPlace) => {
@@ -67,7 +67,7 @@ const POSITION_ZOOM = 16;
 
 /** Wie bei einer Adresse: Marker setzen und hinspringen — aber ohne Netz. */
 function useAddPosition() {
-  const addFirecallItem = useFirecallItemAdd();
+  const addFirecallItem = useFirecallItemAdd(undefined, { undoable: true });
   const map = useMap();
   return useCallback(
     async (query: string, { lat, lng }: CoordinatePair) => {

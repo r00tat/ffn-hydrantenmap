@@ -56,7 +56,7 @@ function LayerSchemaSync({
 }) {
   const { weather } = useGpsProvider();
   const layers = useFirecallLayers();
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('derived');
   const firecallId = useFirecallId();
   const canEdit = useMapEditorCanEdit();
   const updatingRef = useRef(false);

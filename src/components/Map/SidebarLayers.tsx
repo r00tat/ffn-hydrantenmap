@@ -118,7 +118,7 @@ export default function SidebarLayers() {
   const firecallId = useFirecallId();
   const sortedLayers = useFirecallLayersSorted();
   const canEdit = useMapEditorCanEdit();
-  const addItem = useFirecallItemAdd();
+  const addItem = useFirecallItemAdd(undefined, { undoable: true });
   const [expanded, setExpanded] = useState(
     () => localStorage.getItem(STORAGE_KEY) !== 'true',
   );

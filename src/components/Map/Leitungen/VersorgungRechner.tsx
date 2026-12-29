@@ -20,6 +20,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFirecallId } from '../../../hooks/useFirecall';
 import useFirecallItemAdd from '../../../hooks/useFirecallItemAdd';
 import useFirecallItemUpdate from '../../../hooks/useFirecallItemUpdate';
+import { newUndoGroup } from '../../../hooks/undo/undoStore';
 import { useSnackbar } from '../../providers/SnackbarProvider';
 import type { Connection, FcMarker } from '../../firebase/firestore';
 import {
@@ -109,8 +110,8 @@ export default function VersorgungRechner({
 }: VersorgungRechnerProps) {
   const t = useTranslations('loeschwasserfoerderung');
   const firecallId = useFirecallId();
-  const updateItem = useFirecallItemUpdate();
-  const addItem = useFirecallItemAdd();
+  const updateItem = useFirecallItemUpdate('record');
+  const addItem = useFirecallItemAdd(undefined, { undoable: true });
   const showSnackbar = useSnackbar();
 
   // Eingeschaltet, sobald der Rechner geöffnet wird: Wer ihn aufruft, will das
@@ -190,14 +191,14 @@ export default function VersorgungRechner({
     value: number
   ) => setAnnahmen((previous) => ({ ...previous, [key]: value }));
 
-  const persist = async () => {
+  const itemToSave = (): Connection => {
     // `itemRef.current` und nicht `item`: Der Schnappschuss aus dem Render ist
     // älter als das, was Routing und Höhenprofil in der Zwischenzeit
     // geschrieben haben — und `updateItem` schreibt ohne `merge`. Mit dem
     // alten Stand löschte ein Speichern das eben geholte Höhenprofil wieder
     // weg, die Abfrage lief erneut, und das sah aus wie ein Rechner, der nie
     // fertig wird.
-    await updateItem({
+    return {
       ...itemRef.current,
       foerderung: enabled ? 'true' : 'false',
       foerderungUmgekehrt: reversed ? 'true' : 'false',
@@ -220,7 +221,7 @@ export default function VersorgungRechner({
       hoehenunterschied: manualClimb,
       dimension,
       oneHozeLength: hoseLength,
-    } as Connection);
+    } as Connection;
   };
 
   // Höhendaten und Fahrtroute kommen, sobald das Panel offen ist — nicht erst
@@ -258,7 +259,8 @@ export default function VersorgungRechner({
     (async () => {
       try {
         if (!storedMatches) {
-          await persist();
+          // The panel saves on its own here, not the user.
+          await updateItem(itemToSave(), undefined, { undo: 'derived' });
         } else {
           await ensureConnectionElevation(firecallId, {
             ...itemRef.current,
@@ -277,7 +279,7 @@ export default function VersorgungRechner({
     return () => {
       cancelled = true;
     };
-    // `persist` hängt an `item` und allen Panel-Werten und wäre bei jedem Render
+    // `itemToSave` hängt an `item` und allen Panel-Werten und wäre bei jedem Render
     // neu; die Bedingungen oben sind vollständig.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, mode, storedMatches, needsElevation, firecallId]);
@@ -359,13 +361,14 @@ export default function VersorgungRechner({
   // Speichert und lässt das Panel offen: Es ist nicht modal, und wer die Werte
   // festhält, will meist weiter an der Lage arbeiten, nicht das Panel loswerden.
   const handleApply = async () => {
-    await persist();
+    await updateItem(itemToSave());
     showSnackbar(t('savedMessage'), 'success');
   };
 
   const handlePlacePumps = async () => {
     if (!view?.result) return;
 
+    const undoGroup = newUndoGroup();
     // Die Pumpe an der Entnahmestelle wird mit abgelegt, aber als solche
     // benannt — sie ist keine Verstärkerpumpe.
     for (const [index, pump] of view.pumps.entries()) {
@@ -389,7 +392,7 @@ export default function VersorgungRechner({
         lat: pump.position[0],
         lng: pump.position[1],
         layer: item.layer,
-      } as FcMarker);
+      } as FcMarker, undoGroup);
     }
 
     await addItem(
@@ -412,7 +415,7 @@ export default function VersorgungRechner({
       })
     );
 
-    await persist();
+    await updateItem(itemToSave(), undefined, { undoGroup });
     setPlaced(true);
     showSnackbar(t('placedMessage', { count: view.pumps.length }), 'success');
   };

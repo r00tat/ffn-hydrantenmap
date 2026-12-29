@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Connection } from '../components/firebase/firestore';
 import { HoseLineDraft } from '../common/waterSupply';
+import { newUndoGroup } from './undo/undoStore';
 import useFirecallItemAdd from './useFirecallItemAdd';
 
 export interface HoseLineDraftContextType {
@@ -58,7 +59,7 @@ function toConnection(draft: HoseLineDraft): Connection {
 
 export function useHoseLineDraftValue(): HoseLineDraftContextType {
   const [drafts, setDrafts] = useState<HoseLineDraft[]>([]);
-  const addFirecallItem = useFirecallItemAdd();
+  const addFirecallItem = useFirecallItemAdd(undefined, { undoable: true });
 
   const proposeDrafts = useCallback((newDrafts: HoseLineDraft[]) => {
     setDrafts(newDrafts);
@@ -86,10 +87,11 @@ export function useHoseLineDraftValue(): HoseLineDraftContextType {
 
   const confirmAllDrafts = useCallback(async () => {
     let created = 0;
+    const undoGroup = newUndoGroup();
     for (const draft of drafts) {
       // Nacheinander statt parallel: Jede Leitung schreibt ein Dokument und
       // einen Audit-Eintrag, und ein Fehler soll die übrigen nicht mitreißen.
-      await addFirecallItem(toConnection(draft));
+      await addFirecallItem(toConnection(draft), undoGroup);
       created++;
       setDrafts((prev) => prev.filter((d) => d.id !== draft.id));
     }

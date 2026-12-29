@@ -189,7 +189,7 @@ export default function FirecallItemsLayer({
 
   const { editable, setEditable } = useMapEditor();
   const canEdit = useMapEditorCanEdit();
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
 
   const handleEdit = useCallback(
     (item: FirecallItem) => {

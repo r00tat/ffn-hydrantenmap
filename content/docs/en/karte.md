@@ -100,6 +100,20 @@ In editing mode you can select several items at once and move them together.
 A history snapshot is saved automatically before the move, so you can restore the previous positions from the history. Only items on visible layers are selected and moved; locked items, drawings and water level items are left out.
 :::
 
+### Undo a change
+
+Made a mistake? Take back your last change with the **Undo** arrow next to the search – or with **Ctrl + Z** (Mac: **⌘ + Z**) on a computer.
+
+1. Turn on editing mode; the arrow appears as soon as you have changed something
+2. Tap it. A message tells you what was taken back, such as "Marker 4 moved"
+3. Tapping again takes back the change before that, up to 20 steps
+
+This works for creating, changing, moving, rotating and deleting elements and layers, also without a network. A selection moved together or a layer deleted with its contents is one step.
+
+:::info
+Only your own changes on this device since opening the page are taken back. If somebody else has changed the element in the meantime, it stays as it is and you get a note. Operation sites, entries in the operational diary and business logbook, recordings and actions of the AI assistant are not included.
+:::
+
 ### Enter coordinates
 
 When coordinates come from elsewhere — from the police or the state control centre, say — an element can be placed on them directly instead of being hunted for on the map.

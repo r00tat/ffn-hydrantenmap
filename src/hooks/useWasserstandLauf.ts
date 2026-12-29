@@ -52,7 +52,8 @@ export interface WasserstandLauf {
 }
 
 export default function useWasserstandLauf(): WasserstandLauf {
-  const updateItem = useFirecallItemUpdate();
+  // The flooded area follows from the element the user placed or moved.
+  const updateItem = useFirecallItemUpdate('derived');
   const [state, setState] = useState<LaufState>({ phase: 'idle' });
   const abortRef = useRef<(() => void) | undefined>(undefined);
 

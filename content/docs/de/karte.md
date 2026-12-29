@@ -100,6 +100,20 @@ Im Bearbeitungsmodus kannst du mehrere Elemente auf einmal markieren und gemeins
 Vor dem Verschieben wird automatisch ein Verlaufsstand gespeichert. Über den Verlauf kannst du die alte Lage wiederherstellen. Nur Elemente eingeblendeter Ebenen werden ausgewählt und verschoben; gesperrte Elemente, Zeichnungen und Wasserstände gehen nicht mit.
 :::
 
+### Änderung rückgängig machen
+
+Hast du dich vertan, nimmst du deine letzte Änderung mit dem Pfeil **Rückgängig** neben der Suche zurück – oder am PC mit **Strg + Z** (Mac: **⌘ + Z**).
+
+1. Bearbeitungsmodus einschalten; der Pfeil erscheint, sobald du etwas geändert hast
+2. Darauf tippen. Eine Meldung sagt, was zurückgenommen wurde, etwa „Marker 4 verschoben"
+3. Noch einmal tippen nimmt die Änderung davor zurück, bis zu 20 Schritte
+
+Das geht für das Anlegen, Ändern, Verschieben, Drehen und Löschen von Elementen und Ebenen, auch ohne Netz. Eine gemeinsam verschobene Auswahl oder eine gelöschte Ebene samt Inhalt ist ein Schritt.
+
+:::info
+Zurückgenommen werden nur deine eigenen Änderungen auf diesem Gerät seit dem Öffnen der Seite. Hat inzwischen jemand anderer das Element geändert, bleibt es, wie es ist, und du bekommst einen Hinweis. Einsatzorte, Einträge in Einsatztagebuch und Geschäftsbuch, Aufzeichnungen und Aktionen des KI-Assistenten sind nicht dabei.
+:::
+
 ### Koordinaten eingeben
 
 Kommen die Koordinaten von außen — etwa von Polizei oder Landessicherheitszentrale —, lässt sich ein Element direkt dort anlegen, statt es auf der Karte zu suchen.

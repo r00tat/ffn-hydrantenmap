@@ -22,6 +22,7 @@ import AddFirecallItem from './AddFirecallItem';
 import AiAssistantButton from './AiAssistantButton';
 import RecordButton from './RecordButton';
 import SearchButton from './SearchButton';
+import MapUndoButton from './MapUndoButton';
 import {
   assistantLaunchRequests,
   assistantStartRequests,
@@ -223,6 +224,7 @@ export default function MapActionButtons({ map }: MapActionButtonsOptions) {
         <>
           <RecordButton />
           <SearchButton />
+          <MapUndoButton />
         </>
       )}
       <AddFirecallItem firecallItems={firecallItems} />

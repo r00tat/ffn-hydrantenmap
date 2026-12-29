@@ -11,6 +11,7 @@ import {
   MultiPointItem,
 } from '../../../firebase/firestore';
 import { logAuditChange } from '../../../../hooks/useAuditLog';
+import { recordItemPatches } from '../../../../hooks/undo/recordUndo';
 import { calculateArea } from '../area/area';
 import { calculateDistance, getConnectionPositions } from './distance';
 import { ensureConnectionDerived } from './ensureConnectionDerived';
@@ -94,6 +95,9 @@ const updateConnectionInFirestore = async (
         ? { area: Math.round(calculateArea(positions)) }
         : {}),
     };
+    void recordItemPatches(firecallId, email, 'update', [
+      { id: fcItem.id, type: fcItem.type || 'connection', name: fcItem.name, patch: newValue },
+    ]);
     setDocLocal(
       doc(
         firestore,

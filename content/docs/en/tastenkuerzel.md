@@ -29,6 +29,7 @@ On a PC you can reach the most important functions of the operations map with th
 | B | Create layer (on the map) |
 | N | Add element, choosing the type (on the map) |
 | E | Toggle editing (on the map) |
+| Ctrl + Z (Mac: ⌘ + Z) | Undo the last change (on the map, in editing mode) |
 | Shift + K | Go to map |
 | Shift + T | Go to operational diary |
 | Shift + G | Go to business logbook |

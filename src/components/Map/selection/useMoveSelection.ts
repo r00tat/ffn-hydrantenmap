@@ -3,6 +3,7 @@
 import { doc, writeBatch } from 'firebase/firestore';
 import { useCallback } from 'react';
 import { logAuditChange } from '../../../hooks/useAuditLog';
+import { recordItemPatches } from '../../../hooks/undo/recordUndo';
 import { useFirecallId } from '../../../hooks/useFirecall';
 import useFirebaseLogin from '../../../hooks/useFirebaseLogin';
 import useMapEditor from '../../../hooks/useMapEditor';
@@ -91,6 +92,17 @@ export default function useMoveSelection() {
 
       await saveHistory(`Status vor Verschieben von ${moves.length} Elementen`);
 
+      void recordItemPatches(
+        firecallId,
+        email,
+        'move',
+        moves.map(({ item, translation }) => ({
+          id: item.id as string,
+          type: item.type,
+          name: item.name,
+          patch: translation.newValue,
+        }))
+      );
       const batch = writeBatch(firestore);
       const now = new Date().toISOString();
       for (const { item, translation } of moves) {

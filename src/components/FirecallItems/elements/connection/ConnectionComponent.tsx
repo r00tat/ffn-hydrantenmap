@@ -94,7 +94,7 @@ export default function ConnectionMarker({
   const [foerderungOpen, setFoerderungOpen] = useState(false);
   const [dammbauOpen, setDammbauOpen] = useState(false);
   const editable = useMapEditable();
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
   const showLength = record.get<string>('showLength') === 'true';
   /**
    * Ob das Etikett mit Länge und Schlauchzahl dasteht — angefordert oder weil

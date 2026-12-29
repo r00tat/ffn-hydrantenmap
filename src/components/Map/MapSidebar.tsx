@@ -65,7 +65,7 @@ function FirecallItemDisplay({ item }: { item: FirecallItem }) {
   const { editable, selectFirecallItem } = useMapEditor();
   const [displayUpdateDialog, setDisplayUpdateDialog] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
 
   // Inline editing state
   const [isEditing, setIsEditing] = React.useState(false);

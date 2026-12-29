@@ -9,6 +9,7 @@ import {
 import { v4 as uuid } from 'uuid';
 import { allSettled } from '../common/promise';
 import { auth, firestore } from '../components/firebase/firebase';
+import { pushUndo } from './undo/undoStore';
 import { logAuditChange } from './useAuditLog';
 import {
   FcMarker,
@@ -116,17 +117,35 @@ export default async function copyAndSaveFirecallItems(
 
   const batch = writeBatch(firestore);
 
-  newItems.forEach((item) => {
-    batch.set(
-      doc(item.type === 'layer' ? layerCol : itemCol, item.id),
-      Object.fromEntries(Object.entries(item).filter(([key, value]) => value))
-    );
+  const written = newItems.map((item) => ({
+    item,
+    data: Object.fromEntries(
+      Object.entries(item).filter(([, value]) => value)
+    ) as Record<string, unknown>,
+  }));
+  written.forEach(({ item, data }) => {
+    batch.set(doc(item.type === 'layer' ? layerCol : itemCol, item.id), data);
   });
 
   await batch.commit();
 
   const user = auth.currentUser?.email;
   if (user) {
+    pushUndo({
+      firecallId,
+      user,
+      kind: 'create',
+      changes: written.map(({ item: copy, data }) => ({
+        collection:
+          copy.type === 'layer'
+            ? FIRECALL_LAYERS_COLLECTION_ID
+            : FIRECALL_ITEMS_COLLECTION_ID,
+        id: '' + copy.id,
+        type: copy.type,
+        name: copy.name || '',
+        after: data,
+      })),
+    });
     newItems.forEach((copy) =>
       logAuditChange(firecallId, user, {
         action: 'create',

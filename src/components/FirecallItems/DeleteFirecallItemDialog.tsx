@@ -14,7 +14,7 @@ export default function DeleteFirecallItemDialog({
   item,
   callback,
 }: DeleteFirecallItemDialogOptions) {
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
 
   const fcItem = useMemo(() => getItemInstance(item), [item]);
 

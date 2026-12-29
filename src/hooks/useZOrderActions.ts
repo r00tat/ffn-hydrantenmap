@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { FirecallItem } from '../components/firebase/firestore';
+import { newUndoGroup } from './undo/undoStore';
 import useFirecallItemUpdate from './useFirecallItemUpdate';
 import { sortByZIndex } from './useFirecallLayers';
 
@@ -21,18 +22,20 @@ export default function useZOrderActions(
   siblings: FirecallItem[],
   onZIndexChanged?: (newZIndex: number) => void
 ): ZOrderActions {
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
   const sortedSiblings = useMemo(() => sortByZIndex(siblings), [siblings]);
 
   const handleZIndexChange = useCallback(
     async (newZIndex: number, swapItem?: FirecallItem) => {
       if (!item) return;
-      await updateItem({ ...item, zIndex: newZIndex });
+      const undoGroup = newUndoGroup();
+      await updateItem({ ...item, zIndex: newZIndex }, undefined, { undoGroup });
       if (swapItem && swapItem.id) {
-        await updateItem({
-          ...swapItem,
-          zIndex: item.zIndex ?? 0,
-        });
+        await updateItem(
+          { ...swapItem, zIndex: item.zIndex ?? 0 },
+          undefined,
+          { undoGroup }
+        );
       }
       onZIndexChanged?.(newZIndex);
     },

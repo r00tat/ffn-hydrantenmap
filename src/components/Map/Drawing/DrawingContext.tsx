@@ -21,6 +21,7 @@ import {
 } from '../../firebase/firestore';
 import useFirebaseLogin from '../../../hooks/useFirebaseLogin';
 import { logAuditChange } from '../../../hooks/useAuditLog';
+import { pushUndo } from '../../../hooks/undo/undoStore';
 import { useFirecallId } from '../../../hooks/useFirecall';
 
 interface DrawingSessionItem {
@@ -152,6 +153,21 @@ export const useDrawingProvider = (): DrawingContextValue => {
           newValue: { ...drawingData, strokes: strokes.length },
         });
       }
+
+      pushUndo({
+        firecallId,
+        user: email,
+        kind: 'create',
+        changes: [
+          {
+            collection: FIRECALL_ITEMS_COLLECTION_ID,
+            id: itemRef.id,
+            type: 'drawing',
+            name: sessionItem.name,
+            after: drawingData,
+          },
+        ],
+      });
 
       setIsDrawing(false);
       setStrokes([]);

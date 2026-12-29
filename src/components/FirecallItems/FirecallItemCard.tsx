@@ -81,7 +81,7 @@ export default function FirecallItemCard({
 }: FirecallItemCardOptions) {
   const [displayUpdateDialog, setDisplayUpdateDialog] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const updateItem = useFirecallItemUpdate();
+  const updateItem = useFirecallItemUpdate('record');
   const firecallId = useFirecallId();
   const [expanded, setExpanded] = useState(false);
   const canEdit = useMapEditorCanEdit();
