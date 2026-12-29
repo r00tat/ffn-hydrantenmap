@@ -343,6 +343,20 @@ Zukunft gilt als ungültig, Gäste behalten ihn höchstens bis
 `firecallExpiresAt`, Abmelden und eine abgelehnte Anmeldung löschen ihn.
 Ausführlich: [berechtigungen.md](berechtigungen.md#zwischenspeicher-der-anmeldung-für-den-kaltstart-ohne-netz).
 
+### Jüngster Einsatz: erst der Server, dann der Cache
+
+Ohne gewählten Einsatz zeigt die App den jüngsten (`useLastFirecall`). Nach
+einem Kaltstart antwortet zuerst der Firestore-Cache, und dort liegt nach einem
+neuen Alarm noch der **vorige** Einsatz. Wer in diesem Moment einen Menüpunkt
+antippt, landet auf `/einsatz/<voriger>/…`; die Adresse gilt als gewählter
+Einsatz und geht der späteren Antwort des Servers vor. Deshalb hält
+`useLastFirecall` das Cache-Ergebnis zurück, bis der Server geantwortet hat.
+Sofort gilt es offline (`isOffline()`, Rechte aus dem Zwischenspeicher), sonst
+nach fünf Sekunden (`LAST_FIRECALL_SERVER_TIMEOUT_MS`) oder wenn der Listener
+scheitert. Bis dahin ist kein Einsatz gewählt, und die Menüpunkte führen auf
+die Seiten ohne Einsatz-ID, die dem jüngsten Einsatz folgen. Ein per Adresse
+geöffneter Einsatz bleibt davon unberührt.
+
 ### Android- und iOS-App
 
 Auf iOS gilt dasselbe mit einer Bedingung: Der Service Worker läuft nur auf den
