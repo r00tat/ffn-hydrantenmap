@@ -80,6 +80,18 @@ schon: `ueberwachungSeit` und die eigene `uid` werden beim Anlegen gesetzt, und
 der Knopf heißt an dieser Karte von Anfang an „Überwachung bearbeiten". Ein
 zweiter Klick auf „Übernehmen" wäre ein Klick ohne Erkenntnis.
 
+**Beim Erfassen ist nichts Pflicht.** Der Name ist mit der nächsten freien Nummer
+vorbelegt (`nextTruppName`, wie auf der Uhr), alles andere lässt sich später über
+„Überwachung bearbeiten" ergänzen, auch Feuerwehr und Name. Dort löscht ein geleertes
+Feld den Wert wirklich (`truppDetailsPatch`); nur ein Trupp ohne Feuerwehr **und** Namen
+behält seinen Namen, sonst hätte er keine Bezeichnung. **„Anlegen und starten …"** legt den
+Trupp an und öffnet gleich den Einsatzauftrag mit dem Cursor im Druckfeld. Die Uhr startet
+erst mit dessen Bestätigung; wer dort abbricht, hat einen einsatzbereiten Trupp.
+
+Die eigene Feuerwehr ist hier vorausgewählt, wenn `feuerwehrName` der Gruppe im
+Gerätebestand vorkommt (`ownFeuerwehr`, Schreibweise des Bestands). Sonst bleibt das Feld
+leer: Eine geratene Schreibweise wäre eine zweite Wehr.
+
 **Der Einsatzauftrag tut dasselbe.** Wer einen Trupp unter Atemschutz schickt,
 hat ab diesem Moment die Verantwortung (FH-06 5.3.4) — `entsendePatch` setzt
 deshalb `ueberwachungSeit` und die eigene `uid` gleich mit. Ein
@@ -1299,7 +1311,8 @@ Karte, im Einsatztagebuch und über den Assistenten-Knopf auf dieser Seite.
 Drei Werkzeuge decken alles ab, was auf der Seite ein Knopf ist:
 
 - `createAtemschutzTrupp` legt einen Trupp an, gleich **bereit** und mit dem
-  eigenen Gerät als Überwacher. Ohne Mitglieder kein Trupp, wie im Dialog.
+  eigenen Gerät als Überwacher. Ohne Mitglieder fragt er nach, anders als
+  der Dialog.
   Die Feuerwehr kommt aus dem Befehl, sonst aus dem Einsatz, sonst aus den
   schon erfassten Trupps, wenn dort nur eine vorkommt — und erst dann wird
   gefragt.

@@ -33,6 +33,7 @@ function render(
       trupp={trupp()}
       vorgabe={PA_SAETZE.standard300}
       personSuggestions={['Franz Beispiel', 'Anna Beispiel']}
+      feuerwehren={['Neusiedl am See']}
       einheitVorschlaege={['RLFA-ND', 'TLFA']}
       istUebernahme
       onClose={vi.fn()}
@@ -135,12 +136,23 @@ describe('UeberwachungDialog: Truppmitglieder', () => {
     });
   });
 
-  it('speichert nicht ohne Truppmitglieder', () => {
-    render({ istUebernahme: false, trupp: trupp({ mitglieder: ['Franz'] }) });
-    fireEvent.click(screen.getByText('Franz'));
-    fireEvent.change(screen.getByLabelText(/Truppmitglieder/), {
-      target: { value: '' },
+  it('completes a team that was started without details', async () => {
+    const { onSave } = render({
+      istUebernahme: false,
+      trupp: trupp({ feuerwehr: '', mitglieder: [] }),
     });
-    expect(screen.getByRole('button', { name: 'Speichern' })).toBeDisabled();
+    // Saving works without members, the unit alone is worth it.
+    expect(screen.getByRole('button', { name: 'Speichern' })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('Feuerwehr'), {
+      target: { value: 'Neusiedl am See' },
+    });
+    fireEvent.change(screen.getByLabelText('Truppname'), { target: { value: 'Alpha' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).toMatchObject({
+      feuerwehr: 'Neusiedl am See',
+      truppName: 'Alpha',
+      mitglieder: [],
+    });
   });
 });

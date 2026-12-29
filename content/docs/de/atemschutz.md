@@ -26,8 +26,8 @@ Der ASSP wird nur bei größeren Einsätzen gebraucht und ist für die Logistik 
 ### Trupp führen
 
 1. Einsatz auswählen und die **Atemschutzüberwachung** öffnen
-2. **Trupp erfassen**<!-- not-ios --> (auf der Uhr **Neuer Trupp**)<!-- /not-ios -->
-3. **Einsatz starten** und den Druck angeben
+2. **Trupp erfassen**<!-- not-ios --> (auf der Uhr **Neuer Trupp**)<!-- /not-ios -->. Kein Feld ist Pflicht, der Name „Trupp 1“, „Trupp 2“ und so weiter ist schon eingetragen
+3. **Anlegen und starten …** antippen, den Druck angeben und **Einsatz starten**. Mit **Speichern** bleibt der Trupp einsatzbereit und lässt sich später starten. Feuerwehr, Namen und Einheit kannst du jederzeit über den Stift am Trupp ergänzen
 4. Meldungen erfassen: **Druckabfrage**, **Ziel erreicht**, **Pause**, **Rückmarsch**. Die Druckabfrage beginnt mit dem geschätzten Druck: mit dem gemeldeten vergleichen und bei Bedarf ändern
 5. Wenn der Trupp herauskommt: **Einsatz beenden**
 6. Nach dem neuerlichen Ausrüsten: **Wieder einsatzbereit**. Sonst **An den ASSP übergeben** oder **Trupp abmelden**

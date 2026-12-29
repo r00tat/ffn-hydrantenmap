@@ -131,7 +131,7 @@ Ablauf, auch **ohne Namen**:
 
 1. **Neuer Trupp**: ein Tipp, keine Eingabe. Er heißt „Trupp 1", „Trupp 2" … nach der
    höchsten Nummer im Einsatz (`nextTruppName`). Feuerwehr und Mitglieder bleiben leer
-   und lassen sich auf der Seite nachtragen; ohne Feuerwehr lautet auch dort und im
+   und lassen sich auf der Seite nachtragen („Überwachung bearbeiten"); ohne Feuerwehr lautet auch dort und im
    Tagebuch der Name nur „Trupp 1".
 2. **Bereit**: Druck mit − und + oder der Krone, dann „Einsatz starten". Hier stehen
    300 bar vor und werden so gespeichert, wie sie angezeigt sind.

@@ -11,6 +11,7 @@ import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import {
   isWithUnit,
+  nextTruppName,
   truppLabel,
   type AtemschutzTrupp,
   type TruppGruppen,
@@ -173,6 +174,7 @@ export default function TruppsTab({
           trupp={edit}
           feuerwehren={feuerwehren}
           personSuggestions={personSuggestions}
+          defaultName={nextTruppName(trupps.protokoll)}
           onClose={() => setDialogOpen(false)}
           onSave={(input) => onSave(input, edit)}
         />

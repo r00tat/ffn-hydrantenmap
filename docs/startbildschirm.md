@@ -287,8 +287,9 @@ Wechseln, Titel und leerer Zustand öffnen `/atemschutzueberwachung`.
   wartet beim Kaltstart bis zu 10 Sekunden, bis der Einsatz bekannt ist.
 - **Neuer Trupp („+" im Kopf, nur mit `canWrite`):** `AtemschutzCreateActivity`
   mit Truppname, Feuerwehr, drei Namen und Einheit, Auftrag `anlegen` ohne Ziel.
-  Der Handler prüft wie der Dialog (`validateTruppInput`: Feuerwehr und ein
-  Name) und legt über `useTruppActions().anlegen` an, mit demselben
+  Nichts davon ist Pflicht: Leere Felder fehlen im Auftrag, und einen Trupp ohne
+  Namen nummeriert der Handler (`withTruppName`). Ältere Apps verlangen Feuerwehr
+  und einen Namen noch selbst. Angelegt wird über `useTruppActions().anlegen`, mit demselben
   `neuerUeberwachungsTrupp` wie die Seite: bereit, überwacht vom Anlegenden.
   Die Vorschläge (`AtemschutzHints`: Namen wie im Dialog, Feuerwehr des
   Einsatzes zuerst, Fahrzeuge und Einheiten, die eigene Einheit des Geräts aus

@@ -11,7 +11,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   sanitizePersonen,
   truppLabel,
@@ -37,6 +37,8 @@ export interface EinsatzauftragDialogProps {
   personSuggestions: string[];
   /** Die Einheit des Reiters bzw. des Geräts, falls am Trupp keine steht. */
   einheitVorgabe?: string;
+  /** Jump to the pressure: right after creating a team it is the only thing missing. */
+  focusPressure?: boolean;
   onClose: () => void;
   onSave: (eingabe: EinsatzauftragEingabe) => Promise<void>;
 }
@@ -60,6 +62,7 @@ export default function EinsatzauftragDialog({
   einheitVorschlaege,
   personSuggestions,
   einheitVorgabe,
+  focusPressure,
   onClose,
   onSave,
 }: EinsatzauftragDialogProps) {
@@ -88,6 +91,7 @@ export default function EinsatzauftragDialog({
     trupp.druckUebergabe != null ? String(trupp.druckUebergabe) : '',
   );
   const [saving, setSaving] = useState(false);
+  const pressureRef = useRef<HTMLInputElement>(null);
 
   const druckWert = druck.trim()
     ? Number(druck.trim().replace(',', '.'))
@@ -113,7 +117,21 @@ export default function EinsatzauftragDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullWidth
+      maxWidth="sm"
+      // After the transition and not via `autoFocus`: the dialog that was open
+      // before gives its focus back while this one is mounting.
+      slotProps={{
+        transition: {
+          onEntered: () => {
+            if (focusPressure) pressureRef.current?.focus();
+          },
+        },
+      }}
+    >
       <DialogTitle>{t('ueberwachung.einsatzauftragTitle')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
@@ -192,6 +210,7 @@ export default function EinsatzauftragDialog({
             type="number"
             label={t('trupp.druckAbmarsch')}
             value={druck}
+            inputRef={pressureRef}
             slotProps={{ htmlInput: { inputMode: 'numeric' } }}
             onChange={(e) => setDruck(e.target.value)}
           />

@@ -53,7 +53,9 @@ import {
   uebernahmePatch,
   validateDruckabfrage,
   validateFuellungInput,
-  validateTruppInput,
+  ownFeuerwehr,
+  truppDetailsPatch,
+  withTruppName,
   verrechnenVorgabe,
   waehleFuellstation,
   zuteilungPatch,
@@ -810,35 +812,77 @@ describe('gruppiereTrupps', () => {
   });
 });
 
-describe('validateTruppInput', () => {
-  const gueltig: TruppInput = {
-    feuerwehr: 'Neusiedl am See',
-    mitglieder: ['Anna Beispiel', 'Bernd Beispiel', 'Clara Beispiel'],
+describe('truppDetailsPatch', () => {
+  const team = {
+    laufendeNummer: 1,
+    feuerwehr: 'FF Muster',
+    truppName: 'Trupp 1',
+    mitglieder: ['Franz', 'Anna Beispiel'],
+    bemerkung: 'Reserve',
+    entsendetAn: 'TLF',
   };
 
-  it('akzeptiert einen vollständigen Trupp', () => {
-    expect(validateTruppInput(gueltig)).toEqual([]);
-  });
-
-  it('akzeptiert einen Trupp mit nur einem Mitglied', () => {
-    // Ein Sicherheitstrupp aus zweien und ein einzelner Melder kommen vor —
-    // die Zahl drei ist der Regelfall, keine Vorschrift für dieses Formular.
-    expect(validateTruppInput({ ...gueltig, mitglieder: ['Anna'] })).toEqual([]);
-  });
-
-  it('lehnt einen Trupp ohne Feuerwehr ab', () => {
-    expect(validateTruppInput({ ...gueltig, feuerwehr: ' ' })).toEqual([
-      'feuerwehrMissing',
-    ]);
-  });
-
-  it('lehnt einen Trupp ohne Mitglieder ab', () => {
-    expect(validateTruppInput({ ...gueltig, mitglieder: [] })).toEqual([
-      'mitgliederMissing',
-    ]);
+  it('completes a team that was started without details', () => {
     expect(
-      validateTruppInput({ ...gueltig, mitglieder: ['', '  '] }),
-    ).toEqual(['mitgliederMissing']);
+      truppDetailsPatch(
+        { feuerwehr: '', truppName: 'Trupp 1', mitglieder: [] },
+        { feuerwehr: ' FF Muster ', truppName: 'Trupp 1', mitglieder: ['Anna Beispiel'], entsendetAn: 'TLF' },
+      ),
+    ).toEqual({ feuerwehr: 'FF Muster', mitglieder: ['Anna Beispiel'], entsendetAn: 'TLF' });
+  });
+
+  it('clears emptied fields and leaves out what was not asked', () => {
+    expect(truppDetailsPatch(team, { feuerwehr: '', mitglieder: [], bemerkung: ' ' })).toEqual({
+      feuerwehr: '',
+      mitglieder: [],
+      bemerkung: '',
+    });
+    expect(truppDetailsPatch(team, { entsendetAn: '' })).toEqual({ entsendetAn: '' });
+    expect(truppDetailsPatch(team, { truppName: '' })).toEqual({ truppName: '' });
+  });
+
+  it('writes nothing when nothing changed', () => {
+    expect(truppDetailsPatch(team, { ...team })).toEqual({});
+  });
+
+  it('never leaves a team without any label', () => {
+    expect(truppDetailsPatch(team, { feuerwehr: '', truppName: '' })).toMatchObject({
+      feuerwehr: '',
+      truppName: 'Trupp 1',
+    });
+    expect(
+      truppDetailsPatch({ ...team, truppName: undefined, laufendeNummer: 2 }, { feuerwehr: '' }).truppName,
+    ).toBe('Trupp 2');
+  });
+
+  it('renames the wearers of the devices along with the members', () => {
+    const patch = truppDetailsPatch(
+      { ...team, truppGeraete: [{ typ: 'flasche', bezeichnung: 'F1', person: 'Franz' }] },
+      { mitglieder: ['Franz Beispiel', 'Anna Beispiel'], umbenennungen: { Franz: 'Franz Beispiel' } },
+    );
+    expect(patch.truppGeraete?.[0].person).toBe('Franz Beispiel');
+  });
+});
+
+describe('ownFeuerwehr', () => {
+  it('returns the spelling of the inventory', () => {
+    expect(ownFeuerwehr('neusiedl-am-see', ['Musterdorf', 'Neusiedl am See'])).toBe('Neusiedl am See');
+    expect(ownFeuerwehr(' Musterdorf ', ['Musterdorf', 'MUSTERDORF'])).toBe('Musterdorf');
+  });
+
+  it('does not guess', () => {
+    expect(ownFeuerwehr('FF Musterdorf', ['Musterdorf'])).toBeUndefined();
+    expect(ownFeuerwehr(undefined, ['Musterdorf'])).toBeUndefined();
+    expect(ownFeuerwehr('Musterdorf', [])).toBeUndefined();
+    expect(ownFeuerwehr('muster dorf', ['Musterdorf', 'MUSTERDORF'])).toBeUndefined();
+  });
+});
+
+describe('withTruppName', () => {
+  it('numbers a team without a name and keeps a given one', () => {
+    const input = { feuerwehr: '', mitglieder: [] };
+    expect(withTruppName({ ...input, truppName: ' ' }, [{ truppName: 'Trupp 3' }]).truppName).toBe('Trupp 4');
+    expect(withTruppName({ ...input, truppName: 'Alpha' }, []).truppName).toBe('Alpha');
   });
 });
 
@@ -1266,16 +1310,11 @@ describe('uebernahmePatch', () => {
     expect(patch.entsendetAn).toBe('RLFA-ND');
   });
 
-  it('löscht eine bestehende Zuordnung nicht durch ein leeres Feld', () => {
-    // Am Sammelplatz gesetzt, hier nicht angefasst: Das Feld fehlt im Patch
-    // und der Wert am Dokument bleibt stehen.
-    const patch = uebernahmePatch({
-      trupp: {},
-      jetzt,
-      uid: 'u1',
-      entsendetAn: '   ',
-    });
-    expect('entsendetAn' in patch).toBe(false);
+  it('clears an emptied field but not one that was not asked', () => {
+    const team = { entsendetAn: 'TLF', auftrag: 'Brandbekämpfung', mitglieder: ['Anna Beispiel'] };
+    const patch = uebernahmePatch({ trupp: team, jetzt, uid: 'u1', entsendetAn: ' ', mitglieder: [] });
+    expect(patch).toMatchObject({ entsendetAn: '', mitglieder: [] });
+    expect('auftrag' in patch).toBe(false);
   });
 
   it('schreibt geänderte Truppmitglieder bereinigt mit', () => {
@@ -1286,11 +1325,6 @@ describe('uebernahmePatch', () => {
       mitglieder: [' Franz Beispiel ', 'franz beispiel', 'Anna Beispiel'],
     });
     expect(patch.mitglieder).toEqual(['Franz Beispiel', 'Anna Beispiel']);
-  });
-
-  it('leert die Truppmitglieder nicht durch eine leere Liste', () => {
-    const patch = uebernahmePatch({ trupp: {}, jetzt, uid: 'u1', mitglieder: [' '] });
-    expect('mitglieder' in patch).toBe(false);
   });
 });
 
@@ -1983,15 +2017,11 @@ describe('validateTruppEventEdit', () => {
 describe('truppBasis / neuerUeberwachungsTrupp', () => {
   const stamp = { userId: 'u1', now: '2026-12-18T10:00:00.000Z' };
 
-  it('bereinigt die Eingabe und nimmt die Einheit aus der Eingabe vor der Vorgabe', () => {
+  it('cleans the input up and leaves empty fields out', () => {
     expect(
-      truppBasis(
-        { feuerwehr: ' FF Muster ', mitglieder: ['Max Muster', ' '], truppName: ' ', entsendetAn: 'TLF' },
-        'RLF',
-      ),
+      truppBasis({ feuerwehr: ' FF Muster ', mitglieder: ['Max Muster', ' '], truppName: ' ', entsendetAn: ' TLF ' }),
     ).toEqual({ feuerwehr: 'FF Muster', mitglieder: ['Max Muster'], entsendetAn: 'TLF' });
-    expect(truppBasis({ feuerwehr: 'FF', mitglieder: ['A'] }, 'RLF')).toMatchObject({ entsendetAn: 'RLF' });
-    expect(truppBasis({ feuerwehr: 'FF', mitglieder: ['A'] })).not.toHaveProperty('entsendetAn');
+    expect(truppBasis({ feuerwehr: '', mitglieder: [], entsendetAn: '' })).toEqual({ feuerwehr: '', mitglieder: [] });
   });
 
   it('legt einen bereiten Trupp an, den der Erfassende überwacht', () => {

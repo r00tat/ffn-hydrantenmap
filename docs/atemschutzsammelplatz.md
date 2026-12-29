@@ -800,7 +800,9 @@ Klick darauf öffnete eine zweite Wahrheit über denselben Trupp.
 
 Genannt wird ein Trupp über `truppLabel`: **Feuerwehr zuerst**, dann sein Name
 („Neusiedl am See Trupp 1"). „Trupp 1" allein gibt es am Sammelplatz mehrfach,
-sobald mehr als eine Wehr da ist.
+sobald mehr als eine Wehr da ist. Beim Erfassen ist die Feuerwehr trotzdem keine Pflicht
+und **nicht** vorausgewählt: Hier kommen Trupps anderer Wehren an. Der Name ist mit der
+nächsten freien Nummer im Einsatz vorbelegt.
 
 ## Externer Handscanner
 

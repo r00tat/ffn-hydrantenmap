@@ -164,7 +164,9 @@
       "dialogTitleNew": "Trupp erfassen",
       "dialogTitleEdit": "Trupp bearbeiten",
       "name": "Truppname",
-      "nameHint": "Optional, z.B. „Trupp 1“",
+      "nameHint": "Leer = nächste freie Nummer",
+      "optionalHint": "Alles ist optional und lässt sich später ergänzen.",
+      "saveAndStart": "Anlegen und starten …",
       "feuerwehr": "Feuerwehr",
       "mitglieder": "Truppmitglieder",
       "mitgliederHint": "Namen eintippen und mit Enter übernehmen. Einen Namen antippen, um ihn zu korrigieren.",
@@ -203,11 +205,7 @@
       "zugeteiltAn": "Zugeteilt an",
       "seit": "seit {zeit}",
       "delete": "Trupp löschen",
-      "deleteConfirm": "Soll diese Zeile wirklich gelöscht werden? Frühere Bereitstellungen desselben Trupps bleiben bestehen.",
-      "errors": {
-        "feuerwehrMissing": "Feuerwehr muss angegeben sein",
-        "mitgliederMissing": "Mindestens ein Truppmitglied muss angegeben sein"
-      }
+      "deleteConfirm": "Soll diese Zeile wirklich gelöscht werden? Frühere Bereitstellungen desselben Trupps bleiben bestehen."
     },
     "ausruestung": {
       "search": "Suchen",
@@ -2027,7 +2025,7 @@
     },
     "groupSettings": {
       "feuerwehrName": "Eigene Feuerwehr",
-      "feuerwehrNameHelp": "Schreibweise wie in den Atemschutz-Stammdaten, z.B. „Neusiedl am See“. Steuert, ob eine Füllung als zu verrechnen vorbelegt wird.",
+      "feuerwehrNameHelp": "Schreibweise wie in den Atemschutz-Stammdaten, z.B. „Neusiedl am See“. Steuert, ob eine Füllung als zu verrechnen vorbelegt wird, und wird bei neuen Trupps der Atemschutzüberwachung vorausgewählt.",
       "feuerwehrNameSaved": "Feuerwehr gespeichert",
       "saveFeuerwehrName": "Feuerwehr speichern"
     },
@@ -6042,7 +6040,6 @@
       "leereMeldung": "Die Meldung braucht einen Druck, „am Ziel“, „Rückzug“ oder eine Bemerkung.",
       "readOnly": "Nur Lesezugriff auf diesen Einsatz.",
       "anlegen": "{trupp} angelegt",
-      "anlegenInvalid": "Feuerwehr und mindestens ein Name fehlen.",
       "beenden": "{trupp} abgemeldet",
       "assp": "{trupp} an den ASSP übergeben"
     },

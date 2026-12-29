@@ -26,8 +26,8 @@ The staging area is only needed at larger operations and is responsible for logi
 ### Run a team
 
 1. Select the operation and open the breathing apparatus monitoring
-2. Record a team<!-- not-ios --> (**New team** on the watch)<!-- /not-ios -->
-3. **Start deployment** and enter the pressure
+2. **Add team**<!-- not-ios --> (**New team** on the watch)<!-- /not-ios -->. No field is mandatory, the name "Trupp 1", "Trupp 2" and so on is already filled in
+3. Tap **Create and start …**, enter the pressure and tap **Start deployment**. With **Save** the team stays ready and can be started later. Fire brigade, names and unit can be added at any time with the pencil on the team
 4. Record the reports: pressure, **At target**, **Pause**, **Retreat**. The pressure report starts with the estimated pressure: compare it with the reported one and change it if needed
 5. When the team comes out: **End deployment**
 6. Once it is equipped again: **Ready again**. Otherwise **Hand over to the staging area** or **Dismiss team**

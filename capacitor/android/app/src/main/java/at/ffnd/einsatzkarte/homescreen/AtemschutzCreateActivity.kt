@@ -73,8 +73,8 @@ class AtemschutzCreateActivity : AppCompatActivity() {
 
         save.setOnClickListener { submit() }
         findViewById<Button>(R.id.cancel).setOnClickListener { finish() }
-        names.first().requestFocus()
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        // Everything is optional, so no keyboard: it would cover the save button.
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
     }
 
     private fun adapter(values: List<String>) =
@@ -96,27 +96,12 @@ class AtemschutzCreateActivity : AppCompatActivity() {
 
     private fun submit() {
         if (submitted) return
-        feuerwehr.error = null
-        names.first().error = null
-        val result = AtemschutzCreateInput.values(
+        val values = AtemschutzCreateInput.values(
             truppName = truppName.text?.toString(),
             feuerwehr = feuerwehr.text?.toString(),
             names = names.map { it.text?.toString() },
             einheit = einheit.text?.toString(),
         )
-        val values = when (result) {
-            AtemschutzCreateInput.Result.MissingFeuerwehr -> {
-                feuerwehr.error = getString(R.string.widget_create_feuerwehr_missing)
-                feuerwehr.requestFocus()
-                return
-            }
-            AtemschutzCreateInput.Result.MissingNames -> {
-                names.first().error = getString(R.string.widget_create_names_missing)
-                names.first().requestFocus()
-                return
-            }
-            is AtemschutzCreateInput.Result.Ok -> result.values
-        }
 
         val json = JSObject()
         values.forEach { (key, value) ->

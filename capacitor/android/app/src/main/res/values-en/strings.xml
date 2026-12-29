@@ -140,15 +140,13 @@
     <string name="radiacode_notification_action_exit_app">Quit app</string>
     <string name="radiacode_notification_background_hint">Running in the background · tap to stop</string>
     <string name="widget_create_title">New team</string>
-    <string name="widget_create_trupp_name">Team name (optional)</string>
-    <string name="widget_create_feuerwehr">Fire brigade</string>
-    <string name="widget_create_name1">Team leader</string>
+    <string name="widget_create_trupp_name">Team name (empty = next number)</string>
+    <string name="widget_create_feuerwehr">Fire brigade (optional)</string>
+    <string name="widget_create_name1">Team leader (optional)</string>
     <string name="widget_create_name2">Team member 1</string>
     <string name="widget_create_name3">Team member 2</string>
     <string name="widget_create_einheit">Unit (optional)</string>
     <string name="widget_create_save">Create</string>
-    <string name="widget_create_feuerwehr_missing">Fire brigade missing</string>
-    <string name="widget_create_names_missing">At least one name</string>
     <string name="gasdetector_channel">Gas measurement</string>
     <string name="gasdetector_desc">Notice while the gas detector is connected.</string>
     <string name="gasdetector_connecting">Gas detector – connecting …</string>

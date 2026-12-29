@@ -39,24 +39,21 @@ object AtemschutzCreateInput {
     /** Vorbelegung der Feuerwehr: die des Einsatzes (die App schickt sie zuerst). */
     fun defaultFeuerwehr(hints: AtemschutzHints): String? = hints.feuerwehren.firstOrNull()
 
-    sealed class Result {
-        data class Ok(val values: Map<String, Any>) : Result()
-        object MissingFeuerwehr : Result()
-        object MissingNames : Result()
-    }
-
-    /** `values` des Auftrags `anlegen`; geprüft wie im Dialog (Feuerwehr und ein Name). */
-    fun values(truppName: String?, feuerwehr: String?, names: List<String?>, einheit: String?): Result {
-        val fw = feuerwehr?.trim().orEmpty()
-        if (fw.isEmpty()) return Result.MissingFeuerwehr
-        val mitglieder = names.mapNotNull { it?.trim()?.takeIf { name -> name.isNotEmpty() } }
-        if (mitglieder.isEmpty()) return Result.MissingNames
+    /**
+     * `values` of the request `anlegen`. Nothing is mandatory: empty fields are left
+     * out, and the web app numbers a team without a name ("Trupp 1", "Trupp 2" …).
+     */
+    fun values(truppName: String?, feuerwehr: String?, names: List<String?>, einheit: String?): Map<String, Any> {
         val values = linkedMapOf<String, Any>()
-        truppName?.trim()?.takeIf { it.isNotEmpty() }?.let { values["truppName"] = it }
-        values["feuerwehr"] = fw
-        values["mitglieder"] = mitglieder
-        einheit?.trim()?.takeIf { it.isNotEmpty() }?.let { values["entsendetAn"] = it }
-        return Result.Ok(values)
+        fun putText(key: String, text: String?) {
+            text?.trim()?.takeIf { it.isNotEmpty() }?.let { values[key] = it }
+        }
+        putText("truppName", truppName)
+        putText("feuerwehr", feuerwehr)
+        val mitglieder = names.mapNotNull { it?.trim()?.takeIf { name -> name.isNotEmpty() } }
+        if (mitglieder.isNotEmpty()) values["mitglieder"] = mitglieder
+        putText("entsendetAn", einheit)
+        return values
     }
 
     private fun strings(array: JSONArray?): List<String> {
