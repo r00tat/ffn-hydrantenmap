@@ -1,6 +1,7 @@
 import type { LatLngPosition } from '../geo';
 import type { FloodBand } from './floodBands';
 import type { FloodReason } from './floodFill';
+import type { OfflineRegion } from './offlineRegions';
 import type { TerrainLevelId } from './terrainIndexTypes';
 
 /**
@@ -46,6 +47,12 @@ export interface ContourResult {
   /** `undefined`, wenn keine Stufe geantwortet hat. */
   level?: TerrainLevelId;
   resolutionM?: number;
+  /**
+   * The interval of the lines, coarser than requested on steep terrain.
+   *
+   * The legend and the choice of index contours must use this one.
+   */
+  equidistanceM?: number;
   /**
    * Tiefste und höchste Höhe im Ausschnitt, nicht die der Linien.
    *
@@ -157,6 +164,8 @@ export type TerrainRequest =
    * einer neuen Version überrascht wird.
    */
   | { id: number; op: 'blocks'; level: TerrainLevelId }
+  /** The regions of the overview level that can be taken offline. */
+  | { id: number; op: 'regions' }
   | {
       id: number;
       op: 'flood';
@@ -190,6 +199,7 @@ export type TerrainResponse =
   | { id: number; ok: true; op: 'mesh'; mesh?: TerrainMesh }
   | { id: number; ok: true; op: 'prefetch'; loaded: number; failed: number }
   | { id: number; ok: true; op: 'blocks'; blockIds: string[] }
+  | { id: number; ok: true; op: 'regions'; regions: OfflineRegion[] }
   | { id: number; ok: true; op: 'flood'; result: FloodSummary }
   | ({ id: number; ok: true; op: 'floodProgress' } & FloodProgress)
   | { id: number; ok: true; op: 'floodAbort' }

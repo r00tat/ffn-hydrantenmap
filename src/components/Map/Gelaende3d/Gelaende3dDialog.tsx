@@ -224,7 +224,11 @@ export default function Gelaende3dDialog({
         // Ohne die Höhenangabe ist eine Höhenlinie nur ein Strich: man sieht,
         // dass es steiler wird, aber nicht, worauf.
         scene.setContourLabels(
-          contourLabels(contours.lines, projector, equidistanceM),
+          contourLabels(
+            contours.lines,
+            projector,
+            contours.equidistanceM ?? equidistanceM
+          ),
           (heightM) => contourLabelColor(heightM, min, max, dark)
         );
         scene.setContoursVisible(contoursInitially);

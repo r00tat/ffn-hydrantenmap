@@ -28,6 +28,9 @@ export const EPSG_DEFINITIONS: Record<string, string> = {
   // Koordinaten in diesem System.
   'EPSG:4312':
     '+proj=longlat +ellps=bessel +towgs84=577.326,90.129,463.919,5.137,1.474,5.297,2.4232 +no_defs',
+  // MGI / Austria Lambert: the BEV administrative boundaries come in it.
+  'EPSG:31287':
+    '+proj=lcc +lat_1=49 +lat_2=46 +lat_0=47.5 +lon_0=13.33333333333333 +x_0=400000 +y_0=400000 +ellps=bessel +towgs84=577.326,90.129,463.919,5.137,1.474,5.297,2.4232 +units=m +no_defs',
   // ETRS89-LAEA Europe: das Koordinatensystem des BEV-ALS-DGM und damit des
   // eigenen Hoehenmodells. Flaechentreu, eine Zelle ist exakt 1 m x 1 m.
   'EPSG:3035':

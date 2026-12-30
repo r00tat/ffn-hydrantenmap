@@ -12,6 +12,7 @@ import type {
 } from '../common/terrain/terrainTypes';
 import {
   AUTO_DETAIL_MAX_M2,
+  detailRunCutsOff,
   serialiseWasserBaender,
   wasserstandSignature,
 } from '../common/terrain/wasserstand';
@@ -53,6 +54,8 @@ export interface LaufState {
   summary?: FloodSummary;
   /** `aborted` with `changed`: the element no longer matched the run. */
   error?: string;
+  /** The detail run was discarded, the overview result stays. */
+  detailUnavailable?: boolean;
 }
 
 /**
@@ -162,7 +165,9 @@ export default function useWasserstandLauf(): WasserstandLauf {
       item: Wasserstand,
       zuschlag: number,
       radiusM: number,
-      levelId: TerrainLevelId
+      levelId: TerrainLevelId,
+      /** Result to fall back to if the detail level does not cover the area. */
+      coarse?: { edgeBlocks: number; summary?: FloodSummary }
     ): Promise<FloodSummary | undefined> => {
       const basis = item.wasserBasisHoehe;
       if (typeof basis !== 'number' || !Number.isFinite(basis)) {
@@ -188,6 +193,15 @@ export default function useWasserstandLauf(): WasserstandLauf {
 
       try {
         const summary = await handle.result;
+        if (coarse && detailRunCutsOff(coarse.edgeBlocks, summary)) {
+          setState({
+            phase: 'done',
+            summary: coarse.summary,
+            level: 'overview',
+            detailUnavailable: true,
+          });
+          return undefined;
+        }
         const draft: Wasserstand = {
           ...item,
           wasserZuschlag: zuschlag,
@@ -240,7 +254,8 @@ export default function useWasserstandLauf(): WasserstandLauf {
           { ...item, wasserZuschlag: zuschlag, wasserRadius: radiusM },
           zuschlag,
           radiusM,
-          'detail'
+          'detail',
+          { edgeBlocks: coarse.edgeBlocks, summary: coarse }
         );
       }
     },
@@ -249,9 +264,32 @@ export default function useWasserstandLauf(): WasserstandLauf {
 
   const refine = useCallback(
     async (item: Wasserstand, zuschlag: number, radiusM: number) => {
-      await run(item, zuschlag, radiusM, 'detail');
+      // Only an overview result is worth keeping; edge blocks of an older
+      // detail run say nothing about the overview level.
+      let coarse: { edgeBlocks: number; summary?: FloodSummary } | undefined;
+      if (item.wasserStufe === 'overview') {
+        const sameInput =
+          item.wasserGerechnetFuer ===
+          wasserstandSignature(
+            { ...item, wasserZuschlag: zuschlag, wasserRadius: radiusM },
+            'overview'
+          );
+        if (sameInput) {
+          coarse = {
+            edgeBlocks: item.wasserRandModell ?? 0,
+            summary: state.level === 'overview' ? state.summary : undefined,
+          };
+        } else {
+          // The level was moved since: the stored result belongs to another
+          // water level and must not be what is left at the end.
+          const fresh = await run(item, zuschlag, radiusM, 'overview');
+          if (!fresh || fresh.cells === 0) return;
+          coarse = { edgeBlocks: fresh.edgeBlocks, summary: fresh };
+        }
+      }
+      await run(item, zuschlag, radiusM, 'detail', coarse);
     },
-    [run]
+    [run, state.level, state.summary]
   );
 
   return {

@@ -21,7 +21,7 @@ import { proj4, EPSG_DEFINITIONS } from '../../common/wgs-convert';
  * das ein erheblicher Anteil.
  *
  * Neu abgetastet wird auf ein grobes Gitter: das Feld ist mit etwa 1 mm je
- * Kilometer so glatt, dass 5 km Abstand unter einem Millimeter kosten und in
+ * Kilometer so glatt, dass 5 km Abstand im Mittel gut einen Millimeter kosten und in
  * wenige hundert Byte passen.
  *
  * Aufruf: npm run terrainCalibrate -- [--cache <dir>] [--step-km <n>]
@@ -34,14 +34,29 @@ const HOEHEN_GRID_URL =
 const SOURCE_LAT_STEP = 1 / 240; // 0,00416667° ≈ 464 m
 const SOURCE_LON_STEP = 1 / 160; // 0,00625° ≈ 466 m
 
+interface Window {
+  latMin: number;
+  latMax: number;
+  lonMin: number;
+  lonMax: number;
+}
+
 /**
  * Fenster, das das Burgenland mit Rand umschließt. Großzügig gefasst: ein
  * Gitterpunkt zu viel kostet ein Byte.
  */
-const BURGENLAND_WINDOW = {
+const BURGENLAND_WINDOW: Window = {
   latMin: 46.7,
   latMax: 48.2,
   lonMin: 15.9,
+  lonMax: 17.3,
+};
+
+/** Burgenland, Niederösterreich, Wien and Steiermark with a margin. */
+const WIDE_WINDOW: Window = {
+  latMin: 46.55,
+  latMax: 49.1,
+  lonMin: 13.5,
   lonMax: 17.3,
 };
 
@@ -94,7 +109,7 @@ interface SourcePoint {
 }
 
 /**
- * Die CSV-Punkte im Burgenland-Fenster, nach WGS84 umgerechnet.
+ * Die CSV-Punkte im Fenster, nach WGS84 umgerechnet.
  *
  * Die Koordinaten stehen in EPSG:4312 (MGI geographisch). Der Lageunterschied
  * zu WGS84 beträgt einige hundert Meter; bei einem Feld mit etwa 1 mm je
@@ -106,7 +121,7 @@ interface SourcePoint {
  * `Adria = EVRF2000 − HOEHENDIFFERENZ`, und der von uns geführte Zuschlag ist
  * das negierte Feld.
  */
-function parseCsv(csv: string): SourcePoint[] {
+function parseCsv(csv: string, window: Window): SourcePoint[] {
   const points: SourcePoint[] = [];
   const lines = csv.split(/\r?\n/);
   const mgi = EPSG_DEFINITIONS['EPSG:4312'];
@@ -119,10 +134,10 @@ function parseCsv(csv: string): SourcePoint[] {
     const lng = Number(laenge);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
     if (
-      lat < BURGENLAND_WINDOW.latMin ||
-      lat > BURGENLAND_WINDOW.latMax ||
-      lng < BURGENLAND_WINDOW.lonMin ||
-      lng > BURGENLAND_WINDOW.lonMax
+      lat < window.latMin ||
+      lat > window.latMax ||
+      lng < window.lonMin ||
+      lng > window.lonMax
     ) {
       continue;
     }
@@ -161,10 +176,17 @@ function resample(points: SourcePoint[], stepKm: number): AdriaOffsetGrid {
   const latStep = stepKm / 111.32;
   const lonStep = stepKm / (111.32 * Math.cos((47.5 * Math.PI) / 180));
 
-  const latMin = Math.min(...points.map((p) => p.lat));
-  const latMax = Math.max(...points.map((p) => p.lat));
-  const lonMin = Math.min(...points.map((p) => p.lng));
-  const lonMax = Math.max(...points.map((p) => p.lng));
+  // Not `Math.min(...points)`: 266,000 arguments overflow the stack.
+  let latMin = Number.POSITIVE_INFINITY;
+  let latMax = Number.NEGATIVE_INFINITY;
+  let lonMin = Number.POSITIVE_INFINITY;
+  let lonMax = Number.NEGATIVE_INFINITY;
+  for (const { lat, lng } of points) {
+    latMin = Math.min(latMin, lat);
+    latMax = Math.max(latMax, lat);
+    lonMin = Math.min(lonMin, lng);
+    lonMax = Math.max(lonMax, lng);
+  }
 
   const cols = Math.ceil((lonMax - lonMin) / lonStep) + 1;
   const rows = Math.ceil((latMax - latMin) / latStep) + 1;
@@ -192,17 +214,20 @@ function resample(points: SourcePoint[], stepKm: number): AdriaOffsetGrid {
   };
 }
 
-async function main(): Promise<void> {
-  const options = parseArgs(process.argv.slice(2));
-  const csv = await loadCsv(options.cacheDir);
-  const points = parseCsv(csv);
-  console.log(`${points.length} Gitterpunkte im Burgenland-Fenster`);
+async function calibrate(
+  csv: string,
+  name: string,
+  window: Window,
+  options: Options
+): Promise<void> {
+  const points = parseCsv(csv, window);
+  console.log(`${name}: ${points.length} Gitterpunkte im Fenster`);
   if (points.length === 0) {
     throw new Error('Keine Punkte im Fenster — Fensterdefinition prüfen');
   }
 
   const grid = resample(points, options.stepKm);
-  const target = path.join(options.cacheDir, 'terrain-calibration.json');
+  const target = path.join(options.cacheDir, name);
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, JSON.stringify(grid, null, 2));
 
@@ -214,7 +239,7 @@ async function main(): Promise<void> {
   );
   console.log(
     `Gitter ${grid.cols} × ${grid.rows} bei ${options.stepKm} km, ` +
-      `${grid.values.length} Zeichen base64`
+      `${grid.stepMm ?? 1} mm je Stufe, ${grid.values.length} Zeichen base64`
   );
   console.log(`geschrieben: ${target}`);
 
@@ -224,6 +249,15 @@ async function main(): Promise<void> {
         'Genau deshalb trägt der Index ein Gitter und keinen Skalar.'
     );
   }
+}
+
+async function main(): Promise<void> {
+  const options = parseArgs(process.argv.slice(2));
+  const csv = await loadCsv(options.cacheDir);
+  // Two grids: installed clients only understand the first one, see
+  // `adriaOffsetWide` in terrainIndexTypes.ts.
+  await calibrate(csv, 'terrain-calibration.json', BURGENLAND_WINDOW, options);
+  await calibrate(csv, 'terrain-calibration-wide.json', WIDE_WINDOW, options);
 }
 
 main().catch((err) => {

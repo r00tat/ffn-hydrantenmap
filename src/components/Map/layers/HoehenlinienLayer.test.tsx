@@ -293,6 +293,29 @@ describe('HoehenlinienLayer', () => {
     expect(linien()).toHaveLength(2);
   });
 
+  it('shows and labels the coarser interval of steep terrain', async () => {
+    // The worker answers with 10 m although 1 m was asked for.
+    contours.mockResolvedValue({
+      ...result(0),
+      equidistanceM: 10,
+      lines: [140, 150].map((heightM) => ({
+        heightM,
+        points: result(1).lines[0].points,
+        closed: false,
+      })),
+    });
+    renderWithIntl(<HoehenlinienLayer />);
+    enable();
+
+    await waitFor(() =>
+      expect(screen.getByText('Höhenlinien · 10 m')).toBeInTheDocument()
+    );
+    expect(screen.getByText(/gröber als die gewählten 1 m/)).toBeInTheDocument();
+    // Index contours every 50 m, not every 5 m.
+    expect(screen.getAllByText('150').length).toBeGreaterThan(0);
+    expect(screen.queryByText('140')).not.toBeInTheDocument();
+  });
+
   it('beschriftet die Zähllinien mit ihrer Höhe', async () => {
     renderWithIntl(<HoehenlinienLayer />);
     enable();

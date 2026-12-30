@@ -94,7 +94,19 @@ export interface Mosaic {
   colMin: number;
   /** Globaler Pixelindex der nördlichsten Zeile. */
   rowMax: number;
+  /** The level whose grid the mosaic uses. */
   level: TerrainLevel;
+}
+
+export interface BestMosaic extends Mosaic {
+  /**
+   * The coarsest level any height comes from — what the legend shows.
+   *
+   * With gaps filled this is **not** `level`: naming the 1 m grid while half
+   * of the view comes from 10 m cells would claim an accuracy that is not
+   * there.
+   */
+  source: TerrainLevel;
 }
 
 /** Die Blöcke des Ausschnitts in ein durchgehendes Gitter kopieren. */
@@ -154,4 +166,123 @@ export async function buildMosaic(
   }
 
   return { values, cols, rows, colMin, rowMax, level };
+}
+
+/**
+ * Bilineare Höhe an einem LAEA-Punkt.
+ *
+ * Fehlt einer der vier Nachbarn, ist das Ergebnis `NaN`. Aus drei Werten
+ * interpoliert wäre es eine erfundene Höhe, und die ist von einer echten nicht
+ * zu unterscheiden.
+ */
+export function sampleMosaic(mosaic: Mosaic, e: number, n: number): number {
+  const res = mosaic.level.resolutionM;
+  const fcol = e / res - mosaic.colMin;
+  const frow = mosaic.rowMax - n / res;
+  const c0 = Math.floor(fcol);
+  const r0 = Math.floor(frow);
+  if (c0 < 0 || r0 < 0 || c0 + 1 >= mosaic.cols || r0 + 1 >= mosaic.rows) {
+    return Number.NaN;
+  }
+  const tc = fcol - c0;
+  const tr = frow - r0;
+  const v00 = mosaic.values[r0 * mosaic.cols + c0];
+  const v01 = mosaic.values[r0 * mosaic.cols + c0 + 1];
+  const v10 = mosaic.values[(r0 + 1) * mosaic.cols + c0];
+  const v11 = mosaic.values[(r0 + 1) * mosaic.cols + c0 + 1];
+  if (
+    Number.isNaN(v00) ||
+    Number.isNaN(v01) ||
+    Number.isNaN(v10) ||
+    Number.isNaN(v11)
+  ) {
+    return Number.NaN;
+  }
+  return (
+    v00 * (1 - tc) * (1 - tr) +
+    v01 * tc * (1 - tr) +
+    v10 * (1 - tc) * tr +
+    v11 * tc * tr
+  );
+}
+
+/** Whether the index lists at least one block of this level in the area. */
+const coversAny = (
+  store: BlockStore,
+  level: TerrainLevel,
+  hull: LaeaBounds
+): boolean =>
+  blocksForBounds(hull, level.blockSizeM).some((block) =>
+    store.available(level, block)
+  );
+
+/**
+ * The mosaic of the finest level that fits, with its gaps filled from the
+ * next coarser one.
+ *
+ * The 1 m level does not cover everything the 10 m level does. Without this,
+ * a view in a state that only has the overview would be empty as soon as it is
+ * small enough for the detail level, and a view across the border half empty.
+ * The same goes for detail tiles that cannot be loaded offline.
+ */
+export async function buildBestMosaic(
+  store: BlockStore,
+  index: TerrainIndex,
+  hull: LaeaBounds
+): Promise<BestMosaic | undefined> {
+  const finest = chooseContourLevel(index, hull);
+  if (!finest) return undefined;
+
+  const candidates = TERRAIN_LEVEL_ORDER.slice(
+    TERRAIN_LEVEL_ORDER.indexOf(finest.id)
+  )
+    .map((id) => terrainLevel(index, id))
+    .filter((level) => level !== undefined)
+    .filter((level) => coversAny(store, level, hull));
+
+  let best: BestMosaic | undefined;
+  for (const level of candidates) {
+    if (!best) {
+      const mosaic = await buildMosaic(store, level, hull);
+      if (!mosaic) continue;
+      // None of its tiles could be loaded: use the coarser grid itself instead
+      // of stretching it over a thousand times as many cells.
+      const empty = mosaic.values.every((value) => Number.isNaN(value));
+      if (!empty || level === candidates[candidates.length - 1]) {
+        best = { ...mosaic, source: level };
+      }
+      continue;
+    }
+    if (!best.values.some((value) => Number.isNaN(value))) break;
+
+    // One cell more on each side, so the outermost cells find all four
+    // neighbours to interpolate between.
+    const margin = level.resolutionM;
+    const coarse = await buildMosaic(store, level, {
+      eMin: hull.eMin - margin,
+      eMax: hull.eMax + margin,
+      nMin: hull.nMin - margin,
+      nMax: hull.nMax + margin,
+    });
+    if (coarse && fillGaps(best, coarse)) best.source = level;
+  }
+  return best;
+}
+
+/** Fills missing cells from a coarser mosaic; true if there was any height. */
+function fillGaps(target: Mosaic, coarse: Mosaic): boolean {
+  const res = target.level.resolutionM;
+  let filled = false;
+  for (let row = 0; row < target.rows; row += 1) {
+    const n = (target.rowMax - row) * res;
+    for (let col = 0; col < target.cols; col += 1) {
+      const at = row * target.cols + col;
+      if (!Number.isNaN(target.values[at])) continue;
+      const height = sampleMosaic(coarse, (target.colMin + col) * res, n);
+      if (Number.isNaN(height)) continue;
+      target.values[at] = height;
+      filled = true;
+    }
+  }
+  return filled;
 }

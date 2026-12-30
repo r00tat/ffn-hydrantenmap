@@ -1,4 +1,11 @@
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { NODATA_ENCODED } from '../../common/terrain/encoding';
 import {
@@ -11,20 +18,31 @@ import {
   bevSourceTile,
   bevSourceTileName,
   blockId,
-  blockPixelCenter,
   parseBlockId,
   type BlockRef,
-  type LaeaBounds,
 } from '../../common/terrain/grid';
 import type {
   AdriaOffsetGrid,
   TerrainIndex,
+  TerrainLevelId,
 } from '../../common/terrain/terrainIndexTypes';
-import { bevFetchRange, bevTileInfo } from './bevSource';
-import { buildBlock, decimate, memoTileReader } from './blockBuilder';
-import { burgenlandBlocks, burgenlandGemeinden, gemeindenBounds } from './burgenlandBoundary';
+import { bevFetchRange, bevTileInfo, bevTransfer } from './bevSource';
+import {
+  buildBlock,
+  buildResampledBlock,
+  memoTileReader,
+  type TileReader,
+} from './blockBuilder';
+import type { BigTiffInfo } from './bigtiff';
+import { blockIdBounds, sortBlocks } from './blockCoverage';
+import {
+  parseImportArgs,
+  selectBlocks,
+  type ImportOptions,
+} from './importPlan';
 import { writeTerrainPng } from './pngWriter';
-import { buildIndex } from './terrainIndex';
+import { blocksPerState } from './stateBoundaries';
+import { buildIndex, buildRegions } from './terrainIndex';
 import { blocksToUpload, runPooled } from './uploadPlan';
 import {
   blockSizeM,
@@ -37,49 +55,17 @@ import {
  * Erzeugt die Terrain-Kacheln des Höhenmodells aus dem BEV-ALS-DGM.
  *
  * Wiederaufnehmbar: bereits erzeugte Kacheln werden übersprungen, ebenso
- * bereits übertragene. Die dekodierten 1-m-Rohhöhen bleiben als `.f32` im
- * Cache liegen — damit kostet ein Neukodieren mit anderer Präzision Minuten
- * statt eines neuen 15-GB-Downloads.
+ * bereits übertragene. Beide Stufen entstehen unabhängig voneinander direkt
+ * aus der Quelle, die Übersicht aus dem 2-m-Bild derselben Dateien.
  *
- * Aufruf:
- *   npm run terrainImport -- [--cache <dir>] [--level detail|overview|all]
- *                            [--limit <n>] [--no-upload] [--reupload]
+ * Die Optionen stehen in `importPlan.ts`, die Befehle je Ausbaustufe in
+ * docs/hoehenmodell.md.
  */
-
-interface Options {
-  cacheDir: string;
-  level: 'detail' | 'overview' | 'all';
-  limit: number;
-  upload: boolean;
-  /** Auch Kacheln übertragen, die im Speicher schon liegen. */
-  reupload: boolean;
-}
-
-function parseArgs(argv: string[]): Options {
-  const options: Options = {
-    cacheDir: '.terrain-cache',
-    level: 'all',
-    limit: Number.POSITIVE_INFINITY,
-    upload: true,
-    reupload: false,
-  };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === '--cache') options.cacheDir = argv[(i += 1)];
-    else if (arg === '--level') options.level = argv[(i += 1)] as Options['level'];
-    else if (arg === '--limit') options.limit = Number(argv[(i += 1)]);
-    else if (arg === '--no-upload') options.upload = false;
-    else if (arg === '--upload') options.upload = true;
-    else if (arg === '--reupload') options.reupload = true;
-    else throw new Error(`Unbekannte Option: ${arg}`);
-  }
-  return options;
-}
 
 /**
  * Gleichzeitige Uploads.
  *
- * Nacheinander übertragen kostet je Kachel eine volle Rundreise; bei 4.385
+ * Nacheinander übertragen kostet je Kachel eine volle Rundreise; bei tausenden
  * Kacheln ist das der Unterschied zwischen Minuten und einer Stunde.
  */
 const UPLOAD_PARALLEL = 8;
@@ -88,7 +74,7 @@ const rawPath = (cacheDir: string, block: BlockRef) =>
   path.join(cacheDir, 'raw', `${blockId(block)}.f32`);
 
 const outPath = (cacheDir: string, spec: LevelSpec, block: BlockRef) =>
-  path.join(cacheDir, 'out', spec.id, `${blockId(block)}.png`);
+  path.join(cacheDir, 'out', spec.dir, `${blockId(block)}.png`);
 
 const exists = async (file: string): Promise<boolean> => {
   try {
@@ -124,206 +110,152 @@ async function readRawBlock(
   );
 }
 
-/** Rohhöhen eines Detailblocks, aus dem Cache oder frisch aus der Quelle. */
-async function detailHeights(
+/**
+ * Decoded source tiles kept for the neighbouring blocks.
+ *
+ * Blocks are built row by row within one source file. A row of 50 blocks reads
+ * about five rows of 196 tiles, and the next one needs the last of them again.
+ * 1,200 tiles of the 1 m image are 315 MB.
+ */
+const SHARED_TILES = 1200;
+
+/** The source image for a level, reopened only when the 50 km file changes. */
+function sourceReader(cacheDir: string, spec: LevelSpec) {
+  let current:
+    | { name: string; info: BigTiffInfo; readTileAt: TileReader }
+    | undefined;
+  return async (block: BlockRef) => {
+    // Both block grids are aligned to the 50 km grid of the files, so a block
+    // always lies in exactly one of them.
+    const name = bevSourceTileName(bevSourceTile(block));
+    if (current?.name !== name) {
+      const info = await bevTileInfo(name, cacheDir, spec.sourceFactor);
+      current = {
+        name,
+        info,
+        readTileAt: memoTileReader(info, bevFetchRange(name), SHARED_TILES),
+      };
+    }
+    return current;
+  };
+}
+
+/** By source file, then row by row — the order `SHARED_TILES` relies on. */
+function inSourceOrder(blocks: readonly BlockRef[]): BlockRef[] {
+  const files = new Map<string, BlockRef[]>();
+  for (const block of blocks) {
+    const name = blockId(bevSourceTile(block));
+    const list = files.get(name);
+    if (list) list.push(block);
+    else files.set(name, [block]);
+  }
+  return [...files.values()].flatMap(sortBlocks);
+}
+
+/** The heights of a block, from the raw cache or fresh from the source. */
+async function blockHeights(
   block: BlockRef,
   spec: LevelSpec,
-  cacheDir: string
+  options: ImportOptions,
+  source: ReturnType<typeof sourceReader>
 ): Promise<Float32Array> {
-  const file = rawPath(cacheDir, block);
+  if (spec.id === 'overview') {
+    const { info, readTileAt } = await source(block);
+    return buildResampledBlock({
+      block,
+      info,
+      readTileAt,
+      resolutionM: spec.resolutionM,
+    });
+  }
+
+  const file = rawPath(options.cacheDir, block);
   const cached = await readRawBlock(file, spec.blockPx * spec.blockPx);
   if (cached) return cached;
 
-  // Die Quellkachel bestimmt sich aus der Blockmitte; ein 1-km-Block liegt
-  // immer vollständig in einer 50-km-Kachel, weil beide Gitter auf 1000 m
-  // ausgerichtet sind.
-  const center = blockPixelCenter(block, spec.blockPx / 2, spec.blockPx / 2, spec.resolutionM);
-  const tile = bevSourceTile(center);
-  const tileName = bevSourceTileName(tile);
-  const info = await bevTileInfo(tileName, cacheDir);
+  const { info, readTileAt } = await source(block);
   const heights = await buildBlock({
     block,
     info,
-    readTileAt: memoTileReader(info, bevFetchRange(tileName)),
+    readTileAt,
     resolutionM: spec.resolutionM,
   });
-
-  await mkdir(path.dirname(file), { recursive: true });
-  // Über `.tmp` und `rename`: ein Abbruch mitten im Schreiben hinterließe
-  // sonst eine halbe Datei, die beim nächsten Lauf als fertig gilt.
-  await writeFile(`${file}.tmp`, Buffer.from(heights.buffer));
-  await rename(`${file}.tmp`, file);
+  if (options.keepRaw) {
+    await mkdir(path.dirname(file), { recursive: true });
+    // Über `.tmp` und `rename`: ein Abbruch mitten im Schreiben hinterließe
+    // sonst eine halbe Datei, die beim nächsten Lauf als fertig gilt.
+    await writeFile(`${file}.tmp`, Buffer.from(heights.buffer));
+    await rename(`${file}.tmp`, file);
+  }
   return heights;
 }
 
-async function buildDetail(
-  blocks: BlockRef[],
-  cacheDir: string,
-  limit: number
-): Promise<BlockRef[]> {
-  const spec = levelSpec('detail');
-  const written: BlockRef[] = [];
+/** Build the tiles of a level that do not exist yet. */
+async function buildLevel(
+  spec: LevelSpec,
+  blocks: readonly BlockRef[],
+  options: ImportOptions
+): Promise<void> {
+  const present = new Set(await blocksOf(options.cacheDir, spec));
+  const missing = inSourceOrder(
+    blocks.filter((block) => !present.has(blockId(block)))
+  ).slice(0, options.limit);
+  console.log(
+    `${spec.id}: ${blocks.length} Blöcke gewählt, ${missing.length} zu bauen`
+  );
+
+  await mkdir(path.join(options.cacheDir, 'out', spec.dir), {
+    recursive: true,
+  });
+  const source = sourceReader(options.cacheDir, spec);
+  const started = Date.now();
   let done = 0;
+  let empty = 0;
 
-  for (const block of blocks) {
-    if (written.length >= limit) break;
-    const target = outPath(cacheDir, spec, block);
-    if (await exists(target)) {
-      written.push(block);
-      done += 1;
-      continue;
-    }
-
-    const heights = await detailHeights(block, spec, cacheDir);
+  for (const block of missing) {
+    const heights = await blockHeights(block, spec, options, source);
     if (heights.every((value) => Number.isNaN(value))) {
       // Ein Block ohne einen einzigen Messwert wird nicht ausgeliefert: er
-      // würde 310 KB kosten und nichts beantworten.
-      done += 1;
-      continue;
+      // würde Platz kosten und nichts beantworten.
+      empty += 1;
+    } else {
+      await writeTerrainPng(
+        heights,
+        spec.blockPx,
+        { ...spec, nodataValue: NODATA_ENCODED },
+        outPath(options.cacheDir, spec, block)
+      );
     }
-
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeTerrainPng(heights, spec.blockPx, { ...spec, nodataValue: NODATA_ENCODED }, target);
-    written.push(block);
     done += 1;
     if (done % 25 === 0) {
-      console.log(`detail: ${done}/${blocks.length} Blöcke`);
+      const perBlockS = (Date.now() - started) / 1000 / done;
+      const restMin = Math.round(((missing.length - done) * perBlockS) / 60);
+      console.log(
+        `${spec.id}: ${done}/${missing.length} Blöcke, ` +
+          `${perBlockS.toFixed(2)} s je Block, noch rund ${restMin} min`
+      );
     }
-  }
-
-  console.log(`detail: ${written.length} Kacheln geschrieben`);
-  return written;
-}
-
-/**
- * Übersichtsstufe aus den Rohdateien der Detailstufe.
- *
- * Aggregiert wird aus dem Cache, nicht erneut aus der Quelle: die 1-m-Rohhöhen
- * liegen schon auf Platte, und ein zweiter Download derselben Daten wäre
- * verschwendete Bandbreite eines kostenlos bereitgestellten Dienstes.
- */
-/**
- * Die Übersichtsstufe aus den rohen Detailblöcken.
- *
- * **Geschrieben wird nur ein vollständiger Block.** Ein Übersichtsblock deckt
- * 100 Detailblöcke ab; fehlt davon einer, der zum Land gehört, hätte die
- * Kachel ein Loch — und weil ein fertiger Block beim nächsten Lauf
- * übersprungen wird, bliebe das Loch für immer. Genau das passiert bei einem
- * Import in Etappen oder nach einem Abbruch.
- *
- * „Vollständig" heißt: alle Kinder, die überhaupt zum Land gehören. Blöcke
- * jenseits der Landesgrenze entstehen nie und dürfen einen Übersichtsblock
- * nicht dauerhaft verhindern.
- */
-async function buildOverview(
-  detailBlocks: BlockRef[],
-  /** Alle Detailblöcke, die zum Land gehören — nicht nur die schon gebauten. */
-  candidates: BlockRef[],
-  cacheDir: string,
-  limit: number
-): Promise<BlockRef[]> {
-  const detail = levelSpec('detail');
-  const spec = levelSpec('overview');
-  const size = blockSizeM(spec);
-  const detailSize = blockSizeM(detail);
-  const perSide = size / detailSize;
-
-  const candidateIds = new Set(candidates.map(blockId));
-
-  const wanted = new Map<string, BlockRef>();
-  for (const block of detailBlocks) {
-    const parent: BlockRef = {
-      e: Math.floor(block.e / size) * size,
-      n: Math.floor(block.n / size) * size,
-      sizeM: size,
-    };
-    wanted.set(blockId(parent), parent);
-  }
-
-  const written: BlockRef[] = [];
-  let incomplete = 0;
-  for (const parent of wanted.values()) {
-    if (written.length >= limit) break;
-    const target = outPath(cacheDir, spec, parent);
-    if (await exists(target)) {
-      written.push(parent);
-      continue;
-    }
-
-    // Erst das 1-m-Gitter des ganzen Übersichtsblocks zusammensetzen, dann in
-    // einem Durchgang dezimieren — sonst würden Gruppen über Blockgrenzen
-    // hinweg falsch gemittelt.
-    const fineSide = perSide * detail.blockPx;
-    const fine = new Float32Array(fineSide * fineSide).fill(Number.NaN);
-    let anyData = false;
-    let missing = 0;
-
-    for (let dy = 0; dy < perSide; dy += 1) {
-      for (let dx = 0; dx < perSide; dx += 1) {
-        const child: BlockRef = {
-          e: parent.e + dx * detailSize,
-          // Zeile 0 des Übersichtsblocks ist die nördlichste, die Kinder
-          // werden von Nord nach Süd eingesetzt.
-          n: parent.n + (perSide - 1 - dy) * detailSize,
-          sizeM: detailSize,
-        };
-        const file = rawPath(cacheDir, child);
-        const heights = await readRawBlock(
-          file,
-          detail.blockPx * detail.blockPx
-        );
-        if (!heights) {
-          // Nur ein Kind, das zum Land gehört, macht den Block unvollständig.
-          if (candidateIds.has(blockId(child))) missing += 1;
-          continue;
-        }
-        anyData = true;
-        for (let row = 0; row < detail.blockPx; row += 1) {
-          fine.set(
-            heights.subarray(row * detail.blockPx, (row + 1) * detail.blockPx),
-            (dy * detail.blockPx + row) * fineSide + dx * detail.blockPx
-          );
-        }
-      }
-    }
-
-    if (!anyData) continue;
-    if (missing > 0) {
-      // Später erneut, wenn die Detailstufe vollständig ist. Jetzt geschrieben
-      // wäre der Block für immer löchrig.
-      incomplete += 1;
-      continue;
-    }
-
-    const coarse = decimate(fine, fineSide, spec.decimateFactor);
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeTerrainPng(
-      coarse,
-      spec.blockPx,
-      { ...spec, nodataValue: NODATA_ENCODED },
-      target
-    );
-    written.push(parent);
   }
 
   console.log(
-    `overview: ${written.length} Kacheln geschrieben` +
-      (incomplete > 0
-        ? `, ${incomplete} zurückgestellt (Detailstufe noch unvollständig)`
-        : '')
+    `${spec.id}: ${done - empty} Kacheln geschrieben` +
+      (empty > 0 ? `, ${empty} ohne Höhendaten übergangen` : '') +
+      ` (${((Date.now() - started) / 1000).toFixed(0)} s)`
   );
-  return written;
 }
 
 /**
  * Das Versatzgitter EVRF2000 → müA aus `npm run terrainCalibrate`.
  *
  * Ohne die Datei bricht der Import ab, statt einen Festwert zu erfinden: über
- * das Burgenland schwankt der Zuschlag um 13,9 cm, und ein geratener Skalar
+ * das Burgenland schwankt der Zuschlag um 13,9 cm, bis in die Alpen um 46 cm, und ein geratener Skalar
  * würde im Wasserstandsmodell später als Messwert gelesen.
  */
-async function readCalibration(cacheDir: string): Promise<AdriaOffsetGrid> {
-  const file = path.join(cacheDir, 'terrain-calibration.json');
+async function readCalibration(
+  cacheDir: string,
+  name: string
+): Promise<AdriaOffsetGrid> {
+  const file = path.join(cacheDir, name);
   try {
     return JSON.parse(await readFile(file, 'utf8')) as AdriaOffsetGrid;
   } catch {
@@ -346,7 +278,7 @@ async function readCalibration(cacheDir: string): Promise<AdriaOffsetGrid> {
 async function upload(
   cacheDir: string,
   index: TerrainIndex,
-  levels: Options['level'],
+  levels: ImportOptions['level'],
   reupload: boolean
 ): Promise<void> {
   // Erst hier importiert, damit ein Lauf mit `--no-upload` ohne Anmeldedaten
@@ -394,14 +326,14 @@ async function upload(
       return terrainBlockPath(level, ref);
     };
 
-    // Einmal auflisten statt je Kachel nachfragen: 4.385 Einzelabfragen
+    // Einmal auflisten statt je Kachel nachfragen: tausende Einzelabfragen
     // kosteten mehr als der Upload selbst.
     const prefix = `${TERRAIN_PREFIX}/${level.pathTemplate.split('/')[0]}/`;
     const [remoteFiles] = await bucket.getFiles({ prefix });
     const remote = new Set(remoteFiles.map((file) => file.name));
 
     const plan = blocksToUpload(
-      await blocksOf(cacheDir, level.id),
+      await blocksOf(cacheDir, levelSpec(level.id)),
       remote,
       destinationOf,
       reupload
@@ -414,7 +346,7 @@ async function upload(
 
     let done = 0;
     await runPooled(plan.upload, UPLOAD_PARALLEL, async (block) => {
-      await bucket.upload(path.join(cacheDir, 'out', level.id, `${block}.png`), {
+      await bucket.upload(path.join(cacheDir, 'out', levelSpec(level.id).dir, `${block}.png`), {
         destination: destinationOf(block),
         metadata: {
           contentType: 'image/png',
@@ -446,10 +378,10 @@ async function upload(
   console.log('upload: index.json übertragen');
 }
 
-async function blocksOf(cacheDir: string, levelId: string): Promise<string[]> {
-  const { readdir } = await import('node:fs/promises');
+/** Names of the tiles a level has in the cache. */
+async function blocksOf(cacheDir: string, spec: LevelSpec): Promise<string[]> {
   try {
-    const files = await readdir(path.join(cacheDir, 'out', levelId));
+    const files = await readdir(path.join(cacheDir, 'out', spec.dir));
     return files
       .filter((file) => file.endsWith('.png'))
       .map((file) => file.replace(/\.png$/, ''));
@@ -458,73 +390,121 @@ async function blocksOf(cacheDir: string, levelId: string): Promise<string[]> {
   }
 }
 
+/** The index of the last run, whose regions stay valid. */
+async function previousIndex(file: string): Promise<TerrainIndex | undefined> {
+  try {
+    return JSON.parse(await readFile(file, 'utf8')) as TerrainIndex;
+  } catch {
+    return undefined;
+  }
+}
+
 async function main(): Promise<void> {
-  const options = parseArgs(process.argv.slice(2));
+  const options = parseImportArgs(process.argv.slice(2));
+  const { cacheDir } = options;
   console.log(
-    `Höhenmodell-Import, Cache ${options.cacheDir}, Stufe ${options.level}` +
-      (Number.isFinite(options.limit) ? `, Grenze ${options.limit}` : '')
+    `Höhenmodell-Import, Cache ${cacheDir}, Stufe ${options.level}, ` +
+      `Länder ${options.states.join(', ')}; Detail in ` +
+      `${options.detailStates.join(', ') || 'keinem Land'}` +
+      (options.detailStripKm > 0
+        ? ` und ${options.detailStripKm} km darum herum`
+        : '')
   );
 
-  const gemeinden = await burgenlandGemeinden(options.cacheDir);
-  console.log(`${gemeinden.length} Gemeinden geladen`);
-
+  const states = await blocksPerState(options.states, cacheDir);
   const detail = levelSpec('detail');
   const overview = levelSpec('overview');
-  const detailBounds = gemeindenBounds(gemeinden, blockSizeM(detail));
-  const overviewBounds = gemeindenBounds(gemeinden, blockSizeM(overview));
-
-  const candidates = burgenlandBlocks(
-    { blockSizeM: blockSizeM(detail), bounds: detailBounds },
-    gemeinden
-  );
-  console.log(
-    `${candidates.length} Detailblöcke berühren das Land ` +
-      `(Bounding-Box hätte ${
-        ((detailBounds.eMax - detailBounds.eMin) *
-          (detailBounds.nMax - detailBounds.nMin)) /
-        blockSizeM(detail) ** 2
-      })`
-  );
-
-  const detailBlocks =
-    options.level === 'overview'
-      ? candidates
-      : await buildDetail(candidates, options.cacheDir, options.limit);
-
-  // Das Ergebnis wird nicht weiterverwendet: der Index liest aus dem
-  // Verzeichnis. `buildOverview` meldet selbst, wie viele Kacheln entstanden
-  // sind.
-  if (options.level !== 'detail') {
-    await buildOverview(
-      detailBlocks,
-      candidates,
-      options.cacheDir,
-      options.limit
-    );
+  const selection = selectBlocks(states, options, blockSizeM(overview));
+  for (const [state, blocks] of states) {
+    console.log(`  ${state}: berührt ${blocks.length} Detailblöcke`);
   }
 
-  // Aus dem Ausgabeverzeichnis, nicht aus `detailBlocks`/`overviewBlocks`:
-  // der Index muss beschreiben, was vorliegt, nicht was dieser Lauf gebaut
-  // hat. Siehe `buildIndex`.
-  const index = buildIndex(
-    { detail: detailBounds, overview: overviewBounds },
-    {
-      detail: await blocksOf(options.cacheDir, 'detail'),
-      overview: await blocksOf(options.cacheDir, 'overview'),
-    },
-    await readCalibration(options.cacheDir),
-    new Date().toISOString()
+  if (options.plan) {
+    for (const spec of LEVEL_SPECS) {
+      const present = new Set(await blocksOf(cacheDir, spec));
+      const blocks = selection[spec.id];
+      const missing = blocks.filter((block) => !present.has(blockId(block)));
+      console.log(
+        `${spec.id}: ${blocks.length} Blöcke gewählt, ${missing.length} zu bauen`
+      );
+    }
+    return;
+  }
+
+  // Before the long part, not after it: without the grids there is no index.
+  const calibration = await readCalibration(
+    cacheDir,
+    'terrain-calibration.json'
+  );
+  const beyondBurgenland = options.states.some(
+    (state) => state !== 'burgenland'
+  );
+  const indexFile = path.join(cacheDir, 'out', 'index.json');
+  const previous = await previousIndex(indexFile);
+  const wide = beyondBurgenland
+    ? await readCalibration(cacheDir, 'terrain-calibration-wide.json')
+    : previous?.adriaOffsetWide;
+
+  if (options.blocksFile) {
+    const named = new Set(
+      (await readFile(options.blocksFile, 'utf8')).split(/\s+/)
+    );
+    const only = (block: BlockRef) => named.has(blockId(block));
+    selection.detail = selection.detail.filter(only);
+    selection.overview = selection.overview.filter(only);
+  }
+
+  for (const spec of LEVEL_SPECS) {
+    if (options.level !== 'all' && options.level !== spec.id) continue;
+    await buildLevel(spec, selection[spec.id], options);
+  }
+  console.log(
+    `vom BEV geladen: ${bevTransfer.requests} Anfragen, ` +
+      `${(bevTransfer.bytes / 1e6).toFixed(1)} MB`
   );
 
-  const indexFile = path.join(options.cacheDir, 'out', 'index.json');
+  // Aus dem Ausgabeverzeichnis, nicht aus der Auswahl dieses Laufs: der Index
+  // muss beschreiben, was vorliegt. Siehe `buildIndex`.
+  const present = {
+    detail: await blocksOf(cacheDir, detail),
+    overview: await blocksOf(cacheDir, overview),
+  };
+  const boundsOf = (id: TerrainLevelId, spec: LevelSpec) =>
+    blockIdBounds(present[id], blockSizeM(spec)) ??
+    blockIdBounds(selection[id].map(blockId), blockSizeM(spec)) ??
+    // No detail at all: a grid without cells.
+    { eMin: 0, eMax: 0, nMin: 0, nMax: 0 };
+
+  const overviewBytes = new Map<string, number>();
+  for (const id of present.overview) {
+    const file = path.join(cacheDir, 'out', overview.dir, `${id}.png`);
+    overviewBytes.set(id, (await stat(file)).size);
+  }
+
+  const index = buildIndex(
+    { detail: boundsOf('detail', detail), overview: boundsOf('overview', overview) },
+    present,
+    calibration,
+    new Date().toISOString(),
+    {
+      ...(wide ? { adriaOffsetWide: wide } : {}),
+      regions: buildRegions(
+        // The unfiltered selection: `--blocks` limits what is built, not which
+        // state a block belongs to.
+        selection.regions,
+        overviewBytes,
+        previous?.regions
+      ),
+    }
+  );
+
   await mkdir(path.dirname(indexFile), { recursive: true });
   await writeFile(indexFile, JSON.stringify(index, null, 2));
   console.log(`index.json geschrieben: ${indexFile}`);
 
   if (options.upload) {
-    await upload(options.cacheDir, index, options.level, options.reupload);
-  }
-  else console.log('Upload übersprungen (--no-upload)');
+    await upload(cacheDir, index, options.level, options.reupload);
+  } else console.log('Upload übersprungen (--no-upload)');
 }
 
 main().catch((err) => {
