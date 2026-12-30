@@ -1,31 +1,9 @@
 'use client';
 
 import L from 'leaflet';
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { LayerGroup, Marker, Popup } from 'react-leaflet';
-import useFirebaseCollection from '../../../hooks/useFirebaseCollection';
-import { useLayerDataSource } from './LayerDataSource';
-import type { PegelstandData } from './PegelstandAction';
+import useWaterLevels, { waterLevelDetailUrl } from '../../../hooks/useWaterLevels';
 import useOverlayVisible from './useOverlayVisible';
-
-// --- Constants ---
-
-const POLL_INTERVAL = 300000; // 5 minutes
-
-export interface PegelstandStation {
-  id: string;
-  name: string;
-  type: 'river' | 'lake';
-  hzbnr?: string;
-  lat: number;
-  lng: number;
-  detailUrl: string;
-}
-
-interface PegelstandMarkerData extends PegelstandData {
-  lat: number;
-  lng: number;
-}
 
 function createWaterDropIcon(color: string): L.DivIcon {
   return L.divIcon({
@@ -48,76 +26,9 @@ function getWaterDropIcon(color: string): L.DivIcon {
   return icon;
 }
 
-// --- Data hook (lazy: only fetches when layer is visible) ---
-
-function usePegelstandData(visible: boolean) {
-  const [data, setData] = useState<PegelstandData[]>([]);
-  const mountedRef = useRef(true);
-  const { pegelstaende } = useLayerDataSource();
-
-  // Fetch data only when visible
-  useEffect(() => {
-    mountedRef.current = true;
-    if (!visible) return;
-    // Already have data from a previous activation — skip initial fetch
-    if (data.length > 0) return;
-
-    const refresh = async () => {
-      try {
-        const result = await pegelstaende();
-        if (mountedRef.current) {
-          setData(result);
-        }
-      } catch (err) {
-        console.error('Failed to fetch Pegelstand data', err);
-      }
-    };
-
-    refresh();
-    const interval = setInterval(refresh, POLL_INTERVAL);
-    return () => {
-      mountedRef.current = false;
-      clearInterval(interval);
-    };
-  }, [visible, data.length, pegelstaende]);
-
-  return data;
-}
-
 export default function PegelstandLayer() {
   const { visible, eventHandlers } = useOverlayVisible();
-  const liveData = usePegelstandData(visible);
-  const stations = useFirebaseCollection<PegelstandStation>({
-    collectionName: 'pegelstand_stations',
-  });
-
-  const markers = useMemo<PegelstandMarkerData[]>(() => {
-    const stationMap = new Map<string, PegelstandStation>();
-    for (const station of stations) {
-      stationMap.set(station.id, station);
-    }
-
-    return liveData
-      .map((entry) => {
-        // NÖ and Stmk entries carry coordinates directly
-        if ((entry.source === 'noe' || entry.source === 'stmk') && entry.lat && entry.lng) {
-          return {
-            ...entry,
-            lat: entry.lat,
-            lng: entry.lng,
-          };
-        }
-        // Burgenland entries need Firestore station lookup
-        const station = stationMap.get(entry.slug);
-        if (!station || (!station.lat && !station.lng)) return null;
-        return {
-          ...entry,
-          lat: station.lat,
-          lng: station.lng,
-        };
-      })
-      .filter(Boolean) as PegelstandMarkerData[];
-  }, [liveData, stations]);
+  const { stations: markers } = useWaterLevels(visible);
 
   return (
     <LayerGroup
@@ -219,19 +130,9 @@ export default function PegelstandLayer() {
               </>
             )}
             <br />
-            {marker.source === 'noe' || marker.source === 'stmk' ? (
-              <a href={marker.detailUrl} target="_blank" rel="noopener noreferrer">
-                Details &rarr;
-              </a>
-            ) : (
-              <a
-                href={`https://wasser.bgld.gv.at${marker.detailUrl}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Details &rarr;
-              </a>
-            )}
+            <a href={waterLevelDetailUrl(marker)} target="_blank" rel="noopener noreferrer">
+              Details &rarr;
+            </a>
           </Popup>
         </Marker>
       ))}

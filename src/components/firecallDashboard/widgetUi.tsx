@@ -5,7 +5,7 @@ import IconButton from '@mui/material/IconButton';
 import Portal from '@mui/material/Portal';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { useFormatter } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { parseTimestamp } from '../../common/time-format';
 import { useWidgetSlot } from './dashboardContext';
@@ -134,4 +134,16 @@ export function useTimeOfDay(): (timestamp?: string) => string {
       ? format.dateTime(time.toDate(), { hour: '2-digit', minute: '2-digit' })
       : '–';
   };
+}
+
+/** `350 m` or `3.2 km` in the notation of the language. */
+export function useDistance(): (meters: number) => string {
+  const t = useTranslations('firecallDashboard.nearby');
+  const format = useFormatter();
+  return (meters) =>
+    meters < 1000
+      ? t('metres', { value: Math.round(meters) })
+      : t('kilometres', {
+          value: format.number(meters / 1000, { maximumFractionDigits: 1 }),
+        });
 }

@@ -114,6 +114,37 @@ Seitenwechsel.
   Schreibrecht. Aufklappen unterbricht ein Gespräch nicht, „Anpassen" und das Verlassen der
   Seite beenden es.
 
+## Umgebung des Einsatzorts
+
+Pegelstände, Löschwasser und Verkehrsmeldungen brauchen die Position des Einsatzes und
+rechnen den Umkreis selbst ([src/common/nearby.ts](../src/common/nearby.ts)). In keiner
+Vorlage liegen sie bewusst, denn jedes Anzeigen kostet Abfragen. Man fügt sie über
+„Anpassen" hinzu oder öffnet sie unter „Weitere Bereiche".
+
+- **Pegelstände** im Umkreis von 50 km, aus derselben Abfrage wie die Kartenebene
+  (`useWaterLevels`). Der Zeitpunkt der Messung steht immer dabei. Stationen, die nur
+  Niederschlag oder Grundwasser messen, fehlen.
+- **Löschwasser** im Umkreis von 1 km, in Luftlinie mit Himmelsrichtung. Die Berechnung der
+  Förderung bleibt auf der verlinkten Seite.
+- **Verkehrsmeldungen** im Umkreis von 10 km, gemessen zum nächsten Punkt des Verlaufs und
+  nicht nur zu seinen Enden. Der Wortlaut und die Quelle stehen ungekürzt da, das verlangt
+  die Lizenz ([verkehrsmeldungen.md](verkehrsmeldungen.md)).
+
+„Nichts gefunden" steht nur dort, wenn wirklich alles geladen wurde. Ein Fehler, offline und
+fehlende Teilpakete haben einen eigenen Text, sonst läse sich ein Ausfall wie eine Entwarnung.
+
+## Nachschlagen, Live-Standorte und Bericht
+
+- **Gefahrgut-Suche:** ein Feld für UN-Nummer und Name. Treffer erscheinen erst, wenn sie zur
+  aktuellen Eingabe gehören. Während der Suche bliebe sonst der vorige Stoff stehen.
+- **Kennzeichen und Rettungskarte:** dieselben Komponenten wie auf den beiden Seiten. Das
+  Kennzeichen gibt es nur mit `kennzeichen.query` und Schreibrecht, weil jede Abfrage ins
+  Einsatztagebuch geschrieben wird. Die Rettungskarte sucht jeder, dessen Gruppe das Modul hat.
+- **Live-Standorte:** Starten und Beenden läuft über `useLiveLocationControl`, denselben Hook
+  wie der Knopf auf der Karte. Das eigene Gerät steht nicht in der Liste.
+- **Bericht und Sybos:** dasselbe PDF wie auf der Druckseite (`useFirecallReportDownload`).
+  Es liegt in der Vorlage „Nachbearbeitung".
+
 ## Neues Widget
 
 1. ID und Größen in `WIDGET_SIZES`, die erste Größe gilt beim Hinzufügen.

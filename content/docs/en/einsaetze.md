@@ -75,6 +75,11 @@ You can edit existing operations at any time to add or correct details.
 - Many things can be done right in the widget, for example **Arrived now**, the status of an incident location, a new diary entry or, for breathing apparatus teams, recording a pressure check, the retreat and the end of the deployment
 - **Gas measurement (X-am)** and **Radiation measurement (Radiacode)** connect the detector and start recording on the map. Live values are only visible on the connected device, everyone else sees the last recorded measuring points with their time
 - **AI assistant**: tap and speak, in size M you can also type
+- **Water levels**, **Firefighting water** and **Traffic reports** show what is around the incident. The operation needs a position for that
+- **Hazmat search**: type a UN number or a substance, the matches appear below
+- **License plate and rescue sheet**: search rescue sheets and, with the right permission, look up license plates. Every lookup is recorded in the operational diary
+- **Live locations**: see who is sharing their location and share your own
+- **Report and Sybos**: download the operation report as PDF and go to the Sybos transfer
 - **More sections** contains everything that is not on your dashboard
 
 To customize the dashboard:

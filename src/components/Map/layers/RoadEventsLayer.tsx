@@ -4,15 +4,16 @@ import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 import L from 'leaflet';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { CircleMarker, LayerGroup, Polyline, Popup, useMap } from 'react-leaflet';
-import { BoundingBox, RoadEventKind, RoadEventWithPath } from '../../../common/roadEvents';
+import { BoundingBox, RoadEventWithPath } from '../../../common/roadEvents';
 import { boundsContain, padBounds } from '../../../common/roadEventsBounds';
 import { eventsAtPoint } from '../../../common/roadEventsHit';
 import useOnline from '../../../hooks/useOnline';
 import { recordError } from '../../firebase/crashlytics';
 import { useLayerDataSource } from './LayerDataSource';
+import RoadEventDetails, { ROAD_EVENT_COLORS } from './RoadEventDetails';
 import useOverlayVisible from './useOverlayVisible';
 
 export const ROAD_EVENTS_LAYER_NAME = 'Verkehrsmeldungen';
@@ -23,12 +24,6 @@ const REFRESH_MS = 5 * 60 * 1000;
 const PADDING_FACTOR = 1;
 /** Trefferfläche um die Linie (halbe Linienbreite plus Spielraum für Finger). */
 const HIT_TOLERANCE_PX = 10;
-
-export const ROAD_EVENT_COLORS: Record<RoadEventKind, string> = {
-  closure: '#d32f2f',
-  restriction: '#ef6c00',
-  incident: '#b08800',
-};
 
 type Status = 'idle' | 'ready' | 'notConfigured' | 'failed';
 
@@ -100,71 +95,6 @@ function useRoadEvents(visible: boolean, online: boolean) {
   return { events, status, failedFeeds };
 }
 
-function EventDetails({ event }: { event: RoadEventWithPath }) {
-  const t = useTranslations('roadEvents');
-  const locale = useLocale();
-  const format = (value?: string) => {
-    if (!value) return undefined;
-    const date = new Date(value);
-    return Number.isNaN(date.getTime())
-      ? undefined
-      : date.toLocaleString(locale, {
-          dateStyle: 'short',
-          timeStyle: 'short',
-        });
-  };
-  const start = format(event.start);
-  const end = format(event.end);
-  const title = [event.road, event.roadName].filter(Boolean).join(' ');
-
-  return (
-    <Box>
-      <Typography variant="caption" sx={{ color: ROAD_EVENT_COLORS[event.kind], fontWeight: 700 }}>
-        {t(`kind.${event.kind}`)}
-      </Typography>
-      {title && (
-        <Typography variant="subtitle2" component="div">
-          {title}
-        </Typography>
-      )}
-      {event.direction && (
-        <Typography variant="body2" component="div">
-          {event.direction}
-        </Typography>
-      )}
-      {event.description && (
-        <Typography variant="body2" component="div" sx={{ mt: 0.5, whiteSpace: 'pre-line' }}>
-          {event.description}
-        </Typography>
-      )}
-      {(start || end) && (
-        <Typography variant="body2" component="div" sx={{ mt: 0.5 }}>
-          {start && end
-            ? t('timeRange', { start, end })
-            : start
-              ? t('since', { start })
-              : t('until', { end: end ?? '' })}
-        </Typography>
-      )}
-      {event.url && /^https:\/\//.test(event.url) && (
-        <Typography variant="body2" component="div" sx={{ mt: 0.5 }}>
-          <a href={event.url} target="_blank" rel="noopener noreferrer">
-            {t('details')}
-          </a>
-        </Typography>
-      )}
-      {event.approximate && (
-        <Typography variant="caption" component="div" sx={{ mt: 0.5, color: 'text.secondary' }}>
-          {t('approximate')}
-        </Typography>
-      )}
-      <Typography variant="caption" component="div" sx={{ mt: 0.5, color: 'text.secondary' }}>
-        {t(`source.${event.source}`)}
-      </Typography>
-    </Box>
-  );
-}
-
 /** Alle Meldungen an der angeklickten Stelle, die schwerste zuerst. */
 function EventsPopup({ selection, onClose }: { selection: Selection; onClose: () => void }) {
   return (
@@ -173,7 +103,7 @@ function EventsPopup({ selection, onClose }: { selection: Selection; onClose: ()
         {selection.events.map((event, index) => (
           <Fragment key={event.key}>
             {index > 0 && <Divider sx={{ my: 1 }} />}
-            <EventDetails event={event} />
+            <RoadEventDetails event={event} />
           </Fragment>
         ))}
       </Box>

@@ -17,19 +17,26 @@ import DriveFilesWidget from './widgets/DriveFilesWidget';
 import EquipmentWidget from './widgets/EquipmentWidget';
 import FilesWidget from './widgets/FilesWidget';
 import GasMeasurementWidget from './widgets/GasMeasurementWidget';
+import HazmatSearchWidget from './widgets/HazmatSearchWidget';
 import KostenersatzWidget from './widgets/KostenersatzWidget';
+import LiveLocationsWidget from './widgets/LiveLocationsWidget';
 import LocationsWidget from './widgets/LocationsWidget';
 import MapWidget from './widgets/MapWidget';
 import OfflineWidget from './widgets/OfflineWidget';
 import OverviewWidget from './widgets/OverviewWidget';
 import QuickLinksWidget from './widgets/QuickLinksWidget';
 import RadiationMeasurementWidget from './widgets/RadiationMeasurementWidget';
+import ReportWidget from './widgets/ReportWidget';
 import RiskObjectsWidget from './widgets/RiskObjectsWidget';
 import ScbaStagingWidget from './widgets/ScbaStagingWidget';
 import ScbaWidget from './widgets/ScbaWidget';
 import StrengthWidget from './widgets/StrengthWidget';
 import TimesWidget from './widgets/TimesWidget';
+import TrafficWidget from './widgets/TrafficWidget';
 import TripLogWidget from './widgets/TripLogWidget';
+import VehicleLookupWidget, { useVehicleLookup } from './widgets/VehicleLookupWidget';
+import WaterLevelsWidget from './widgets/WaterLevelsWidget';
+import WaterSupplyWidget from './widgets/WaterSupplyWidget';
 import WeatherWidget from './widgets/WeatherWidget';
 
 export interface WidgetDefinition {
@@ -90,6 +97,26 @@ export const WIDGETS: Record<WidgetId, WidgetDefinition> = {
     href: () => '/risikoobjekte',
   },
   aiAssistant: { titleKey: 'aiAssistant', Content: AiAssistantWidget, href: () => '/ai' },
+  waterLevels: { titleKey: 'waterLevels', Content: WaterLevelsWidget, href: section('hochwasser') },
+  waterSupply: {
+    titleKey: 'waterSupply',
+    Content: WaterSupplyWidget,
+    href: section('loeschwasserversorgung'),
+  },
+  traffic: { titleKey: 'traffic', Content: TrafficWidget },
+  hazmatSearch: {
+    titleKey: 'hazmatSearch',
+    Content: HazmatSearchWidget,
+    href: section('schadstoff/datenbank'),
+  },
+  // Two pages, the widget links to the one in use.
+  vehicleLookup: { titleKey: 'vehicleLookup', Content: VehicleLookupWidget },
+  liveLocations: {
+    titleKey: 'liveLocations',
+    Content: LiveLocationsWidget,
+    href: (firecallId) => `/einsatz/${firecallId}`,
+  },
+  report: { titleKey: 'report', Content: ReportWidget, href: section('print') },
 };
 
 /**
@@ -107,6 +134,9 @@ export function useWidgetAvailability(
   const hazmat = useFirecallFeature('schadstoff');
   const riskObjects = useFirecallFeature('risikoobjekte');
   const ai = useFirecallFeature('ki');
+  const floods = useFirecallFeature('hochwasser');
+  const waterSupply = useFirecallFeature('loeschwasser');
+  const vehicleLookup = useVehicleLookup();
   const canWrite = useFirecallWriteAccess();
   // The rules only let it be read with the permission in the firecall's group.
   const canKostenersatz = useCan(firecall.group, 'kostenersatz.use');
@@ -114,11 +144,12 @@ export function useWidgetAvailability(
   const { trupps } = useAtemschutzEinsatzdaten(scba ? undefined : firecall.id);
 
   const hasGroup = !!firecall.group;
+  const hasPosition = typeof firecall.lat === 'number' && typeof firecall.lng === 'number';
   const conditions: Partial<Record<WidgetId, boolean>> = {
     alarm: hasGroup && firecallAlarmIds(firecall).length > 0,
     scba: scba || trupps.aktuell.length > 0,
     scbaStaging: scba,
-    weather: typeof firecall.lat === 'number' && typeof firecall.lng === 'number',
+    weather: hasPosition,
     businessLog,
     equipment: hasGroup && equipment,
     tripLog: hasGroup && tripLog,
@@ -130,6 +161,11 @@ export function useWidgetAvailability(
     riskObjects,
     // It creates and changes elements.
     aiAssistant: ai && canWrite,
+    waterLevels: hasPosition && floods,
+    waterSupply: hasPosition && waterSupply,
+    traffic: hasPosition,
+    hazmatSearch: hazmat,
+    vehicleLookup: vehicleLookup.licensePlate || vehicleLookup.rescueSheets,
   };
   return (id) => conditions[id] ?? true;
 }

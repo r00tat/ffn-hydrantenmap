@@ -1,5 +1,6 @@
 'use client';
 
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardActions from '@mui/material/CardActions';
@@ -8,7 +9,8 @@ import CircularProgress from '@mui/material/CircularProgress';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
+import { openEricards } from '../../common/ericards';
 import useHazmatDb from '../../hooks/useHazmatDb';
 import GeraeteSchadstoffLink from '../Geraete/einsatz/GeraeteSchadstoffLink';
 
@@ -16,31 +18,7 @@ export default function Schadstoffdatenbank() {
   const t = useTranslations('hazmatDb');
   const [unNumber, setUnNumber] = useState('');
   const [materialName, setMaterialName] = useState('');
-  const [hazmatRecords, isInProgress] = useHazmatDb(unNumber, materialName);
-
-  const openEricards = useCallback((num: string, nam: string) => {
-    let form = document.createElement('form');
-    form.method = 'POST';
-    form.action = 'https://www.ericards.net/psp/ericards.psp_search_result';
-    form.target = '_blank';
-
-    const fields = {
-      unnumber: num,
-      substance: nam,
-      operators: 'OR',
-    };
-
-    Object.entries(fields).forEach(([key, value]) => {
-      const element = document.createElement('input');
-      element.name = key;
-      element.value = value;
-      form.appendChild(element);
-    });
-
-    document.body.appendChild(form);
-    form.submit();
-    form.parentNode?.removeChild(form);
-  }, []);
+  const [hazmatRecords, searchState] = useHazmatDb(unNumber, materialName);
 
   return (
     <>
@@ -74,7 +52,8 @@ export default function Schadstoffdatenbank() {
         }}
         value={materialName}
       />
-      {isInProgress && <CircularProgress />}
+      {searchState === 'searching' && <CircularProgress />}
+      {searchState === 'failed' && <Alert severity="error">{t('failed')}</Alert>}
       <Button
         variant="contained"
         color="primary"

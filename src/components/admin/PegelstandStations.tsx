@@ -30,7 +30,7 @@ import DownloadIcon from '@mui/icons-material/Download';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 import UploadIcon from '@mui/icons-material/Upload';
 import useFirebaseCollection from '../../hooks/useFirebaseCollection';
-import { PegelstandStation } from '../Map/layers/PegelstandLayer';
+import type { PegelstandStation } from '../../hooks/useWaterLevels';
 import {
   fetchOgcStations,
   importAllStations,

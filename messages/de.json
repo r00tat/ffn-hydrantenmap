@@ -1248,7 +1248,14 @@
       "gasMeasurement": "Gasmessung (X-am)",
       "radiationMeasurement": "Strahlenmessung (Radiacode)",
       "riskObjects": "Risikoobjekte",
-      "aiAssistant": "KI-Assistent"
+      "aiAssistant": "KI-Assistent",
+      "waterLevels": "Pegelstände",
+      "waterSupply": "Löschwasser",
+      "traffic": "Verkehrsmeldungen",
+      "hazmatSearch": "Gefahrgut-Suche",
+      "vehicleLookup": "Kennzeichen und Rettungskarte",
+      "liveLocations": "Live-Standorte",
+      "report": "Bericht und Sybos"
     },
     "times": {
       "hours": "{duration} h",
@@ -1338,6 +1345,64 @@
     },
     "aiAssistant": {
       "hint": "Antippen und sprechen: fragen, eintragen, zeichnen"
+    },
+    "nearby": {
+      "loading": "Wird geladen …",
+      "metres": "{value} m",
+      "kilometres": "{value} km"
+    },
+    "waterLevels": {
+      "none": "Kein Pegel im Umkreis von {radius} km",
+      "failed": "Pegelstände konnten nicht geladen werden.",
+      "asOf": "Stand {time}",
+      "discharge": "{value} m³/s",
+      "source": "Quellen: Wasserportal Burgenland, Land Niederösterreich, Land Steiermark"
+    },
+    "waterSupply": {
+      "none": "Keine Entnahmestelle im Umkreis von {radius} km",
+      "failed": "Entnahmestellen konnten nicht geladen werden.",
+      "kinds": {
+        "hydrant": "Hydrant",
+        "saugstelle": "Saugstelle",
+        "loeschteich": "Löschteich"
+      },
+      "dimension": "DN {value}",
+      "pressure": "{value} bar statisch",
+      "flow": "{value} l/min",
+      "volume": "{value} m³",
+      "beeline": "Entfernungen in Luftlinie"
+    },
+    "traffic": {
+      "none": "Keine Meldungen im Umkreis von {radius} km",
+      "summary": "{count, plural, one {Meldung} other {Meldungen}} im Umkreis von {radius} km",
+      "closures": "{count, plural, one {# Sperre} other {# Sperren}}",
+      "distance": "{distance} vom Einsatzort"
+    },
+    "hazmatSearch": {
+      "label": "UN-Nummer oder Stoffname",
+      "none": "Kein Stoff gefunden",
+      "resistance": "Schutzanzug: Klasse {value}",
+      "resistanceTime": "Resistenz {value}",
+      "damage": "Beschädigung {value}",
+      "ericards": "{name} in den Ericards öffnen"
+    },
+    "vehicleLookup": {
+      "licensePlate": "Kennzeichen",
+      "rescueSheet": "Rettungskarte",
+      "openPage": "Seite öffnen"
+    },
+    "liveLocations": {
+      "others": "{count, plural, one {Gerät teilt} other {Geräte teilen}} den Standort",
+      "none": "Niemand sonst teilt gerade den Standort",
+      "share": "Standort teilen",
+      "stop": "Teilen beenden",
+      "waiting": "Position wird ermittelt …",
+      "sharing": "Dein Standort wird geteilt"
+    },
+    "report": {
+      "sybos": "Sybos-Übertrag",
+      "print": "Druckansicht",
+      "hint": "Das PDF enthält Einsatzdaten, Karte, Einsatzmittel, Tagebuch und Geschäftsbuch."
     }
   },
   "crew": {
@@ -2430,7 +2495,8 @@
     "resistanceClass": "Resistenzgrad: Klasse {value}",
     "resistanceTime": "Zeitliche Resistenz: {value}",
     "damage": "Beschädigung: {value}",
-    "ericards": "Ericards"
+    "ericards": "Ericards",
+    "failed": "Die Suche ist fehlgeschlagen. Bitte versuche es noch einmal."
   },
   "schadstoff": {
     "title": "Strahlenschutz Berechnungen",

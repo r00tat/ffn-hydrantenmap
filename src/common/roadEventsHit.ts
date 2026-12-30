@@ -5,7 +5,7 @@ export interface ScreenPoint {
   y: number;
 }
 
-function distanceToSegment(p: ScreenPoint, a: ScreenPoint, b: ScreenPoint) {
+export function distanceToSegment(p: ScreenPoint, a: ScreenPoint, b: ScreenPoint) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const lengthSq = dx * dx + dy * dy;

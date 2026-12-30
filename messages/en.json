@@ -1248,7 +1248,14 @@
       "gasMeasurement": "Gas measurement (X-am)",
       "radiationMeasurement": "Radiation measurement (Radiacode)",
       "riskObjects": "Risk objects",
-      "aiAssistant": "AI assistant"
+      "aiAssistant": "AI assistant",
+      "waterLevels": "Water levels",
+      "waterSupply": "Firefighting water",
+      "traffic": "Traffic reports",
+      "hazmatSearch": "Hazmat search",
+      "vehicleLookup": "License plate and rescue sheet",
+      "liveLocations": "Live locations",
+      "report": "Report and Sybos"
     },
     "times": {
       "hours": "{duration} h",
@@ -1338,6 +1345,64 @@
     },
     "aiAssistant": {
       "hint": "Tap and speak: ask, record, draw"
+    },
+    "nearby": {
+      "loading": "Loading …",
+      "metres": "{value} m",
+      "kilometres": "{value} km"
+    },
+    "waterLevels": {
+      "none": "No gauge within {radius} km",
+      "failed": "Water levels could not be loaded.",
+      "asOf": "as of {time}",
+      "discharge": "{value} m³/s",
+      "source": "Sources: Wasserportal Burgenland, Land Niederösterreich, Land Steiermark"
+    },
+    "waterSupply": {
+      "none": "No water source within {radius} km",
+      "failed": "Water sources could not be loaded.",
+      "kinds": {
+        "hydrant": "Hydrant",
+        "saugstelle": "Suction point",
+        "loeschteich": "Fire pond"
+      },
+      "dimension": "DN {value}",
+      "pressure": "{value} bar static",
+      "flow": "{value} l/min",
+      "volume": "{value} m³",
+      "beeline": "Distances as the crow flies"
+    },
+    "traffic": {
+      "none": "No reports within {radius} km",
+      "summary": "{count, plural, one {report} other {reports}} within {radius} km",
+      "closures": "{count, plural, one {# closure} other {# closures}}",
+      "distance": "{distance} from the incident"
+    },
+    "hazmatSearch": {
+      "label": "UN number or substance",
+      "none": "No substance found",
+      "resistance": "Protective suit: class {value}",
+      "resistanceTime": "Resistance {value}",
+      "damage": "Damage {value}",
+      "ericards": "Open {name} in the ERICards"
+    },
+    "vehicleLookup": {
+      "licensePlate": "License plate",
+      "rescueSheet": "Rescue sheet",
+      "openPage": "Open page"
+    },
+    "liveLocations": {
+      "others": "{count, plural, one {device shares} other {devices share}} the location",
+      "none": "Nobody else is sharing a location",
+      "share": "Share location",
+      "stop": "Stop sharing",
+      "waiting": "Getting position …",
+      "sharing": "Your location is shared"
+    },
+    "report": {
+      "sybos": "Sybos transfer",
+      "print": "Print view",
+      "hint": "The PDF contains the operation data, map, resources, diary and business log."
     }
   },
   "crew": {
@@ -2430,7 +2495,8 @@
     "resistanceClass": "Resistance class: {value}",
     "resistanceTime": "Resistance time: {value}",
     "damage": "Damage: {value}",
-    "ericards": "Ericards"
+    "ericards": "Ericards",
+    "failed": "The search failed. Please try again."
   },
   "schadstoff": {
     "title": "Radiation protection calculations",
