@@ -1,13 +1,15 @@
 import simplify from 'simplify-js';
 import type { BlockStore } from './blockStore';
 import {
+  cellRanges,
   chainSegments,
   contourThresholds,
+  drawableEquidistance,
   marchingSquares,
   type ContourPoint,
 } from './contour';
 import { laeaToWgs84 } from './projection';
-import { buildMosaic, chooseContourLevel, laeaHull } from './terrainMosaic';
+import { buildBestMosaic, laeaHull } from './terrainMosaic';
 import type {
   ContourLine,
   ContourResult,
@@ -35,17 +37,14 @@ export async function terrainContours(
   if (!index) return { lines: [] };
 
   const hull = laeaHull(bounds);
-  const level = chooseContourLevel(index, hull);
-  if (!level) return { lines: [] };
+  const mosaic = await buildBestMosaic(store, index, hull);
+  if (!mosaic) return { lines: [] };
 
   const found: ContourResult = {
     lines: [],
-    level: level.id,
-    resolutionM: level.resolutionM,
+    level: mosaic.source.id,
+    resolutionM: mosaic.source.resolutionM,
   };
-
-  const mosaic = await buildMosaic(store, level, hull);
-  if (!mosaic) return found;
 
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
@@ -57,23 +56,26 @@ export async function terrainContours(
   if (!Number.isFinite(min) || !Number.isFinite(max)) return found;
   found.minM = min;
   found.maxM = max;
+  const effectiveM = drawableEquidistance(min, max, equidistanceM);
+  found.equidistanceM = effectiveM;
 
   const heights = (row: number, col: number): number | undefined => {
     const value = mosaic.values[row * mosaic.cols + col];
     return Number.isNaN(value) ? undefined : value;
   };
 
-  const res = level.resolutionM;
+  const res = mosaic.level.resolutionM;
   const toLatLng = (point: ContourPoint) =>
     laeaToWgs84({
       e: (mosaic.colMin + point.col) * res,
       n: (mosaic.rowMax - point.row) * res,
     });
 
+  const ranges = cellRanges(heights, mosaic.cols, mosaic.rows);
   const lines: ContourLine[] = found.lines;
-  for (const threshold of contourThresholds(min, max, equidistanceM)) {
+  for (const threshold of contourThresholds(min, max, effectiveM)) {
     const chains = chainSegments(
-      marchingSquares(heights, mosaic.cols, mosaic.rows, threshold)
+      marchingSquares(heights, mosaic.cols, mosaic.rows, threshold, ranges)
     );
     for (const chain of chains) {
       // Ausgedünnt wird in Gitterzellen, vor der Projektion: dort ist die

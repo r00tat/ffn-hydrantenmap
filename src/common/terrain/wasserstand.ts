@@ -3,6 +3,7 @@ import type { LatLngPosition } from '../geo';
 import { decodePolyline, encodePolyline } from '../polylineCodec';
 import type { FloodBand } from './floodBands';
 import type { TerrainLevelId } from './terrainIndexTypes';
+import type { FloodSummary } from './terrainTypes';
 
 /**
  * Die Regeln des Wasserstands-Szenarios am Element — ohne React und Leaflet,
@@ -191,3 +192,17 @@ export function wasserstandFlaeche(item: Wasserstand): LatLngPosition[][] {
   const band = parseWasserBaender(item).find((entry) => entry.tiefeM === 0);
   return band?.ringe ?? [];
 }
+
+/**
+ * Whether the detail run would make the result worse than the overview run.
+ *
+ * The detail level does not exist everywhere the overview does. Where it is
+ * missing, the detail run floods nothing at all; where it ends inside the area,
+ * it cuts the water off along a straight tile edge — finer, but wrong.
+ */
+export const detailRunCutsOff = (
+  coarseEdgeBlocks: number,
+  detail: Pick<FloodSummary, 'edgeBlocks' | 'reason'>
+): boolean =>
+  detail.reason === 'seedOutside' ||
+  (detail.edgeBlocks > 0 && coarseEdgeBlocks === 0);

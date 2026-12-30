@@ -78,6 +78,8 @@ export function readEquidistanceChoice(): EquidistanceChoice {
  * fünfte Linie trifft und sich noch als glatte Zahl beschriften lässt.
  */
 export function indexInterval(equidistanceM: number): number {
+  if (equidistanceM >= 50) return 250;
+  if (equidistanceM >= 20) return 100;
   if (equidistanceM >= 10) return 50;
   if (equidistanceM >= 5) return 25;
   if (equidistanceM >= 2) return 10;

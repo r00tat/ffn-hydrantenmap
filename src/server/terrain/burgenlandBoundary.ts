@@ -1,17 +1,14 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  blocksForBounds,
-  type BlockRef,
-  type LaeaBounds,
-} from '../../common/terrain/grid';
 import { wgs84ToLaea } from '../../common/terrain/projection';
 
 /**
- * Die Landesgrenze, an der das Höhenmodell abgeschnitten wird.
+ * Die Landesgrenze des Burgenlands für die Blockauswahl.
  *
  * Ohne Verschneidung wäre das Ergebnis fast dreimal so groß: die Bounding-Box
- * des Burgenlands umfasst 10.850 km², das Land selbst 3.965 km².
+ * des Burgenlands umfasst 10.850 km², das Land selbst 3.965 km². Welche Blöcke
+ * die Flächen berühren, rechnet `blockCoverage.ts`; die übrigen Bundesländer
+ * stehen in `stateBoundaries.ts`.
  *
  * Quelle sind die Gemeindepolygone des ArcGIS-Servers des Landes — derselbe
  * Dienst, aus dem die Karte schon ihre WMS-Layer bezieht. Das erspart den
@@ -114,106 +111,4 @@ export async function burgenlandGemeinden(
     await writeFile(file, JSON.stringify(gemeinden));
     return gemeinden;
   }
-}
-
-/** Bounding-Box aller Gemeinden, auf die Blockgröße erweitert. */
-export function gemeindenBounds(
-  gemeinden: Gemeinde[],
-  blockSizeM: number
-): LaeaBounds {
-  let eMin = Number.POSITIVE_INFINITY;
-  let eMax = Number.NEGATIVE_INFINITY;
-  let nMin = Number.POSITIVE_INFINITY;
-  let nMax = Number.NEGATIVE_INFINITY;
-
-  for (const gemeinde of gemeinden) {
-    for (const ring of gemeinde.rings) {
-      for (const { e, n } of ring) {
-        if (e < eMin) eMin = e;
-        if (e > eMax) eMax = e;
-        if (n < nMin) nMin = n;
-        if (n > nMax) nMax = n;
-      }
-    }
-  }
-
-  const floor = (value: number) => Math.floor(value / blockSizeM) * blockSizeM;
-  const ceil = (value: number) => Math.ceil(value / blockSizeM) * blockSizeM;
-  return {
-    eMin: floor(eMin),
-    eMax: ceil(eMax),
-    nMin: floor(nMin),
-    nMax: ceil(nMax),
-  };
-}
-
-const pointInRing = (
-  point: { e: number; n: number },
-  ring: { e: number; n: number }[]
-): boolean => {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
-    const a = ring[i];
-    const b = ring[j];
-    if (
-      a.n > point.n !== b.n > point.n &&
-      point.e < ((b.e - a.e) * (point.n - a.n)) / (b.n - a.n) + a.e
-    ) {
-      inside = !inside;
-    }
-  }
-  return inside;
-};
-
-const segmentCrossesBlock = (
-  a: { e: number; n: number },
-  b: { e: number; n: number },
-  block: BlockRef
-): boolean => {
-  // Grobe, aber ausreichende Prüfung: berührt die Bounding-Box des Segments den
-  // Block, und liegt einer der Endpunkte darin oder die Box überlappt? Ein
-  // Block zu viel kostet 310 KB, ein Block zu wenig ein Loch in der Karte.
-  const eMin = Math.min(a.e, b.e);
-  const eMax = Math.max(a.e, b.e);
-  const nMin = Math.min(a.n, b.n);
-  const nMax = Math.max(a.n, b.n);
-  return (
-    eMax >= block.e &&
-    eMin <= block.e + block.sizeM &&
-    nMax >= block.n &&
-    nMin <= block.n + block.sizeM
-  );
-};
-
-/**
- * Alle Blöcke, die das Burgenland berühren.
- *
- * Geprüft werden Mittelpunkt und Ecken auf Lage im Polygon sowie die Segmente
- * auf Überlappung mit dem Block. **Bei Zweifel wird der Block aufgenommen** —
- * ein Block zu viel kostet 310 KB Speicher, ein Block zu wenig eine Lücke im
- * Höhenmodell, die im Einsatz auffällt.
- */
-export function burgenlandBlocks(
-  level: { blockSizeM: number; bounds: LaeaBounds },
-  gemeinden: Gemeinde[]
-): BlockRef[] {
-  const candidates = blocksForBounds(level.bounds, level.blockSizeM);
-  const rings = gemeinden.flatMap((gemeinde) => gemeinde.rings);
-
-  return candidates.filter((block) => {
-    const probes = [
-      { e: block.e + block.sizeM / 2, n: block.n + block.sizeM / 2 },
-      { e: block.e, n: block.n },
-      { e: block.e + block.sizeM, n: block.n },
-      { e: block.e, n: block.n + block.sizeM },
-      { e: block.e + block.sizeM, n: block.n + block.sizeM },
-    ];
-    for (const ring of rings) {
-      if (probes.some((probe) => pointInRing(probe, ring))) return true;
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
-        if (segmentCrossesBlock(ring[i], ring[j], block)) return true;
-      }
-    }
-    return false;
-  });
 }

@@ -47,11 +47,10 @@ function firebaseAuthUpstream() {
  * Tippfehler die Direktive nicht aufweicht (etwa ein `*`).
  */
 const DEFAULT_MONITOR_FRAME_ANCESTORS = [
-  'https://dashboard.blaulichtsms.net',
-  // Dashboard v4 runs on v4.dashboard.prod.blaulichtsms.net. The wildcard keeps
-  // the monitors alive when BlaulichtSMS moves on to the next version.
-  'https://dashboard.prod.blaulichtsms.net',
-  'https://*.dashboard.prod.blaulichtsms.net',
+  // The whole domain instead of single hosts: in December 2026 the dashboard
+  // moved to v4.dashboard.prod.blaulichtsms.net and every monitor went dark.
+  // The wildcard covers any number of subdomain levels.
+  'https://*.blaulichtsms.net',
 ];
 
 function monitorFrameAncestors() {

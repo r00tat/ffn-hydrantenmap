@@ -1,4 +1,5 @@
 import type { LatLngPosition } from '../geo';
+import type { OfflineRegion } from './offlineRegions';
 import type { TerrainLevelId } from './terrainIndexTypes';
 import type {
   ContourResult,
@@ -80,6 +81,8 @@ export interface TerrainClient {
   ): Promise<{ loaded: number; failed: number }>;
   /** Die Namen aller vorhandenen Blöcke einer Stufe. */
   blocks(levelId: TerrainLevelId): Promise<string[]>;
+  /** Regions for the offline package; empty with an index that has none. */
+  regions(): Promise<OfflineRegion[]>;
   flood(
     seed: LatLngPosition,
     heightM: number,
@@ -234,6 +237,7 @@ export function createTerrainClient(
         lines: response.lines,
         level: response.level,
         resolutionM: response.resolutionM,
+        equidistanceM: response.equidistanceM,
         minM: response.minM,
         maxM: response.maxM,
       };
@@ -267,6 +271,12 @@ export function createTerrainClient(
       );
       if (!response.ok || response.op !== 'blocks') throw unexpected(response);
       return response.blockIds;
+    },
+
+    async regions() {
+      const response = await send({ op: 'regions' }, REQUEST_TIMEOUT_MS);
+      if (!response.ok || response.op !== 'regions') throw unexpected(response);
+      return response.regions;
     },
 
     flood(seed, heightM, levelId, options) {

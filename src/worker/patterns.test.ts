@@ -249,6 +249,21 @@ describe('cachePatterns', () => {
       expect(cacheNameOf(rule!)).toBe('terrain');
     });
 
+    it('keeps the offline package out of reach of the detail tiles', () => {
+      const overview = ownRuleFor(
+        storageUrl('terrain/v1/overview-2/CRS3035RES10000mN2780000E4830000.png')
+      );
+      expect(overview?.handler).toBeInstanceOf(CacheFirst);
+      expect(cacheNameOf(overview!)).toBe('terrain-overview');
+    });
+
+    it('still finds a package downloaded before overview-2', () => {
+      const old = ownRuleFor(
+        storageUrl('terrain/v1/overview/CRS3035RES10000mN2780000E4830000.png')
+      );
+      expect(cacheNameOf(old!)).toBe('terrain');
+    });
+
     it('hält Kacheln 30 Tage', () => {
       const rule = ownRuleFor(tile);
       const [plugin] = (

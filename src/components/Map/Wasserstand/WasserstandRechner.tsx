@@ -278,6 +278,11 @@ export default function WasserstandRechner({
           </Box>
         )}
 
+        {lauf.state.detailUnavailable && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            {t('detailUnavailable')}
+          </Alert>
+        )}
         {lauf.state.phase === 'aborted' && (
           <Alert severity="info" sx={{ mt: 2 }}>
             {lauf.state.error === 'changed' ? t('outdated') : t('aborted')}

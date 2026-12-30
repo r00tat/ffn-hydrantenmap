@@ -1,9 +1,10 @@
-import { adriaOffsetLookup } from '../common/terrain/adriaOffset';
+import { terrainAdriaLookup } from '../common/terrain/adriaOffset';
 import { availableBlocks } from '../common/terrain/availability';
 import { BlockStore } from '../common/terrain/blockStore';
 import { floodBands } from '../common/terrain/floodBands';
 import { FloodAborted, floodFill } from '../common/terrain/floodFill';
 import { blockId } from '../common/terrain/grid';
+import { terrainRegions } from '../common/terrain/offlineRegions';
 import { terrainLevel } from '../common/terrain/terrainIndexTypes';
 import { terrainContours } from '../common/terrain/terrainContours';
 import { terrainMesh } from '../common/terrain/terrainMesh';
@@ -89,6 +90,16 @@ async function handle(request: TerrainRequest): Promise<void> {
       });
       return;
     }
+    case 'regions': {
+      const index = await store.index();
+      post({
+        id: request.id,
+        ok: true,
+        op: 'regions',
+        regions: index ? terrainRegions(index) : [],
+      });
+      return;
+    }
     case 'floodAbort':
       aborted.add(request.target);
       post({ id: request.id, ok: true, op: 'floodAbort' });
@@ -104,7 +115,7 @@ async function handle(request: TerrainRequest): Promise<void> {
         });
         return;
       }
-      const lookup = adriaOffsetLookup(index.adriaOffset);
+      const lookup = terrainAdriaLookup(index);
       post({
         id: request.id,
         ok: true,

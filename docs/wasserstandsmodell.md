@@ -325,6 +325,12 @@ in Sekunden. Bleibt die Fläche unter `AUTO_DETAIL_MAX_M2` (15 km²), läuft Lau
 selbst hinterher. Darüber bleibt er ein Knopf, dessen Aufschrift die Kacheln und die
 Datenmenge nennt — am Netzrand entscheidet das der Mensch, nicht das Programm.
 
+**Der Feinlauf ersetzt die Übersicht nur, wenn die Detailstufe die Fläche trägt.** In den
+Nachbarländern gibt es sie nicht überall. Fehlt sie am Saatpunkt, flutet Lauf 2 nichts; endet sie
+innerhalb der Fläche, schneidet er das Wasser entlang einer geraden Kachelkante ab. In beiden
+Fällen bleibt das Ergebnis der Übersicht stehen (`detailRunCutsOff`), und das Panel sagt es dazu.
+Endet auch die Übersicht dort, gilt weiter der Feinlauf.
+
 Der Regler rechnet **nicht** live. Jeder Lauf lädt Kacheln, und ein Regler, der beim Ziehen
 Megabyte zieht, ist im Hochwasserfall das Falsche. Gerechnet wird auf „Berechnen".
 

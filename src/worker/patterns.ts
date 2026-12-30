@@ -213,7 +213,7 @@ export const cachePatterns: RuntimeCaching[] = [
   //
   // Eigener `ExpirationPlugin` statt `oneDayCachePlugin`: 64 Einträge und ein
   // Tag sind für Höhenkacheln unbrauchbar. 512 Einträge fassen die
-  // landesweite Übersichtsstufe plus einen Arbeitsvorrat an Detailblöcken.
+  // alte Übersichtsstufe plus einen Arbeitsvorrat an Detailblöcken.
   //
   // Funktions-Matcher und kein Regex: geprüft werden Host und Pfad getrennt.
   //
@@ -234,6 +234,31 @@ export const cachePatterns: RuntimeCaching[] = [
       plugins: [
         new ExpirationPlugin({
           maxEntries: 4,
+          maxAgeSeconds: 60 * 60 * 24 * 30,
+          purgeOnQuotaError: true,
+        }),
+      ],
+    }),
+  },
+
+  // The overview level from `overview-2/` on, in a cache of its own: it is the
+  // offline package, up to 479 tiles with the neighbouring states. In the
+  // shared cache below, browsing the detail level would push it out tile by
+  // tile, and nobody would notice before the next operation without network.
+  //
+  // The old directory `overview/` stays below on purpose: it is what devices
+  // hold today, and CacheFirst only looks into its own cache.
+  {
+    matcher: ({ url }) =>
+      url.hostname === 'firebasestorage.googleapis.com' &&
+      url.pathname.includes('/o/terrain%2F') &&
+      url.pathname.includes('%2Foverview-') &&
+      url.pathname.endsWith('.png'),
+    handler: new CacheFirst({
+      cacheName: 'terrain-overview',
+      plugins: [
+        new ExpirationPlugin({
+          maxEntries: 640,
           maxAgeSeconds: 60 * 60 * 24 * 30,
           purgeOnQuotaError: true,
         }),

@@ -123,11 +123,12 @@ gegen einen Claim, der nicht mehr gilt.
 ## Einbetten: `frame-ancestors`
 
 Alle Seiten senden `X-Frame-Options: DENY`, außer `/monitor/*`: Dort steht
-`Content-Security-Policy: frame-ancestors 'self'` mit den Adressen des
-BlaulichtSMS-Dashboards: `https://dashboard.blaulichtsms.net` (alt),
-`https://dashboard.prod.blaulichtsms.net` und
-`https://*.dashboard.prod.blaulichtsms.net` (Dashboard v4 und folgende)
-([next.config.js](../next.config.js)). Nur die CSP kann eine fremde Origin
+`Content-Security-Policy: frame-ancestors 'self' https://*.blaulichtsms.net`
+([next.config.js](../next.config.js)). Bewusst die ganze Domain von BlaulichtSMS
+und nicht einzelne Adressen, damit ein Umzug des Dashboards innerhalb der Domain
+die Monitore nicht mehr abschaltet; der Platzhalter gilt für beliebig viele
+Ebenen. Ganz offen (`*`) bleibt es nicht: Sonst könnte jede fremde Seite einen
+Monitor einbetten, deren Betreiber den Link kennt. Nur die CSP kann eine fremde Origin
 erlauben. Eine andere Liste kommt über `MONITOR_FRAME_ANCESTORS` (durch Leerzeichen
 oder Kommas getrennt, nur `https://`-Origins); `headers()` wird **beim Build** ausgewertet,
 die Variable muss also zum Build gesetzt sein.

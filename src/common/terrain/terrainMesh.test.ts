@@ -8,10 +8,9 @@ import {
   mercatorY,
   meshGridSize,
   meshIndices,
-  sampleMosaic,
   terrainMesh,
 } from './terrainMesh';
-import type { Mosaic } from './terrainMosaic';
+import { sampleMosaic, type Mosaic } from './terrainMosaic';
 import { harnessOrigin, terrainHarness } from './terrainTestHarness';
 import { laeaToWgs84 } from './projection';
 

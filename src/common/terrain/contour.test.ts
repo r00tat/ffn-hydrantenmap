@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cellRanges,
   chainSegments,
   contourThresholds,
+  drawableEquidistance,
   marchingSquares,
   MAX_THRESHOLDS,
   type HeightGrid,
@@ -38,6 +40,46 @@ describe('contourThresholds', () => {
   it('gibt für eine unbrauchbare Äquidistanz nichts', () => {
     expect(contourThresholds(100, 200, 0)).toEqual([]);
     expect(contourThresholds(100, 200, -1)).toEqual([]);
+  });
+});
+
+describe('drawableEquidistance', () => {
+  it('keeps the requested interval in ordinary terrain', () => {
+    expect(drawableEquidistance(115, 280, 1)).toBe(1);
+    expect(drawableEquidistance(115, 160, 0.5)).toBe(0.5);
+  });
+
+  it('takes the next coarser interval that covers the whole relief', () => {
+    // Hochtor: 1,100 m of relief in one screen.
+    expect(drawableEquidistance(1278, 2369, 1)).toBe(10);
+    expect(drawableEquidistance(1278, 2369, 5)).toBe(10);
+    expect(drawableEquidistance(1533, 2369, 0.5)).toBe(5);
+  });
+
+  it('never leaves the upper slope without lines', () => {
+    const interval = drawableEquidistance(500, 3000, 0.5);
+    const thresholds = contourThresholds(500, 3000, interval);
+    expect(thresholds.at(-1)).toBeGreaterThan(3000 - interval);
+  });
+
+  it('leaves an unusable interval alone', () => {
+    expect(drawableEquidistance(100, 200, 0)).toBe(0);
+  });
+});
+
+describe('marchingSquares with cell ranges', () => {
+  it('finds the same segments in the same order', () => {
+    // Waves with a hole, larger than several range tiles.
+    const waves: HeightGrid = (row, col) =>
+      row > 20 && row < 24 && col > 30 && col < 35
+        ? undefined
+        : 10 * Math.sin(row / 9) + 8 * Math.cos(col / 7);
+    const ranges = cellRanges(waves, 90, 70);
+    for (const threshold of [-15, -4, 0, 3.5, 12, 40]) {
+      expect(marchingSquares(waves, 90, 70, threshold, ranges)).toEqual(
+        marchingSquares(waves, 90, 70, threshold)
+      );
+    }
   });
 });
 

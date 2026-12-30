@@ -1,12 +1,7 @@
 import type { LatLngPosition } from '../geo';
 import type { BlockStore } from './blockStore';
 import { wgs84ToLaea } from './projection';
-import {
-  buildMosaic,
-  chooseContourLevel,
-  laeaHull,
-  type Mosaic,
-} from './terrainMosaic';
+import { buildBestMosaic, laeaHull, sampleMosaic } from './terrainMosaic';
 import type { TerrainBoundsLatLng, TerrainMesh } from './terrainTypes';
 
 /**
@@ -75,44 +70,6 @@ export function meshGridSize(
 }
 
 /**
- * Bilineare Höhe an einem LAEA-Punkt.
- *
- * Fehlt einer der vier Nachbarn, ist das Ergebnis `NaN`. Aus drei Werten
- * interpoliert wäre es eine erfundene Höhe, und die ist von einer echten nicht
- * zu unterscheiden.
- */
-export function sampleMosaic(mosaic: Mosaic, e: number, n: number): number {
-  const res = mosaic.level.resolutionM;
-  const fcol = e / res - mosaic.colMin;
-  const frow = mosaic.rowMax - n / res;
-  const c0 = Math.floor(fcol);
-  const r0 = Math.floor(frow);
-  if (c0 < 0 || r0 < 0 || c0 + 1 >= mosaic.cols || r0 + 1 >= mosaic.rows) {
-    return Number.NaN;
-  }
-  const tc = fcol - c0;
-  const tr = frow - r0;
-  const v00 = mosaic.values[r0 * mosaic.cols + c0];
-  const v01 = mosaic.values[r0 * mosaic.cols + c0 + 1];
-  const v10 = mosaic.values[(r0 + 1) * mosaic.cols + c0];
-  const v11 = mosaic.values[(r0 + 1) * mosaic.cols + c0 + 1];
-  if (
-    Number.isNaN(v00) ||
-    Number.isNaN(v01) ||
-    Number.isNaN(v10) ||
-    Number.isNaN(v11)
-  ) {
-    return Number.NaN;
-  }
-  return (
-    v00 * (1 - tc) * (1 - tr) +
-    v01 * tc * (1 - tr) +
-    v10 * (1 - tc) * tr +
-    v11 * tc * tr
-  );
-}
-
-/**
  * Dreiecksindizes über das Gitter.
  *
  * Ein Dreieck mit einem Eckpunkt ohne Höhe entfällt ganz. Auf 0 m gesetzt wäre
@@ -151,10 +108,7 @@ export async function terrainMesh(
   if (!index) return undefined;
 
   const hull = laeaHull(bounds);
-  const level = chooseContourLevel(index, hull);
-  if (!level) return undefined;
-
-  const mosaic = await buildMosaic(store, level, hull);
+  const mosaic = await buildBestMosaic(store, index, hull);
   if (!mosaic) return undefined;
 
   const xMin = mercatorX(bounds.west);
@@ -221,8 +175,8 @@ export async function terrainMesh(
     depthM: (yMax - yMin) * scale,
     minM,
     maxM,
-    level: level.id,
-    resolutionM: level.resolutionM,
+    level: mosaic.source.id,
+    resolutionM: mosaic.source.resolutionM,
     center: [centerLat, centerLng] as LatLngPosition,
     merc: { xMin, xMax, yMin, yMax },
   };

@@ -3,38 +3,11 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { BEV_TILE_PX } from '../../common/terrain/grid';
 import { readBigTiffInfo, type BigTiffInfo, type FetchRange } from './bigtiff';
-import { buildBlock, decimate, memoTileReader } from './blockBuilder';
-
-describe('decimate', () => {
-  it('mittelt über die Gruppe', () => {
-    expect(Array.from(decimate(Float32Array.from([1, 2, 3, 4]), 2, 2))).toEqual([
-      2.5,
-    ]);
-  });
-
-  it('macht aus einer Gruppe mit nodata nodata, nicht einen halben Mittelwert', () => {
-    const out = decimate(Float32Array.from([10, 10, 10, Number.NaN]), 2, 2);
-    expect(Number.isNaN(out[0])).toBe(true);
-    // Der falsche Wert wäre 7,5 — ein Gelände, das es nicht gibt.
-    expect(out[0]).not.toBe(7.5);
-  });
-
-  it('behält die Kantenlänge', () => {
-    expect(decimate(new Float32Array(100).fill(5), 10, 5)).toHaveLength(4);
-    expect(decimate(new Float32Array(10_000).fill(5), 100, 10)).toHaveLength(
-      100
-    );
-  });
-
-  it('mittelt zeilenweise richtig, nicht spaltenweise', () => {
-    // 4×4, Wert = Zeilenindex. Nach Faktor 2 muss die obere Zeile 0,5 sein.
-    const source = new Float32Array(16);
-    for (let row = 0; row < 4; row += 1) {
-      for (let col = 0; col < 4; col += 1) source[row * 4 + col] = row;
-    }
-    expect(Array.from(decimate(source, 4, 2))).toEqual([0.5, 0.5, 2.5, 2.5]);
-  });
-});
+import {
+  buildBlock,
+  buildResampledBlock,
+  memoTileReader,
+} from './blockBuilder';
 
 /**
  * Künstliche Quelldatei: 512 × 512 px bei 1 m, also 2 × 2 interne Kacheln.
@@ -183,6 +156,114 @@ describe('buildBlock', () => {
   });
 });
 
+describe('buildResampledBlock', () => {
+  /** The full 1 m raster: a smooth surface, so that a shift shows up. */
+  const FULL_PX = 512;
+  const surface = (col: number, row: number) =>
+    200 + 0.5 * col + 0.25 * row + 0.001 * col * row;
+
+  /** An overview image by averaging `factor` × `factor` pixels, as in the file. */
+  const overview = (
+    factor: number,
+    hole?: { col: number; row: number }
+  ): { info: BigTiffInfo; tile: Float32Array } => {
+    const width = FULL_PX / factor;
+    const tile = new Float32Array(width * width);
+    for (let row = 0; row < width; row += 1) {
+      for (let col = 0; col < width; col += 1) {
+        let sum = 0;
+        for (let dy = 0; dy < factor; dy += 1) {
+          for (let dx = 0; dx < factor; dx += 1) {
+            sum += surface(col * factor + dx, row * factor + dy);
+          }
+        }
+        tile[row * width + col] =
+          hole?.col === col && hole.row === row
+            ? -9999
+            : sum / (factor * factor);
+      }
+    }
+    return {
+      info: {
+        ...info,
+        width,
+        height: width,
+        tileWidth: width,
+        tileHeight: width,
+        tileCols: 1,
+        tileRows: 1,
+        pixelSizeM: factor,
+      },
+      tile,
+    };
+  };
+
+  /** 100 m with 10 m cells, away from the raster edge. */
+  const block = { e: 4_800_100, n: 2_799_800, sizeM: 100 };
+
+  /** The mean over 10 × 10 pixels of the 1 m source. */
+  const reference = async (): Promise<Float32Array> => {
+    const full = overview(1);
+    const fine = await buildBlock({
+      block,
+      info: full.info,
+      readTileAt: async () => full.tile,
+      resolutionM: 1,
+    });
+    return Float32Array.from({ length: 100 }, (_, i) => {
+      let sum = 0;
+      for (let y = 0; y < 10; y += 1) {
+        for (let x = 0; x < 10; x += 1) {
+          sum += fine[(Math.floor(i / 10) * 10 + y) * 100 + (i % 10) * 10 + x];
+        }
+      }
+      return sum / 100;
+    });
+  };
+
+  it('matches the mean over the 1 m source', async () => {
+    const source = overview(2);
+    const heights = await buildResampledBlock({
+      block,
+      info: source.info,
+      readTileAt: async () => source.tile,
+      resolutionM: 10,
+    });
+    const expected = await reference();
+    expect(heights).toHaveLength(100);
+    const worst = Math.max(
+      ...heights.map((value, i) => Math.abs(value - expected[i]))
+    );
+    // The surface climbs 0.5 m per metre. A grid shifted by a single metre
+    // would be off by half a metre everywhere.
+    expect(worst).toBeLessThan(0.01);
+  });
+
+  it('leaves a cell with a missing source pixel as nodata', async () => {
+    // Source pixel (52, 52) at 2 m covers e+4…5 and the northern cells.
+    const source = overview(2, { col: 52, row: 52 });
+    const heights = await buildResampledBlock({
+      block,
+      info: source.info,
+      readTileAt: async () => source.tile,
+      resolutionM: 10,
+    });
+    expect(Number.isNaN(heights[0])).toBe(true);
+    expect(heights.filter((value) => Number.isNaN(value))).toHaveLength(1);
+  });
+
+  it('leaves everything outside the file as nodata', async () => {
+    const source = overview(2);
+    const heights = await buildResampledBlock({
+      block: { e: 4_900_000, n: 2_900_000, sizeM: 100 },
+      info: source.info,
+      readTileAt: async () => source.tile,
+      resolutionM: 10,
+    });
+    expect(heights.every((value) => Number.isNaN(value))).toBe(true);
+  });
+});
+
 describe('memoTileReader', () => {
   it('holt jede Kachel nur einmal', async () => {
     const fetchRange = vi.fn(async () => new Uint8Array(0));
@@ -249,5 +330,29 @@ describe('memoTileReader', () => {
     await counting(1);
     await counting(1);
     expect(calls).toBe(0);
+  });
+
+  it('drops the least recently used tile beyond its limit', async () => {
+    const fetched: number[] = [];
+    const small: BigTiffInfo = {
+      ...info,
+      tileOffsets: BigUint64Array.from([0, 100, 200, 300].map(BigInt)),
+      tileByteCounts: BigUint64Array.from([1, 1, 1, 1].map(BigInt)),
+    };
+    const read = memoTileReader(
+      small,
+      async (from) => {
+        fetched.push(from / 100);
+        return new Uint8Array(1);
+      },
+      2
+    );
+    await read(0);
+    await read(1);
+    await read(0);
+    await read(2); // drops 1, not 0
+    await read(0);
+    await read(1);
+    expect(fetched).toEqual([0, 1, 2, 1]);
   });
 });

@@ -2,19 +2,55 @@ import {
   availabilityCell,
   encodeAvailability,
 } from '../../common/terrain/availability';
-import { parseBlockId, type LaeaBounds } from '../../common/terrain/grid';
+import {
+  blockId,
+  parseBlockId,
+  type BlockRef,
+  type LaeaBounds,
+} from '../../common/terrain/grid';
 import type {
   AdriaOffsetGrid,
+  TerrainAvailability,
   TerrainIndex,
   TerrainLevelId,
+  TerrainRegion,
 } from '../../common/terrain/terrainIndexTypes';
 import { TERRAIN_VERSION } from '../../common/terrain/terrainPaths';
+import { blockIdBounds } from './blockCoverage';
 import {
   blockSizeM,
   LEVEL_SPECS,
   TERRAIN_SOURCE,
   toTerrainLevel,
 } from './terrainLevels';
+
+/** The bitmap of the named blocks over `bounds`. */
+function availabilityOf(
+  bounds: LaeaBounds,
+  sizeM: number,
+  blockIds: readonly string[]
+): TerrainAvailability {
+  const cols = (bounds.eMax - bounds.eMin) / sizeM;
+  const rows = (bounds.nMax - bounds.nMin) / sizeM;
+
+  const present = new Set<string>();
+  for (const id of blockIds) {
+    const block = parseBlockId(id);
+    // Ein Name, der nicht zu dieser Stufe gehört, wird übergangen statt
+    // geraten: im Ausgabeverzeichnis kann nach einem Wechsel der Blockgröße
+    // eine Kachel aus einem früheren Lauf liegen.
+    if (!block || block.sizeM !== sizeM) continue;
+    const cell = availabilityCell({ bounds, blockSizeM: sizeM }, block);
+    if (!Number.isInteger(cell.col) || !Number.isInteger(cell.row)) continue;
+    if (cell.col < 0 || cell.row < 0 || cell.col >= cols || cell.row >= rows) {
+      continue;
+    }
+    present.add(`${cell.col},${cell.row}`);
+  }
+  return encodeAvailability(cols, rows, (col, row) =>
+    present.has(`${col},${row}`)
+  );
+}
 
 /**
  * Der Kachel-Index aus dem, was **tatsächlich vorliegt**.
@@ -39,36 +75,16 @@ export function buildIndex(
   /** Blocknamen je Stufe, wie sie im Cache liegen. */
   blockIds: Record<TerrainLevelId, string[]>,
   adriaOffset: AdriaOffsetGrid,
-  produced: string
+  produced: string,
+  extras: Pick<TerrainIndex, 'adriaOffsetWide' | 'regions'> = {}
 ): TerrainIndex {
   const levels = LEVEL_SPECS.map((spec) => {
     const levelBounds = bounds[spec.id];
     const size = blockSizeM(spec);
-    const cols = (levelBounds.eMax - levelBounds.eMin) / size;
-    const rows = (levelBounds.nMax - levelBounds.nMin) / size;
-
-    const present = new Set<string>();
-    for (const id of blockIds[spec.id]) {
-      const block = parseBlockId(id);
-      // Ein Name, der nicht zu dieser Stufe gehört, wird übergangen statt
-      // geraten: im Ausgabeverzeichnis kann nach einem Wechsel der Blockgröße
-      // eine Kachel aus einem früheren Lauf liegen.
-      if (!block || block.sizeM !== size) continue;
-      const cell = availabilityCell(
-        { bounds: levelBounds, blockSizeM: size },
-        block
-      );
-      if (!Number.isInteger(cell.col) || !Number.isInteger(cell.row)) continue;
-      if (cell.col < 0 || cell.row < 0 || cell.col >= cols || cell.row >= rows) {
-        continue;
-      }
-      present.add(`${cell.col},${cell.row}`);
-    }
-
     return toTerrainLevel(
       spec,
       levelBounds,
-      encodeAvailability(cols, rows, (col, row) => present.has(`${col},${row}`))
+      availabilityOf(levelBounds, size, blockIds[spec.id])
     );
   });
 
@@ -77,8 +93,41 @@ export function buildIndex(
     crs: 'EPSG:3035',
     heightDatum: 'EVRF2000',
     adriaOffset,
+    ...extras,
     source: TERRAIN_SOURCE,
     produced,
     levels,
   };
+}
+
+/**
+ * The regions of the offline package.
+ *
+ * Only blocks that exist are listed, with the size they really have. Regions
+ * of an earlier index that the current run did not select stay: a later run
+ * for a single state must not take the others out of the choice.
+ */
+export function buildRegions(
+  selected: readonly { id: TerrainRegion['id']; overview: readonly BlockRef[] }[],
+  /** Size in bytes of each overview tile that exists, by block name. */
+  tileBytes: ReadonlyMap<string, number>,
+  previous: readonly TerrainRegion[] = []
+): TerrainRegion[] {
+  const regions = new Map(previous.map((region) => [region.id, region]));
+  for (const { id, overview } of selected) {
+    const blockIds = overview.map(blockId).filter((name) => tileBytes.has(name));
+    if (blockIds.length === 0) {
+      regions.delete(id);
+      continue;
+    }
+    const bounds = blockIdBounds(blockIds, overview[0].sizeM);
+    if (!bounds) continue;
+    regions.set(id, {
+      id,
+      bounds,
+      availability: availabilityOf(bounds, overview[0].sizeM, blockIds),
+      bytes: blockIds.reduce((sum, name) => sum + (tileBytes.get(name) ?? 0), 0),
+    });
+  }
+  return [...regions.values()];
 }
