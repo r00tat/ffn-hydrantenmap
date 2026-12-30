@@ -14,15 +14,8 @@ import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormHelperText from '@mui/material/FormHelperText';
 import IconButton from '@mui/material/IconButton';
-import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -37,6 +30,7 @@ import {
   memberPersons,
   type PersonFlagField,
 } from '../../common/personal';
+import DataTable, { DataTableColumn, useTableSort } from '../common/DataTable';
 import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
 import type { PersonUserCandidate } from '../Fahrtenbuch/personUserMatch';
 import {
@@ -48,6 +42,31 @@ import {
 } from '../Fahrtenbuch/stammdatenActions';
 import PersonImportDialog from './PersonImportDialog';
 import PersonUserLinkDialog from './PersonUserLinkDialog';
+
+type PersonSortField = 'name' | 'recipientId' | PersonFlagField;
+
+const compareText = new Intl.Collator('de', { numeric: true, sensitivity: 'base' }).compare;
+
+const FLAGS: Record<PersonFlagField, (person: FahrtenbuchPerson) => boolean> = {
+  active: (person) => person.active !== false,
+  kraftfahrer: isKraftfahrer,
+  atemschutztraeger: isAtemschutztraeger,
+  extern: isExtern,
+  reserve: isReserve,
+};
+
+/** Flags put the people who have them first, equal ones follow by name. */
+function comparePersons(
+  a: FahrtenbuchPerson,
+  b: FahrtenbuchPerson,
+  field: PersonSortField,
+): number {
+  if (field === 'name') return compareText(a.name, b.name);
+  if (field === 'recipientId') {
+    return compareText(a.blaulichtSmsRecipientId ?? '', b.blaulichtSmsRecipientId ?? '');
+  }
+  return Number(FLAGS[field](b)) - Number(FLAGS[field](a));
+}
 
 /** Zwei Kontenlisten gleich, unabhängig von der Reihenfolge? */
 function sameIds(a: string[], b: string[]) {
@@ -165,6 +184,15 @@ export default function PersonalAdmin({
     });
   }, [persons, search, showInactive, showExtern]);
 
+  const sort = useTableSort<PersonSortField>('name');
+  const sorted = useMemo(() => {
+    const direction = sort.direction === 'asc' ? 1 : -1;
+    return [...visible].sort(
+      (a, b) =>
+        comparePersons(a, b, sort.field) * direction || compareText(a.name, b.name),
+    );
+  }, [visible, sort.field, sort.direction]);
+
   const openDialog = (person?: FahrtenbuchPerson) => {
     setEditing(person ?? ({} as FahrtenbuchPerson));
     setDialogError(undefined);
@@ -258,23 +286,96 @@ export default function PersonalAdmin({
     }
   };
 
-  const flagCell = (
-    person: FahrtenbuchPerson,
-    field: PersonFlagField,
-    checked: boolean,
-    label: string,
-    disabled = false,
-  ) => (
-    <TableCell padding="checkbox" align="center">
-      <Checkbox
-        size="small"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => toggle(person, field, e.target.checked)}
-        slotProps={{ input: { 'aria-label': `${label}: ${person.name}` } }}
-      />
-    </TableCell>
+  const flagLabels: Record<PersonFlagField, string> = {
+    active: tFb('admin.active'),
+    kraftfahrer: t('kraftfahrer'),
+    atemschutztraeger: t('atemschutztraeger'),
+    extern: t('extern'),
+    reserve: t('reserve'),
+  };
+  const flagFields = Object.keys(flagLabels) as PersonFlagField[];
+
+  const flagCheckbox = (person: FahrtenbuchPerson, field: PersonFlagField) => (
+    <Checkbox
+      size="small"
+      checked={FLAGS[field](person)}
+      // Externe sind weder Fahrer noch Atemschutzträger.
+      disabled={
+        (field === 'kraftfahrer' || field === 'atemschutztraeger') && isExtern(person)
+      }
+      onChange={(e) => toggle(person, field, e.target.checked)}
+      slotProps={{ input: { 'aria-label': `${flagLabels[field]}: ${person.name}` } }}
+    />
   );
+
+  const nameAndNote = (person: FahrtenbuchPerson) => (
+    <>
+      {person.name}
+      {person.note && (
+        <Typography variant="caption" color="text.secondary" component="div">
+          {person.note}
+        </Typography>
+      )}
+    </>
+  );
+
+  const accounts = (person: FahrtenbuchPerson) => (
+    <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
+      {(person.userIds ?? []).map((uid) => (
+        <Chip key={uid} size="small" label={accountLabel(uid)} />
+      ))}
+    </Stack>
+  );
+
+  const buttons = (person: FahrtenbuchPerson) => (
+    <>
+      <Tooltip title={tFb('admin.editPerson')}>
+        <span>
+          <IconButton
+            size="small"
+            aria-label={`${tFb('admin.editPerson')}: ${person.name}`}
+            onClick={() => openDialog(person)}
+          >
+            <EditIcon fontSize="small" />
+          </IconButton>
+        </span>
+      </Tooltip>
+      <Tooltip title={tFb('admin.deletePersonConfirm')}>
+        <span>
+          <IconButton
+            size="small"
+            aria-label={`${tFb('admin.deletePersonConfirm')} ${person.name}`}
+            onClick={() => remove(person)}
+          >
+            <DeleteIcon fontSize="small" />
+          </IconButton>
+        </span>
+      </Tooltip>
+    </>
+  );
+
+  const columns: DataTableColumn<FahrtenbuchPerson, PersonSortField>[] = [
+    { id: 'name', label: tFb('admin.name'), sortField: 'name', minWidth: 140, render: nameAndNote },
+    {
+      id: 'recipientId',
+      label: tFb('admin.recipientId'),
+      sortField: 'recipientId',
+      render: (person) => person.blaulichtSmsRecipientId,
+    },
+    { id: 'phone', label: tFb('admin.phone'), render: (person) => person.phone },
+    { id: 'accounts', label: t('userAccounts'), minWidth: 140, render: accounts },
+    ...flagFields.map(
+      (field): DataTableColumn<FahrtenbuchPerson, PersonSortField> => ({
+        id: field,
+        label: flagLabels[field],
+        sortField: field,
+        align: 'center',
+        padding: 'checkbox',
+        render: (person) => flagCheckbox(person, field),
+      }),
+    ),
+    { id: 'actions', label: '', tight: true, align: 'right', render: buttons },
+  ];
 
   // Gespeicherte Konten, die der Verwalter nicht sehen darf (etwa außerhalb
   // seiner Gruppe), bleiben als Option erhalten, sonst fielen sie aus der
@@ -345,97 +446,38 @@ export default function PersonalAdmin({
       ) : visible.length === 0 ? (
         <Typography color="text.secondary">{t('noMatches')}</Typography>
       ) : (
-        <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>{tFb('admin.name')}</TableCell>
-                <TableCell>{tFb('admin.recipientId')}</TableCell>
-                <TableCell>{tFb('admin.phone')}</TableCell>
-                <TableCell>{t('userAccounts')}</TableCell>
-                <TableCell align="center">{tFb('admin.active')}</TableCell>
-                <TableCell align="center">{t('kraftfahrer')}</TableCell>
-                <TableCell align="center">{t('atemschutztraeger')}</TableCell>
-                <TableCell align="center">{t('extern')}</TableCell>
-                <TableCell align="center">{t('reserve')}</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {visible.map((person, index) => (
-                // Abwechselnd hinterlegt wie die Stärke-Tabelle, damit sich eine
-                // Zeile über die breite Tabelle verfolgen lässt.
-                <TableRow
-                  key={person.id}
-                  data-striped={index % 2 === 1}
-                  sx={{
-                    backgroundColor: index % 2 === 1 ? 'action.hover' : undefined,
-                    '&:hover': { backgroundColor: 'action.focus' },
-                  }}
-                >
-                  <TableCell>
-                    {person.name}
-                    {person.note && (
-                      <Typography variant="caption" color="text.secondary" component="div">
-                        {person.note}
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell>{person.blaulichtSmsRecipientId}</TableCell>
-                  <TableCell>{person.phone}</TableCell>
-                  <TableCell>
-                    <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                      {(person.userIds ?? []).map((uid) => (
-                        <Chip key={uid} size="small" label={accountLabel(uid)} />
-                      ))}
-                    </Stack>
-                  </TableCell>
-                  {flagCell(person, 'active', person.active !== false, tFb('admin.active'))}
-                  {flagCell(
-                    person,
-                    'kraftfahrer',
-                    isKraftfahrer(person),
-                    t('kraftfahrer'),
-                    isExtern(person),
-                  )}
-                  {flagCell(
-                    person,
-                    'atemschutztraeger',
-                    isAtemschutztraeger(person),
-                    t('atemschutztraeger'),
-                    isExtern(person),
-                  )}
-                  {flagCell(person, 'extern', isExtern(person), t('extern'))}
-                  {flagCell(person, 'reserve', isReserve(person), t('reserve'))}
-                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                    <Tooltip title={tFb('admin.editPerson')}>
-                      <span>
-                        <IconButton
-                          size="small"
-                          aria-label={`${tFb('admin.editPerson')}: ${person.name}`}
-                          onClick={() => openDialog(person)}
-                        >
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                    <Tooltip title={tFb('admin.deletePersonConfirm')}>
-                      <span>
-                        <IconButton
-                          size="small"
-                          aria-label={`${tFb('admin.deletePersonConfirm')} ${person.name}`}
-                          onClick={() => remove(person)}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <DataTable
+          columns={columns}
+          rows={sorted}
+          rowKey={(person, index) => person.id ?? String(index)}
+          sort={sort}
+          // Breite Tabelle mit vielen Haken: So lässt sich eine Zeile verfolgen.
+          striped
+          renderCard={(person) => (
+            <>
+              <Stack direction="row" sx={{ alignItems: 'flex-start' }}>
+                <Typography component="div" sx={{ flexGrow: 1 }}>
+                  {nameAndNote(person)}
+                </Typography>
+                {buttons(person)}
+              </Stack>
+              <Typography variant="body2" color="text.secondary">
+                {[person.phone, person.blaulichtSmsRecipientId].filter(Boolean).join(' · ')}
+              </Typography>
+              {accounts(person)}
+              <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', columnGap: 1 }}>
+                {flagFields.map((field) => (
+                  <FormControlLabel
+                    key={field}
+                    control={flagCheckbox(person, field)}
+                    label={flagLabels[field]}
+                    slotProps={{ typography: { variant: 'body2' } }}
+                  />
+                ))}
+              </Stack>
+            </>
+          )}
+        />
       )}
 
       <Dialog open={!!editing} onClose={() => setEditing(null)} maxWidth="sm" fullWidth>

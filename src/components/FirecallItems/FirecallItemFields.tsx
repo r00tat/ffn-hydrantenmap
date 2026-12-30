@@ -26,7 +26,9 @@ import DownloadAllButton from '../inputs/DownloadAllButton';
 import AttachmentGallery from '../inputs/AttachmentGallery';
 import FileUploader from '../inputs/FileUploader';
 import CoordinateFields from '../inputs/CoordinateFields';
+import DiaryContactField from '../pages/DiaryContactField';
 import { FirecallItemBase } from './elements/FirecallItemBase';
+import FireBrigadeField from './FireBrigadeField';
 import { icons } from './elements/icons';
 
 export interface FirecallItemFieldsProps {
@@ -36,6 +38,10 @@ export interface FirecallItemFieldsProps {
   showLayerSelect?: boolean;
   autoFocus?: boolean;
   autoFocusField?: string;
+  /** Text fields that cannot be filled right now; shown empty. */
+  disabledFields?: readonly string[];
+  /** Extra content directly below a field, by field name. */
+  belowField?: Record<string, React.ReactNode>;
 }
 
 export default function FirecallItemFields({
@@ -45,6 +51,8 @@ export default function FirecallItemFields({
   showLayerSelect = true,
   autoFocus = false,
   autoFocusField,
+  disabledFields = [],
+  belowField,
 }: FirecallItemFieldsProps) {
   const layers = useFirecallLayers();
   const firecallId = useFirecallId();
@@ -67,7 +75,7 @@ export default function FirecallItemFields({
       // Text-like fields are those not in the special types list and not date fields
       return (
         !item.dateFields().includes(key) &&
-        !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color'].includes(fieldType)
+        !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color', 'contact', 'brigade'].includes(fieldType)
       );
     });
     return firstTextField?.[0] ?? null;
@@ -302,9 +310,27 @@ export default function FirecallItemFields({
             />
           )}
 
+          {/* Sender and recipient of a diary entry, with suggestions */}
+          {item.fieldTypes()[key] === 'contact' && (
+            <DiaryContactField
+              value={((item as any)[key] as string) || ''}
+              onChange={(value) => setItemField(key, value)}
+              textFieldProps={{ label, margin: 'dense', variant: 'standard' }}
+            />
+          )}
+
+          {/* Fire brigade with the localities as suggestions */}
+          {item.fieldTypes()[key] === 'brigade' && (
+            <FireBrigadeField
+              label={label}
+              value={((item as any)[key] as string) || ''}
+              onChange={(value) => setItemField(key, value)}
+            />
+          )}
+
           {/* Text/number/textarea fields (default) */}
           {!item.dateFields().includes(key) &&
-            !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color'].includes(
+            !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color', 'contact', 'brigade'].includes(
               item.fieldTypes()[key]
             ) && (
               <TextField
@@ -316,10 +342,16 @@ export default function FirecallItemFields({
                 fullWidth
                 variant="standard"
                 onChange={onChange(key)}
-                value={((item as any)[key] as string) || ''}
+                disabled={disabledFields.includes(key)}
+                value={
+                  disabledFields.includes(key)
+                    ? ''
+                    : ((item as any)[key] as string) || ''
+                }
                 inputRef={key === firstTextFieldKey ? autoFocusRef : undefined}
               />
             )}
+          {belowField?.[key]}
         </React.Fragment>
         );
       })}

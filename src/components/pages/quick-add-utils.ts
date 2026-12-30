@@ -57,14 +57,54 @@ export function parseTotalStrength(raw: string): number | undefined {
   return total > 0 ? total : undefined;
 }
 
-/** Feuerwehren für die Vorschlagsliste: die eigene zuerst, dann die schon im Einsatz. */
-export function collectFwOptions(items: FirecallItem[], ownFw: string): string[] {
+/**
+ * The vehicle names typed into one field: "RLF, TLF, MTF" is three vehicles.
+ *
+ * Only the comma separates — a slash is part of names such as "TB 23/12". A
+ * comma between two digits is a decimal comma ("Anhänger 1,5 t").
+ */
+export function splitVehicleNames(raw: string): string[] {
+  return raw
+    .replace(/(\d),(?=\d)/g, '$1\u0000')
+    .split(',')
+    .map((part) => part.replace(/\u0000/g, ',').trim())
+    .filter(Boolean);
+}
+
+/** Name of the platoon a fire brigade forms: "FW Weiden am See". */
+export function platoonName(fw: string): string {
+  const name = fw.trim();
+  return /^(FF|FW|BTF|BF|Feuerwehr)\b/i.test(name) ? name : `FW ${name}`;
+}
+
+/** The platoon of that name already in the firecall, if there is one. */
+export function findPlatoon(
+  units: TacticalUnit[],
+  name: string,
+): TacticalUnit | undefined {
+  const key = name.toLowerCase();
+  return units.find(
+    (unit) => unit.unitType === 'zug' && unit.name.trim().toLowerCase() === key,
+  );
+}
+
+/**
+ * Feuerwehren für die Vorschlagsliste: die eigene zuerst, dann die schon im
+ * Einsatz, dann die übrigen bekannten.
+ */
+export function collectFwOptions(
+  items: FirecallItem[],
+  ownFw: string,
+  known: readonly string[] = [],
+): string[] {
   const others = new Set<string>();
   for (const item of items) {
     const fw = (item as Fzg | TacticalUnit).fw?.trim();
     if (fw && fw !== ownFw) others.add(fw);
   }
-  return [ownFw, ...[...others].sort((a, b) => a.localeCompare(b, 'de'))];
+  const inFirecall = [ownFw, ...[...others].sort((a, b) => a.localeCompare(b, 'de'))];
+  const seen = new Set(inFirecall);
+  return [...inFirecall, ...known.filter((name) => !seen.has(name))];
 }
 
 /**

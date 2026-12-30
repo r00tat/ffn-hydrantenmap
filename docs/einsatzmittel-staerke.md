@@ -209,6 +209,24 @@ Fremd und „Eingetroffen" bleiben nach dem Anlegen stehen — nachrückende Kr�
 mehrere Fahrzeuge derselben Organisation. Die Chips der eigenen Fahrzeuge legen dagegen
 immer eigene Kräfte ohne Stärkeangabe an, auch wenn im Feld gerade eine Nachbarwehr steht.
 
+**Mehrere Fahrzeuge mit Komma.** „RLF, TLF, MTF" ergibt drei Fahrzeuge
+(`splitVehicleNames()`). Nur das Komma trennt, weil ein Schrägstrich in Namen wie
+„TB 23/12" vorkommt; ein Komma zwischen zwei Ziffern bleibt ein Dezimalkomma. Besatzung
+und ATS sind dann gesperrt, eine Zahl kann nicht zu drei Fahrzeugen gehören. Auf Wunsch
+kommen sie unter einen Zug „FW <Feuerwehr>". Einen Zug dieses Namens gibt es je Einsatz
+nur einmal, später eintreffende Fahrzeuge kommen dazu. Der Zug wird danach bewusst
+**nicht** vorausgewählt: Die nächste Eingabe ist oft schon eine andere Feuerwehr.
+
+Dasselbe gilt im Elementdialog hinter dem „+" der Karte und in der Seitenleiste, für neue
+Fahrzeuge. Dort hängen mehrere Fahrzeuge nicht an der Maus, sondern kommen gleich auf die
+Karte, untereinander: Auf demselben Punkt wäre nur das oberste zu sehen. Der Abstand sind
+26 Pixel, höchstens aber 10 m. Nur in Pixeln gerechnet lägen sie herausgezoomt hunderte
+Meter auseinander. Zug und Fahrzeuge sind ein gemeinsamer Schritt für „Rückgängig".
+
+Die Vorschläge für die Feuerwehr enthalten die Ortschaften des Burgenlands
+([burgenlandLocalities.ts](../src/common/burgenlandLocalities.ts), Statistik Austria,
+CC BY 4.0), weil fast jede Ortschaft eine gleichnamige Feuerwehr hat.
+
 Ohne „Eingetroffen" setzt die Schnelleingabe die **Alarmierung** auf jetzt. Das
 Einsatztagebuch speichert für Einsatzmittel keine eigenen Einträge, es leitet
 „alarmiert", „eingetroffen" und „abgerückt" aus diesen Zeitfeldern ab
@@ -296,11 +314,13 @@ bleibt ohne ihn reine Anzeige.
 
 ## Sortierung je Ebene
 
-Unter der Tabelle stehen die Einsatzmittel nach Ebene gruppiert. Jede Ebene
-hat eine eigene Wahl der Reihenfolge
+Unter der Tabelle stehen unter „Alle Elemente der Karte" **sämtliche** Elemente nach
+Ebene gruppiert, auch Marker, Leitungen und Flächen: Eine andere Seite, die alles
+auflistet, gibt es nicht. Überschrift und Hinweis trennen sie von der Stärke darüber, in
+die nur Fahrzeuge und Einheiten zählen. Jede Ebene hat eine eigene Wahl der Reihenfolge
 ([einsatzmittel-sort.ts](../src/components/pages/einsatzmittel-sort.ts)):
 
-- **Zeit** — nach `datum`, wie vor der Wahl. Bleibt Vorgabe, weil die Liste
+- **Zeit erfasst** — nach `datum`, wie vor der Wahl. Bleibt Vorgabe, weil die Liste
   so in der Reihenfolge des Eintreffens wächst.
 - **Feuerwehr** — nach `fw`, darin nach Name. Ohne Feuerwehr zuletzt.
 - **Einheit** — entlang des Einheitenbaums (`unit-tree.ts`): die Einheit,
@@ -308,6 +328,9 @@ hat eine eigene Wahl der Reihenfolge
   Einheit zuletzt. Den Baum liest die Sortierung aus **allen** Einsatzmitteln,
   nicht nur aus denen der Ebene — die Einheit über einem Fahrzeug darf auf
   einer anderen Ebene liegen und bestimmt trotzdem seinen Platz.
+
+Angeboten wird nur, was etwas ändert (`availableSortModes`): Feuerwehr und Einheit
+brauchen mindestens ein Element, das eine hat. Eine Ebene nur mit Markern hat keine Wahl.
 
 Die Wahl gilt je Ebene und nur, solange die Seite offen ist: Auf einer Ebene
 mit Nachbarwehren hilft die Feuerwehr, auf einer mit KHD-Zügen die Einheit.

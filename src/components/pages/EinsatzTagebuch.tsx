@@ -1,22 +1,22 @@
 'use client';
 
 import AddIcon from '@mui/icons-material/Add';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Fab from '@mui/material/Fab';
-import FormControl from '@mui/material/FormControl';
-import Grid from '@mui/material/Grid';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
-import React, {
+import {
+  KeyboardEvent,
+  ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -47,6 +47,11 @@ import {
 import { DownloadButton } from '../inputs/DownloadButton';
 import { buildDiaries } from './diary-entries';
 import DiaryButtons from './DiaryButtons';
+import { DiaryContactInput, useDiaryContacts } from './DiaryContactField';
+import DiaryDoneButton from './DiaryDoneButton';
+import { filterDiaries, isOpenDiary } from './diaryFilter';
+import DataTable, { DataTableColumn, useTableSort } from '../common/DataTable';
+import { LogContacts, LogText, LogTime } from './LogEntryCells';
 import McpOriginChip from '../mcp/McpOriginChip';
 import { useHotkey } from '../hotkeys/HotkeyProvider';
 import useHighlightedEntry from '../hotkeys/useHighlightedEntry';
@@ -134,44 +139,7 @@ export interface EinsatzTagebuchOptions {
   /** Überschrift weglassen, wenn der Aufrufer schon eine hat. */
   hideTitle?: boolean;
 }
-type DiarySortField = 'nummer' | 'datum' | 'art' | 'name' | 'beschreibung';
-
-function SortableHeader({
-  label,
-  field,
-  activeField,
-  direction,
-  onClick,
-}: {
-  label: string;
-  field: DiarySortField;
-  activeField: DiarySortField;
-  direction: 'asc' | 'desc';
-  onClick: (field: DiarySortField) => void;
-}) {
-  const isActive = field === activeField;
-  return (
-    <Box
-      onClick={() => onClick(field)}
-      sx={{
-        cursor: 'pointer',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 0.5,
-        userSelect: 'none',
-        '&:hover': { opacity: 0.7 },
-      }}
-    >
-      <b>{label}</b>
-      {isActive &&
-        (direction === 'asc' ? (
-          <ArrowUpwardIcon sx={{ fontSize: 16 }} />
-        ) : (
-          <ArrowDownwardIcon sx={{ fontSize: 16 }} />
-        ))}
-    </Box>
-  );
-}
+type DiarySortField = 'nummer' | 'datum' | 'art' | 'name';
 
 function compareDiaryField(
   a: Diary,
@@ -195,9 +163,6 @@ function compareDiaryField(
     case 'name':
       result = (a.name || '').localeCompare(b.name || '');
       break;
-    case 'beschreibung':
-      result = (a.beschreibung || '').localeCompare(b.beschreibung || '');
-      break;
     default:
       result = 0;
   }
@@ -219,7 +184,14 @@ export function EinsatzTagebuch({
   const entryDialog = useDocumentEntryDialog('diary', diaryCounter);
   // Auf der Seite selbst öffnet `T` deren Dialog statt des globalen.
   useHotkey('documents.diary', entryDialog.open, showEditButton);
-  const highlightedId = useHighlightedEntry('diary', diaries.length > 0);
+  const [search, setSearch] = useState('');
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const highlightedId = useHighlightedEntry('diary', diaries.length > 0, () => {
+    // The entry asked for must not be hidden by a filter.
+    setSearch('');
+    setOnlyOpen(false);
+  });
+  const contacts = useDiaryContacts();
   // Einträge, die erst auf dem Gerät liegen — im Verlauf gibt es keine.
   const pendingIds = usePendingDocIds(
     historyPathSegments.length === 0
@@ -229,38 +201,16 @@ export function EinsatzTagebuch({
   const addEinsatzTagebuch = useFirecallItemAdd();
   const firecallItems = useFirecallItems();
 
-  const [sortField, setSortField] = useState<DiarySortField>('datum');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>(
-    sortAscending ? 'asc' : 'desc'
-  );
-
-  const handleSortClick = useCallback((field: DiarySortField) => {
-    if (field === sortField) {
-      setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortField(field);
-      setSortDirection('asc');
-    }
-  }, [sortField]);
+  const sort = useTableSort<DiarySortField>('datum', sortAscending ? 'asc' : 'desc');
 
   const sortedDiaries = useMemo(
     () =>
-      [...diaries].sort((a, b) =>
-        compareDiaryField(a, b, sortField, sortDirection)
+      [...filterDiaries(diaries, { search, onlyOpen })].sort((a, b) =>
+        compareDiaryField(a, b, sort.field, sort.direction)
       ),
-    [diaries, sortField, sortDirection]
+    [diaries, onlyOpen, search, sort.field, sort.direction]
   );
   const { query, resultHtml, isQuerying } = useFirecallAIQueryStream();
-
-  const rowSx = (e: Diary, index: number) => ({
-    backgroundColor:
-      e.id && e.id === highlightedId
-        ? 'warning.light'
-        : index % 2 === 1
-          ? '#eee'
-          : undefined,
-    transition: 'background-color 0.6s',
-  });
 
   const [inlineArt, setInlineArt] = useState<'M' | 'B' | 'F'>('M');
   const [inlineVon, setInlineVon] = useState('');
@@ -321,9 +271,176 @@ export function EinsatzTagebuch({
     t,
   ]);
 
+  const typeChip = (e: Diary) => (
+    <Chip
+      size="small"
+      variant={e.art === 'B' || e.art === 'F' ? 'filled' : 'outlined'}
+      color={e.art === 'B' ? 'primary' : e.art === 'F' ? 'secondary' : 'default'}
+      label={t(`type.${e.art ?? 'M'}`)}
+    />
+  );
+  const entryText = (e: Diary) => (
+    <LogText
+      name={e.name}
+      beschreibung={e.beschreibung}
+      marks={
+        <>
+          {e.id && pendingIds.has(e.id) && <PendingSyncIcon />}
+          <McpOriginChip item={e} />
+        </>
+      }
+    >
+      {e.erledigt && (
+        <Typography variant="caption" sx={{ color: 'success.dark' }}>
+          {t('doneAt', { time: e.erledigt })}
+        </Typography>
+      )}
+    </LogText>
+  );
+  const entryButtons = (e: Diary) =>
+    showEditButton && (
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <DiaryDoneButton diary={e} />
+        <DiaryButtons diary={e} />
+      </Box>
+    );
+  const addOnEnter = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleInlineAdd();
+    }
+  };
+  const input = (node: ReactNode) => (showEditButton ? node : undefined);
+
+  const columns: DataTableColumn<Diary, DiarySortField>[] = [
+    {
+      id: 'number',
+      label: t('col.numberShort'),
+      sortField: 'nummer',
+      tight: true,
+      render: (e) => e.nummer,
+      input: input(diaryCounter),
+    },
+    {
+      id: 'date',
+      label: t('col.time'),
+      sortField: 'datum',
+      tight: true,
+      render: (e) => <LogTime datum={e.datum} />,
+      input: input(
+        <Typography variant="body2" color="text.secondary">
+          {t('now')}
+        </Typography>,
+      ),
+    },
+    {
+      id: 'type',
+      label: t('col.type'),
+      sortField: 'art',
+      tight: true,
+      render: typeChip,
+      input: input(
+        <TextField
+          select
+          size="small"
+          value={inlineArt}
+          onChange={(e) => setInlineArt(e.target.value as 'M' | 'B' | 'F')}
+          slotProps={{ htmlInput: { 'aria-label': t('col.type') } }}
+        >
+          {(['M', 'B', 'F'] as const).map((art) => (
+            <MenuItem key={art} value={art}>
+              {t(`type.${art}`)}
+            </MenuItem>
+          ))}
+        </TextField>,
+      ),
+    },
+    {
+      id: 'contacts',
+      label: t('col.fromTo'),
+      width: '22%',
+      render: (e) => <LogContacts von={e.von} an={e.an} />,
+      input: input(
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <DiaryContactInput
+            options={contacts}
+            value={inlineVon}
+            onChange={setInlineVon}
+            sx={{ flex: 1, minWidth: 90 }}
+            textFieldProps={{ size: 'small', placeholder: t('placeholder.from') }}
+          />
+          <DiaryContactInput
+            options={contacts}
+            value={inlineAn}
+            onChange={setInlineAn}
+            sx={{ flex: 1, minWidth: 90 }}
+            textFieldProps={{ size: 'small', placeholder: t('placeholder.to') }}
+          />
+        </Box>,
+      ),
+    },
+    {
+      id: 'entry',
+      label: t('col.entry'),
+      sortField: 'name',
+      render: entryText,
+      input: input(
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <TextField
+            size="small"
+            placeholder={t('placeholder.info')}
+            value={inlineName}
+            onChange={(e) => setInlineName(e.target.value)}
+            multiline
+            maxRows={4}
+            onKeyDown={addOnEnter}
+            sx={{ flex: '1 1 180px' }}
+          />
+          <TextField
+            size="small"
+            placeholder={t('placeholder.comment')}
+            value={inlineBeschreibung}
+            onChange={(e) => setInlineBeschreibung(e.target.value)}
+            multiline
+            maxRows={4}
+            onKeyDown={addOnEnter}
+            sx={{ flex: '1 1 180px' }}
+          />
+        </Box>,
+      ),
+    },
+    ...(showEditButton
+      ? [
+          {
+            id: 'actions',
+            label: '',
+            tight: true,
+            render: entryButtons,
+            input: (
+              <Box sx={{ textAlign: 'right' }}>
+                <Tooltip title={t('addEntry')}>
+                  <span>
+                    <IconButton
+                      color="primary"
+                      aria-label={t('addEntry')}
+                      onClick={handleInlineAdd}
+                      disabled={!inlineName.trim()}
+                    >
+                      <AddIcon />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              </Box>
+            ),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <>
-      <Box sx={{ p: 2, m: 2 }}>
+      {/* Room below, so the round button never covers the last row. */}
+      <Box sx={{ p: { xs: 1, sm: 2 }, m: { xs: 0, sm: 2 }, pb: { xs: 10, sm: 10 } }}>
         <Box
           sx={{
             display: 'flex',
@@ -370,193 +487,71 @@ export function EinsatzTagebuch({
           </Typography>
         )}
 
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 2,
+            mb: 1,
+            displayPrint: 'none',
+          }}
+        >
+          <TextField
+            size="small"
+            type="search"
+            label={t('search')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            sx={{ flex: '0 1 300px' }}
+          />
+          <Tooltip title={t('onlyOpenHint')} describeChild>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  size="small"
+                  checked={onlyOpen}
+                  onChange={(e) => setOnlyOpen(e.target.checked)}
+                />
+              }
+              label={t('onlyOpen')}
+            />
+          </Tooltip>
+        </Box>
+
         <OfflineListHint fromCache={fromCache} empty={diaries.length === 0} />
 
-        <Grid container>
-          <Grid size={{ xs: 3, md: 2, lg: 1 }}>
-            <SortableHeader label={t('col.number')} field="nummer" activeField={sortField} direction={sortDirection} onClick={handleSortClick} />
-          </Grid>
-          <Grid size={{ xs: 6, md: 5, lg: 2 }}>
-            <SortableHeader label={t('col.date')} field="datum" activeField={sortField} direction={sortDirection} onClick={handleSortClick} />
-          </Grid>
-          <Grid size={{ xs: 12, md: 5, lg: 2 }}>
-            <SortableHeader label={t('col.typeFromTo')} field="art" activeField={sortField} direction={sortDirection} onClick={handleSortClick} />
-          </Grid>
-          <Grid size={{ xs: 12, md: 5, lg: 3 }}>
-            <SortableHeader label={t('col.entry')} field="name" activeField={sortField} direction={sortDirection} onClick={handleSortClick} />
-          </Grid>
-          <Grid size={{ xs: 12, md: 5, lg: 3 }}>
-            <SortableHeader label={t('col.description')} field="beschreibung" activeField={sortField} direction={sortDirection} onClick={handleSortClick} />
-          </Grid>
-          <Grid size={{ xs: 12, md: 2, lg: 1 }}></Grid>
-
-          {showEditButton && (
+        <DataTable
+          columns={columns}
+          rows={sortedDiaries}
+          rowKey={(e, index) => `tagebuch-${e.id || index}-${e.nummer}`}
+          rowState={(e) => ({
+            domId: e.id ? `diary-${e.id}` : undefined,
+            highlighted: !!e.id && e.id === highlightedId,
+            accent: isOpenDiary(e),
+          })}
+          sort={sort}
+          empty={
+            diaries.length > 0 && (
+              <Typography color="text.secondary">{t('noMatch')}</Typography>
+            )
+          }
+          renderCard={(e) => (
             <>
-              <Grid
-                size={{ md: 2, lg: 1 }}
-                sx={{ display: { xs: 'none', md: 'block' }, py: 1 }}
-              >
-                {diaryCounter}
-              </Grid>
-              <Grid
-                size={{ md: 5, lg: 2 }}
-                sx={{ display: { xs: 'none', md: 'block' }, py: 1 }}
-              >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Typography variant="body2" color="text.secondary">
-                  {t('now')}
+                  {e.nummer}
                 </Typography>
-              </Grid>
-              <Grid
-                size={{ md: 5, lg: 2 }}
-                sx={{ display: { xs: 'none', md: 'flex' }, gap: 1, py: 1 }}
-              >
-                <FormControl size="small" sx={{ minWidth: 60 }}>
-                  <Select
-                    value={inlineArt}
-                    onChange={(e) =>
-                      setInlineArt(e.target.value as 'M' | 'B' | 'F')
-                    }
-                    size="small"
-                  >
-                    <MenuItem value="M">M</MenuItem>
-                    <MenuItem value="B">B</MenuItem>
-                    <MenuItem value="F">F</MenuItem>
-                  </Select>
-                </FormControl>
-                <TextField
-                  size="small"
-                  placeholder={t('placeholder.from')}
-                  value={inlineVon}
-                  onChange={(e) => setInlineVon(e.target.value)}
-                  sx={{ flex: 1, minWidth: 60 }}
-                />
-                <TextField
-                  size="small"
-                  placeholder={t('placeholder.to')}
-                  value={inlineAn}
-                  onChange={(e) => setInlineAn(e.target.value)}
-                  sx={{ flex: 1, minWidth: 60 }}
-                />
-              </Grid>
-              <Grid
-                size={{ md: 5, lg: 3 }}
-                sx={{ display: { xs: 'none', md: 'block' }, py: 1 }}
-              >
-                <TextField
-                  size="small"
-                  placeholder={t('placeholder.info')}
-                  value={inlineName}
-                  onChange={(e) => setInlineName(e.target.value)}
-                  fullWidth
-                  multiline
-                  minRows={1}
-                  maxRows={4}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      handleInlineAdd();
-                    }
-                  }}
-                />
-              </Grid>
-              <Grid
-                size={{ md: 5, lg: 3 }}
-                sx={{ display: { xs: 'none', md: 'block' }, py: 1 }}
-              >
-                <TextField
-                  size="small"
-                  placeholder={t('placeholder.comment')}
-                  value={inlineBeschreibung}
-                  onChange={(e) => setInlineBeschreibung(e.target.value)}
-                  fullWidth
-                  multiline
-                  minRows={1}
-                  maxRows={4}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      handleInlineAdd();
-                    }
-                  }}
-                />
-              </Grid>
-              <Grid
-                size={{ md: 2, lg: 1 }}
-                sx={{ display: { xs: 'none', md: 'block' }, py: 1 }}
-              >
-                <Tooltip title={t('addEntry')}>
-                  <span>
-                    <IconButton
-                      color="primary"
-                      onClick={handleInlineAdd}
-                      disabled={!inlineName.trim()}
-                    >
-                      <AddIcon />
-                    </IconButton>
-                  </span>
-                </Tooltip>
-              </Grid>
+                <LogTime datum={e.datum} />
+                {typeChip(e)}
+                <Box sx={{ flexGrow: 1 }} />
+                {entryButtons(e)}
+              </Box>
+              <LogContacts von={e.von} an={e.an} />
+              {entryText(e)}
             </>
           )}
-
-          {sortedDiaries.map((e, index) => (
-            <React.Fragment
-              key={`tagebuch-${e.id || index}-${e.nummer}`}
-            >
-              <Grid
-                size={{ xs: 3, md: 2, lg: 1 }}
-                sx={rowSx(e, index)}
-                id={e.id ? `diary-${e.id}` : undefined}
-              >
-                {e.nummer}
-              </Grid>
-              <Grid
-                size={{ xs: 6, md: 5, lg: 2 }}
-                sx={rowSx(e, index)}
-              >
-                {e.datum}
-              </Grid>
-              <Grid
-                size={{ xs: 12, md: 5, lg: 2 }}
-                sx={rowSx(e, index)}
-              >
-                {e.art} {e.von} {(e.von || e.an) && '->'} {e.an}
-              </Grid>
-              <Grid
-                size={{ xs: 12, md: 5, lg: 3 }}
-                sx={rowSx(e, index)}
-              >
-                <b>
-                  {e.name?.split(`\n`).map((line, index) => (
-                    <React.Fragment key={`title-${e.id}-${index}`}>
-                      {line}
-                      <br />
-                    </React.Fragment>
-                  ))}
-                </b>
-                {e.id && pendingIds.has(e.id) && <PendingSyncIcon />}
-                <McpOriginChip item={e} />
-              </Grid>
-              <Grid
-                size={{ xs: 12, md: 5, lg: 3 }}
-                sx={rowSx(e, index)}
-              >
-                {e.beschreibung?.split('\n').map((line, index) => (
-                  <React.Fragment key={`beschreibung-${e.id}-${index}`}>
-                    {line}
-                    <br />
-                  </React.Fragment>
-                ))}
-              </Grid>
-              <Grid
-                size={{ xs: 12, md: 2, lg: 1 }}
-                sx={rowSx(e, index)}
-              >
-                {showEditButton && <DiaryButtons diary={e}></DiaryButtons>}
-              </Grid>
-            </React.Fragment>
-          ))}
-        </Grid>
+        />
       </Box>
 
       {showEditButton && (

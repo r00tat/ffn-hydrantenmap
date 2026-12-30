@@ -9,11 +9,13 @@ import VerticalAlignBottomIcon from '@mui/icons-material/VerticalAlignBottom';
 import VerticalAlignTopIcon from '@mui/icons-material/VerticalAlignTop';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -62,10 +64,22 @@ import VehicleUnitSelect from './VehicleUnitSelect';
 import VehicleQuickAddChips from './VehicleQuickAddChips';
 import { catalogueKategorie } from '../../common/vehicle-utils';
 import { useKostenersatzVehicles } from '../../hooks/useKostenersatzVehicles';
+import { platoonName, splitVehicleNames } from '../pages/quick-add-utils';
+
+/** One number cannot belong to several vehicles. */
+const PER_VEHICLE_FIELDS = ['besatzung', 'ats'] as const;
+
+export interface CloseMultipleOptions {
+  /** Put the vehicles under the platoon of this name. */
+  platoonName?: string;
+}
 
 export interface FirecallItemDialogOptions {
   onClose: (item?: FirecallItem) => void;
-  onCloseMultiple?: (items: FirecallItem[]) => void;
+  onCloseMultiple?: (
+    items: FirecallItem[],
+    options?: CloseMultipleOptions,
+  ) => void;
   item?: FirecallItem;
   allowTypeChange?: boolean;
   type?: string;
@@ -94,9 +108,12 @@ export default function FirecallItemDialog({
       datum: itemDefault?.datum || new Date().toISOString(),
     } as FirecallItem),
   );
+  const [initialPosition] = useState({ lat: item.lat, lng: item.lng });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [quickAddSelected, setQuickAddSelected] = useState<string[]>([]);
+  // Several vehicles at once: put them under a platoon of their brigade.
+  const [asPlatoon, setAsPlatoon] = useState(false);
   const { vehicles: catalogue } = useKostenersatzVehicles();
   const historyPathSegments = useHistoryPathSegments();
 
@@ -163,6 +180,34 @@ export default function FirecallItemDialog({
   const isExistingItem = !!item.id;
   const isNewVehicle = item.type === 'vehicle' && !isExistingItem;
   const canSave = true;
+
+  // "RLF, TLF, MTF" is three vehicles, as in the quick entry of the resources.
+  const vehicleNames = useMemo(
+    () => (isNewVehicle && onCloseMultiple ? splitVehicleNames(item.name) : []),
+    [isNewVehicle, onCloseMultiple, item.name],
+  );
+  const multiple = vehicleNames.length > 1;
+  const brigade = (item.get<string>('fw') || '').trim();
+  const platoonOption = multiple && (
+    <FormControlLabel
+      control={
+        <Checkbox
+          size="small"
+          checked={asPlatoon && !!brigade}
+          // The platoon is named after the brigade.
+          disabled={!brigade}
+          onChange={(e) => setAsPlatoon(e.target.checked)}
+        />
+      }
+      label={
+        brigade
+          ? t('einsatzmittel.quickAdd.asPlatoon', {
+              name: platoonName(brigade),
+            })
+          : t('einsatzmittel.quickAdd.asPlatoonNeedsFw')
+      }
+    />
+  );
 
   const existingVehicleNames = useMemo(
     () =>
@@ -247,6 +292,7 @@ export default function FirecallItemDialog({
     if (!canSave) return;
     const flushedFieldData = dataFieldsRef.current?.flush();
     const data = item.filteredData();
+    const severalNames = multiple ? vehicleNames : undefined;
 
     // Auto-generate name if empty
     if (!data.name?.trim()) {
@@ -270,8 +316,46 @@ export default function FirecallItemDialog({
 
     const saveItem = { ...data, fieldData: finalFieldData };
     setOpen(false);
+
+    if (severalNames && onCloseMultiple) {
+      const shared: Record<string, unknown> = { ...saveItem };
+      for (const field of PER_VEHICLE_FIELDS) delete shared[field];
+      // Untouched, the position is only the default of the class: leave the
+      // choice to the map.
+      if (item.lat === initialPosition.lat && item.lng === initialPosition.lng) {
+        delete shared.lat;
+        delete shared.lng;
+      }
+      onCloseMultiple(
+        severalNames.map(
+          (name) =>
+            ({
+              ...shared,
+              name,
+              ...(shared.kategorie ? {} : catalogueKategorie(catalogue, name)),
+            }) as FirecallItem,
+        ),
+        {
+          platoonName: asPlatoon && brigade ? platoonName(brigade) : undefined,
+        },
+      );
+      return;
+    }
     onClose(saveItem);
-  }, [canSave, item, siblings, onClose, layers]);
+  }, [
+    asPlatoon,
+    brigade,
+    canSave,
+    catalogue,
+    initialPosition,
+    item,
+    layers,
+    multiple,
+    onClose,
+    onCloseMultiple,
+    siblings,
+    vehicleNames,
+  ]);
 
   return (
     <>
@@ -283,6 +367,8 @@ export default function FirecallItemDialog({
           const isTextarea = target.tagName === 'TEXTAREA';
           if (
             e.key === 'Enter' &&
+            // Enter picked a suggestion from an open list.
+            !e.defaultPrevented &&
             !e.shiftKey &&
             !isTextarea &&
             canSave &&
@@ -364,6 +450,8 @@ export default function FirecallItemDialog({
                 item={item}
                 setItemField={setItemField}
                 autoFocusField={autoFocusField}
+                disabledFields={multiple ? PER_VEHICLE_FIELDS : undefined}
+                belowField={{ fw: platoonOption }}
               />
               {/* From the saved item: the dialog fills an empty `datum`. */}
               {isExistingItem && itemDefault && (
@@ -515,7 +603,13 @@ export default function FirecallItemDialog({
                 variant="contained"
                 onClick={handleSave}
               >
-                {item.id ? t('common.save') : t('common.add')}
+                {item.id
+                  ? t('common.save')
+                  : multiple
+                    ? t('firecallItem.addVehicles', {
+                        count: vehicleNames.length,
+                      })
+                    : t('common.add')}
               </Button>
             )}
           </DialogActions>

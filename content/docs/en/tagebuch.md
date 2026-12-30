@@ -10,9 +10,11 @@ The operation log documents all important events during an operation in chronolo
 - **Entry types: M (message), B (command), F (question)** Classification according to the command staff scheme
 - **From/To fields for sender and recipient** Documents the communication paths in the operation
 - Automatic numbering of entries
-- **Chronological timeline with sorting** Sortable by number, date, type, name and description
+- **Chronological timeline with sorting** Sortable by number, time, type and entry
 - **Automatic entries for vehicles and units** Alert, arrival and departure are generated automatically from the data of vehicles and tactical units, including strength or crew and breathing apparatus wearers
 - **AI-assisted summary** Automatic summary of the whole operation based on all log entries
+- **Search and "Open only"** Finds entries by text and shows commands and questions not yet done
+- **Done with one click** The checkbox at the end of the row sets the time. Open commands and questions have an orange edge on the left
 - CSV export of the log
 - Edit and delete entries
 
@@ -24,7 +26,7 @@ On desktop an inline form is available right in the table. On mobile use the FAB
 
 1. The number is assigned automatically and does not need to be entered
 2. Choose the type of entry: **M** (message), **B** (command) or **F** (question)
-3. Fill in the **From** and **To** fields (sender and recipient)
+3. Fill in the **From** and **To** fields (sender and recipient). Tapping them shows suggestions: incident commander, incident command post, control centre, recently named contacts, and the units and vehicles of the operation. Free text works too
 4. Enter the **name** – this is the main text of the entry
 5. Optional: add a **description** with additional details
 6. Click the button to save the entry
@@ -35,9 +37,17 @@ To copy readings from a Radiacode or Dräger X-am, use **Add to operation log** 
 Tip: The entry types follow the command staff scheme: M = message (information), B = command (instruction), F = question (query).
 :::
 
+### Search, filter and mark as done
+
+1. Enter one or more words under **Search**. The number, date, from, to, entry and description are searched
+2. **Open only** shows commands and questions without a done mark. Messages do not count
+3. Click the checkbox at the end of the row to mark an entry as done. Another click takes the mark back. On a computer this also works in the diary in the map sidebar
+
+The CSV export always contains all entries, even with a filter set.
+
 ### Sort entries
 
-1. Click a column heading (number, date, type, name or description)
+1. Click a column heading (number, time, type or entry). On a phone, choose it under **Sort by**
 2. An arrow indicates the current sort direction (ascending or descending)
 3. Clicking the same column again reverses the sort direction
 

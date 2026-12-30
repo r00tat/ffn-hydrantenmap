@@ -13,7 +13,7 @@ The business log documents all official transactions and records of the fire dep
 - **Tabs per staff function** All entries, S1 personnel, S2 situation, S3 operation, S4 logistics, S5 public relations, S6 communication
 - Read marker per staff function
 - Done timestamp
-- Sort by every column
+- Sort by number, time, in/out, entry and done
 - CSV export
 
 ## Instructions
@@ -50,7 +50,7 @@ Tip: The S functions (S1–S6) correspond to the staff functions in the command 
 
 ### 5. Sort
 
-1. Click a column heading: number, date, From/To, name, description, done
+1. Click a column heading: number, time, in/out, entry, done. On a phone under **Sort by**
 
 ### 6. Export as CSV
 

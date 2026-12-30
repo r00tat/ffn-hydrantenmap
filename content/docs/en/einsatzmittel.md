@@ -33,9 +33,11 @@ Above the strength table there is an input row to record arriving resources with
 
 The cursor then returns to the name; fire brigade, **External** and **Arrived** are kept, so several vehicles of a neighbouring brigade can be typed one after another.
 
+**Several vehicles at once:** separate the names with commas, e.g. `RLF, TLF, MTF`. This adds three vehicles of the same fire brigade. Crew and SCBA are locked meanwhile, add them per vehicle afterwards. **As platoon "FW …"** puts the vehicles under a platoon of that brigade; if it already exists, they join it.
+
 - **Crew 1:?** on a vehicle is the crew without the commander — `8` or `1:8` means nine people
 - **Strength** on a tactical unit is the total strength — `9`, `1:8` or `1/8/9` mean nine people
-- **Fire brigade / organisation** starts empty for vehicles — your own brigade is the first suggestion in the list
+- **Fire brigade / organisation** starts empty for vehicles — your own brigade is the first suggestion in the list, followed by those in the operation and the localities in Burgenland; any other name works too
 - Turn **External** on only for other organisations (ambulance, police …), not for other fire brigades
 - **Arrived** sets the arrival time to now, otherwise the alert time is set to now — so every new vehicle and unit appears as "alerted" or "arrived" in the operational diary
 - Your own vehicles can also be added with one click on their chip
@@ -104,11 +106,18 @@ Move existing units in the **Unit** column of the table or in the edit dialog. T
 
 Above the table, switch between **By location** and **Table**. The overview shows, per location, the units with their vehicles, whether they are alerted, arrived or departed, and the location's strength. Anything not yet assigned to a location is listed under **no location**. Use the selection next to each vehicle and unit to assign it to a location right here — a unit takes its vehicles along.
 
-### View vehicles by layer
+### View all items on the map by layer
 
-1. Vehicles are grouped by layer
-2. Each group can be expanded or collapsed
-3. "Not assigned" contains vehicles without a layer
+Below the strength is the section **All items on the map**. It shows everything drawn on the situation map: besides vehicles and units also markers, lines and areas. Only vehicles and units count towards the strength.
+
+1. The items are grouped by layer, each group can be expanded or collapsed
+2. "Not assigned to a layer" contains items without a layer
+3. **Sort by** sets the order for each layer:
+   - **Time recorded** — in the order in which the items were added
+   - **Fire brigade** — alphabetically by fire brigade, then by name
+   - **Unit** — each tactical unit, directly followed by its vehicles
+
+Fire brigade and unit are only offered for layers with items that have one.
 
 ### Edit a vehicle
 

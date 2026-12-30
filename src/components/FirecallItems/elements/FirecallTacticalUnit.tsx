@@ -74,6 +74,7 @@ export class FirecallTacticalUnit extends FirecallItemBase {
     return {
       ...super.fieldTypes(),
       unitType: 'select',
+      fw: 'brigade',
       mann: 'number',
       ats: 'number',
     };

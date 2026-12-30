@@ -21,6 +21,15 @@ A team can be recorded by the unit (monitoring page<!-- not-ios -->, phone or wa
 
 The staging area is only needed at larger operations and is responsible for logistics. It is always the group commander of the unit who sends the team in, never the staging area. Both are possible from "Ready" and "Deployment ended", not while deployed.
 
+## Warning on every page
+
+When a warning is due, it appears at the top of **every** page of the app, with sound and vibration. The sound repeats every minute, from the retreat time on every 30 seconds, until you tap **Acknowledge**.
+
+- You are warned about the teams of your unit ("my unit") and about teams you recorded or took over yourself
+- Acknowledging applies to this device and this warning only. The next one sounds again
+- Browsers allow sound only after you have tapped the page once. If that is missing, the warning says so
+- Tapping the warning opens the breathing apparatus monitoring
+
 ## Instructions
 
 ### Run a team

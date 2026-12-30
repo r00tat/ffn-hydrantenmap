@@ -10,8 +10,6 @@ import IconButton from '@mui/material/IconButton';
 import Snackbar from '@mui/material/Snackbar';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import { useTheme } from '@mui/material/styles';
 import EmailIcon from '@mui/icons-material/Email';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -29,13 +27,12 @@ import { useVehicleSuggestions } from '../../hooks/useVehicleSuggestions';
 import {
   AssignableUnit,
   FirecallLocation,
-  defaultFirecallLocation,
   Fzg,
 } from '../firebase/firestore';
 import EinsatzorteTable, {
   type EinsatzorteSortField,
 } from '../Einsatzorte/EinsatzorteTable';
-import EinsatzorteCard from '../Einsatzorte/EinsatzorteCard';
+import { useTableSort } from '../common/DataTable';
 import {
   assignedUnitLabel,
   getLocationDisplayName,
@@ -61,8 +58,6 @@ export default function Einsatzorte({ hideTitle = false }: EinsatzorteProps) {
   const { importFromEmail, isImporting, lastResult, clearResult } =
     useEmailImport(firecall?.id);
   const [snackbar, setSnackbar] = useState<string | null>(null);
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const hasAutoImported = useRef(false);
 
   // Access existing vehicle items and tactical units in this firecall
@@ -90,26 +85,12 @@ export default function Einsatzorte({ hideTitle = false }: EinsatzorteProps) {
   const addDiaryEntry = useLocationDiary();
   const locationLayers = useLocationLayers();
 
-  // Sorting state
-  const [sortField, setSortField] = useState<EinsatzorteSortField>('created');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
-
-  const handleSortClick = useCallback(
-    (field: EinsatzorteSortField) => {
-      if (field === sortField) {
-        setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
-      } else {
-        setSortField(field);
-        setSortDirection('asc');
-      }
-    },
-    [sortField],
-  );
+  const sort = useTableSort<EinsatzorteSortField>('created');
 
   const sortedLocations = useMemo(() => {
     return [...locations].sort((a, b) => {
       let result: number;
-      switch (sortField) {
+      switch (sort.field) {
         case 'name':
           result = (a.name || '').localeCompare(b.name || '');
           break;
@@ -144,9 +125,9 @@ export default function Einsatzorte({ hideTitle = false }: EinsatzorteProps) {
             new Date(b.created || 0).getTime();
           break;
       }
-      return sortDirection === 'asc' ? result : -result;
+      return sort.direction === 'asc' ? result : -result;
     });
-  }, [locations, sortField, sortDirection]);
+  }, [locations, sort.field, sort.direction]);
 
   const isGroupFfn = !firecall?.group || firecall.group === 'ffnd';
 
@@ -488,12 +469,6 @@ export default function Einsatzorte({ hideTitle = false }: EinsatzorteProps) {
     );
   }
 
-  const emptyLocation: FirecallLocation = {
-    ...defaultFirecallLocation,
-    created: '',
-    creator: '',
-  } as FirecallLocation;
-
   return (
     <Box sx={{ p: 2 }}>
       <Box
@@ -555,56 +530,19 @@ export default function Einsatzorte({ hideTitle = false }: EinsatzorteProps) {
         </Box>
       </Box>
 
-      {isMobile ? (
-        <Box>
-          {sortedLocations.map((location) => (
-            <EinsatzorteCard
-              key={location.id}
-              location={location}
-              onChange={(updates) => handleUpdate(location.id!, updates)}
-              onDelete={() => handleDelete(location.id!)}
-              mapVehicles={mapVehicles}
-              kostenersatzVehicleNames={kostenersatzVehicleNames}
-              onKostenersatzVehicleSelected={handleKostenersatzVehicleSelected}
-              onMapVehicleSelected={handleMapVehicleSelected}
-              onCreateVehicle={handleCreateVehicle}
-              readOnly={!canWrite}
-            />
-          ))}
-          {/* Die leere Karte am Ende ist die Eingabemaske für neue Standorte —
-              ohne Schreibrecht gibt es sie nicht. */}
-          {canWrite && (
-            <EinsatzorteCard
-              key="new"
-              location={emptyLocation}
-              isNew
-              onChange={() => {}}
-              onAdd={handleAdd}
-              mapVehicles={mapVehicles}
-              kostenersatzVehicleNames={kostenersatzVehicleNames}
-              onKostenersatzVehicleSelected={handleKostenersatzVehicleSelected}
-              onMapVehicleSelected={handleMapVehicleSelected}
-              onCreateVehicle={handleCreateVehicle}
-            />
-          )}
-        </Box>
-      ) : (
-        <EinsatzorteTable
-          locations={sortedLocations}
-          onUpdate={handleUpdate}
-          onDelete={handleDelete}
-          onAdd={handleAdd}
-          mapVehicles={mapVehicles}
-          kostenersatzVehicleNames={kostenersatzVehicleNames}
-          onKostenersatzVehicleSelected={handleKostenersatzVehicleSelected}
-          onMapVehicleSelected={handleMapVehicleSelected}
-          onCreateVehicle={handleCreateVehicle}
-          sortField={sortField}
-          sortDirection={sortDirection}
-          onSortClick={handleSortClick}
-          readOnly={!canWrite}
-        />
-      )}
+      <EinsatzorteTable
+        locations={sortedLocations}
+        onUpdate={handleUpdate}
+        onDelete={handleDelete}
+        onAdd={handleAdd}
+        mapVehicles={mapVehicles}
+        kostenersatzVehicleNames={kostenersatzVehicleNames}
+        onKostenersatzVehicleSelected={handleKostenersatzVehicleSelected}
+        onMapVehicleSelected={handleMapVehicleSelected}
+        onCreateVehicle={handleCreateVehicle}
+        sort={sort}
+        readOnly={!canWrite}
+      />
 
       <Snackbar
         open={!!snackbar}

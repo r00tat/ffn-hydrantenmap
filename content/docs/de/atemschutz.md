@@ -21,6 +21,15 @@ Ein Trupp kann bei der Einheit (Seite Atemschutzüberwachung<!-- not-ios -->, Ha
 
 Der ASSP wird nur bei größeren Einsätzen gebraucht und ist für die Logistik zuständig. In den Einsatz schickt den Trupp immer der Gruppenkommandant der Einheit, nie der ASSP. Beides geht aus „Einsatzbereit“ und „Einsatz beendet“, nicht während des Einsatzes.
 
+## Warnung auf jeder Seite
+
+Ist eine Warnung fällig, erscheint sie oben auf **jeder** Seite der Einsatzkarte, mit Ton und Vibration. Der Ton wiederholt sich jede Minute, ab dem Rückzugszeitpunkt alle 30 Sekunden, bis du **Quittieren** antippst.
+
+- Gewarnt wird für die Trupps deiner Einheit („Meine Einheit“) und für Trupps, die du selbst erfasst oder übernommen hast
+- Quittieren gilt nur für dieses Gerät und nur für diese Warnung. Die nächste meldet sich wieder
+- Browser erlauben Ton erst, nachdem du die Seite einmal angetippt hast. Fehlt das, steht es in der Warnung
+- Ein Antippen der Warnung öffnet die Atemschutzüberwachung
+
 ## Anleitung
 
 ### Trupp führen

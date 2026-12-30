@@ -3,7 +3,6 @@
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Button from '@mui/material/Button';
-import Snackbar from '@mui/material/Snackbar';
 import { useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useFirecallId } from '../../hooks/useFirecall';
@@ -103,32 +102,27 @@ function ConnectedGasAlarmWatcher() {
   }, [reading]);
 
   const active = Object.values(alarms);
+  if (active.length === 0 || hidden) return null;
   return (
-    <Snackbar
-      open={active.length > 0 && !hidden}
-      anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      sx={{ mt: 7 }}
+    <Alert
+      severity={active.some((a) => a.severe) ? 'error' : 'warning'}
+      variant="filled"
+      role="alert"
+      action={
+        <Button color="inherit" size="small" onClick={() => setHidden(true)}>
+          {t('hide')}
+        </Button>
+      }
     >
-      <Alert
-        severity={active.some((a) => a.severe) ? 'error' : 'warning'}
-        variant="filled"
-        role="alert"
-        action={
-          <Button color="inherit" size="small" onClick={() => setHidden(true)}>
-            {t('hide')}
-          </Button>
-        }
-      >
-        <AlertTitle>{t('title')}</AlertTitle>
-        {active.map((a) => (
-          <div key={a.channel.id}>
-            {reading ? valueText(a.channel) : channelLabel(a.channel)} (
-            {a.labels.join(' + ')})
-          </div>
-        ))}
-        {!reading && <div>{t('connectionLost')}</div>}
-      </Alert>
-    </Snackbar>
+      <AlertTitle>{t('title')}</AlertTitle>
+      {active.map((a) => (
+        <div key={a.channel.id}>
+          {reading ? valueText(a.channel) : channelLabel(a.channel)} (
+          {a.labels.join(' + ')})
+        </div>
+      ))}
+      {!reading && <div>{t('connectionLost')}</div>}
+    </Alert>
   );
 }
 

@@ -1,8 +1,6 @@
 'use client';
 
 import AddIcon from '@mui/icons-material/Add';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
@@ -10,6 +8,7 @@ import TabContext from '@mui/lab/TabContext';
 import TabList from '@mui/lab/TabList';
 import TabPanel from '@mui/lab/TabPanel';
 import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import Fab from '@mui/material/Fab';
 import FormControl from '@mui/material/FormControl';
 import Grid from '@mui/material/Grid';
@@ -50,6 +49,12 @@ import { DownloadButton } from '../inputs/DownloadButton';
 import McpOriginChip from '../mcp/McpOriginChip';
 import { useHotkey } from '../hotkeys/HotkeyProvider';
 import useHighlightedEntry from '../hotkeys/useHighlightedEntry';
+import DataTable, {
+  DataTableColumn,
+  TableSort,
+  useTableSort,
+} from '../common/DataTable';
+import { LogContacts, LogText, LogTime } from './LogEntryCells';
 import { useDocumentEntryDialog } from './useDocumentEntryDialog';
 
 interface GbDisplay extends GeschaeftsbuchEintrag {
@@ -136,13 +141,14 @@ export function DiaryButtons({
             <>
               {isGelesen && (
                 <Tooltip title={t('read')}>
-                  <CheckBoxIcon color="success" />
+                  <CheckBoxIcon color="success" fontSize="small" />
                 </Tooltip>
               )}
 
               {!isGelesen && (
                 <Tooltip title={t('markRead')}>
                   <IconButton
+                    size="small"
                     onClick={() => {
                       updateItem({
                         ...diary,
@@ -153,7 +159,7 @@ export function DiaryButtons({
                       } as GeschaeftsbuchEintrag);
                     }}
                   >
-                    <CheckBoxIcon />
+                    <CheckBoxIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
               )}
@@ -161,23 +167,25 @@ export function DiaryButtons({
           )}
           <Tooltip title={t('edit', { name: diary.name })}>
             <IconButton
+              size="small"
               onClick={(e) => {
                 e.stopPropagation();
                 setDisplayUpdateDialog(true);
               }}
             >
-              <EditIcon />
+              <EditIcon fontSize="small" />
             </IconButton>
           </Tooltip>
           <Tooltip title={t('delete', { name: diary.name })}>
             <IconButton
+              size="small"
               color="warning"
               onClick={(e) => {
                 e.stopPropagation();
                 setDeleteDialog(true);
               }}
             >
-              <DeleteIcon />
+              <DeleteIcon fontSize="small" />
             </IconButton>
           </Tooltip>
           {displayUpdateDialog && (
@@ -240,50 +248,7 @@ function downloadGb(
   downloadRowsAsCsv(rows, t('csvFilename'));
 }
 
-type GbSortField =
-  | 'nummer'
-  | 'datum'
-  | 'einaus'
-  | 'name'
-  | 'beschreibung'
-  | 'erledigt';
-
-function GbSortableHeader({
-  label,
-  field,
-  activeField,
-  direction,
-  onClick,
-}: {
-  label: string;
-  field: GbSortField;
-  activeField: GbSortField;
-  direction: 'asc' | 'desc';
-  onClick: (field: GbSortField) => void;
-}) {
-  const isActive = field === activeField;
-  return (
-    <Box
-      onClick={() => onClick(field)}
-      sx={{
-        cursor: 'pointer',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 0.5,
-        userSelect: 'none',
-        '&:hover': { opacity: 0.7 },
-      }}
-    >
-      <b>{label}</b>
-      {isActive &&
-        (direction === 'asc' ? (
-          <ArrowUpwardIcon sx={{ fontSize: 16 }} />
-        ) : (
-          <ArrowDownwardIcon sx={{ fontSize: 16 }} />
-        ))}
-    </Box>
-  );
-}
+type GbSortField = 'nummer' | 'datum' | 'einaus' | 'name' | 'erledigt';
 
 function compareGbField(
   a: GbDisplay,
@@ -297,16 +262,16 @@ function compareGbField(
       result = (a.nummer ?? 0) - (b.nummer ?? 0);
       break;
     case 'datum':
-      result = (a.datum || '').localeCompare(b.datum || '');
+      // `datum` is formatted with the day first and would sort by day.
+      result =
+        (parseTimestamp(a.datum)?.valueOf() ?? 0) -
+        (parseTimestamp(b.datum)?.valueOf() ?? 0);
       break;
     case 'einaus':
       result = (a.einaus || '').localeCompare(b.einaus || '');
       break;
     case 'name':
       result = (a.name || '').localeCompare(b.name || '');
-      break;
-    case 'beschreibung':
-      result = (a.beschreibung || '').localeCompare(b.beschreibung || '');
       break;
     case 'erledigt':
       result = (a.erledigt || '').localeCompare(b.erledigt || '');
@@ -321,123 +286,130 @@ function GbEntries({
   eintraege,
   showEditButton,
   funktion,
-  sortField,
-  sortDirection,
-  onSortClick,
+  sort,
   highlightedId,
 }: {
   eintraege: GbDisplay[];
   showEditButton?: boolean;
   funktion?: string;
-  sortField: GbSortField;
-  sortDirection: 'asc' | 'desc';
-  onSortClick: (field: GbSortField) => void;
+  sort: TableSort<GbSortField>;
   /** Nur im Reiter „Alle“: Zeile mit Anker für die Suche. */
   highlightedId?: string;
 }) {
   const t = useTranslations('geschaeftsbuch.col');
-  const rowSx = (e: GbDisplay, index: number) => ({
-    backgroundColor:
-      highlightedId !== undefined && e.id === highlightedId
-        ? 'warning.light'
-        : index % 2 === 1
-          ? '#eee'
-          : undefined,
-    transition: 'background-color 0.6s',
-  });
   const sortedEintraege = useMemo(
     () =>
       [...eintraege].sort((a, b) =>
-        compareGbField(a, b, sortField, sortDirection)
+        compareGbField(a, b, sort.field, sort.direction)
       ),
-    [eintraege, sortField, sortDirection]
+    [eintraege, sort.field, sort.direction]
   );
 
-  return (
-    <Grid container>
-      <Grid size={{ xs: 3, md: 2, lg: 1 }}>
-        <GbSortableHeader label={t('number')} field="nummer" activeField={sortField} direction={sortDirection} onClick={onSortClick} />
-      </Grid>
-      <Grid size={{ xs: 6, md: 4, lg: 2 }}>
-        <GbSortableHeader label={t('date')} field="datum" activeField={sortField} direction={sortDirection} onClick={onSortClick} />
-      </Grid>
-      <Grid size={{ xs: 12, md: 4, lg: 2 }}>
-        <GbSortableHeader label={t('fromTo')} field="einaus" activeField={sortField} direction={sortDirection} onClick={onSortClick} />
-      </Grid>
-      <Grid size={{ xs: 12, md: 5, lg: 2 }}>
-        <GbSortableHeader label={t('name')} field="name" activeField={sortField} direction={sortDirection} onClick={onSortClick} />
-      </Grid>
-      <Grid size={{ xs: 12, md: 5, lg: 3 }}>
-        <GbSortableHeader label={t('description')} field="beschreibung" activeField={sortField} direction={sortDirection} onClick={onSortClick} />
-      </Grid>
-      <Grid size={{ xs: 12, md: 2, lg: 1 }}>
-        <GbSortableHeader label={t('done')} field="erledigt" activeField={sortField} direction={sortDirection} onClick={onSortClick} />
-      </Grid>
-      <Grid size={{ xs: 12, md: 2, lg: 1 }}></Grid>
-      {sortedEintraege.map((e, index) => (
-        <React.Fragment key={'gb-' + e.id}>
-          <Grid
-            size={{ xs: 3, md: 2, lg: 1 }}
-            sx={rowSx(e, index)}
-            id={highlightedId !== undefined && e.id ? `gb-${e.id}` : undefined}
-          >
-            {e.nummer}
-          </Grid>
-          <Grid
-            size={{ xs: 6, md: 4, lg: 2 }}
-            sx={rowSx(e, index)}
-          >
-            {e.datum}
-          </Grid>
-          <Grid
-            size={{ xs: 12, md: 4, lg: 2 }}
-            sx={rowSx(e, index)}
-          >
-            {e.einaus} {e.von} -&gt; {e.an} ({e.weiterleitung})
-          </Grid>
-          <Grid
-            size={{ xs: 12, md: 5, lg: 2 }}
-            sx={rowSx(e, index)}
-          >
-            <b>
-              {e.name?.split(`\n`).map((line, index) => (
-                <React.Fragment key={`title-${e.id}-${index}`}>
-                  {line}
-                  <br />
-                </React.Fragment>
-              ))}
-            </b>
-            <McpOriginChip item={e} />
-          </Grid>
-          <Grid
-            size={{ xs: 12, md: 5, lg: 3 }}
-            sx={rowSx(e, index)}
-          >
-            {e.beschreibung?.split('\n').map((line, index) => (
-              <React.Fragment key={`beschreibung-${e.id}-${index}`}>
-                {line}
-                <br />
-              </React.Fragment>
+  const directionChip = (e: GbDisplay) => (
+    <Chip
+      size="small"
+      variant={e.ausgehend ? 'filled' : 'outlined'}
+      color={e.ausgehend ? 'primary' : 'default'}
+      label={e.einaus}
+    />
+  );
+  const entryText = (e: GbDisplay) => (
+    <LogText
+      name={e.name}
+      beschreibung={e.beschreibung}
+      marks={<McpOriginChip item={e} />}
+    >
+      {e.weiterleitung && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+          {e.weiterleitung
+            .split(/ *, */)
+            .filter(Boolean)
+            .map((target) => (
+              <Chip key={target} size="small" variant="outlined" label={target} />
             ))}
-          </Grid>
-          <Grid
-            size={{ xs: 12, md: 2, lg: 1 }}
-            sx={rowSx(e, index)}
-          >
-            {e.erledigt && formatTimestamp(e.erledigt)}
-          </Grid>
+        </Box>
+      )}
+    </LogText>
+  );
+  const entryButtons = (e: GbDisplay) =>
+    showEditButton && (
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
+        <DiaryButtons diary={e} funktion={funktion} />
+      </Box>
+    );
 
-          <Grid
-            size={{ xs: 12, md: 2, lg: 1 }}
-            sx={rowSx(e, index)}
-          >
-            {showEditButton && (
-              <DiaryButtons diary={e} funktion={funktion}></DiaryButtons>
-            )}
-          </Grid>
-        </React.Fragment>
-      ))}
-    </Grid>
+  const columns: DataTableColumn<GbDisplay, GbSortField>[] = [
+    {
+      id: 'number',
+      label: t('numberShort'),
+      sortField: 'nummer',
+      tight: true,
+      render: (e) => e.nummer,
+    },
+    {
+      id: 'date',
+      label: t('time'),
+      sortField: 'datum',
+      tight: true,
+      render: (e) => <LogTime datum={e.datum} />,
+    },
+    {
+      id: 'direction',
+      label: t('inOut'),
+      sortField: 'einaus',
+      tight: true,
+      render: directionChip,
+    },
+    {
+      id: 'contacts',
+      label: t('fromTo'),
+      width: '20%',
+      render: (e) => <LogContacts von={e.von} an={e.an} />,
+    },
+    { id: 'entry', label: t('entry'), sortField: 'name', render: entryText },
+    {
+      id: 'done',
+      label: t('done'),
+      sortField: 'erledigt',
+      tight: true,
+      render: (e) => e.erledigt && <LogTime datum={formatTimestamp(e.erledigt)} />,
+    },
+    ...(showEditButton
+      ? [{ id: 'actions', label: '', tight: true, render: entryButtons }]
+      : []),
+  ];
+
+  return (
+    <DataTable
+      columns={columns}
+      rows={sortedEintraege}
+      rowKey={(e) => `gb-${e.id}`}
+      rowState={(e) => ({
+        domId: highlightedId !== undefined && e.id ? `gb-${e.id}` : undefined,
+        highlighted: highlightedId !== undefined && e.id === highlightedId,
+      })}
+      sort={sort}
+      renderCard={(e) => (
+        <>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              {e.nummer}
+            </Typography>
+            <LogTime datum={e.datum} />
+            {directionChip(e)}
+            <Box sx={{ flexGrow: 1 }} />
+            {entryButtons(e)}
+          </Box>
+          <LogContacts von={e.von} an={e.an} />
+          {entryText(e)}
+          {e.erledigt && (
+            <Typography variant="caption" sx={{ color: 'success.dark' }}>
+              {t('done')}: {formatTimestamp(e.erledigt)}
+            </Typography>
+          )}
+        </>
+      )}
+    />
   );
 }
 
@@ -504,19 +476,7 @@ export default function Geschaeftsbuch({
   ]);
 
 
-  const [sortField, setSortField] = useState<GbSortField>('datum');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>(
-    sortAscending ? 'asc' : 'desc'
-  );
-
-  const handleSortClick = useCallback((field: GbSortField) => {
-    if (field === sortField) {
-      setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortField(field);
-      setSortDirection('asc');
-    }
-  }, [sortField]);
+  const sort = useTableSort<GbSortField>('datum', sortAscending ? 'asc' : 'desc');
 
   const [tabValue, setTabValue] = React.useState('all');
   const highlightedId = useHighlightedEntry('gb', eintraege.length > 0, () =>
@@ -529,7 +489,8 @@ export default function Geschaeftsbuch({
 
   return (
     <>
-      <Box sx={{ p: 2, m: 2 }}>
+      {/* Room below, so the round button never covers the last row. */}
+      <Box sx={{ p: { xs: 1, sm: 2 }, m: { xs: 0, sm: 2 }, pb: { xs: 10, sm: 10 } }}>
         <Typography variant="h4" gutterBottom>
           {t('title')}{' '}
           <DownloadButton
@@ -674,7 +635,6 @@ export default function Geschaeftsbuch({
             <TabList
               onChange={handleTabSelect}
               aria-label={t('tabAria')}
-              variant="fullWidth"
             >
               <Tab label={t('tabAll')} value="all" />
               {sFunktionKeys.map((key) => (
@@ -687,18 +647,16 @@ export default function Geschaeftsbuch({
             </TabList>
           </Box>
 
-          <TabPanel value="all">
+          <TabPanel value="all" sx={{ px: 0 }}>
             <GbEntries
               highlightedId={highlightedId ?? ''}
               eintraege={eintraege}
               showEditButton={showEditButton && canEdit}
-              sortField={sortField}
-              sortDirection={sortDirection}
-              onSortClick={handleSortClick}
+              sort={sort}
             />
           </TabPanel>
           {sFunktionKeys.map((key) => (
-            <TabPanel value={key} key={key}>
+            <TabPanel value={key} key={key} sx={{ px: 0 }}>
               <GbEntries
                 eintraege={eintraege.filter(
                   (e) =>
@@ -710,9 +668,7 @@ export default function Geschaeftsbuch({
                 )}
                 showEditButton={showEditButton && canEdit}
                 funktion={key}
-                sortField={sortField}
-                sortDirection={sortDirection}
-                onSortClick={handleSortClick}
+                sort={sort}
               />
             </TabPanel>
           ))}

@@ -804,7 +804,14 @@
         "hinweis": "Warnungen können sich um einige Minuten verspäten, solange die App keine exakten Alarme auslösen darf. Erlauben lässt sich das unter „Alarme & Erinnerungen“.",
         "erlauben": "Exakte Alarme erlauben"
       },
-      "dismissConfirm": "{trupp} abmelden? Der Trupp steht danach nicht mehr zur Verfügung, auch nicht am Sammelplatz."
+      "dismissConfirm": "{trupp} abmelden? Der Trupp steht danach nicht mehr zur Verfügung, auch nicht am Sammelplatz.",
+      "alarm": {
+        "title": "Atemschutzwarnung",
+        "acknowledge": "Quittieren",
+        "acknowledgeTeam": "Quittieren: {warning}",
+        "more": "{count, plural, one {# weiterer Trupp} other {# weitere Trupps}}",
+        "silent": "Kein Ton: einmal auf die Seite tippen, um ihn einzuschalten."
+      }
     }
   },
   "common": {
@@ -1455,6 +1462,17 @@
       "in arbeit": "in arbeit",
       "erledigt": "erledigt",
       "kein einsatz": "kein einsatz"
+    },
+    "cols": {
+      "name": "Bezeichnung",
+      "address": "Adresse",
+      "status": "Status",
+      "vehicles": "Fahrzeuge",
+      "description": "Beschreibung",
+      "alarmTime": "Alarm",
+      "startTime": "Start",
+      "doneTime": "Erledigt",
+      "coordinates": "Koordinaten"
     }
   },
   "admin": {
@@ -3615,7 +3633,7 @@
     "restoreFailed": "Element konnte nicht wiederhergestellt werden."
   },
   "einsatzmittel": {
-    "count": "{count} Einsatzmittel",
+    "title": "Einsatzmittel",
     "downloadCsvTooltip": "Einsatzmittel als CSV herunterladen",
     "csvFilename": "Einsatzmittel.csv",
     "unassigned": "Keiner Ebene zugeordnet",
@@ -3665,7 +3683,12 @@
       "fremd": "Fremd",
       "arrived": "Eingetroffen",
       "add": "Hinzufügen",
-      "added": "{name} hinzugefügt"
+      "added": "{name} hinzugefügt",
+      "namePlaceholder": "RLF, TLF, MTF",
+      "addSeveral": "{count} Fahrzeuge hinzufügen",
+      "addedSeveral": "{count} Fahrzeuge hinzugefügt",
+      "asPlatoon": "Als Zug „{name}“",
+      "asPlatoonNeedsFw": "Als Zug (Feuerwehr angeben)"
     },
     "unitFor": "Einheit von {name}",
     "parentUnit": "Übergeordnete Einheit",
@@ -3686,10 +3709,14 @@
       "locations": "Nach Einsatzort"
     },
     "layerSort": {
-      "label": "Sortierung",
-      "time": "Zeit",
+      "label": "Sortieren nach",
+      "time": "Zeit erfasst",
       "fw": "Feuerwehr",
       "unit": "Einheit"
+    },
+    "allItems": {
+      "title": "Alle Elemente der Karte ({count})",
+      "hint": "Alles, was auf der Lagekarte eingezeichnet ist, nach Ebene geordnet: neben Fahrzeugen und Einheiten auch Marker, Leitungen und Flächen. In die Stärke oben zählen nur Fahrzeuge und Einheiten."
     }
   },
   "einsaetze": {
@@ -3790,9 +3817,10 @@
       "comment": "Anmerkung",
       "marking": "Auszeichnung",
       "done": "Erledigt",
-      "name": "Name",
-      "description": "Beschreibung",
-      "fromTo": "von -> an"
+      "fromTo": "Von → An",
+      "numberShort": "Nr.",
+      "time": "Zeit",
+      "entry": "Eintrag"
     },
     "placeholder": {
       "from": "von",
@@ -3810,6 +3838,11 @@
       "S6": "Kommunikation"
     }
   },
+  "dataTable": {
+    "sortBy": "Sortieren nach",
+    "ascending": "Aufsteigend",
+    "descending": "Absteigend"
+  },
   "tagebuch": {
     "title": "Einsatz Tagebuch",
     "downloadCsvTooltip": "Einsatz Tagebuch als CSV herunterladen",
@@ -3819,11 +3852,12 @@
     "addEntry": "Eintrag hinzufügen",
     "now": "jetzt",
     "col": {
+      "numberShort": "Nr.",
+      "time": "Zeit",
+      "fromTo": "Von → An",
       "number": "Nummer",
       "date": "Datum",
-      "typeFromTo": "typ von -> an",
       "entry": "Eintrag",
-      "description": "Beschreibung",
       "from": "Von",
       "to": "An",
       "type": "Art",
@@ -3851,7 +3885,19 @@
     },
     "editEntry": "{name} bearbeiten",
     "editSource": "{name} bearbeiten (Alarmierung, Eintreffen, Abrücken, Stärke)",
-    "deleteEntry": "{name} löschen"
+    "deleteEntry": "{name} löschen",
+    "search": "Suchen",
+    "onlyOpen": "Nur offene",
+    "onlyOpenHint": "Befehle und Fragen, die noch nicht als erledigt markiert sind",
+    "noMatch": "Kein Eintrag passt zum Filter.",
+    "markDone": "{name} als erledigt markieren",
+    "markOpen": "{name} wieder öffnen",
+    "doneAt": "✓ erledigt {time}",
+    "contacts": {
+      "commander": "Einsatzleiter",
+      "incidentCommand": "Einsatzleitung",
+      "controlCentre": "LSZ"
+    }
   },
   "history": {
     "title": "Historie",

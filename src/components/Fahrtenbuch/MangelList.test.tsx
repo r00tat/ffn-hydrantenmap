@@ -103,6 +103,32 @@ describe('MangelList', () => {
     expect(screen.queryByText('RLFA 2000')).not.toBeInTheDocument();
   });
 
+  it('starts with the newest report and sorts by heading', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <MangelList
+        mangel={[
+          mangel({ id: 'a', description: 'Alt', status: 'resolved' }),
+          mangel({
+            id: 'b',
+            description: 'Neu',
+            vehicleName: 'TLF',
+            reportedAt: '2026-09-01T08:00:00.000Z',
+          }),
+        ]}
+        onEdit={vi.fn()}
+      />,
+    );
+    const order = () =>
+      screen.getAllByText(/^(Alt|Neu)$/).map((element) => element.textContent);
+    expect(order()).toEqual(['Neu', 'Alt']);
+    await user.click(screen.getByRole('button', { name: 'Fahrzeug' }));
+    expect(order()).toEqual(['Alt', 'Neu']);
+    // By urgency, not by the letters of the label.
+    await user.click(screen.getByRole('button', { name: 'Status' }));
+    expect(order()).toEqual(['Neu', 'Alt']);
+  });
+
   it('meldet eine leere Liste, statt eine leere Tabelle zu zeigen', () => {
     renderWithIntl(<MangelList mangel={[]} onEdit={vi.fn()} />);
     expect(screen.getByText('Keine Mängel.')).toBeInTheDocument();
