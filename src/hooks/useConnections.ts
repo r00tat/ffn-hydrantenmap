@@ -3,13 +3,10 @@
 import { useMemo } from 'react';
 import {
   Connection,
-  FIRECALL_COLLECTION_ID,
-  FIRECALL_ITEMS_COLLECTION_ID,
   FirecallItem,
   filterActiveItems,
 } from '../components/firebase/firestore';
-import useFirebaseCollection from './useFirebaseCollection';
-import { useFirecallId } from './useFirecall';
+import useFirecallRecords from './useFirecallRecords';
 import { useHistoryPathSegments } from './useMapEditor';
 
 /**
@@ -20,18 +17,9 @@ import { useHistoryPathSegments } from './useMapEditor';
  * ablesbar, was sie liest.
  */
 export default function useConnections(): Connection[] {
-  const firecallId = useFirecallId();
   const historyPathSegments = useHistoryPathSegments();
 
-  const firecallItems = useFirebaseCollection<FirecallItem>({
-    collectionName: FIRECALL_COLLECTION_ID,
-    pathSegments: [
-      firecallId,
-      ...historyPathSegments,
-      FIRECALL_ITEMS_COLLECTION_ID,
-    ],
-    filterFn: filterActiveItems,
-  });
+  const firecallItems = useFirecallRecords<FirecallItem>('item', { filterFn: filterActiveItems });
 
   return useMemo(
     () =>

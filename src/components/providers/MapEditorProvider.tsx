@@ -6,6 +6,7 @@ import useFirecallHistory from '../../hooks/firecallHistory/useFirecallHistory';
 import { useSaveHistory } from '../../hooks/firecallHistory/useSaveHistory';
 import useAutoSnapshot from '../../hooks/firecallHistory/useAutoSnapshot';
 import useSelectHistory from '../../hooks/firecallHistory/useSelectHistory';
+import { useTimelineControls } from '../../hooks/timeline/TimelineContext';
 import { useFirecallId } from '../../hooks/useFirecall';
 import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
 import { MapEditorContext, MapEditorOptions } from '../../hooks/useMapEditor';
@@ -26,7 +27,20 @@ function useMapEditorProvider() {
   const [editable, setEditable] = useState(false);
   const { saveHistory, saveInProgress } = useSaveHistory();
   const history = useFirecallHistory();
-  const { historyPathSegments, selectHistory, historyId } = useSelectHistory();
+  const {
+    historyPathSegments,
+    selectHistory: selectSnapshot,
+    historyId,
+  } = useSelectHistory();
+  const { active: replaying, stop: stopReplay } = useTimelineControls();
+  // Both show a past state: choosing a snapshot, or none, ends the replay.
+  const selectHistory = useCallback(
+    (id?: string) => {
+      stopReplay();
+      selectSnapshot(id);
+    },
+    [selectSnapshot, stopReplay]
+  );
   const [selectedHistory, setSelectedHistory] = useState<
     FirecallHistory | undefined
   >();
@@ -80,7 +94,7 @@ function useMapEditorProvider() {
     canWrite,
     // Nur-Lese-Gäste können den Bearbeitungsmodus nicht einschalten, selbst
     // wenn `setEditable` von irgendwo aufgerufen wird.
-    editable: historyId || !canWrite ? false : editable,
+    editable: historyId || replaying || !canWrite ? false : editable,
     setEditable,
     saveHistory,
     saveInProgress,
@@ -89,7 +103,7 @@ function useMapEditorProvider() {
     selectHistory,
     historyId,
     selectedHistory,
-    historyModeActive: !!historyId,
+    historyModeActive: !!historyId || replaying,
     selectFirecallItem,
     selectedFirecallItem,
     editFirecallItemIsOpen,

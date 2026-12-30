@@ -3910,6 +3910,26 @@
     "saveTimestamp": "Save timestamp",
     "backToLive": "Back to live mode"
   },
+  "timeline": {
+    "start": "Replay operation",
+    "title": "Timeline",
+    "stop": "Back to the current state",
+    "slider": "Point in time",
+    "previous": "Previous change",
+    "next": "Next change",
+    "play": "Play",
+    "pause": "Pause",
+    "speed": "Speed",
+    "empty": "No changes have been recorded for this operation yet.",
+    "loadFailed": "The timeline could not be loaded.",
+    "actions": {
+      "create": "{element} added",
+      "move": "{element} moved",
+      "update": "{element} changed",
+      "delete": "{element} deleted",
+      "restore": "{element} restored"
+    }
+  },
   "bugReport": {
     "dialogTitle": "Feedback / Report bug",
     "kindAriaLabel": "Report type",

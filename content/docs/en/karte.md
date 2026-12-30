@@ -114,6 +114,20 @@ This works for creating, changing, moving, rotating and deleting elements and la
 Only your own changes on this device since opening the page are taken back. If somebody else has changed the element in the meantime, it stays as it is and you get a note. Operation sites, entries in the operational diary and business logbook, recordings and actions of the AI assistant are not included.
 :::
 
+### Replay an operation
+
+See when something was added to the map, moved or deleted.
+
+1. In the sidebar of the map, tap **Replay operation** at the top
+2. Drag the **slider** to a point in time. Map, layers and operational diary show the state at that time, the latest change is circled in orange
+3. **Play** continues change by change, at single, double or quadruple speed
+4. The latest changes are listed below. Click one to jump to that point in time
+5. The cross at the top of the box or the red button on the map takes you back to the current state
+
+:::info
+Nothing can be edited during the replay. Other users do not notice it, and the operation does not change. When you leave the map, you see the current state again. Phones have no sidebar and therefore no slider.
+:::
+
 ### Enter coordinates
 
 When coordinates come from elsewhere — from the police or the state control centre, say — an element can be placed on them directly instead of being hunted for on the map.

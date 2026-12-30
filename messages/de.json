@@ -3910,6 +3910,26 @@
     "saveTimestamp": "Zeitpunkt speichern",
     "backToLive": "Zurück zum Live Modus"
   },
+  "timeline": {
+    "start": "Einsatz zurückspielen",
+    "title": "Zeitverlauf",
+    "stop": "Zurück zum aktuellen Stand",
+    "slider": "Zeitpunkt",
+    "previous": "Vorherige Änderung",
+    "next": "Nächste Änderung",
+    "play": "Abspielen",
+    "pause": "Anhalten",
+    "speed": "Geschwindigkeit",
+    "empty": "Für diesen Einsatz sind noch keine Änderungen erfasst.",
+    "loadFailed": "Der Zeitverlauf konnte nicht geladen werden.",
+    "actions": {
+      "create": "{element} hinzugefügt",
+      "move": "{element} verschoben",
+      "update": "{element} geändert",
+      "delete": "{element} gelöscht",
+      "restore": "{element} wiederhergestellt"
+    }
+  },
   "bugReport": {
     "dialogTitle": "Feedback / Bug melden",
     "kindAriaLabel": "Art des Reports",

@@ -38,6 +38,7 @@ import HoseLineDraftProvider from './HoseLineDraftProvider';
 import MapEditorProvider from './MapEditorProvider';
 import NativeNotificationTaps from './NativeNotificationTaps';
 import SnackbarProvider from './SnackbarProvider';
+import TimelineProvider from './TimelineProvider';
 import { appTheme } from './theme';
 
 const PositionProvider = dynamic(() => import('./PositionProvider'), {
@@ -173,44 +174,46 @@ function LogedinApp({ children }: AppProps) {
                 <LiveLocationProvider>
                   <DebugLoggingProvider>
                     <BugReportProvider>
-                      <MapEditorProvider>
-                        <FirecallLayerProvider>
-                          <HoseLineDraftProvider>
-                            <AppDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} />
+                      <TimelineProvider>
+                        <MapEditorProvider>
+                          <FirecallLayerProvider>
+                            <HoseLineDraftProvider>
+                              <AppDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} />
 
-                            <HeaderBar
-                              isDrawerOpen={isDrawerOpen}
-                              setIsDrawerOpen={setIsDrawerOpen}
-                            />
-                            <ChatMessageDisplay />
-                            <NativeNotificationTaps />
-                            <OfflineWarmup />
-                            <RecordingLayerSchemaSync />
-                            <AlarmStack>
-                              <ScbaAlarmWatcher />
-                              <GasAlarmWatcher />
-                            </AlarmStack>
-                            <SimulationPanel />
-                            <GlobalHotkeys />
-                            <LaunchActions />
-                            <EinsatzWidgetSync />
-                            <WearContextSync />
-                            <LaunchMenuSync />
-                            <WidgetDeviceSync />
-                            <AtemschutzWidgetSync />
-                            <ZusagenWidgetSync />
-                            <WidgetActionHost />
-                            <Box
-                              className="print-content-root"
-                              sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}
-                            >
-                              <AiConsentProvider>
-                                <FeatureGate>{children}</FeatureGate>
-                              </AiConsentProvider>
-                            </Box>
-                          </HoseLineDraftProvider>
-                        </FirecallLayerProvider>
-                      </MapEditorProvider>
+                              <HeaderBar
+                                isDrawerOpen={isDrawerOpen}
+                                setIsDrawerOpen={setIsDrawerOpen}
+                              />
+                              <ChatMessageDisplay />
+                              <NativeNotificationTaps />
+                              <OfflineWarmup />
+                              <RecordingLayerSchemaSync />
+                              <AlarmStack>
+                                <ScbaAlarmWatcher />
+                                <GasAlarmWatcher />
+                              </AlarmStack>
+                              <SimulationPanel />
+                              <GlobalHotkeys />
+                              <LaunchActions />
+                              <EinsatzWidgetSync />
+                              <WearContextSync />
+                              <LaunchMenuSync />
+                              <WidgetDeviceSync />
+                              <AtemschutzWidgetSync />
+                              <ZusagenWidgetSync />
+                              <WidgetActionHost />
+                              <Box
+                                className="print-content-root"
+                                sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}
+                              >
+                                <AiConsentProvider>
+                                  <FeatureGate>{children}</FeatureGate>
+                                </AiConsentProvider>
+                              </Box>
+                            </HoseLineDraftProvider>
+                          </FirecallLayerProvider>
+                        </MapEditorProvider>
+                      </TimelineProvider>
                     </BugReportProvider>
                   </DebugLoggingProvider>
                 </LiveLocationProvider>

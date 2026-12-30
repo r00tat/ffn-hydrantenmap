@@ -80,6 +80,7 @@ Anleitungen für Benutzer stehen in der App unter „Dokumentation" ([content/do
 - **Sybos-Übertrag** - Einsatzdaten in der Reihenfolge von Sybos zum Kopieren ([mehr](docs/sybos-uebertrag.md))
 - **Fotos im Google Drive** - Einsatzfotos direkt in das Shared Drive der Feuerwehr laden ([mehr](docs/einsatz-drive-fotos.md))
 - **Sicherung und Archiv** - Einsatz exportieren, sperren und geprüft ins Drive archivieren ([mehr](docs/einsatz-archiv.md))
+- **Zeitverlauf** - Einsatz in der Seitenleiste der Karte zurückspielen und sehen, was wann wo dazugekommen ist ([mehr](docs/einsatz-zeitverlauf.md))
 - **Audit-Log** - Änderungen nachvollziehen, Gelöschtes wiederherstellen ([mehr](docs/audit-log-und-wiederherstellen.md))
 
 ### KI & Schnittstellen

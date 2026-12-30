@@ -2,14 +2,11 @@
 
 import { useMemo } from 'react';
 import {
-  FIRECALL_COLLECTION_ID,
-  FIRECALL_ITEMS_COLLECTION_ID,
   FirecallItem,
   Line,
   filterActiveItems,
 } from '../components/firebase/firestore';
-import useFirebaseCollection from './useFirebaseCollection';
-import { useFirecallId } from './useFirecall';
+import useFirecallRecords from './useFirecallRecords';
 import { useHistoryPathSegments } from './useMapEditor';
 
 /**
@@ -20,18 +17,9 @@ import { useHistoryPathSegments } from './useMapEditor';
  * einer Linie läuft, entscheidet `dammSumme`, und dort steht die Regel einmal.
  */
 export default function useDammLinien(): Line[] {
-  const firecallId = useFirecallId();
   const historyPathSegments = useHistoryPathSegments();
 
-  const firecallItems = useFirebaseCollection<FirecallItem>({
-    collectionName: FIRECALL_COLLECTION_ID,
-    pathSegments: [
-      firecallId,
-      ...historyPathSegments,
-      FIRECALL_ITEMS_COLLECTION_ID,
-    ],
-    filterFn: filterActiveItems,
-  });
+  const firecallItems = useFirecallRecords<FirecallItem>('item', { filterFn: filterActiveItems });
 
   return useMemo(
     () =>

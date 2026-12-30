@@ -1,15 +1,11 @@
 'use client';
 
-import { where } from 'firebase/firestore';
 import L from 'leaflet';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useMap, Marker } from 'react-leaflet';
-import useFirebaseCollection from '../../../hooks/useFirebaseCollection';
-import { useFirecallId } from '../../../hooks/useFirecall';
+import useFirecallRecords from '../../../hooks/useFirecallRecords';
 import {
   filterDisplayableItems,
-  FIRECALL_COLLECTION_ID,
-  FIRECALL_ITEMS_COLLECTION_ID,
   FirecallItem,
   FirecallLayer,
 } from '../../firebase/firestore';
@@ -50,7 +46,6 @@ interface HeatmapOverlayLayerProps {
 }
 
 export default function HeatmapOverlayLayer({ layer, visible }: HeatmapOverlayLayerProps) {
-  const firecallId = useFirecallId();
   const map = useMap();
   const historyPathSegments = useHistoryPathSegments();
   const heatmapConfig = layer.heatmapConfig;
@@ -58,19 +53,8 @@ export default function HeatmapOverlayLayer({ layer, visible }: HeatmapOverlayLa
   // Ref to the interpolation layer for direct value lookups on click.
   const interpLayerRef = useRef<any>(null);
 
-  const queryConstraints = useMemo(
-    () => (layer.id ? [where('layer', '==', layer.id)] : []),
-    [layer]
-  );
-
-  const records = useFirebaseCollection<FirecallItem>({
-    collectionName: FIRECALL_COLLECTION_ID,
-    queryConstraints,
-    pathSegments: [
-      firecallId,
-      ...historyPathSegments,
-      FIRECALL_ITEMS_COLLECTION_ID,
-    ],
+  const records = useFirecallRecords<FirecallItem>('item', {
+    equals: { field: 'layer', value: layer.id },
     filterFn: filterDisplayableItems,
   });
 

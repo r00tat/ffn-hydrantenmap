@@ -1,16 +1,12 @@
 'use client';
 
-import { orderBy } from 'firebase/firestore';
 import React, { useContext, useMemo } from 'react';
 import { SimpleMap } from '../common/types';
 import {
-  FIRECALL_COLLECTION_ID,
-  FIRECALL_LAYERS_COLLECTION_ID,
   FirecallLayer,
   filterActiveItems,
 } from '../components/firebase/firestore';
-import useFirebaseCollection from './useFirebaseCollection';
-import { useFirecallId } from './useFirecall';
+import useFirecallRecords from './useFirecallRecords';
 import { useHistoryPathSegments } from './useMapEditor';
 
 export type FirecallLayers = SimpleMap<FirecallLayer>;
@@ -55,18 +51,11 @@ export function sortByZIndex<T extends { zIndex?: number; datum?: string }>(
 }
 
 export function useFirecallLayersFromFirstore(): FirecallLayersContextValue {
-  const firecallId = useFirecallId();
   const historyPathSegments = useHistoryPathSegments();
 
-  const layers = useFirebaseCollection<FirecallLayer>({
-    collectionName: FIRECALL_COLLECTION_ID,
-    pathSegments: [
-      firecallId,
-      ...historyPathSegments,
-      FIRECALL_LAYERS_COLLECTION_ID,
-    ],
+  const layers = useFirecallRecords<FirecallLayer>('layer', {
     filterFn: filterActiveItems,
-    queryConstraints: [orderBy('name', 'asc')],
+    orderByField: 'name',
   });
 
   return useMemo(() => {

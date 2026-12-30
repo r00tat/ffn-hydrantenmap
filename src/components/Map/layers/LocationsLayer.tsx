@@ -13,6 +13,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { LayerGroup, useMap } from 'react-leaflet';
 import { useFirecallLayers } from '../../../hooks/useFirecallLayers';
 import useFirecallLocations from '../../../hooks/useFirecallLocations';
+import { useTimelineControls } from '../../../hooks/timeline/TimelineContext';
 import EinsatzortEditDialog from '../../Einsatzorte/EinsatzortEditDialog';
 import { locationsForLayer } from '../../Einsatzorte/locationLayers';
 import FirecallElement from '../../FirecallItems/elements/FirecallElement';
@@ -24,7 +25,11 @@ import { FirecallItem, FirecallLocation } from '../../firebase/firestore';
  * übrigen — auch die, deren Ebene gelöscht wurde.
  */
 export default function LocationsLayer({ layerId }: { layerId?: string }) {
-  const { locations: allLocations, updateLocation } = useFirecallLocations();
+  const { locations: allLocations, updateLocation } = useFirecallLocations({
+    replayed: true,
+  });
+  // A past location must not be written back over today's.
+  const { active: replaying } = useTimelineControls();
   const layersMap = useFirecallLayers();
   const locations = useMemo(
     () =>
@@ -63,10 +68,11 @@ export default function LocationsLayer({ layerId }: { layerId?: string }) {
 
   const openLocationEditor = useCallback(
     (item: FirecallItem) => {
+      if (replaying) return;
       const loc = locations.find((l) => l.id === item.id);
       if (loc) setEditLocation(loc);
     },
-    [locations]
+    [locations, replaying]
   );
 
   // Einsatzorte liegen nicht unter `item`, sondern in einer eigenen Sammlung —
@@ -94,7 +100,7 @@ export default function LocationsLayer({ layerId }: { layerId?: string }) {
               {
                 ...location,
                 type: 'location',
-                draggable: true,
+                draggable: !replaying,
               } as FirecallItem
             }
             selectItem={openLocationEditor}
@@ -112,10 +118,12 @@ export default function LocationsLayer({ layerId }: { layerId?: string }) {
         anchorPosition={contextMenuPos}
         slotProps={{ list: { dense: true } }}
       >
-        <MenuItem onClick={openEditFromMenu}>
-          <ListItemIcon><EditIcon fontSize="small" /></ListItemIcon>
-          <ListItemText>Bearbeiten</ListItemText>
-        </MenuItem>
+        {!replaying && (
+          <MenuItem onClick={openEditFromMenu}>
+            <ListItemIcon><EditIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>Bearbeiten</ListItemText>
+          </MenuItem>
+        )}
         <MenuItem
           onClick={() => {
             if (contextItem?.lat && contextItem?.lng) {
