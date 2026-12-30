@@ -4,11 +4,33 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FloodSummary } from '../common/terrain/terrainTypes';
 import type { Wasserstand } from '../components/firebase/firestore';
 
-const mocks = vi.hoisted(() => ({ flood: vi.fn(), update: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  flood: vi.fn(),
+  update: vi.fn(),
+  /** The element as stored; every write of a run changes it. */
+  stored: {} as Record<string, unknown>,
+}));
 vi.mock('../common/terrain/terrainClient', () => ({
   terrainClient: () => ({ flood: mocks.flood }),
 }));
-vi.mock('./useFirecallItemUpdate', () => ({ default: () => mocks.update }));
+vi.mock('firebase/firestore', () => ({
+  deleteField: () => undefined,
+  doc: () => ({}),
+}));
+vi.mock('../components/firebase/firebase', () => ({ firestore: {} }));
+vi.mock('../lib/firestoreClient', () => ({
+  updateDocLocal: (_ref: unknown, data: Record<string, unknown>) => {
+    mocks.stored = { ...mocks.stored, ...data };
+    mocks.update(data);
+  },
+}));
+vi.mock('./cachedDocData', () => ({ cachedDocData: async () => mocks.stored }));
+vi.mock('./undo/undoStore', () => ({ noteDerivedWrite: vi.fn() }));
+vi.mock('./useAuditLog', () => ({ useAuditLog: () => vi.fn() }));
+vi.mock('./useFirebaseLogin', () => ({
+  default: () => ({ email: 'test@example.org' }),
+}));
+vi.mock('./useFirecall', () => ({ useFirecallId: () => 'call1' }));
 
 import { wasserstandSignature } from '../common/terrain/wasserstand';
 import useWasserstandLauf from './useWasserstandLauf';
@@ -50,7 +72,10 @@ const answer = (detail: Partial<FloodSummary>, coarse = {}) =>
     ),
   }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.stored = { ...item };
+});
 
 const run = async () => {
   const { result } = renderHook(() => useWasserstandLauf());
@@ -104,6 +129,7 @@ describe('useWasserstandLauf', () => {
       wasserRandModell: 0,
       wasserGerechnetFuer: wasserstandSignature(draft, 'overview'),
     };
+    mocks.stored = { ...saved };
     await act(() => result.current.refine(saved, 1, 0));
     expect(mocks.update).not.toHaveBeenCalled();
     expect(result.current.state.detailUnavailable).toBe(true);
@@ -112,5 +138,22 @@ describe('useWasserstandLauf', () => {
     await act(() => result.current.refine(saved, 2, 0));
     expect(savedLevels()).toEqual(['overview']);
     expect(mocks.update.mock.calls[0][0].wasserZuschlag).toBe(2);
+  });
+
+  it('refines after the level was moved, on top of its own overview run', async () => {
+    answer({});
+    const { result } = renderHook(() => useWasserstandLauf());
+    const saved: Wasserstand = {
+      ...item,
+      wasserZuschlag: 1,
+      wasserRadius: 0,
+      wasserStufe: 'overview',
+    };
+    mocks.stored = { ...saved };
+    // The overview run stores the new level first; the detail run must not
+    // take that for a change by somebody else.
+    await act(() => result.current.refine(saved, 2, 0));
+    expect(savedLevels()).toEqual(['overview', 'detail']);
+    expect(result.current.state).toMatchObject({ phase: 'done', level: 'detail' });
   });
 });

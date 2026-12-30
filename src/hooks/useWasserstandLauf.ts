@@ -285,6 +285,9 @@ export default function useWasserstandLauf(): WasserstandLauf {
           const fresh = await run(item, zuschlag, radiusM, 'overview');
           if (!fresh || fresh.cells === 0) return;
           coarse = { edgeBlocks: fresh.edgeBlocks, summary: fresh };
+          // That run has stored the new level. Without it here, the detail run
+          // would take it for a change by somebody else and discard itself.
+          item = { ...item, wasserZuschlag: zuschlag, wasserRadius: radiusM };
         }
       }
       await run(item, zuschlag, radiusM, 'detail', coarse);
