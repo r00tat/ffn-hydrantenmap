@@ -66,17 +66,113 @@ export function contourThresholds(
   return thresholds;
 }
 
-/** Segmente einer Schwelle auf einem Gitter. */
+/**
+ * Most contour heights one view may show.
+ *
+ * Far below `MAX_THRESHOLDS`, which only guards against a typo. In the plains
+ * no view gets near it; in the Alps one screen spans 1,000 m and more, and 1 m
+ * intervals there are neither readable nor computed in time.
+ */
+const MAX_DRAWN_HEIGHTS = 200;
+
+/** Coarser intervals to fall back to, all of them usual on maps. */
+const EQUIDISTANCES = [0.5, 1, 2, 5, 10, 20, 50, 100] as const;
+
+/**
+ * The interval that covers the whole relief of a view.
+ *
+ * `contourThresholds` stops at its limit from the bottom up: in steep terrain
+ * the upper slope would simply have no lines and look flat. A coarser interval
+ * over everything is honest, provided the legend shows it.
+ */
+export function drawableEquidistance(
+  min: number,
+  max: number,
+  equidistanceM: number
+): number {
+  if (!(equidistanceM > 0)) return equidistanceM;
+  const fits = (step: number) => (max - min) / step <= MAX_DRAWN_HEIGHTS;
+  if (fits(equidistanceM)) return equidistanceM;
+  return (
+    EQUIDISTANCES.find((step) => step > equidistanceM && fits(step)) ??
+    EQUIDISTANCES[EQUIDISTANCES.length - 1]
+  );
+}
+
+/** Lowest and highest height per tile of `CellRanges.size`² cells. */
+export interface CellRanges {
+  size: number;
+  cols: number;
+  min: Float32Array;
+  max: Float32Array;
+}
+
+/** Edge length of a range tile in cells. */
+const RANGE_TILE = 16;
+
+/**
+ * Height ranges of the grid, to skip cells a threshold cannot cross.
+ *
+ * Every threshold otherwise visits every cell. On a slope of 1,000 m that is
+ * 200 passes over a million cells, almost all of them for nothing.
+ */
+export function cellRanges(
+  heights: HeightGrid,
+  cols: number,
+  rows: number
+): CellRanges {
+  const tileCols = Math.max(1, Math.ceil((cols - 1) / RANGE_TILE));
+  const tileRows = Math.max(1, Math.ceil((rows - 1) / RANGE_TILE));
+  const min = new Float32Array(tileCols * tileRows).fill(Infinity);
+  const max = new Float32Array(tileCols * tileRows).fill(-Infinity);
+  for (let tileRow = 0; tileRow < tileRows; tileRow += 1) {
+    for (let tileCol = 0; tileCol < tileCols; tileCol += 1) {
+      const tile = tileRow * tileCols + tileCol;
+      // Corners included: the last cell of a tile reaches into the next one.
+      const rowEnd = Math.min(rows - 1, (tileRow + 1) * RANGE_TILE);
+      const colEnd = Math.min(cols - 1, (tileCol + 1) * RANGE_TILE);
+      for (let row = tileRow * RANGE_TILE; row <= rowEnd; row += 1) {
+        for (let col = tileCol * RANGE_TILE; col <= colEnd; col += 1) {
+          const value = heights(row, col);
+          if (value === undefined) continue;
+          if (value < min[tile]) min[tile] = value;
+          if (value > max[tile]) max[tile] = value;
+        }
+      }
+    }
+  }
+  return { size: RANGE_TILE, cols: tileCols, min, max };
+}
+
+/**
+ * Segmente einer Schwelle auf einem Gitter.
+ *
+ * `ranges` only saves time; the result is the same without it.
+ */
 export function marchingSquares(
   heights: HeightGrid,
   cols: number,
   rows: number,
-  threshold: number
+  threshold: number,
+  ranges?: CellRanges
 ): ContourSegment[] {
   const segments: ContourSegment[] = [];
 
   for (let row = 0; row + 1 < rows; row += 1) {
     for (let col = 0; col + 1 < cols; col += 1) {
+      if (ranges && col % ranges.size === 0) {
+        const tile =
+          Math.floor(row / ranges.size) * ranges.cols + col / ranges.size;
+        // Float32 rounds by far less than the 0.1 m of the encoding; the
+        // margin keeps a height exactly on the threshold inside.
+        if (
+          ranges.min[tile] > threshold + 0.01 ||
+          ranges.max[tile] < threshold - 0.01
+        ) {
+          col += ranges.size - 1;
+          continue;
+        }
+      }
       const topLeft = heights(row, col);
       const topRight = heights(row, col + 1);
       const bottomRight = heights(row + 1, col + 1);

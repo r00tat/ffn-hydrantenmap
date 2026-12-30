@@ -13,10 +13,13 @@ Vermessungswesen, unter `https://data.bev.gv.at/download/ALS/DTM/20190915/`.
   Vermessungswesen (BEV)" ist **Lizenzbedingung**, keine Höflichkeit. Sie steht in der
   Legende des Layers, an der Layer-Attribution der Karte und auf der Datenschutzseite.
   Wer die Legende umbaut, muss sie mitnehmen.
-- Der Pfad trägt das Datum der Veröffentlichung, `20190915`. Ein neuerer Stand liegt unter
-  dieser Adresse **nicht**; wird einer veröffentlicht, ist `BEV_EPOCH` in
-  [src/server/terrain/bevSource.ts](../src/server/terrain/bevSource.ts) die einzige Stelle,
-  die sich ändert, und der Kachel-Prefix wandert auf `v2` (siehe „Version").
+- Der Pfad trägt das Datum der Veröffentlichung, `20190915`. **Es gibt neuere Ausgaben**
+  (nachgesehen am 30.12.2026: 20210401, 20220915, 20230915, 20240915 und 20250915, die letzte
+  mit anderen Dateinamen). Der Import bleibt auf 2019, damit neue und bestehende Kacheln an
+  der Landesgrenze zusammenpassen. Ein Wechsel heißt: `BEV_EPOCH` in
+  [src/server/terrain/bevSource.ts](../src/server/terrain/bevSource.ts) ändern, **alles** neu
+  bauen und den Prefix auf `v2` heben (siehe „Version"). Wer die Detailstufe großflächig
+  erweitern will, sollte das vorher entscheiden, sonst wird sie zweimal gebaut.
 - Höhen in **EVRF2000** (orthometrisch), Koordinaten in **EPSG:3035** (ETRS89-LAEA).
 - Je Datei eine 50-km-Kachel: BigTIFF, 50001 × 50001 Pixel, `float32`, LZW, intern in
   256 × 256 gekachelt, nodata `−9999`. Das sind rund 9,6 GB je Datei.
@@ -45,6 +48,49 @@ TIFF, andere Kompression, Predictor, andere Datentypen als `float32`), statt sti
 Zahlen zu liefern. Eine Fixture mit einer **echten** BEV-Kachel prüft ihn gegen von Hand
 nachgerechnete Kennwerte.
 
+**Die Dateien enthalten ihre eigene Bildpyramide** (2, 4, 8 … 256 m, je Stufe der Mittelwert
+aus 2 × 2 Pixeln). Aus dem 2-m-Bild entsteht die Übersichtsstufe, siehe „Woher die Übersicht
+kommt".
+
+## Welche Bundesländer
+
+Burgenland, Niederösterreich, Wien und Steiermark. Wien steht dabei, weil es als Enklave
+sonst ein Loch in Niederösterreich wäre. Welche davon gebaut werden, und welche mit Detail,
+sagen Parameter des Imports — die Kosten liegen um Größenordnungen auseinander.
+
+Die Grenze des Burgenlands kommt wie bisher aus den Gemeindeflächen des GIS Burgenland, damit
+die Auswahl der bestehenden 4.385 Blöcke gleich bleibt. Die übrigen Länder kommen aus dem
+**Verwaltungsgrenzen-Datensatz des BEV** (VGD, Stichtag 01.10.2026, EPSG:31287, CC BY 4.0,
+dieselbe Namensnennung), siehe
+[src/server/terrain/stateBoundaries.ts](../src/server/terrain/stateBoundaries.ts).
+
+| Land | Detailblöcke (1 km²) | Übersichtsblöcke (100 km²) |
+| --- | --- | --- |
+| Burgenland | 4.385 | 73 |
+| Niederösterreich | 19.842 | 242 |
+| Wien | 490 | 9 |
+| Steiermark | 16.943 | 214 |
+| zusammen, jeder einmal | **40.940** | **479** |
+
+### Was welcher Umfang kostet
+
+| Umfang | neue Detailblöcke | Übertragung vom BEV | neuer Speicher | Laufzeit |
+| --- | --- | --- | --- | --- |
+| (a) Übersicht überall, Detail nur Burgenland | 0 | 39,9 GB | 0,6 GB | rund 2 h |
+| (b) dazu Detail im 10-km-Streifen | 2.514 | + 8,5 GB | + 1,0 GB | + 0,5 h |
+| (b) dazu Detail im 25-km-Streifen | 6.009 | + 20,3 GB | + 2,6 GB | + 1,2 h |
+| (c) Detail überall | 36.555 | + 128,9 GB | + 22,3 GB | + 7,2 h |
+
+**Gemessen** sind die Blockzahlen und die Übertragung (Summe der Kachellängen aus den
+Verzeichnissen der Quelldateien). **Hochgerechnet** sind Speicher und Laufzeit: aus einer
+Probe von 36 Detail- und 7 Übersichtsblöcken im Weinviertel, in der Oststeiermark, am Hochtor
+und am Dachstein, über die Hangneigung auf alle Blöcke übertragen. Eine Detailkachel hat dort
+im Schnitt 320 KB, 449 KB, 1.355 KB und 1.160 KB — die Alpen kosten das Drei- bis Vierfache
+der Ebene. Für die steilsten Klassen stehen nur zwölf Kacheln in der Rechnung.
+
+Plattenplatz braucht der Import nur in der Größe des Ergebnisses. Rohdaten hebt er bloß noch
+mit `--keep-raw` auf, das wären 4 MB je Detailblock (146 GB bei (c)).
+
 ## Höhendatum: EVRF2000 gegen müA
 
 **Das ist die heikelste Stelle des Modells.**
@@ -71,10 +117,18 @@ Gemessen über das Burgenland-Fenster (43.391 Gitterpunkte):
 
 **Ein Festwert genügt damit nicht.** Die Schwankung ist nicht Rauschen, sondern ein
 systematischer Trend; ein Skalar würde je nach Ort um bis zu 7 cm falsch liegen. Der Index
-trägt deshalb ein **Gitter**: auf 5 km neu abgetastet, weil das Feld mit etwa 1 mm je
-Kilometer so glatt ist, dass dieser Abstand unter einem Millimeter kostet. Das ergibt
-21 × 35 Zellen, ein Byte je Zelle über einer Basis — **980 base64-Zeichen** im Index, und die
-Rückrechnung trifft den amtlichen Wert auf 1 mm.
+trägt deshalb ein **Gitter**, auf 5 km neu abgetastet. Das ergibt
+21 × 35 Zellen, ein Byte je Zelle über einer Basis — **980 base64-Zeichen** im Index.
+
+Gegen alle amtlichen Punkte geprüft trifft es im Mittel auf **1,2 mm**, in 99 % der Fälle auf
+9 mm, höchstens liegt es 31 mm daneben (die frühere Angabe „unter 1 mm" stimmte nicht). Ein
+Gitter mit 2,5 km ist kaum besser: der Rest sind örtliche Sprünge des amtlichen Felds.
+
+**Für die Nachbarländer gibt es ein zweites Gitter**, `adriaOffsetWide`. Zwischen Ebene und
+Alpen beträgt die Spanne 44,6 cm und passt bei 1 mm nicht mehr in ein Byte; das weite Gitter
+zählt deshalb in 2-mm-Schritten (`stepMm`). Mittel 3,0 mm, 99 % auf 23 mm, höchstens 57 mm. Es
+steht in einem eigenen Feld, weil ältere Clients `stepMm` nicht kennen und jeden Wert halb so
+groß läsen: sie behalten das Burgenland-Gitter und haben außerhalb wie bisher keinen Zuschlag.
 
 Gegenprobe, die verworfen wurde: eine eigene Regression gegen das Burgenland-DGM (das seine
 Höhen in Adria/EPSG:5778 führt) ergab am Prüfpunkt **+0,391 m** gegen amtlich **+0,452 m** —
@@ -100,6 +154,9 @@ Erzeugt wird das Gitter mit:
 ```bash
 npm run terrainCalibrate -- --cache .terrain-cache [--step-km 5]
 ```
+
+Es schreibt beide Gitter: `terrain-calibration.json` (Burgenland) und
+`terrain-calibration-wide.json`. Ohne das zweite baut der Import kein Nachbarland.
 
 Das Skript warnt, wenn die Spanne über 10 cm liegt — genau der Fall, in dem ein Festwert
 nicht mehr genügt.
@@ -133,10 +190,10 @@ jeder Blockgrenze: in Höhenlinien ein feiner Riss, im Profil ein einzelnes `nul
 
 ## Stufen und Größen
 
-| Stufe | Raster | Schrittweite | Block | Bitmap | Blöcke im Land |
+| Stufe | Raster | Schrittweite | Block | Bitmap (Burgenland) | Blöcke im Burgenland |
 | --- | --- | --- | --- | --- | --- |
 | `detail` | 1 m | 10 cm | 1 km², 1000 × 1000 px | 80 × 151 | 4.385 von 12.080 |
-| `overview` | 10 m | 10 cm | 100 km², 1000 × 1000 px | 9 × 16 | höchstens 144 |
+| `overview` | 10 m | 10 cm | 100 km², 1000 × 1000 px | 9 × 16 | 73 |
 
 Die 4.385 sind ausgezählt: so viele der 12.080 Blöcke der Bounding-Box berühren eine der
 171 Gemeindeflächen des Landes.
@@ -155,10 +212,9 @@ Südburgenland (108 bzw. 148 m Relief je km²):
 Ein Drittel weniger, bei unveränderten Höhen — dieselben Minima und Maxima auf die
 Schrittweite gerundet, dieselbe Nodata-Fläche.
 
-Landesweit bleibt die Detailstufe eine **Schätzung**, solange nicht alle Blöcke gebaut sind:
-zwischen 0,2 MiB je km² im flachen Seewinkel und 0,55 MiB im Hügelland liegen grob 1,5 GiB.
-Die frühere Angabe von 1,2 GiB stammte aus einer Probe im Flachland und war zu niedrig — die
-Höhenvarianz treibt die Entropie.
+Gemessen am fertigen Bestand: die Detailstufe des Burgenlands hat **1,47 GB**, die Übersicht
+**42 MB**, also 0,58 MB je Block. Die Höhenvarianz treibt die Entropie: 0,2 MiB je km² im
+flachen Seewinkel, 0,55 MiB im Hügelland, bis 1,8 MB in den Alpen.
 
 ## Kodierung: Terrain-RGB
 
@@ -188,7 +244,9 @@ redundant. Ein Bit je Gitterzelle, MSB-first, durchgehend gepackt (kein Zeilenpa
 - `detail`: 80 × 151 = 12.080 Bit = 1.510 Byte = **2.016 base64-Zeichen**. Dieselben 4.385
   Blocknamen als JSON-Liste wären rund **150 KB** — ein Blockname ist 31 Zeichen lang.
 - Der ganze Index samt Versatzgitter ist damit **4,2 KB** (gemessen am erzeugten
-  `index.json`).
+  `index.json`). Mit der Detailstufe aller vier Länder wächst allein deren Bitmap auf
+  258 × 266 Bit = 11,4 KB; dazu kommen das weite Versatzgitter (4,6 KB) und die Bitmaps der
+  Länder. Grenzen und Bitmap liest der Client aus dem Index, auch der schon ausgelieferte.
 
 Zusätzlich ist der Zugriff ein Bit-Index statt eines Set-Lookups über tausende Strings.
 
@@ -205,9 +263,23 @@ deshalb im Kommentar von
 npm run terrainCalibrate -- --cache .terrain-cache
 
 # Dann die Kacheln
-npm run terrainImport -- --cache .terrain-cache --level all
-npm run terrainImport -- --cache .terrain-cache --level detail --limit 5 --no-upload
+# Vorschau: Blockzahlen je Land, lädt keine Höhen
+npm run terrainImport -- --cache .terrain-cache --states all --plan --no-upload
+
+# (a) Übersicht überall, Detail nur im Burgenland
+npm run terrainImport -- --cache .terrain-cache --states all --detail-states burgenland --no-upload
+
+# (b) dazu Detail in einem Streifen von 10 oder 25 km um das Burgenland
+npm run terrainImport -- --cache .terrain-cache --states all --detail-states burgenland --detail-strip-km 10 --no-upload
+
+# (c) Detail überall
+npm run terrainImport -- --cache .terrain-cache --states all --detail-states all --no-upload
 ```
+
+`--states` und `--detail-states` nehmen `all`, `none` oder eine Liste
+(`burgenland,niederoesterreich`). Vorbelegung für beide ist `burgenland`. Der Streifen zählt nur
+innerhalb der mit `--states` gewählten Länder. `--limit N` und `--blocks <datei>` bauen eine
+Probe.
 
 - Der Import ist **wiederaufsetzbar**: fertige Kacheln im Cache werden nicht neu gebaut.
   Ein Abbruch kostet nur die laufende Kachel. `Strg-C` ist der vorgesehene Weg, ihn zu
@@ -224,7 +296,7 @@ npm run terrainImport -- --cache .terrain-cache --level detail --limit 5 --no-up
 
 ### Wie schnell er läuft
 
-Ein Block kostet rund **eine Sekunde**: etwa 400 ms für seine bis zu 25 Quellkacheln, 200 ms
+Ein Detailblock kostet rund **eine Sekunde** (zuletzt 0,7 s, ein Übersichtsblock 14,7 s): etwa 400 ms für seine bis zu 25 Quellkacheln, 200 ms
 LZW-Dekodierung, 85 ms PNG. Landesweit sind das etwa 1,5 Stunden.
 
 Der Engpass war lange keiner von beiden. Bis dahin holte `buildBlock` die Kacheln **eine
@@ -237,17 +309,28 @@ wirklich laufen, entscheidet allein die Ratenbegrenzung in
 
 Damit ist der Import CPU-gebunden, nicht netzgebunden. Mehr Parallelität beim Laden bringt
 nichts mehr — über acht gleichzeitige Anfragen wird der Dienst langsamer, nicht schneller.
+Wirksam ist dabei die Grenze von acht: der Mindestabstand von 25 ms greift bei gleichzeitigen
+Anfragen nicht (gemessen 1.600 Anfragen in 13 s).
 
-### Die Reihenfolge ist nicht frei
+### Woher die Übersicht kommt
 
-**Die Übersichtsstufe wird aus den rohen Detailblöcken dezimiert.** Sie ist damit keine
-billige erste Etappe: `--level overview` auf einem leeren Cache lädt nichts herunter und
-schreibt nichts. Die Quelldaten müssen zuerst da sein.
+**Aus dem 2-m-Bild der Quelldateien, flächengewichtet auf 10 m gemittelt** — nicht mehr aus
+den rohen Detailblöcken. Früher brauchte jeder Übersichtsblock hundert Detailblöcke; für die
+Nachbarländer hätte das geheißen, auch ohne Detailstufe 129 GB zu übertragen und 146 GB
+Rohdaten zu lagern, nur um sie zu verkleinern. Aus dem 2-m-Bild sind es 39,9 GB und keine
+Rohdaten.
 
-Ein Übersichtsblock deckt 100 Detailblöcke ab, und geschrieben wird er nur, wenn **alle**
-Kinder vorliegen, die zum Land gehören. Andernfalls hätte die Kachel ein Loch — und weil ein
-fertiger Block beim nächsten Lauf übersprungen wird, bliebe das Loch für immer. Der Import
-meldet solche Blöcke als „zurückgestellt".
+Verglichen an vier Blöcken mit der alten Rechnung: kein systematischer Versatz, RMSE 1,2 bis
+2,8 cm, größte Einzelabweichung 0,3 m an Geländekanten. Noch gröbere Bilder wären billiger,
+aber schlechter: aus dem 4-m-Bild sind es bis 8 cm RMSE, aus dem 8-m-Bild bis 23 cm.
+
+Zwei Folgen:
+
+- **Die Reihenfolge ist frei.** `--level overview` läuft auf einem leeren Cache, und
+  „zurückgestellte" Blöcke gibt es nicht mehr.
+- **Ein Übersichtsblock enthält alles, was das BEV dort hat**, auch jenseits der gewählten
+  Länder. 27 der 73 Burgenland-Blöcke reichen über die Grenze; bisher waren sie dort leer.
+  Kommt später ein Land dazu, muss kein bestehender Block neu gebaut werden.
 
 ### Rollout in Etappen
 
@@ -257,18 +340,21 @@ die 1,5 GiB der Detailstufe zu warten:
 
 ```bash
 # 1. Alles bauen, nichts hochladen. Der lange Teil.
-npm run terrainImport -- --cache .terrain-cache --level all --no-upload
+npm run terrainImport -- --cache .terrain-cache --states all --detail-states burgenland --no-upload
 
-# 2. Übersichtsstufe hoch — die Karte zeigt landesweit Höhenlinien.
-npm run terrainImport -- --cache .terrain-cache --level overview
+# 2. Übersichtsstufe hoch.
+npm run terrainImport -- --cache .terrain-cache --states all --detail-states burgenland --level overview
 
 # 3. Detailstufe hinterher.
-npm run terrainImport -- --cache .terrain-cache --level detail
+npm run terrainImport -- --cache .terrain-cache --states all --detail-states burgenland --level detail
 ```
 
+**Zuerst die App ausrollen, dann hochladen.** Ein älterer Client liest den neuen Index zwar
+richtig, aber er zeigt dort, wo nur die Übersicht vorliegt, beim Hineinzoomen „keine Daten",
+und sein Offline-Knopf lädt die Übersicht **aller** Länder (rund 580 MB statt 42).
+
 Schritte 2 und 3 bauen nichts Neues, weil die Kacheln im Cache liegen — sie laden nur hoch.
-Zwischen 2 und 3 fällt jede Abfrage in der Detailstufe auf die Übersicht zurück, weil
-`hasBlock` für fehlende Blöcke `false` liefert.
+Wo die Detailstufe fehlt, antwortet die Übersicht, siehe „Wo es nur die Übersicht gibt".
 
 ### Upload
 
@@ -279,8 +365,7 @@ Der Upload braucht zwei Umgebungsvariablen. Das Skript ist einfaches Node und li
 export GOOGLE_APPLICATION_CREDENTIALS=config/service_account.json
 export GOOGLE_CLOUD_PROJECT=<projekt-id>
 
-npm run terrainImport -- --cache .terrain-cache --level overview
-npm run terrainImport -- --cache .terrain-cache --level detail
+npm run terrainImport -- --cache .terrain-cache --states all --detail-states burgenland
 ```
 
 - Ziel ist der Default-Bucket `<projekt>.appspot.com`. Den gibt es je Projekt genau einmal,
@@ -302,18 +387,19 @@ npm run terrainImport -- --cache .terrain-cache --level detail
 (das Admin-SDK geht an den Regeln vorbei), nur lesen kann der Client die Kacheln dann noch
 nicht.
 
-Umfang: die Detailstufe sind rund **1,5 GB** in 4.385 Objekten, die Übersicht rund **60 MB**
-in höchstens 144.
+Umfang: die Detailstufe des Burgenlands sind **1,47 GB** in 4.385 Objekten, die Übersicht aller
+vier Länder rund **0,6 GB** in 479.
 
 Der Cache-Ordner enthält:
 
 | Eintrag | Inhalt |
 | --- | --- |
 | `hoehen-grid.csv` | entpacktes BEV-Höhen-Grid |
-| `terrain-calibration.json` | das Versatzgitter |
+| `terrain-calibration.json`, `terrain-calibration-wide.json` | die Versatzgitter |
 | `burgenland-gemeinden.json` | Gemeindeflächen aus dem GIS Burgenland |
 | `bev/*.info.json` | Kachelverzeichnisse der Quelldateien |
-| `raw/*.f32` | rohe `float32`-Blöcke, Grundlage der Dezimierung |
+| `states/*.json` | Blocklisten der übrigen Länder |
+| `raw/*.f32` | rohe `float32`-Blöcke, nur mit `--keep-raw`; vorhandene werden gelesen |
 | `out/` | die fertigen PNGs und `index.json` |
 
 Der Ausschnitt kommt aus den **Gemeindeflächen**, nicht aus einer Bounding-Box: die Box
@@ -321,9 +407,6 @@ hätte 12.080 Blöcke, die Flächen 4.385. Ein Block zu viel kostet ein halbes M
 wenig ein Loch in der Karte — bei Zweifel wird der Block aufgenommen. Die Gemeindeflächen
 sind dabei nur die **Maske**, keine Ladeeinheit: geladen wird immer blockweise über
 Range-Requests, und der Import läuft über die Blockliste, nicht über Gemeinden.
-
-Die Übersichtsstufe wird aus den **rohen** Detailblöcken dezimiert, nicht aus den PNGs: sonst
-läge die Quantisierung der Detailstufe zweimal im Ergebnis.
 
 **Der Index wird aus dem Ausgabeverzeichnis gebaut**, nicht aus dem, was der laufende Import
 erzeugt hat. Sonst schriebe ein Lauf mit `--level detail` eine leere Übersichts-Bitmap und
@@ -334,7 +417,8 @@ jeder Client hätte sie einzeln als 404 abgeholt. Siehe
 
 ## Auslieferung und Version
 
-`terrain/v1/index.json`, `terrain/v1/detail/CRS3035RES1000mN{n}E{e}.png`. Der Prefix
+`terrain/v1/index.json`, `terrain/v1/detail/CRS3035RES1000mN{n}E{e}.png`,
+`terrain/v1/overview-2/CRS3035RES10000mN{n}E{e}.png`. Der Prefix
 `terrain/` ist in `storage.rules` **öffentlich lesbar**: es sind CC-BY-Daten ohne
 Schutzbedarf, und tausende Kacheln können keine Download-Tokens tragen, ohne den Cache des
 Service Workers unbrauchbar zu machen — und der trägt den Hochwasserfall.
@@ -346,6 +430,20 @@ verschiebt nur stillschweigend die Höhen. Eine neue Kachelversion wird ausgerol
 [src/common/terrain/terrainPaths.ts](../src/common/terrain/terrainPaths.ts) erhöht, neu
 importiert und die alte Version nach einer Übergangszeit gelöscht wird. Die Kacheln selbst
 liegen mit `max-age=31536000, immutable`, der Index mit `max-age=300`.
+
+**Die Nachbarländer brauchen kein `v2`, die Übersicht aber ein neues Verzeichnis.** Die Kodierung
+ist dieselbe, und die Detailkacheln des Burgenlands bleiben Bit für Bit gleich — `v2` hieße,
+1,47 GB ohne Änderung noch einmal hochzuladen und von jedem Gerät neu laden zu lassen. Geändert
+haben sich nur die Übersichtsblöcke an der Grenze. Unter demselben Namen ersetzt, lieferten die
+Caches dort weiter die alte Kachel: der Service Worker 30 Tage, der HTTP-Cache bis zu einem Jahr.
+Das wären keine falschen Höhen, aber leere Flächen genau an der Landesgrenze, neben Kacheln, die
+dieselbe Stelle schon kennen. Die Übersicht liegt deshalb unter `overview-2/`; den Pfad liest der
+Client aus `pathTemplate` im Index, auch der schon ausgelieferte. Alt und Neu mischen sich nicht.
+`terrain/v1/overview/` (42 MB) bleibt für Geräte mit altem Index stehen und kann nach einer
+Übergangszeit gelöscht werden.
+
+**Wer offline vorgeladen hat, muss es einmal wiederholen**: nach dem neuen Index fragt der Client
+nach `overview-2/`, und das alte Paket wird nicht mehr gelesen.
 
 **Die Cache-Regeln des Service Workers müssen die ersten in `cachePatterns` bleiben.**
 Firebase Storage liegt auf `firebasestorage.googleapis.com` und fiele sonst unter die
@@ -370,8 +468,20 @@ beim nächsten Aufruf aufgefrischt.
 **Die Kacheln werden 30 Tage gehalten**, nicht länger. Der Pfad ist versioniert, die
 Inhalte ändern sich innerhalb einer Version nicht — die Frist ist also kein Frischeproblem,
 sondern eine Frage des Kontingents. Bei 512 Einträgen und 0,2 bis 0,65 MB je Kachel steht
-dieser eine Cache für bis zu rund 230 MB; ein Monat trägt jede Einsatzlage und lässt Platz
-für die Übersichtsstufe des Offline-Pakets.
+dieser eine Cache für bis zu rund 230 MB, in den Alpen für mehr; ein Monat trägt jede
+Einsatzlage.
+
+**Die Übersicht ab `overview-2/` hat ihren eigenen Cache** `terrain-overview` (640 Einträge). Sie
+ist das Offline-Paket und hat bis zu 479 Kacheln; im gemeinsamen Cache würde das Ansehen der
+Detailstufe sie Stück für Stück verdrängen, und bemerkt würde das erst im Einsatz ohne Netz.
+
+### Das Offline-Paket
+
+Im Profil wird **je Bundesland** gewählt, vorbelegt ist nur das Burgenland (rund 56 MB; auch die
+Fläche jenseits der Grenze in seinen Blöcken ist jetzt gefüllt). Dazu kämen rund 269 MB für
+Niederösterreich, 325 MB für die Steiermark und 8 MB für Wien. Die Größen stehen als `regions` im
+Index, gemessen an den fertigen Kacheln; Blöcke an einer Landesgrenze werden nur einmal geladen.
+Ein Index ohne `regions` kennt nur das Burgenland und wird wie bisher ganz geladen.
 
 ## Client
 
@@ -393,6 +503,38 @@ und zwei Instanzen wären zwei Kopien derselben Kacheln.
 - Höhenlinien werden auf einem **zusammengesetzten** Gitter über den ganzen Ausschnitt
   gerechnet, nicht blockweise: sonst wäre jede Linie an jeder Blockgrenze in eine eigene
   zerlegt. Die Stufe wählt ein Zellbudget (2,5 Mio. Zellen) statt einer Zoomschwelle.
+
+### Wo es nur die Übersicht gibt
+
+Höhenlinien und 3D-Ansicht rechnen auf einem zusammengesetzten Gitter **einer** Stufe. Beim
+Hineinzoomen passt die Detailstufe ins Zellbudget, in den Nachbarländern gibt es sie aber nicht
+überall. `buildBestMosaic` in
+[src/common/terrain/terrainMosaic.ts](../src/common/terrain/terrainMosaic.ts) nimmt dann die
+Übersicht und füllt an der Grenze die Lücken der Detailstufe daraus auf. Die Legende nennt die
+**gröbste** beteiligte Stufe: eine Ansicht, die zur Hälfte aus 10 m Raster besteht, darf nicht
+„Raster 1 m" behaupten. An der Nahtstelle können die Linien einen kleinen Versatz haben.
+
+### Steiles Gelände
+
+`contourThresholds` hört nach 400 Schwellen auf, von unten gezählt. In der Ebene kommt da nichts
+hin; am Hochtor (1.278 bis 2.369 m auf einem Bildschirm) endeten die Linien bei 1 m Äquidistanz auf
+1.677 m, und der ganze Gipfel stand ohne Linie da, als wäre er flach. `drawableEquidistance` nimmt
+deshalb die nächstgröbere übliche Äquidistanz, sobald es mehr als 200 Höhen würden. Die Legende
+zeigt den Wert, der gezeichnet ist, und sagt dazu, dass er gröber ist als gewählt.
+
+`cellRanges` merkt sich außerdem je 16 × 16 Zellen die Spanne der Höhen, damit eine Schwelle nur
+die Zellen besucht, die sie schneiden kann. Das Ergebnis ist dasselbe. Gemessen in Node auf einem
+Mac (ein Tablet ist langsamer; das Zeitlimit des Clients sind 20 s):
+
+| Ausschnitt | vorher | jetzt |
+| --- | --- | --- |
+| Hochtor, Detail, 1.200 m, 1 m gewählt | 8,8 s, oben abgeschnitten | 0,44 s, 10 m |
+| Alpen, Übersicht, 9 km, 10 m | 2,8 s | 1,2 s |
+| Oststeiermark, Detail, 1.200 m, 1 m | 2,2 s | 0,37 s |
+| Weinviertel, Detail, 1.200 m, 0,5 m | 3,5 s | 0,60 s |
+
+Die Kodierung trägt die Höhen ohne Änderung (24 bit zu 10 cm; der höchste Punkt der gelesenen
+Quelldateien liegt bei rund 3.320 m), und die Farbrampe ist ohnehin auf den Ausschnitt gedehnt.
 
 ### Darstellung der Höhenlinien
 
@@ -434,7 +576,7 @@ Die **Beschriftung** nimmt den Farbton ihrer Linie, aber auf eine lesbare Hellig
   eine stehen, und lange Linien kommen zuerst dran.
 
 **Zähllinien hängen an der Äquidistanz, nicht am ganzen Meter** (`indexInterval`: 0,5 m → 2,
-1 → 5, 2 → 10, 5 → 25, 10 → 50). Bei 10 m Äquidistanz ist sonst jede Höhe ein ganzer Meter,
+1 → 5, 2 → 10, 5 → 25, 10 → 50, 20 → 100, 50 → 250). Bei 10 m Äquidistanz ist sonst jede Höhe ein ganzer Meter,
 also jede Linie eine Zähllinie — und jede bekäme eine Beschriftung.
 
 Ob eine Fläche eine Kuppe oder eine Senke ist, sagt die Farbe mit: der innere Ring einer

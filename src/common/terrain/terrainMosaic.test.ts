@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { laeaToWgs84 } from './projection';
 import { wgs84ToLaea } from './projection';
-import type { TerrainIndex } from './terrainIndexTypes';
+import { encodeAvailability } from './availability';
+import { BlockStore } from './blockStore';
+import { encodedToRgb, encodeHeight, NODATA_ENCODED } from './encoding';
+import type { TerrainIndex, TerrainLevel } from './terrainIndexTypes';
 import { harnessOrigin, terrainHarness } from './terrainTestHarness';
 import {
+  buildBestMosaic,
   buildMosaic,
   chooseContourLevel,
   laeaHull,
@@ -133,5 +137,140 @@ describe('buildMosaic', () => {
     // Spalte 0 liegt im vorhandenen Teil, Spalte 16 (`e0 + 18`) im fehlenden.
     expect(Number.isNaN(mosaic!.values[0])).toBe(false);
     expect(Number.isNaN(mosaic!.values[16])).toBe(true);
+  });
+});
+
+describe('buildBestMosaic', () => {
+  const PX = 20;
+  /** Detail blocks of 20 m, overview blocks of 200 m, both 20 × 20 pixels. */
+  const { e0, n0 } = harnessOrigin(200);
+  const east = (e: number) => 100 + (e - e0) * 0.5;
+
+  const makeLevel = (
+    id: 'detail' | 'overview',
+    resolutionM: number,
+    exists: (col: number, row: number) => boolean
+  ): TerrainLevel => {
+    const blockSizeM = PX * resolutionM;
+    // Overview one block beyond on every side, like the real level.
+    const margin = id === 'overview' ? blockSizeM : 0;
+    const bounds = {
+      eMin: e0 - margin,
+      eMax: e0 + 200 + margin,
+      nMin: n0 - margin,
+      nMax: n0 + 200 + margin,
+    };
+    const count = (200 + 2 * margin) / blockSizeM;
+    return {
+      id,
+      resolutionM,
+      blockPx: PX,
+      blockSizeM,
+      base: 0,
+      step: 0.1,
+      nodataValue: NODATA_ENCODED,
+      pathTemplate: `${id}/CRS3035RES${blockSizeM}mN{n}E{e}.png`,
+      bounds,
+      availability: encodeAvailability(count, count, exists),
+    };
+  };
+
+  /** Both levels show the same slope; the overview sits 1 m higher. */
+  const setup = (options: {
+    detail: (col: number, row: number) => boolean;
+    overview?: boolean;
+    failing?: 'detail';
+  }) => {
+    const levels = [
+      makeLevel('detail', 1, options.detail),
+      makeLevel('overview', 10, () => options.overview ?? true),
+    ];
+    const { index: template } = harness();
+    const index: TerrainIndex = { ...template, levels };
+    const store = new BlockStore({
+      bucket: 'test',
+      fetch: async (url) => {
+        const path = decodeURIComponent(url);
+        if (path.includes('index.json')) {
+          return { ok: true, json: async () => index } as unknown as Response;
+        }
+        if (options.failing && path.includes(options.failing)) {
+          return { ok: false, status: 503 } as unknown as Response;
+        }
+        const e = Number(/E(\d+)\.png/.exec(path)?.[1]);
+        const res = path.includes('overview') ? 10 : 1;
+        return {
+          ok: true,
+          blob: async () => ({ e, res }) as unknown as Blob,
+        } as unknown as Response;
+      },
+      decode: async (blob) => {
+        const { e, res } = blob as unknown as { e: number; res: number };
+        const data = new Uint8ClampedArray(PX * PX * 4);
+        for (let i = 0; i < PX * PX; i += 1) {
+          const height = east(e + (i % PX) * res) + (res === 10 ? 1 : 0);
+          data.set(encodedToRgb(encodeHeight(height, levels[0])), i * 4);
+        }
+        return { data, width: PX, height: PX };
+      },
+    });
+    return { store, index };
+  };
+  const hull = {
+    eMin: e0 + 50,
+    eMax: e0 + 150,
+    nMin: n0 + 50,
+    nMax: n0 + 150,
+  };
+
+  it('stays with the detail level where it covers the view', async () => {
+    const { store, index } = setup({ detail: () => true });
+    const mosaic = await buildBestMosaic(store, index, hull);
+    expect(mosaic?.level.id).toBe('detail');
+    expect(mosaic?.source.id).toBe('detail');
+    expect(mosaic?.values[0]).toBeCloseTo(east(e0 + 50), 1);
+  });
+
+  it('takes the overview where there is no detail at all', async () => {
+    // A state with the overview only, seen close up.
+    const { store, index } = setup({ detail: () => false });
+    const mosaic = await buildBestMosaic(store, index, hull);
+    expect(mosaic?.level.id).toBe('overview');
+    expect(mosaic?.values[0]).toBeCloseTo(east(e0 + 50) + 1, 1);
+  });
+
+  it('fills the far side of the border from the overview', async () => {
+    const { store, index } = setup({ detail: (col) => col < 5 });
+    const mosaic = await buildBestMosaic(store, index, hull);
+    expect(mosaic?.level.id).toBe('detail');
+    // The legend must not claim 1 m for a view that is half 10 m.
+    expect(mosaic?.source.id).toBe('overview');
+    expect(mosaic?.values[0]).toBeCloseTo(east(e0 + 50), 1);
+    expect(mosaic?.values[100]).toBeCloseTo(east(e0 + 150) + 1, 1);
+    expect(mosaic?.values.some((value) => Number.isNaN(value))).toBe(false);
+  });
+
+  it('falls back to the overview when detail tiles cannot be loaded', async () => {
+    const { store, index } = setup({ detail: () => true, failing: 'detail' });
+    const mosaic = await buildBestMosaic(store, index, hull);
+    expect(mosaic?.level.id).toBe('overview');
+  });
+
+  it('keeps gaps nobody has data for', async () => {
+    const { store, index } = setup({
+      detail: (col) => col < 5,
+      overview: false,
+    });
+    const mosaic = await buildBestMosaic(store, index, hull);
+    expect(mosaic?.source.id).toBe('detail');
+    expect(Number.isNaN(mosaic?.values[100] ?? 0)).toBe(true);
+  });
+
+  it('is undefined outside the model', async () => {
+    const { store, index } = setup({
+      detail: () => false,
+      overview: false,
+    });
+    expect(await buildBestMosaic(store, index, hull)).toBeUndefined();
   });
 });

@@ -109,7 +109,9 @@ export default function HoehenlinienLayer() {
   const { zoom, bounds } = useViewport();
 
   const [choice, setChoice] = useState<EquidistanceChoice>(readEquidistanceChoice);
-  const equidistanceM = resolveEquidistance(choice, zoom);
+  const requestedM = resolveEquidistance(choice, zoom);
+  /** Interval of the lines shown; the worker takes a coarser one on steep terrain. */
+  const [equidistanceM, setEquidistanceM] = useState(requestedM);
 
   const [lines, setLines] = useState<ContourLine[]>([]);
   const [level, setLevel] = useState<TerrainLevelId | undefined>();
@@ -134,9 +136,10 @@ export default function HoehenlinienLayer() {
     void (async () => {
       setStatus('loading');
       try {
-        const result = await terrainClient().contours(bounds, equidistanceM);
+        const result = await terrainClient().contours(bounds, requestedM);
         if (runningRef.current !== run) return;
         setLines(result.lines);
+        setEquidistanceM(result.equidistanceM ?? requestedM);
         setLevel(result.level);
         setResolutionM(result.resolutionM);
         setSpan({ minM: result.minM, maxM: result.maxM });
@@ -150,7 +153,7 @@ export default function HoehenlinienLayer() {
         setStatus('failed');
       }
     })();
-  }, [visible, bounds, equidistanceM]);
+  }, [visible, bounds, requestedM]);
 
   const renderer = useMemo(() => L.canvas({ padding: 0.5 }), []);
 
@@ -301,7 +304,8 @@ export default function HoehenlinienLayer() {
           }}
         >
           <HoehenlinienLegende
-            equidistanceM={equidistanceM}
+            equidistanceM={status === 'ready' ? equidistanceM : requestedM}
+            requestedM={requestedM}
             level={level}
             resolutionM={resolutionM}
             lineCount={lines.length}
@@ -321,7 +325,7 @@ export default function HoehenlinienLayer() {
           >
             <HoehenlinienControl
               choice={choice}
-              effectiveM={equidistanceM}
+              effectiveM={status === 'ready' ? equidistanceM : requestedM}
               onChange={chooseEquidistance}
             />
           </Box>

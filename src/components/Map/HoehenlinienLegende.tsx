@@ -25,6 +25,8 @@ import { contourRampCss } from './layers/hoehenlinien';
  */
 export interface HoehenlinienLegendeProps {
   equidistanceM: number;
+  /** What was asked for, if the lines had to be drawn coarser. */
+  requestedM?: number;
   level?: TerrainLevelId;
   resolutionM?: number;
   lineCount: number;
@@ -45,6 +47,7 @@ export interface HoehenlinienLegendeProps {
 
 export default function HoehenlinienLegende({
   equidistanceM,
+  requestedM,
   level,
   resolutionM,
   lineCount,
@@ -73,6 +76,14 @@ export default function HoehenlinienLegende({
       <Typography variant="caption" sx={{ display: 'block', fontWeight: 600 }}>
         {t('layerName')} · {t('meters', { value: equidistanceM })}
       </Typography>
+
+      {status === 'ready' &&
+        requestedM !== undefined &&
+        equidistanceM > requestedM && (
+          <Typography variant="caption" sx={{ display: 'block' }}>
+            {t('coarser', { value: requestedM })}
+          </Typography>
+        )}
 
       {status === 'loading' && (
         <Typography variant="caption" sx={{ display: 'block' }}>

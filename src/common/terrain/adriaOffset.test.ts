@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { adriaOffsetLookup, encodeAdriaOffsets } from './adriaOffset';
+import {
+  adriaOffsetLookup,
+  encodeAdriaOffsets,
+  terrainAdriaLookup,
+} from './adriaOffset';
 import type { AdriaOffsetGrid } from './terrainIndexTypes';
 
 /**
@@ -44,8 +48,52 @@ describe('encodeAdriaOffsets', () => {
     expect(lookup.offsetAt([0, 2])).toBeCloseTo(0.487, 6);
   });
 
-  it('weist eine Spanne ab, die nicht in ein Byte passt', () => {
-    expect(() => encodeAdriaOffsets([0, 300], 2, 1)).toThrow(/nicht in ein Byte/);
+  it('keeps steps of 1 mm as long as the span fits', () => {
+    // Installed clients do not know `stepMm`.
+    expect(encodeAdriaOffsets([0, 255], 2, 1).stepMm).toBeUndefined();
+  });
+
+  it('takes coarser steps for a span beyond one byte', () => {
+    // From the plains to the Alps.
+    const encoded = encodeAdriaOffsets([29, 200, 487], 3, 1);
+    expect(encoded.stepMm).toBe(2);
+    const lookup = adriaOffsetLookup({
+      ...grid(),
+      latMin: 0,
+      lonMin: 0,
+      latStep: 1,
+      lonStep: 1,
+      ...encoded,
+    });
+    for (const [lng, expected] of [0.029, 0.2, 0.487].entries()) {
+      const offset = lookup.offsetAt([0, lng]) as number;
+      expect(Math.abs(offset - expected)).toBeLessThan(0.00101);
+    }
+  });
+});
+
+describe('terrainAdriaLookup', () => {
+  const wide: AdriaOffsetGrid = {
+    ...grid(),
+    latMin: 46,
+    lonMin: 13,
+    latStep: 3,
+    lonStep: 5,
+    ...encodeAdriaOffsets([100, 100, 100, 100], 2, 2),
+  };
+
+  it('prefers the fine grid where it answers', () => {
+    const lookup = terrainAdriaLookup({
+      adriaOffset: grid(),
+      adriaOffsetWide: wide,
+    });
+    expect(lookup.offsetAt([46.9, 16.1])).toBeCloseTo(0.364, 6);
+    expect(lookup.offsetAt([47.5, 14])).toBeCloseTo(0.1, 6);
+  });
+
+  it('works with an index that has no wide grid', () => {
+    const lookup = terrainAdriaLookup({ adriaOffset: grid() });
+    expect(lookup.offsetAt([47.5, 14])).toBeUndefined();
   });
 });
 

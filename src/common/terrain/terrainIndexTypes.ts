@@ -1,4 +1,5 @@
 import type { LaeaBounds } from './grid';
+import type { TerrainStateId } from './terrainStates';
 
 /**
  * Typen des Kachel-Index `terrain/v1/index.json`.
@@ -59,8 +60,8 @@ export interface TerrainSourceInfo {
  *
  * Die Werte stammen aus dem amtlichen BEV-Höhen-Grid (EPSG:9275, „GHA height
  * to EVRF2000 Austria height"), nicht aus einer eigenen Regression, und sind
- * auf ein grobes Gitter neu abgetastet: das Feld ist mit etwa 1 mm je
- * Kilometer so glatt, dass 5 km Abstand unter einem Millimeter kosten.
+ * auf ein grobes Gitter neu abgetastet. Bei 5 km Abstand kostet das im Mittel
+ * 1,2 mm, höchstens 31 mm (siehe docs/hoehenmodell.md).
  *
  * `Adria = EVRF2000 + offset`.
  */
@@ -83,6 +84,27 @@ export interface AdriaOffsetGrid {
   minM: number;
   maxM: number;
   sourcePoints: number;
+  /**
+   * Millimetres per unit of `values`, 1 if missing.
+   *
+   * Only ever set in `adriaOffsetWide`: a client from before this field reads
+   * every grid with 1 mm and would show wrong heights without noticing.
+   */
+  stepMm?: number;
+}
+
+/**
+ * A part of the overview level that can be downloaded for offline use.
+ *
+ * Neighbouring regions share the blocks on their border.
+ */
+export interface TerrainRegion {
+  id: TerrainStateId;
+  bounds: LaeaBounds;
+  /** Bitmap over `bounds`, in blocks of the overview level. */
+  availability: TerrainAvailability;
+  /** Size of the tiles as delivered — measured, not estimated. */
+  bytes: number;
 }
 
 export interface TerrainIndex {
@@ -90,6 +112,17 @@ export interface TerrainIndex {
   crs: 'EPSG:3035';
   heightDatum: 'EVRF2000';
   adriaOffset: AdriaOffsetGrid;
+  /**
+   * The offset beyond the area of `adriaOffset`.
+   *
+   * From the plains to the Alps the offset spans 46 cm and does not fit into
+   * one byte per cell at 1 mm. Its own field instead of a coarser
+   * `adriaOffset`, because installed clients do not know `stepMm`; they keep
+   * reading the Burgenland grid and have no offset elsewhere, as before.
+   */
+  adriaOffsetWide?: AdriaOffsetGrid;
+  /** Missing in an index from before the neighbouring states. */
+  regions?: TerrainRegion[];
   source: TerrainSourceInfo;
   produced: string;
   levels: TerrainLevel[];

@@ -1,5 +1,4 @@
 import {
-  BEV_TILE_PX,
   blockPixelCenter,
   sourcePixelIndex,
   type BlockRef,
@@ -18,6 +17,9 @@ import { readTile, type BigTiffInfo, type FetchRange } from './bigtiff';
 /** Alles unterhalb dieser Schwelle ist der nodata-Wert der Quelle (−9999). */
 const NODATA_THRESHOLD = -9000;
 
+/** The source pixel centres lie on whole metres, their edges half a metre off. */
+const SOURCE_HALF_PIXEL_M = 0.5;
+
 /** Liefert eine interne Quellkachel, oder `undefined`, wenn sie leer ist. */
 export type TileReader = (index: number) => Promise<Float32Array | undefined>;
 
@@ -32,10 +34,15 @@ export type TileReader = (index: number) => Promise<Float32Array | undefined>;
  * Kacheln eines Blocks gleichzeitig an, und zwei gleichzeitige Anfragen auf
  * dieselbe Kachel würden sie sonst beide laden. Ein Fehlschlag fällt aus dem
  * Cache, damit er wiederholbar bleibt.
+ *
+ * `maxTiles` lets one reader serve many blocks: neighbouring 1 km blocks share
+ * the source tiles on their edge, and without sharing more than a third of the
+ * transfer would be tiles fetched twice. The least recently used ones go first.
  */
 export function memoTileReader(
   info: BigTiffInfo,
-  fetchRange: FetchRange
+  fetchRange: FetchRange,
+  maxTiles = Number.POSITIVE_INFINITY
 ): TileReader {
   const cache = new Map<number, Promise<Float32Array | undefined>>();
   return (index) => {
@@ -45,7 +52,14 @@ export function memoTileReader(
         cache.delete(index);
         throw err;
       });
-      cache.set(index, pending);
+    } else {
+      // Re-insert: a `Map` keeps insertion order, which makes it the LRU order.
+      cache.delete(index);
+    }
+    cache.set(index, pending);
+    if (cache.size > maxTiles) {
+      const [oldest] = cache.keys();
+      cache.delete(oldest);
     }
     return pending;
   };
@@ -57,8 +71,8 @@ export interface BuildBlockOptions {
   /** Injiziert, damit die Zuordnung ohne LZW und ohne Netz prüfbar ist. */
   readTileAt: TileReader;
   /**
-   * Zielrasterweite in m. Muss der Quellrasterweite entsprechen — die gröbere
-   * Stufe entsteht später über `decimate`, wo gemittelt wird.
+   * Zielrasterweite in m. `buildBlock` verlangt die der Quelle,
+   * `buildResampledBlock` mittelt auf eine gröbere.
    */
   resolutionM: number;
 }
@@ -85,7 +99,6 @@ export async function buildBlock({
   }
 
   const sizePx = Math.round(block.sizeM / resolutionM);
-  const out = new Float32Array(sizePx * sizePx).fill(Number.NaN);
 
   // Quellpixelbereich des Blocks, ausgehend von der Mitte seines Pixels (0,0)
   // — der nordwestlichen Pixelmitte, nicht der Blockecke (siehe
@@ -94,13 +107,41 @@ export async function buildBlock({
     blockPixelCenter(block, 0, 0, resolutionM),
     info
   );
-  const colOffset = first.col;
-  const rowOffset = first.row;
+  return readWindow(info, readTileAt, {
+    col: first.col,
+    row: first.row,
+    cols: sizePx,
+    rows: sizePx,
+  });
+}
 
-  const tileFirstCol = Math.floor(colOffset / BEV_TILE_PX);
-  const tileLastCol = Math.floor((colOffset + sizePx - 1) / BEV_TILE_PX);
-  const tileFirstRow = Math.floor(rowOffset / BEV_TILE_PX);
-  const tileLastRow = Math.floor((rowOffset + sizePx - 1) / BEV_TILE_PX);
+/** A pixel rectangle of a source raster. */
+interface PixelWindow {
+  col: number;
+  row: number;
+  cols: number;
+  rows: number;
+}
+
+/**
+ * A rectangle of the source raster, `NaN` where it has no data or ends.
+ *
+ * Shared by the 1:1 detail blocks and the resampled overview blocks; both read
+ * the same tiled file, only from different images of it.
+ */
+async function readWindow(
+  info: BigTiffInfo,
+  readTileAt: TileReader,
+  window: PixelWindow
+): Promise<Float32Array> {
+  const { col: colOffset, row: rowOffset, cols, rows } = window;
+  const { tileWidth, tileHeight } = info;
+  const out = new Float32Array(cols * rows).fill(Number.NaN);
+
+  const tileFirstCol = Math.floor(colOffset / tileWidth);
+  const tileLastCol = Math.floor((colOffset + cols - 1) / tileWidth);
+  const tileFirstRow = Math.floor(rowOffset / tileHeight);
+  const tileLastRow = Math.floor((rowOffset + rows - 1) / tileHeight);
 
   const touched: { tileRow: number; tileCol: number }[] = [];
   for (let tileRow = tileFirstRow; tileRow <= tileLastRow; tileRow += 1) {
@@ -115,8 +156,8 @@ export async function buildBlock({
    * Erst alle Kacheln anfordern, dann kopieren.
    *
    * Eine nach der anderen geladen kostet ein 1-km-Block bis zu 25 Rundreisen
-   * hintereinander, und über 4.385 Blöcke ist das der Import. Wie viele davon
-   * wirklich gleichzeitig laufen, entscheidet die Ratenbegrenzung in
+   * hintereinander, und über tausende Blöcke ist das der Import. Wie viele
+   * davon wirklich gleichzeitig laufen, entscheidet die Ratenbegrenzung in
    * `bevSource`, nicht diese Schleife.
    */
   const tiles = new Map<number, Float32Array | undefined>();
@@ -131,25 +172,25 @@ export async function buildBlock({
     const tile = tiles.get(tileRow * info.tileCols + tileCol);
     if (!tile) continue;
 
-    // Überlappung von Kachel und Block, in globalen Quellpixeln.
-    const srcColFrom = Math.max(tileCol * BEV_TILE_PX, colOffset);
+    // Überlappung von Kachel und Fenster, in globalen Quellpixeln.
+    const srcColFrom = Math.max(tileCol * tileWidth, colOffset);
     const srcColTo = Math.min(
-      (tileCol + 1) * BEV_TILE_PX - 1,
-      colOffset + sizePx - 1,
+      (tileCol + 1) * tileWidth - 1,
+      colOffset + cols - 1,
       info.width - 1
     );
-    const srcRowFrom = Math.max(tileRow * BEV_TILE_PX, rowOffset);
+    const srcRowFrom = Math.max(tileRow * tileHeight, rowOffset);
     const srcRowTo = Math.min(
-      (tileRow + 1) * BEV_TILE_PX - 1,
-      rowOffset + sizePx - 1,
+      (tileRow + 1) * tileHeight - 1,
+      rowOffset + rows - 1,
       info.height - 1
     );
 
     for (let srcRow = srcRowFrom; srcRow <= srcRowTo; srcRow += 1) {
-      const tileRowBase = (srcRow - tileRow * BEV_TILE_PX) * info.tileWidth;
-      const outRowBase = (srcRow - rowOffset) * sizePx;
+      const tileRowBase = (srcRow - tileRow * tileHeight) * tileWidth;
+      const outRowBase = (srcRow - rowOffset) * cols;
       for (let srcCol = srcColFrom; srcCol <= srcColTo; srcCol += 1) {
-        const value = tile[tileRowBase + (srcCol - tileCol * BEV_TILE_PX)];
+        const value = tile[tileRowBase + (srcCol - tileCol * tileWidth)];
         if (value !== undefined && value > NODATA_THRESHOLD) {
           out[outRowBase + (srcCol - colOffset)] = value;
         }
@@ -160,43 +201,96 @@ export async function buildBlock({
   return out;
 }
 
-/**
- * Dezimierung auf eine gröbere Stufe durch Mittelwertbildung.
- *
- * Eine Ausgabezelle, die **irgendeine** nodata-Eingabezelle enthält, wird
- * nodata. Ein Mittelwert über den Rand der Datenabdeckung wäre eine erfundene
- * Höhe, und im Wasserstandsmodell würde daraus eine erfundene Fläche.
- *
- * Gemittelt und nicht gestichprobt, damit das Messrauschen der Laserdaten mit
- * der Gruppengröße sinkt.
- */
-export function decimate(
-  source: Float32Array,
-  sourcePx: number,
-  factor: number
-): Float32Array {
-  const targetPx = Math.floor(sourcePx / factor);
-  const out = new Float32Array(targetPx * targetPx);
-  const cells = factor * factor;
+/** The source pixels a target cell covers along one axis, with their share. */
+interface AxisShare {
+  first: number;
+  weights: number[];
+}
 
-  for (let row = 0; row < targetPx; row += 1) {
-    for (let col = 0; col < targetPx; col += 1) {
+/**
+ * Shares below this fraction of a source pixel are rounding noise.
+ *
+ * Without the cut a cell whose edge falls exactly on a source pixel edge would
+ * pull in the neighbour with a weight of 1e-12 — and turn nodata when that
+ * neighbour is.
+ */
+const MIN_SHARE = 1e-3;
+
+/**
+ * @param startPx western or northern edge of the first target cell, in source
+ *   pixels
+ * @param stepPx size of a target cell in source pixels
+ */
+function axisShares(startPx: number, stepPx: number, count: number): AxisShare[] {
+  return Array.from({ length: count }, (_, i) => {
+    const from = startPx + i * stepPx;
+    const to = from + stepPx;
+    let first = Math.floor(from);
+    if (first + 1 - from < MIN_SHARE) first += 1;
+    const weights: number[] = [];
+    for (let px = first; px < to - MIN_SHARE; px += 1) {
+      weights.push(Math.min(px + 1, to) - Math.max(px, from));
+    }
+    const sum = weights.reduce((total, weight) => total + weight, 0);
+    return { first, weights: weights.map((weight) => weight / sum) };
+  });
+}
+
+/**
+ * An overview block from one of the source file's own overview images.
+ *
+ * Every target cell is the **area-weighted mean** of the source pixels it
+ * covers. The two grids do not nest: the raster origin of the BEV files sits
+ * one metre above the block grid, so a 10 m cell starts in the middle of a
+ * 2 m source pixel. Picking whole pixels instead would shift the terrain by up
+ * to a metre, unnoticed on the map.
+ *
+ * A cell with **any** missing source pixel is nodata. A mean across the edge
+ * of the data would be an invented height, and the water level model would turn
+ * it into an invented area.
+ */
+export async function buildResampledBlock({
+  block,
+  info,
+  readTileAt,
+  resolutionM,
+}: BuildBlockOptions): Promise<Float32Array> {
+  const sizePx = Math.round(block.sizeM / resolutionM);
+  const step = resolutionM / info.pixelSizeM;
+  // A 10 m cell holds the pixel centres `e … e + 9`. It begins half a metre
+  // west of the block edge and ends half a metre below the northern one.
+  const west = (block.e - SOURCE_HALF_PIXEL_M - info.originE) / info.pixelSizeM;
+  const north =
+    (info.originN - (block.n + block.sizeM - SOURCE_HALF_PIXEL_M)) /
+    info.pixelSizeM;
+  const colShares = axisShares(west, step, sizePx);
+  const rowShares = axisShares(north, step, sizePx);
+
+  const col = colShares[0].first;
+  const row = rowShares[0].first;
+  const lastCol = colShares[sizePx - 1];
+  const lastRow = rowShares[sizePx - 1];
+  const cols = lastCol.first + lastCol.weights.length - col;
+  const rows = lastRow.first + lastRow.weights.length - row;
+  const source = await readWindow(info, readTileAt, { col, row, cols, rows });
+
+  const out = new Float32Array(sizePx * sizePx);
+  for (let r = 0; r < sizePx; r += 1) {
+    const rowShare = rowShares[r];
+    for (let c = 0; c < sizePx; c += 1) {
+      const colShare = colShares[c];
+      // A missing pixel is `NaN` and makes the whole sum `NaN` — intended.
       let sum = 0;
-      let missing = false;
-      for (let dy = 0; dy < factor && !missing; dy += 1) {
-        for (let dx = 0; dx < factor; dx += 1) {
-          const value =
-            source[(row * factor + dy) * sourcePx + col * factor + dx];
-          if (value === undefined || Number.isNaN(value)) {
-            missing = true;
-            break;
-          }
-          sum += value;
+      for (let y = 0; y < rowShare.weights.length; y += 1) {
+        const base = (rowShare.first - row + y) * cols + colShare.first - col;
+        let line = 0;
+        for (let x = 0; x < colShare.weights.length; x += 1) {
+          line += source[base + x] * colShare.weights[x];
         }
+        sum += line * rowShare.weights[y];
       }
-      out[row * targetPx + col] = missing ? Number.NaN : sum / cells;
+      out[r * sizePx + c] = sum;
     }
   }
-
   return out;
 }

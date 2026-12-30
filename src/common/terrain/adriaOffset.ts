@@ -1,5 +1,5 @@
 import type { LatLngPosition } from '../geo';
-import type { AdriaOffsetGrid } from './terrainIndexTypes';
+import type { AdriaOffsetGrid, TerrainIndex } from './terrainIndexTypes';
 
 /**
  * Der Zuschlag von EVRF2000 auf müA (Adria), bilinear aus dem amtlichen
@@ -30,6 +30,7 @@ export interface AdriaOffsetLookup {
 
 export function adriaOffsetLookup(grid: AdriaOffsetGrid): AdriaOffsetLookup {
   const bytes = decodeValues(grid.values);
+  const stepMm = grid.stepMm ?? 1;
 
   /**
    * Indizes werden an den Rand geklemmt, nicht verworfen.
@@ -43,7 +44,7 @@ export function adriaOffsetLookup(grid: AdriaOffsetGrid): AdriaOffsetLookup {
   const at = (col: number, row: number): number => {
     const c = Math.min(Math.max(col, 0), grid.cols - 1);
     const r = Math.min(Math.max(row, 0), grid.rows - 1);
-    return (grid.baseMm + bytes[r * grid.cols + c]) / 1000;
+    return (grid.baseMm + bytes[r * grid.cols + c] * stepMm) / 1000;
   };
 
   // Eine halbe Zelle Zugabe: das Gitter ist aus der Bounding-Box des Landes
@@ -77,26 +78,46 @@ export function adriaOffsetLookup(grid: AdriaOffsetGrid): AdriaOffsetLookup {
   };
 }
 
-/** Kodiert einen Zuschlag in Millimetern als `uint8` mit Basis. */
+/**
+ * The offset for the whole model.
+ *
+ * Inside Burgenland the 1 mm grid answers, everywhere else the coarser wide
+ * one — a water level already computed there keeps its number.
+ */
+export function terrainAdriaLookup(
+  index: Pick<TerrainIndex, 'adriaOffset' | 'adriaOffsetWide'>
+): AdriaOffsetLookup {
+  const base = adriaOffsetLookup(index.adriaOffset);
+  const wide = index.adriaOffsetWide
+    ? adriaOffsetLookup(index.adriaOffsetWide)
+    : undefined;
+  return {
+    offsetAt: (position) =>
+      base.offsetAt(position) ?? wide?.offsetAt(position),
+  };
+}
+
+/**
+ * Kodiert einen Zuschlag in Millimetern als `uint8` mit Basis.
+ *
+ * A span beyond 255 mm gets coarser steps instead of failing: 2 mm per step
+ * for the 46 cm between the plains and the Alps, an error of 1 mm at most.
+ */
 export function encodeAdriaOffsets(
   offsetsMm: number[],
   cols: number,
   rows: number
-): Pick<AdriaOffsetGrid, 'baseMm' | 'values' | 'cols' | 'rows'> {
+): Pick<AdriaOffsetGrid, 'baseMm' | 'values' | 'cols' | 'rows' | 'stepMm'> {
   const baseMm = Math.floor(Math.min(...offsetsMm));
   const span = Math.ceil(Math.max(...offsetsMm)) - baseMm;
-  if (span > 255) {
-    throw new Error(
-      `Adria-Zuschlag umfasst ${span} mm und passt nicht in ein Byte je Zelle`
-    );
-  }
+  const stepMm = Math.max(1, Math.ceil(span / 255));
   const bytes = new Uint8Array(cols * rows);
   offsetsMm.forEach((value, i) => {
-    bytes[i] = Math.round(value) - baseMm;
+    bytes[i] = Math.round((value - baseMm) / stepMm);
   });
   const values =
     typeof btoa === 'function'
       ? btoa(String.fromCharCode(...bytes))
       : Buffer.from(bytes).toString('base64');
-  return { baseMm, values, cols, rows };
+  return { baseMm, values, cols, rows, ...(stepMm > 1 ? { stepMm } : {}) };
 }

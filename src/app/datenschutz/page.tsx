@@ -417,7 +417,8 @@ export default function Datenschutz() {
         Höhenlinien und Höhenprofile beruhen auf dem{' '}
         <b>Airborne-Laserscan-Geländemodell (ALS-DGM, 1 m)</b> des{' '}
         <b>Bundesamts für Eich- und Vermessungswesen (BEV)</b>, samt dem
-        amtlichen Höhen-Grid für die Umrechnung auf Gebrauchshöhen (müA).
+        amtlichen Höhen-Grid für die Umrechnung auf Gebrauchshöhen (müA) und
+        den Verwaltungsgrenzen für die Auswahl der Bundesländer.
         Datenquelle: Bundesamt für Eich- und Vermessungswesen (BEV) – CC BY 4.0.
         Diese Daten werden <b>nicht</b> im Betrieb beim BEV abgerufen: sie
         werden einmalig aufbereitet und aus dem eigenen Speicher ausgeliefert.

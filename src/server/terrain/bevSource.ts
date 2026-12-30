@@ -1,6 +1,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { readBigTiffInfo, type BigTiffInfo, type FetchRange } from './bigtiff';
+import {
+  readBigTiffInfo,
+  readBigTiffOverview,
+  type BigTiffInfo,
+  type FetchRange,
+} from './bigtiff';
 
 /**
  * Zugriff auf das BEV-ALS-DGM über HTTP-Range-Requests.
@@ -36,6 +41,9 @@ export const BEV_EPOCH = '20190915';
 const MAX_PARALLEL = 8;
 const MIN_INTERVAL_MS = 25;
 const MAX_ATTEMPTS = 4;
+
+/** What this process has fetched from the BEV — the import reports it. */
+export const bevTransfer = { requests: 0, bytes: 0 };
 
 let running = 0;
 let lastStart = 0;
@@ -84,7 +92,10 @@ export function bevFetchRange(tileName: string): FetchRange {
         if (!response.ok && response.status !== 206) {
           throw new Error(`${url}: HTTP ${response.status}`);
         }
-        return new Uint8Array(await response.arrayBuffer());
+        const body = new Uint8Array(await response.arrayBuffer());
+        bevTransfer.requests += 1;
+        bevTransfer.bytes += body.byteLength;
+        return body;
       } catch (err) {
         lastError = err;
         if (String(err).includes('kein Retry')) throw err;
@@ -103,14 +114,21 @@ export function bevFetchRange(tileName: string): FetchRange {
  * `BigTiffInfo` einer Quellkachel, auf Platte zwischengespeichert.
  *
  * Die Kachelverzeichnisse sind 615 KB je Datei. Ohne Cache würde ein Neustart
- * des Imports sie für jede der bis zu zwölf Burgenland-Quellkacheln erneut
- * laden.
+ * des Imports sie für jede Quellkachel erneut laden.
+ *
+ * `factor` wählt eines der verkleinerten Bilder derselben Datei, siehe
+ * `readBigTiffOverview`.
  */
 export async function bevTileInfo(
   tileName: string,
-  cacheDir: string
+  cacheDir: string,
+  factor = 1
 ): Promise<BigTiffInfo> {
-  const file = path.join(cacheDir, 'bev', `${tileName}.info.json`);
+  const file = path.join(
+    cacheDir,
+    'bev',
+    factor === 1 ? `${tileName}.info.json` : `${tileName}.x${factor}.info.json`
+  );
   try {
     const cached = JSON.parse(await readFile(file, 'utf8')) as {
       info: Omit<BigTiffInfo, 'tileOffsets' | 'tileByteCounts'>;
@@ -126,7 +144,15 @@ export async function bevTileInfo(
     // Kein Cache — regulär laden.
   }
 
-  const info = await readBigTiffInfo(bevFetchRange(tileName));
+  const fetchRange = bevFetchRange(tileName);
+  const info =
+    factor === 1
+      ? await readBigTiffInfo(fetchRange)
+      : await readBigTiffOverview(
+          fetchRange,
+          await bevTileInfo(tileName, cacheDir),
+          factor
+        );
   await mkdir(path.dirname(file), { recursive: true });
   const { tileOffsets, tileByteCounts, ...rest } = info;
   await writeFile(

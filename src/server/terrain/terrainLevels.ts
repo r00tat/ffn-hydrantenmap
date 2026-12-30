@@ -17,8 +17,8 @@ import { BEV_EPOCH } from './bevSource';
  *
  * `detail` bei 1 m, weil erst diese Auflösung Dämme, Straßendämme und Mauern
  * auflöst — die Objekte, die im Wasserstandsmodell über den Wasserweg
- * entscheiden. `overview` bei 10 m ist mit etwa 20 MiB landesweit offlinefähig
- * und schlägt für Höhenprofile das bisherige EU-DEM 25 m deutlich.
+ * entscheiden. `overview` bei 10 m ist je Bundesland offlinefähig und schlägt
+ * für Höhenprofile das bisherige EU-DEM 25 m deutlich.
  *
  * **Beide Stufen mit 10 cm Schrittweite.** Für `detail` waren zunächst 5 cm
  * vorgesehen; die Quelle rechtfertigt das nicht. Das BEV gibt für das ALS-DGM
@@ -54,8 +54,26 @@ export interface LevelSpec {
   blockPx: number;
   base: number;
   step: number;
-  /** Faktor der Dezimierung aus der Detailstufe. 1 = keine. */
-  decimateFactor: number;
+  /**
+   * Which image of the BEV files the level is built from: 1 is the full 1 m
+   * raster, 2 its overview at 2 m.
+   *
+   * The files carry their own overview pyramid. A 10 m cell averaged from the
+   * 2 m image differs from one averaged over the full raster by 1 to 3 cm RMSE
+   * (30 cm at most, measured on four blocks), for a quarter of the transfer
+   * and without the detail level having to be built first. At 4 m it would be
+   * up to 8 cm, at 8 m up to 23 cm.
+   */
+  sourceFactor: number;
+  /**
+   * Directory of the tiles, in the cache and in the bucket.
+   *
+   * It carries a revision once the **content** of existing tiles changes.
+   * Clients keep a tile for 30 days or longer and would mix old and new ones
+   * under the same name; the path comes from the index, so a new directory
+   * reaches installed clients without an update.
+   */
+  dir: string;
 }
 
 export const LEVEL_SPECS: readonly LevelSpec[] = [
@@ -65,7 +83,8 @@ export const LEVEL_SPECS: readonly LevelSpec[] = [
     blockPx: 1000,
     base: 0,
     step: 0.1,
-    decimateFactor: 1,
+    sourceFactor: 1,
+    dir: 'detail',
   },
   {
     id: 'overview',
@@ -73,7 +92,8 @@ export const LEVEL_SPECS: readonly LevelSpec[] = [
     blockPx: 1000,
     base: 0,
     step: 0.1,
-    decimateFactor: 10,
+    sourceFactor: 2,
+    dir: 'overview-2',
   },
 ];
 
@@ -87,7 +107,7 @@ export const blockSizeM = (spec: LevelSpec): number =>
   spec.resolutionM * spec.blockPx;
 
 export const levelPathTemplate = (spec: LevelSpec): string =>
-  `${spec.id}/CRS3035RES${blockSizeM(spec)}mN{n}E{e}.png`;
+  `${spec.dir}/CRS3035RES${blockSizeM(spec)}mN{n}E{e}.png`;
 
 export const toTerrainLevel = (
   spec: LevelSpec,

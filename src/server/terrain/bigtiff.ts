@@ -94,6 +94,54 @@ export async function readBigTiffInfo(
   }
 
   const ifdOffset = Number(view.getBigUint64(8, true));
+  return readDirectory(fetchRange, parseIfd(head, ifdOffset).entries);
+}
+
+/** Bytes that safely hold one overview IFD (15 entries of 20 bytes each). */
+const OVERVIEW_IFD_BYTES = 4096;
+
+/**
+ * The directory of one of the file's own reduced-resolution images.
+ *
+ * The BEV files carry a complete overview pyramid (2, 4, 8 … m), chained as
+ * further IFDs right behind the tile directory of the full image. An overview
+ * IFD has no georeference of its own: origin is that of the file, pixel size
+ * **exactly** `factor` times the full one. The ratio of the raster widths
+ * (50001 / 25001) suggests 1.99996 instead, but measured against the 1 m
+ * raster, pixel `i` is the mean of the source pixels `2i` and `2i + 1` right
+ * across the file. Using the ratio shifts the terrain by up to a metre towards
+ * the far edge: 21 cm instead of 2 cm RMSE in hilly ground.
+ */
+export async function readBigTiffOverview(
+  fetchRange: FetchRange,
+  base: BigTiffInfo,
+  factor: number
+): Promise<BigTiffInfo> {
+  const head = await fetchRange(0, HEAD_BYTES - 1);
+  const view = new DataView(head.buffer, head.byteOffset, head.byteLength);
+  const wanted = Math.ceil(base.width / factor);
+
+  let next = parseIfd(head, Number(view.getBigUint64(8, true))).next;
+  while (next !== 0) {
+    const bytes = await fetchRange(next, next + OVERVIEW_IFD_BYTES - 1);
+    const ifd = parseIfd(bytes, 0);
+    if (shortTag(ifd.entries, TAG.width) === wanted) {
+      return readDirectory(fetchRange, ifd.entries, {
+        ...base,
+        pixelSizeM: base.pixelSizeM * factor,
+      });
+    }
+    next = ifd.next;
+  }
+  throw new Error(`BigTIFF: keine Übersicht mit Faktor ${factor}`);
+}
+
+/** One image file directory plus the offset of the following one (0 = none). */
+function parseIfd(
+  bytes: Uint8Array,
+  ifdOffset: number
+): { entries: Map<number, Entry>; next: number } {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const entryCount = Number(view.getBigUint64(ifdOffset, true));
   const entries = new Map<number, Entry>();
   for (let i = 0; i < entryCount; i += 1) {
@@ -105,20 +153,37 @@ export async function readBigTiffInfo(
     entries.set(
       tag,
       size <= 8
-        ? { type, count, inline: head.subarray(at + 12, at + 12 + size) }
+        ? { type, count, inline: bytes.subarray(at + 12, at + 12 + size) }
         : { type, count, offset: Number(view.getBigUint64(at + 12, true)) }
     );
   }
+  const nextAt = ifdOffset + 8 + entryCount * 20;
+  // The test fixture is a cut-out file; a missing link means "no further IFD".
+  const next =
+    nextAt + 8 <= bytes.byteLength ? Number(view.getBigUint64(nextAt, true)) : 0;
+  return { entries, next };
+}
 
-  const short = (tag: number): number | undefined => {
-    const entry = entries.get(tag);
-    if (!entry?.inline) return undefined;
-    return new DataView(
-      entry.inline.buffer,
-      entry.inline.byteOffset,
-      entry.inline.byteLength
-    ).getUint16(0, true);
-  };
+function shortTag(
+  entries: Map<number, Entry>,
+  tag: number
+): number | undefined {
+  const entry = entries.get(tag);
+  if (!entry?.inline) return undefined;
+  return new DataView(
+    entry.inline.buffer,
+    entry.inline.byteOffset,
+    entry.inline.byteLength
+  ).getUint16(0, true);
+}
+
+async function readDirectory(
+  fetchRange: FetchRange,
+  entries: Map<number, Entry>,
+  /** Set for an overview, which carries no georeference of its own. */
+  georeference?: Pick<BigTiffInfo, 'originE' | 'originN' | 'pixelSizeM'>
+): Promise<BigTiffInfo> {
+  const short = (tag: number) => shortTag(entries, tag);
 
   const compression = short(TAG.compression);
   if (compression !== 5) {
@@ -197,9 +262,9 @@ export async function readBigTiffInfo(
     tileHeight,
     tileCols: Math.ceil(width / tileWidth),
     tileRows: Math.ceil(height / tileHeight),
-    originE: tiepoint[3],
-    originN: tiepoint[4],
-    pixelSizeM: pixelScale[0],
+    originE: georeference?.originE ?? tiepoint[3],
+    originN: georeference?.originN ?? tiepoint[4],
+    pixelSizeM: georeference?.pixelSizeM ?? pixelScale[0],
     nodata: Number.parseFloat(nodataText) || -9999,
     tileOffsets,
     tileByteCounts,

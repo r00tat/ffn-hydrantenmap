@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  availableBlocks,
   decodeAvailability,
   hasBlock,
 } from '../../common/terrain/availability';
 import { blockId, type BlockRef } from '../../common/terrain/grid';
 import { terrainLevel } from '../../common/terrain/terrainIndexTypes';
 import type { AdriaOffsetGrid } from '../../common/terrain/terrainIndexTypes';
-import { buildIndex } from './terrainIndex';
+import { buildIndex, buildRegions } from './terrainIndex';
 
 const bounds = {
   detail: { eMin: 4_775_000, eMax: 4_780_000, nMin: 2_653_000, nMax: 2_658_000 },
@@ -156,5 +157,51 @@ describe('buildIndex', () => {
       expect(level.step).toBe(0.1);
       expect(level.nodataValue).toBe(0xffffff);
     }
+  });
+});
+
+describe('buildRegions', () => {
+  const west = overviewBlock(4_770_000, 2_650_000);
+  const shared = overviewBlock(4_780_000, 2_650_000);
+  const east = overviewBlock(4_790_000, 2_660_000);
+  const bytes = new Map([
+    [blockId(west), 100],
+    [blockId(shared), 20],
+  ]);
+  const blocksOf = (region: ReturnType<typeof buildRegions>[number]) =>
+    availableBlocks({ ...region, blockSizeM: 10_000 });
+
+  it('lists only existing tiles, with their real size', () => {
+    const [region] = buildRegions(
+      [{ id: 'burgenland', overview: [west, shared, east] }],
+      bytes
+    );
+    expect(region.bytes).toBe(120);
+    expect(blocksOf(region)).toEqual([west, shared]);
+  });
+
+  it('leaves out a region without any tile', () => {
+    expect(
+      buildRegions([{ id: 'wien', overview: [east] }], bytes)
+    ).toEqual([]);
+  });
+
+  it('keeps the regions a later run did not select', () => {
+    const first = buildRegions(
+      [
+        { id: 'burgenland', overview: [shared] },
+        { id: 'steiermark', overview: [west] },
+      ],
+      bytes
+    );
+    const second = buildRegions(
+      [{ id: 'burgenland', overview: [west, shared] }],
+      bytes,
+      first
+    );
+    expect(second.map(({ id, bytes: size }) => [id, size])).toEqual([
+      ['burgenland', 120],
+      ['steiermark', 100],
+    ]);
   });
 });
