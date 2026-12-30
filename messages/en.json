@@ -3911,9 +3911,7 @@
     "backToLive": "Back to live mode"
   },
   "timeline": {
-    "start": "Replay operation",
-    "title": "Timeline",
-    "stop": "Back to the current state",
+    "title": "Replay operation",
     "slider": "Point in time",
     "previous": "Previous change",
     "next": "Next change",

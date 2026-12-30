@@ -118,11 +118,11 @@ Only your own changes on this device since opening the page are taken back. If s
 
 See when something was added to the map, moved or deleted.
 
-1. In the sidebar of the map, tap **Replay operation** at the top
+1. Open **Replay operation** below the operational diary in the sidebar
 2. Drag the **slider** to a point in time. Map, layers and operational diary show the state at that time, the latest change is circled in orange
 3. **Play** continues change by change, at single, double or quadruple speed
 4. The latest changes are listed below. Click one to jump to that point in time
-5. The cross at the top of the box or the red button on the map takes you back to the current state
+5. Close **Replay operation** to see the current state again. The red button on the map does the same
 
 :::info
 Nothing can be edited during the replay. Other users do not notice it, and the operation does not change. When you leave the map, you see the current state again. Phones have no sidebar and therefore no slider.

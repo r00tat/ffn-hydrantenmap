@@ -3911,9 +3911,7 @@
     "backToLive": "Zurück zum Live Modus"
   },
   "timeline": {
-    "start": "Einsatz zurückspielen",
-    "title": "Zeitverlauf",
-    "stop": "Zurück zum aktuellen Stand",
+    "title": "Einsatz zurückspielen",
     "slider": "Zeitpunkt",
     "previous": "Vorherige Änderung",
     "next": "Nächste Änderung",

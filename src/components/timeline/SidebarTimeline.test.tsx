@@ -91,6 +91,14 @@ describe('SidebarTimeline', () => {
     expect(screen.getByRole('button', { name: 'Abspielen' })).toBeVisible();
   });
 
+  it('ends the replay when the card is closed', () => {
+    show(1);
+    const card = screen.getByRole('button', { name: 'Einsatz zurückspielen' });
+    expect(card).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(card);
+    expect(stop).toHaveBeenCalled();
+  });
+
   it('ends the replay when the map is left', () => {
     const { unmount } = show(1);
     expect(stop).not.toHaveBeenCalled();

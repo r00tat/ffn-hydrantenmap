@@ -1,17 +1,18 @@
 'use client';
 
-import CloseIcon from '@mui/icons-material/Close';
-import HistoryIcon from '@mui/icons-material/History';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import PauseIcon from '@mui/icons-material/Pause';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import SkipNextIcon from '@mui/icons-material/SkipNext';
 import SkipPreviousIcon from '@mui/icons-material/SkipPrevious';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
+import LinearProgress from '@mui/material/LinearProgress';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
-import Paper from '@mui/material/Paper';
 import Slider from '@mui/material/Slider';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -54,7 +55,6 @@ function TimelinePanel({ state }: { state: TimelineState }) {
   const t = useTranslations('timeline');
   const format = useFormatter();
   const stepText = useStepText();
-  const { stop } = useTimelineControls();
   const { timeline, index, step, setIndex } = state;
   const last = timeline.steps.length - 1;
   const [playing, setPlaying] = useState(false);
@@ -79,17 +79,7 @@ function TimelinePanel({ state }: { state: TimelineState }) {
     .reverse();
 
   return (
-    <Paper variant="outlined" sx={{ p: 1.5, mb: 1.5, borderColor: 'warning.main' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-        <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
-          {t('title')}
-        </Typography>
-        <Tooltip title={t('stop')}>
-          <IconButton size="small" aria-label={t('stop')} onClick={stop}>
-            <CloseIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      </Box>
+    <>
       <Typography variant="h6" component="div">
         {format.dateTime(new Date(step.at), {
           day: '2-digit',
@@ -182,14 +172,14 @@ function TimelinePanel({ state }: { state: TimelineState }) {
           </ListItemButton>
         ))}
       </List>
-    </Paper>
+    </>
   );
 }
 
 /**
- * Replays the firecall. It lives in the sidebar because the map has no room
- * left, and only there: leaving the map ends the replay, so no other page
- * edits a past state by mistake.
+ * Replays the firecall while its card is open. It lives in the sidebar because
+ * the map has no room left, and only there: leaving the map ends the replay, so
+ * no other page edits a past state by mistake.
  */
 export default function SidebarTimeline() {
   const t = useTranslations('timeline');
@@ -200,25 +190,40 @@ export default function SidebarTimeline() {
 
   useEffect(() => stop, [stop]);
 
-  if (state) return <TimelinePanel state={state} />;
   // A loaded snapshot already is the past.
-  if (historyModeActive) return null;
+  if (historyModeActive && !state) return null;
+
+  const open = async () => {
+    setLoading(true);
+    selectFirecallItem(undefined);
+    await start();
+    setLoading(false);
+  };
+  const close = () => {
+    setLoading(false);
+    stop();
+  };
+
   return (
-    <Button
-      size="small"
-      fullWidth
-      startIcon={<HistoryIcon />}
-      loading={loading}
-      loadingPosition="start"
-      onClick={async () => {
-        setLoading(true);
-        selectFirecallItem(undefined);
-        await start();
-        setLoading(false);
-      }}
-      sx={{ mb: 1 }}
-    >
-      {t('start')}
-    </Button>
+    <Box sx={{ mt: 1.5 }}>
+      <Accordion
+        expanded={!!state || loading}
+        onChange={(_event, expanded) => (expanded ? void open() : close())}
+        disableGutters
+      >
+        <AccordionSummary
+          expandIcon={<ExpandMoreIcon />}
+          sx={{
+            minHeight: 44,
+            '& .MuiAccordionSummary-content': { my: 0.75, alignItems: 'center' },
+          }}
+        >
+          <Typography variant="subtitle2">{t('title')}</Typography>
+        </AccordionSummary>
+        <AccordionDetails sx={{ p: 1, pt: 0 }}>
+          {state ? <TimelinePanel state={state} /> : loading && <LinearProgress />}
+        </AccordionDetails>
+      </Accordion>
+    </Box>
   );
 }

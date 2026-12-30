@@ -118,11 +118,11 @@ Zurückgenommen werden nur deine eigenen Änderungen auf diesem Gerät seit dem 
 
 Du kannst dir ansehen, wann was auf der Karte dazugekommen ist, verschoben oder gelöscht wurde.
 
-1. Tippe in der Seitenleiste der Karte oben auf **Einsatz zurückspielen**
+1. Klappe in der Seitenleiste unter dem Einsatztagebuch **Einsatz zurückspielen** auf
 2. Ziehe den **Regler** auf einen Zeitpunkt. Karte, Ebenen und Einsatztagebuch zeigen den Stand von damals, die letzte Änderung ist orange eingekreist
 3. **Abspielen** läuft Änderung für Änderung weiter, mit einfacher, doppelter oder vierfacher Geschwindigkeit
 4. Darunter stehen die letzten Änderungen. Ein Klick darauf springt zu diesem Zeitpunkt
-5. Das Kreuz oben im Kasten oder der rote Knopf auf der Karte bringt dich zum aktuellen Stand zurück
+5. Klappst du **Einsatz zurückspielen** wieder zu, siehst du den aktuellen Stand. Der rote Knopf auf der Karte macht dasselbe
 
 :::info
 Während des Zurückspielens ist nichts bearbeitbar. Andere Benutzer merken davon nichts, und am Einsatz ändert sich nichts. Verlässt du die Karte, siehst du wieder den aktuellen Stand. Am Handy gibt es die Seitenleiste nicht und damit auch den Regler nicht.

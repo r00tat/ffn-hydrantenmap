@@ -353,7 +353,6 @@ export default function MapSidebar() {
   return (
     <SidebarBox className="map-sidebar" isEditable={editable}>
       <Paper elevation={0} sx={{ px: 1.5, py: 1, height: '100%' }}>
-        <SidebarTimeline />
         {!editable && !historyModeActive && !selectedFirecallItem && (
           <Box>
             {/* Ein Nur-Lese-Gast soll nicht aufgefordert werden, den
@@ -381,6 +380,7 @@ export default function MapSidebar() {
         <SidebarLayers />
         <SidebarFirecallSummary />
         <SidebarDiaryPreview />
+        <SidebarTimeline />
       </Paper>
     </SidebarBox>
   );

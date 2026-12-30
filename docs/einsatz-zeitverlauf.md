@@ -3,6 +3,10 @@
 In der Seitenleiste der Karte spielt „Einsatz zurückspielen" den Einsatz über die Zeit ab: Karte,
 Ebenen, Einsatzorte und Tagebuch zeigen den Stand zum gewählten Zeitpunkt.
 
+Die Karte „Einsatz zurückspielen" steht als normaler Bereich unter dem Einsatztagebuch. Aufklappen
+startet, Zuklappen führt zum aktuellen Stand zurück. Anders als beim Tagebuch wird das Aufklappen
+bewusst nicht gemerkt, sonst stünde die Karte nach dem Öffnen im Rückblick.
+
 ## Woher die Stände kommen
 
 `buildTimeline` (`src/common/firecallTimeline.ts`) rechnet jedes Element **rückwärts vom heutigen
