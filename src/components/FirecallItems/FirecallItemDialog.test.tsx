@@ -14,6 +14,7 @@ vi.mock('../../hooks/useFirecall', () => ({
   useFirecallId: () => 'fc1',
 }));
 vi.mock('../../hooks/useFirebaseCollection', () => ({ default: () => [] }));
+vi.mock('../firebase/firestoreHooks', () => ({ useFirecallItems: () => [] }));
 vi.mock('../../hooks/useFirecallLayers', () => ({ useFirecallLayers: () => ({}) }));
 vi.mock('../../hooks/useMapEditor', () => ({
   default: () => ({}),
@@ -114,6 +115,18 @@ describe('FirecallItemDialog: several vehicles at once', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Als Zug „FW Weiden am See“' }));
     fireEvent.click(screen.getByRole('button', { name: '2 Fahrzeuge hinzufügen' }));
     expect(onCloseMultiple.mock.calls[0][1]).toEqual({ platoonName: 'FW Weiden am See' });
+  });
+
+  it('suggests localities as brigade, and Enter picks one without saving', () => {
+    renderDialog();
+    const fw = screen.getByRole('combobox', { name: 'Feuerwehr' });
+    fireEvent.change(fw, { target: { value: 'Weiden am' } });
+    expect(screen.getByRole('option', { name: 'Weiden am See' })).toBeInTheDocument();
+    fireEvent.keyDown(fw, { key: 'ArrowDown' });
+    fireEvent.keyDown(fw, { key: 'Enter' });
+    expect(fw).toHaveValue('Weiden am See');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onCloseMultiple).not.toHaveBeenCalled();
   });
 
   it('keeps an existing vehicle with a comma in its name as one', async () => {

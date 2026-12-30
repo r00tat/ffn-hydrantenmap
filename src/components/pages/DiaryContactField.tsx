@@ -14,7 +14,12 @@ export function useDiaryContacts(): string[] {
   const items = useFirecallItems();
   const fw = useFirecall()?.fw;
   return useMemo(
-    () => collectDiaryContacts(items, [t('commander'), t('controlCentre')], fw),
+    () => 
+      collectDiaryContacts(
+        items,
+        [t('commander'), t('incidentCommand'), t('controlCentre')],
+        fw,
+      ),
     [fw, items, t],
   );
 }

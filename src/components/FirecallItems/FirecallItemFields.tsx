@@ -28,6 +28,7 @@ import FileUploader from '../inputs/FileUploader';
 import CoordinateFields from '../inputs/CoordinateFields';
 import DiaryContactField from '../pages/DiaryContactField';
 import { FirecallItemBase } from './elements/FirecallItemBase';
+import FireBrigadeField from './FireBrigadeField';
 import { icons } from './elements/icons';
 
 export interface FirecallItemFieldsProps {
@@ -74,7 +75,7 @@ export default function FirecallItemFields({
       // Text-like fields are those not in the special types list and not date fields
       return (
         !item.dateFields().includes(key) &&
-        !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color', 'contact'].includes(fieldType)
+        !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color', 'contact', 'brigade'].includes(fieldType)
       );
     });
     return firstTextField?.[0] ?? null;
@@ -318,9 +319,18 @@ export default function FirecallItemFields({
             />
           )}
 
+          {/* Fire brigade with the localities as suggestions */}
+          {item.fieldTypes()[key] === 'brigade' && (
+            <FireBrigadeField
+              label={label}
+              value={((item as any)[key] as string) || ''}
+              onChange={(value) => setItemField(key, value)}
+            />
+          )}
+
           {/* Text/number/textarea fields (default) */}
           {!item.dateFields().includes(key) &&
-            !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color', 'contact'].includes(
+            !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color', 'contact', 'brigade'].includes(
               item.fieldTypes()[key]
             ) && (
               <TextField

@@ -26,7 +26,7 @@ Am Desktop steht ein Inline-Formular direkt in der Tabelle zur Verfügung. Auf M
 
 1. Die Nummer wird automatisch vergeben und muss nicht eingegeben werden
 2. Wähle die Art des Eintrags: **M** (Meldung), **B** (Befehl) oder **F** (Frage)
-3. Fülle die Felder **Von** und **An** aus (Absender und Empfänger). Beim Antippen erscheinen Vorschläge: Einsatzleiter, LSZ, zuletzt Genannte sowie Einheiten und Fahrzeuge des Einsatzes. Freier Text geht ebenso
+3. Fülle die Felder **Von** und **An** aus (Absender und Empfänger). Beim Antippen erscheinen Vorschläge: Einsatzleiter, Einsatzleitung, LSZ, zuletzt Genannte sowie Einheiten und Fahrzeuge des Einsatzes. Freier Text geht ebenso
 4. Gib den **Namen** ein - das ist der Haupttext des Eintrags
 5. Optional: Ergänze eine **Beschreibung** mit zusätzlichen Details
 6. Klicke auf den Button, um den Eintrag zu speichern

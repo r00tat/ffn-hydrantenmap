@@ -367,6 +367,8 @@ export default function FirecallItemDialog({
           const isTextarea = target.tagName === 'TEXTAREA';
           if (
             e.key === 'Enter' &&
+            // Enter picked a suggestion from an open list.
+            !e.defaultPrevented &&
             !e.shiftKey &&
             !isTextarea &&
             canSave &&

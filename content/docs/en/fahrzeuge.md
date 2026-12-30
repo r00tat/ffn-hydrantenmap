@@ -23,7 +23,7 @@ Manage the vehicles in an operation with crew strength, timestamps and map posit
 1. Enable editing mode on the map
 2. Click the plus button and choose the vehicle type
 3. Enter the name, e.g. "TLFA 2000"
-4. State the fire department the vehicle belongs to
+4. State the fire department the vehicle belongs to. Localities in Burgenland are suggested while typing, any other name works as well
 5. Enter the crew in the "1:4" format (group leader : crew)
 6. Enter the number of breathing-apparatus wearers (ATS)
 7. Save the vehicle

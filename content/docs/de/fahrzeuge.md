@@ -23,7 +23,7 @@ Verwalte die Fahrzeuge im Einsatz mit Besatzungsstärke, Zeitstempeln und Karten
 1. Aktiviere den Bearbeitungsmodus auf der Karte
 2. Klicke auf den Plus-Button und wähle den Fahrzeugtyp
 3. Gib den Namen ein, z.B. "TLFA 2000"
-4. Gib die Feuerwehr an, zu der das Fahrzeug gehört
+4. Gib die Feuerwehr an, zu der das Fahrzeug gehört. Beim Tippen erscheinen die Orte im Burgenland als Vorschläge, jeder andere Name geht ebenso
 5. Trage die Besatzung im Format "1:4" ein (Gruppenkommandant:Mannschaft)
 6. Gib die Anzahl der Atemschutzträger (ATS) ein
 7. Speichere das Fahrzeug

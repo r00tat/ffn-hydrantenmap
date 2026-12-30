@@ -26,7 +26,7 @@ On desktop an inline form is available right in the table. On mobile use the FAB
 
 1. The number is assigned automatically and does not need to be entered
 2. Choose the type of entry: **M** (message), **B** (command) or **F** (question)
-3. Fill in the **From** and **To** fields (sender and recipient). Tapping them shows suggestions: incident commander, control centre, recently named contacts, and the units and vehicles of the operation. Free text works too
+3. Fill in the **From** and **To** fields (sender and recipient). Tapping them shows suggestions: incident commander, incident command post, control centre, recently named contacts, and the units and vehicles of the operation. Free text works too
 4. Enter the **name** – this is the main text of the entry
 5. Optional: add a **description** with additional details
 6. Click the button to save the entry
