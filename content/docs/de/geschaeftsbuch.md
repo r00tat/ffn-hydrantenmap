@@ -13,7 +13,7 @@ Das Geschäftsbuch dient zur Dokumentation aller offiziellen Vorgänge und Proto
 - **Tabs nach Stabsfunktionen** Alle Einträge, S1 Personal, S2 Lage, S3 Einsatz, S4 Versorgung, S5 Öffentlichkeitsarbeit, S6 Kommunikation
 - Gelesen-Markierung pro Stabsfunktion
 - Erledigt-Zeitstempel
-- Sortierung nach allen Spalten
+- Sortierung nach Nummer, Zeit, Ein/Aus, Eintrag und Erledigt
 - CSV-Export
 
 ## Anleitung
@@ -50,7 +50,7 @@ Tipp: Die S-Funktionen (S1-S6) entsprechen den Stabsfunktionen im Einsatzstab. E
 
 ### 5. Sortieren
 
-1. Klick auf Spaltenüberschrift: Nummer, Datum, Von/An, Name, Beschreibung, Erledigt
+1. Klick auf Spaltenüberschrift: Nummer, Zeit, Ein/Aus, Eintrag, Erledigt. Am Handy unter **Sortieren nach**
 
 ### 6. Als CSV exportieren
 

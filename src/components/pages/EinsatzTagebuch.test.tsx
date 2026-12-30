@@ -87,7 +87,12 @@ describe('EinsatzTagebuch', () => {
   it('offers the done mark for stored entries only', async () => {
     renderWithIntl(<EinsatzTagebuch />);
     await screen.findByText('RLF Weiden am See eingetroffen');
-    expect(screen.getAllByRole('button', { name: /als erledigt markieren$/ })).toHaveLength(2);
+    const marks = screen.getAllByRole('button', { name: /als erledigt markieren$/ });
+    expect(marks).toHaveLength(2);
+    // With the other buttons at the end of the row.
+    for (const mark of marks) {
+      expect(mark.closest('td')).toBe(mark.closest('tr')?.lastElementChild);
+    }
   });
 
   it('fills the recipient with a tap', async () => {

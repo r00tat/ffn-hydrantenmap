@@ -1,7 +1,7 @@
 'use client';
 
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
+import CheckBoxIcon from '@mui/icons-material/CheckBox';
+import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import { useTranslations } from 'next-intl';
@@ -41,9 +41,9 @@ export default function DiaryDoneButton({ diary }: { diary: Diary }) {
         }}
       >
         {done ? (
-          <CheckCircleIcon fontSize="small" />
+          <CheckBoxIcon fontSize="small" />
         ) : (
-          <RadioButtonUncheckedIcon fontSize="small" />
+          <CheckBoxOutlineBlankIcon fontSize="small" />
         )}
       </IconButton>
     </Tooltip>

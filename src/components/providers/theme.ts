@@ -34,5 +34,24 @@ export const appTheme = createTheme({
         allowScrollButtonsMobile: true,
       },
     },
+    // One look for all tables (docs/tabellen.md): the row under the pointer
+    // lights up, headings stand out, long words wrap instead of widening the
+    // table. A row without an entry behind it switches off with `hover={false}`.
+    MuiTableRow: {
+      defaultProps: { hover: true },
+      styleOverrides: {
+        head: { '&.MuiTableRow-hover:hover': { backgroundColor: 'transparent' } },
+      },
+    },
+    MuiTableCell: {
+      styleOverrides: {
+        root: { overflowWrap: 'break-word' },
+        head: ({ theme }) => ({
+          fontWeight: 600,
+          color: theme.palette.text.secondary,
+          backgroundColor: theme.palette.grey[100],
+        }),
+      },
+    },
   },
 });

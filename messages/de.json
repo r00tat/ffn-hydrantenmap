@@ -3802,9 +3802,10 @@
       "comment": "Anmerkung",
       "marking": "Auszeichnung",
       "done": "Erledigt",
-      "name": "Name",
-      "description": "Beschreibung",
-      "fromTo": "von -> an"
+      "fromTo": "Von → An",
+      "numberShort": "Nr.",
+      "time": "Zeit",
+      "entry": "Eintrag"
     },
     "placeholder": {
       "from": "von",
@@ -3822,6 +3823,11 @@
       "S6": "Kommunikation"
     }
   },
+  "dataTable": {
+    "sortBy": "Sortieren nach",
+    "ascending": "Aufsteigend",
+    "descending": "Absteigend"
+  },
   "tagebuch": {
     "title": "Einsatz Tagebuch",
     "downloadCsvTooltip": "Einsatz Tagebuch als CSV herunterladen",
@@ -3831,11 +3837,12 @@
     "addEntry": "Eintrag hinzufügen",
     "now": "jetzt",
     "col": {
+      "numberShort": "Nr.",
+      "time": "Zeit",
+      "fromTo": "Von → An",
       "number": "Nummer",
       "date": "Datum",
-      "typeFromTo": "typ von -> an",
       "entry": "Eintrag",
-      "description": "Beschreibung",
       "from": "Von",
       "to": "An",
       "type": "Art",

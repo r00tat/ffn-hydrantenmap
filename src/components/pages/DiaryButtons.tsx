@@ -2,6 +2,7 @@
 
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
+import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import { useTranslations } from 'next-intl';
@@ -37,27 +38,31 @@ export default function DiaryButtons({ diary }: { diary: Diary }) {
         }
       >
         <IconButton
+          size="small"
           onClick={(e) => {
             e.stopPropagation();
             setDisplayUpdateDialog(true);
           }}
         >
-          <EditIcon />
+          <EditIcon fontSize="small" />
         </IconButton>
       </Tooltip>
       {!source && (
         <Tooltip title={t('deleteEntry', { name: diary.name })}>
           <IconButton
+            size="small"
             color="warning"
             onClick={(e) => {
               e.stopPropagation();
               setDeleteDialog(true);
             }}
           >
-            <DeleteIcon />
+            <DeleteIcon fontSize="small" />
           </IconButton>
         </Tooltip>
       )}
+      {/* Keeps the pencils of all rows in one column. */}
+      {source && <Box sx={{ width: 30 }} />}
       {displayUpdateDialog && (
         <FirecallItemUpdateDialog
           allowTypeChange={false}

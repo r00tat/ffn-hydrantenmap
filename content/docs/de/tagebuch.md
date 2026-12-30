@@ -10,11 +10,11 @@ Das Einsatztagebuch dokumentiert alle wichtigen Ereignisse während eines Einsat
 - **Eintragsarten: M (Meldung), B (Befehl), F (Frage)** Klassifizierung nach dem Stabsarbeits-Schema
 - **Von/An Felder für Absender und Empfänger** Dokumentiert die Kommunikationswege im Einsatz
 - Automatische Nummerierung der Einträge
-- **Chronologische Timeline mit Sortierung** Sortierbar nach Nummer, Datum, Art, Name und Beschreibung
+- **Chronologische Timeline mit Sortierung** Sortierbar nach Nummer, Zeit, Art und Eintrag
 - **Automatische Einträge für Fahrzeuge und Einheiten** Alarmierung, Eintreffen und Abrücken werden automatisch aus den Daten der Fahrzeuge und taktischen Einheiten generiert, samt Stärke bzw. Besatzung und ATS
 - **KI-gestützte Zusammenfassung** Automatische Zusammenfassung des gesamten Einsatzes basierend auf allen Tagebucheinträgen
 - **Suchen und „Nur offene“** Findet Einträge nach Text und zeigt Befehle und Fragen, die noch nicht erledigt sind
-- **Mit einem Klick erledigt** Der Kreis neben der Nummer setzt die Uhrzeit
+- **Mit einem Klick erledigt** Das Kästchen am Ende der Zeile setzt die Uhrzeit. Offene Befehle und Fragen haben links eine orange Kante
 - CSV-Export des Tagebuchs
 - Einträge bearbeiten und löschen
 
@@ -41,13 +41,13 @@ Tipp: Die Eintragsarten folgen dem Stabsarbeits-Schema: M = Meldung (Information
 
 1. Gib oben unter **Suchen** ein oder mehrere Wörter ein. Gesucht wird in Nummer, Datum, Von, An, Eintrag und Beschreibung
 2. **Nur offene** zeigt Befehle und Fragen ohne Erledigt-Vermerk. Meldungen zählen nicht dazu
-3. Klicke auf den Kreis neben der Nummer, um einen Eintrag als erledigt zu markieren. Ein weiterer Klick nimmt den Vermerk zurück
+3. Klicke auf das Kästchen am Ende der Zeile, um einen Eintrag als erledigt zu markieren. Ein weiterer Klick nimmt den Vermerk zurück
 
 Der CSV-Export enthält immer alle Einträge, auch wenn ein Filter gesetzt ist.
 
 ### Einträge sortieren
 
-1. Klicke auf eine Spaltenüberschrift (Nummer, Datum, Art, Name oder Beschreibung)
+1. Klicke auf eine Spaltenüberschrift (Nummer, Zeit, Art oder Eintrag). Am Handy wählst du sie unter **Sortieren nach**
 2. Ein Pfeil zeigt die aktuelle Sortierrichtung an (aufsteigend oder absteigend)
 3. Erneutes Klicken auf dieselbe Spalte kehrt die Sortierrichtung um
 

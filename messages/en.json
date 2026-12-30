@@ -3802,9 +3802,10 @@
       "comment": "Comment",
       "marking": "Marking",
       "done": "Done",
-      "name": "Name",
-      "description": "Description",
-      "fromTo": "from -> to"
+      "fromTo": "From → To",
+      "numberShort": "No.",
+      "time": "Time",
+      "entry": "Entry"
     },
     "placeholder": {
       "from": "from",
@@ -3822,6 +3823,11 @@
       "S6": "Communications"
     }
   },
+  "dataTable": {
+    "sortBy": "Sort by",
+    "ascending": "Ascending",
+    "descending": "Descending"
+  },
   "tagebuch": {
     "title": "Operation log",
     "downloadCsvTooltip": "Download operation log as CSV",
@@ -3831,11 +3837,12 @@
     "addEntry": "Add entry",
     "now": "now",
     "col": {
+      "numberShort": "No.",
+      "time": "Time",
+      "fromTo": "From → To",
       "number": "Number",
       "date": "Date",
-      "typeFromTo": "type from -> to",
       "entry": "Entry",
-      "description": "Description",
       "from": "From",
       "to": "To",
       "type": "Type",

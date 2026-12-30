@@ -10,11 +10,11 @@ The operation log documents all important events during an operation in chronolo
 - **Entry types: M (message), B (command), F (question)** Classification according to the command staff scheme
 - **From/To fields for sender and recipient** Documents the communication paths in the operation
 - Automatic numbering of entries
-- **Chronological timeline with sorting** Sortable by number, date, type, name and description
+- **Chronological timeline with sorting** Sortable by number, time, type and entry
 - **Automatic entries for vehicles and units** Alert, arrival and departure are generated automatically from the data of vehicles and tactical units, including strength or crew and breathing apparatus wearers
 - **AI-assisted summary** Automatic summary of the whole operation based on all log entries
 - **Search and "Open only"** Finds entries by text and shows commands and questions not yet done
-- **Done with one click** The circle next to the number sets the time
+- **Done with one click** The checkbox at the end of the row sets the time. Open commands and questions have an orange edge on the left
 - CSV export of the log
 - Edit and delete entries
 
@@ -41,13 +41,13 @@ Tip: The entry types follow the command staff scheme: M = message (information),
 
 1. Enter one or more words under **Search**. The number, date, from, to, entry and description are searched
 2. **Open only** shows commands and questions without a done mark. Messages do not count
-3. Click the circle next to the number to mark an entry as done. Another click takes the mark back
+3. Click the checkbox at the end of the row to mark an entry as done. Another click takes the mark back
 
 The CSV export always contains all entries, even with a filter set.
 
 ### Sort entries
 
-1. Click a column heading (number, date, type, name or description)
+1. Click a column heading (number, time, type or entry). On a phone, choose it under **Sort by**
 2. An arrow indicates the current sort direction (ascending or descending)
 3. Clicking the same column again reverses the sort direction
 
