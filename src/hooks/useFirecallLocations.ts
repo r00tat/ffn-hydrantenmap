@@ -14,6 +14,7 @@ import {
   defaultFirecallLocation,
 } from '../components/firebase/firestore';
 import useFirebaseCollection from './useFirebaseCollection';
+import { useTimelineState } from './timeline/TimelineContext';
 import useFirebaseLogin from './useFirebaseLogin';
 import { useFirecallId } from './useFirecall';
 import { useAuditLog } from './useAuditLog';
@@ -61,7 +62,15 @@ export interface UseFirecallLocationsResult {
   deleteLocation: (id: string) => Promise<void>;
 }
 
-export default function useFirecallLocations(): UseFirecallLocationsResult {
+const isActive = (loc: FirecallLocation) => loc.deleted !== true;
+
+/**
+ * @param replayed Follow the replay of the firecall. Only for showing: whoever
+ *   writes needs the live state.
+ */
+export default function useFirecallLocations({
+  replayed = false,
+}: { replayed?: boolean } = {}): UseFirecallLocationsResult {
   const firecallId = useFirecallId();
   const { email } = useFirebaseLogin();
   const logChange = useAuditLog();
@@ -71,16 +80,19 @@ export default function useFirecallLocations(): UseFirecallLocationsResult {
     [firecallId]
   );
 
-  const filterFn = useCallback(
-    (loc: FirecallLocation) => loc.deleted !== true,
-    []
-  );
-
-  const records = useFirebaseCollection<FirecallLocation>({
+  const live = useFirebaseCollection<FirecallLocation>({
     collectionName: FIRECALL_COLLECTION_ID,
     pathSegments: collectionPath,
-    filterFn,
+    filterFn: isActive,
   });
+  const past = useTimelineState()?.documents.location;
+  const records = useMemo(
+    () =>
+      replayed && past
+        ? (past as unknown as FirecallLocation[]).filter(isActive)
+        : live,
+    [replayed, past, live]
+  );
 
   const locations = useMemo(
     () =>

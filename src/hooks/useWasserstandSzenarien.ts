@@ -2,14 +2,11 @@
 
 import { useMemo } from 'react';
 import {
-  FIRECALL_COLLECTION_ID,
-  FIRECALL_ITEMS_COLLECTION_ID,
   FirecallItem,
   Wasserstand,
   filterActiveItems,
 } from '../components/firebase/firestore';
-import useFirebaseCollection from './useFirebaseCollection';
-import { useFirecallId } from './useFirecall';
+import useFirecallRecords from './useFirecallRecords';
 import { useHistoryPathSegments } from './useMapEditor';
 
 /**
@@ -19,18 +16,9 @@ import { useHistoryPathSegments } from './useMapEditor';
  * entscheiden die Rechenfunktionen — damit die Regel einmal im Haus steht.
  */
 export default function useWasserstandSzenarien(): Wasserstand[] {
-  const firecallId = useFirecallId();
   const historyPathSegments = useHistoryPathSegments();
 
-  const firecallItems = useFirebaseCollection<FirecallItem>({
-    collectionName: FIRECALL_COLLECTION_ID,
-    pathSegments: [
-      firecallId,
-      ...historyPathSegments,
-      FIRECALL_ITEMS_COLLECTION_ID,
-    ],
-    filterFn: filterActiveItems,
-  });
+  const firecallItems = useFirecallRecords<FirecallItem>('item', { filterFn: filterActiveItems });
 
   return useMemo(
     () =>

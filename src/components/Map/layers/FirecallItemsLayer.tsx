@@ -1,5 +1,4 @@
 import { useLeafletContext } from '@react-leaflet/core';
-import { where } from 'firebase/firestore';
 import L from 'leaflet';
 import React, {
   useCallback,
@@ -11,12 +10,10 @@ import React, {
 } from 'react';
 import { getHeatmapColor } from '../../../common/heatmap';
 import { countCrewByVehicle } from '../../../common/vehicle-utils';
-import useFirebaseCollection from '../../../hooks/useFirebaseCollection';
+import useFirecallRecords from '../../../hooks/useFirecallRecords';
 import { FirecallContext, useFirecallId } from '../../../hooks/useFirecall';
 import {
   filterDisplayableItems,
-  FIRECALL_COLLECTION_ID,
-  FIRECALL_ITEMS_COLLECTION_ID,
   FirecallItem,
   FirecallLayer,
 } from '../../firebase/firestore';
@@ -77,10 +74,6 @@ export default function FirecallItemsLayer({
   const [firecallItem, setFirecallItem] = useState<FirecallItem>();
   const historyPathSegments = useHistoryPathSegments();
   const activeLayers = useFirecallLayers();
-  const queryConstraints = useMemo(
-    () => (layer?.id ? [where('layer', '==', layer.id)] : []),
-    [layer]
-  );
   const filterFn = useMemo(
     () =>
       layer?.id
@@ -95,14 +88,8 @@ export default function FirecallItemsLayer({
     [layer?.id, activeLayers]
   );
 
-  const records = useFirebaseCollection<FirecallItem>({
-    collectionName: FIRECALL_COLLECTION_ID,
-    queryConstraints,
-    pathSegments: [
-      firecallId,
-      ...historyPathSegments,
-      FIRECALL_ITEMS_COLLECTION_ID,
-    ],
+  const records = useFirecallRecords<FirecallItem>('item', {
+    equals: { field: 'layer', value: layer?.id },
     filterFn,
   });
 

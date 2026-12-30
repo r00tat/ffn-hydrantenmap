@@ -91,8 +91,13 @@ export default function FirecallItemCard({
   const [isRestoreConfirmOpen, setIsRestoreConfirmOpen] = useState(false);
   // Zurückholen geht aus einem Verlauf-Snapshot oder bei einem gelöschten
   // Element (Ansicht „Gelöschte Elemente" für Admins).
+  // Not from the replay: it is rebuilt from the log and not exact enough.
+  const replaying = historyModeActive && !historyId;
   const canRestore =
-    canWrite && !!itemData.id && (historyModeActive || itemData.deleted === true);
+    canWrite &&
+    !replaying &&
+    !!itemData.id &&
+    (historyModeActive || itemData.deleted === true);
   const vehicleId = itemData.type === 'vehicle' ? itemData.id : undefined;
   const crewCount = useCrewCountForVehicle(vehicleId);
   const atsCount = useAtsCountForVehicle(vehicleId);

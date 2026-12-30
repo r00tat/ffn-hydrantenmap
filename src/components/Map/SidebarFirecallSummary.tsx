@@ -12,11 +12,9 @@ import {
 } from '@mui/material';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
-import useFirebaseCollection from '../../hooks/useFirebaseCollection';
+import useFirecallRecords from '../../hooks/useFirecallRecords';
 import { useFirecallId } from '../../hooks/useFirecall';
 import {
-  FIRECALL_COLLECTION_ID,
-  FIRECALL_ITEMS_COLLECTION_ID,
   FirecallItem,
   NON_DISPLAYABLE_ITEMS,
 } from '../firebase/firestore';
@@ -45,16 +43,7 @@ export default function SidebarFirecallSummary() {
     []
   );
 
-  const records = useFirebaseCollection<FirecallItem>({
-    collectionName: FIRECALL_COLLECTION_ID,
-    queryConstraints: [],
-    pathSegments: [
-      firecallId,
-      ...historyPathSegments,
-      FIRECALL_ITEMS_COLLECTION_ID,
-    ],
-    filterFn,
-  });
+  const records = useFirecallRecords<FirecallItem>('item', { filterFn });
 
   const summary = useMemo(() => {
     const typeCounts = new Map<string, number>();

@@ -1238,6 +1238,7 @@
       "alarm": "Alarm and responses",
       "strength": "Resources and strength",
       "crew": "Crew",
+      "dispatch": "Vehicle assignment",
       "scba": "Breathing apparatus monitoring",
       "scbaStaging": "Breathing apparatus staging area",
       "weather": "Weather",
@@ -1304,6 +1305,12 @@
       "unassigned": "{count} unassigned",
       "empty": "Nobody assigned yet",
       "assign": "Assign vehicles"
+    },
+    "dispatch": {
+      "open": "without a vehicle, {total} in total",
+      "noVehicles": "No own vehicle at the operation yet. Expand the widget to activate one.",
+      "assign": "Assign",
+      "assignPerson": "Assign {name} to a vehicle"
     },
     "scbaStaging": {
       "ready": "teams ready · {returned} returned",
@@ -3909,6 +3916,24 @@
     "defaultTitle": "Operation state {timestamp}",
     "saveTimestamp": "Save timestamp",
     "backToLive": "Back to live mode"
+  },
+  "timeline": {
+    "title": "Replay operation",
+    "slider": "Point in time",
+    "previous": "Previous change",
+    "next": "Next change",
+    "play": "Play",
+    "pause": "Pause",
+    "speed": "Speed",
+    "empty": "No changes have been recorded for this operation yet.",
+    "loadFailed": "The timeline could not be loaded.",
+    "actions": {
+      "create": "{element} added",
+      "move": "{element} moved",
+      "update": "{element} changed",
+      "delete": "{element} deleted",
+      "restore": "{element} restored"
+    }
   },
   "bugReport": {
     "dialogTitle": "Feedback / Report bug",

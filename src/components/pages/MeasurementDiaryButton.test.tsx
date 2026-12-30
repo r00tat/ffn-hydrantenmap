@@ -62,7 +62,10 @@ vi.mock('../FirecallItems/elements', async () => {
 });
 // What the real item dialog needs around it.
 vi.mock('../../hooks/useFirecallLayers', () => ({ useFirecallLayers: () => ({}) }));
-vi.mock('../../hooks/useFirebaseCollection', () => ({ default: () => [] }));
+vi.mock('../../hooks/useFirebaseCollection', () => ({
+  default: () => [],
+  useFirebaseCollectionState: () => ({ records: [] }),
+}));
 vi.mock('../../hooks/useMapEditor', () => ({
   useHistoryPathSegments: () => [],
   useMapEditable: () => true,

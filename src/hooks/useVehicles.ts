@@ -1,7 +1,5 @@
 import { useMemo } from 'react';
 import {
-  FIRECALL_COLLECTION_ID,
-  FIRECALL_ITEMS_COLLECTION_ID,
   FirecallItem,
   Fzg,
   NON_DISPLAYABLE_ITEMS,
@@ -9,7 +7,7 @@ import {
   TacticalUnit,
   filterActiveItems,
 } from '../components/firebase/firestore';
-import { useFirebaseCollectionState } from './useFirebaseCollection';
+import { useFirecallRecordsState } from './useFirecallRecords';
 import { useFirecallId } from './useFirecall';
 import { useHistoryPathSegments } from './useMapEditor';
 
@@ -31,14 +29,7 @@ export default function useVehicles({ trackSync = false }: UseVehiclesOptions = 
     records: firecallItems,
     loading,
     fromCache,
-  } = useFirebaseCollectionState<FirecallItem>({
-    collectionName: FIRECALL_COLLECTION_ID,
-    pathSegments: [
-      firecallId,
-      ...historyPathSegments,
-      FIRECALL_ITEMS_COLLECTION_ID,
-    ],
-    // queryConstraints: [where('type', '==', 'vehicle')],
+  } = useFirecallRecordsState<FirecallItem>('item', {
     filterFn: filterActiveItems,
     includeMetadataChanges: trackSync,
   });

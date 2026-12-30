@@ -36,7 +36,7 @@ import useTruppDialogs, { type TruppCardHandlers } from '../../Atemschutz/useTru
 import useUeberwachungHinweise from '../../Atemschutz/useUeberwachungHinweise';
 import OfflineListHint from '../../site/OfflineListHint';
 import { useDashboard, type WidgetProps } from '../dashboardContext';
-import { ActionIcon, Metric, useTimeOfDay, WidgetActions, WidgetEmpty } from '../widgetUi';
+import { ActionIcon, Metric, useTimeOfDay, WidgetActions, WidgetEmpty, WidgetMore } from '../widgetUi';
 
 const ROWS_M = 4;
 const NO_TEAMS: AtemschutzTrupp[] = [];
@@ -303,5 +303,5 @@ export default function ScbaWidget({ size }: WidgetProps) {
 
 function MoreTeams({ count }: { count: number }) {
   const t = useTranslations('firecallDashboard');
-  return <WidgetEmpty>{t('more', { count })}</WidgetEmpty>;
+  return <WidgetMore>{t('more', { count })}</WidgetMore>;
 }

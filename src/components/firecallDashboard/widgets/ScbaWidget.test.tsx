@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gruppiereTrupps, type AtemschutzTrupp } from '../../../common/atemschutz';
 import { renderWithIntl } from '../../../test-utils/intlRender';
-import { DashboardProvider } from '../dashboardContext';
+import { DashboardProvider, WidgetSlotProvider } from '../dashboardContext';
 
 const NOW = new Date('2026-12-30T10:10:00.000Z');
 const team = (over: Partial<AtemschutzTrupp>): AtemschutzTrupp => ({
@@ -64,7 +64,7 @@ vi.mock('../../../hooks/useTicker', () => ({ default: () => NOW }));
 
 import ScbaWidget from './ScbaWidget';
 
-const renderWidget = (size: 'S' | 'M' | 'L', canWrite = true) =>
+const renderWidget = (size: 'S' | 'M' | 'L', canWrite = true, expand = vi.fn()) =>
   renderWithIntl(
     <DashboardProvider
       value={{
@@ -74,7 +74,9 @@ const renderWidget = (size: 'S' | 'M' | 'L', canWrite = true) =>
         patchFirecall: vi.fn(),
       }}
     >
-      <ScbaWidget size={size} />
+      <WidgetSlotProvider value={{ actionsElement: null, expand }}>
+        <ScbaWidget size={size} />
+      </WidgetSlotProvider>
     </DashboardProvider>,
   );
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
@@ -108,6 +110,14 @@ describe('ScbaWidget', () => {
     expect(mocks.handlers.onEinsatzauftrag).toHaveBeenCalled();
     click('Trupp erfassen');
     expect(mocks.openDialog).toHaveBeenCalledWith({ art: 'trupp' });
+  });
+
+  it('opens the whole widget to see the other teams', () => {
+    mocks.teams = [team({}), team({ id: 't2', truppKey: 'k2', truppName: 'Trupp 2' })];
+    const expand = vi.fn();
+    renderWidget('S', true, expand);
+    click('+ 1 weitere');
+    expect(expand).toHaveBeenCalled();
   });
 
   it('shows the full cards when expanded', () => {

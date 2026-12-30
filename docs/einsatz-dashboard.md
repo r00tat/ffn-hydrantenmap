@@ -21,6 +21,8 @@ und das verträgt kein Rendern am Server.
 
 - **S** ist eine Zelle: eine Zahl und der nächste Handgriff.
 - **M** sind zwei mal zwei Zellen: eine kurze Liste mit Aktionen je Zeile.
+- Zeigen S oder M nicht alles, steht darunter die Anzahl („+ 1 weitere", „9 Einträge"). Sie klappt das
+  Widget auf (`WidgetMore`).
 - **L** ist die volle Breite mit dem ganzen Abschnitt, also derselben Komponente wie auf
   der Seite dazu.
 
@@ -89,6 +91,12 @@ Die Zusagen lädt die Seite einmal für alle Widgets, im Takt von `alarmRefreshM
 bis drei Stunden nach der Alarmierung. Jede Abfrage kostet einen Serveraufruf, und danach
 sagt niemand mehr zu. Die Besatzung wird auch im kompakten Widget mit den Zusagen
 abgeglichen (`useCrewAlarmSync`), sonst bliebe sie leer, bis jemand die Einteilung öffnet.
+Der Abgleich läuft nacheinander, auch wenn mehrere Widgets ihn starten: Gleichzeitig würden
+beide dieselbe Person als fehlend sehen und doppelt anlegen.
+
+„Besatzung" zeigt, wer auf welchem Fahrzeug ist, „Einteilung", wer noch keines hat. In M lässt
+sich jede dieser Personen direkt zuteilen, in L steht die Seite `CrewDispatch` samt Vorschlag und
+Ausrückeordnung (`embedded`: ohne Titel, mit den Zusagen des Dashboards statt eigener Abfrage).
 
 ## Messgeräte
 

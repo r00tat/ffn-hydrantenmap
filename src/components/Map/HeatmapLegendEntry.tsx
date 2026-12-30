@@ -1,13 +1,9 @@
 'use client';
 
-import { where } from 'firebase/firestore';
 import { useMemo } from 'react';
-import useFirebaseCollection from '../../hooks/useFirebaseCollection';
-import { useFirecallId } from '../../hooks/useFirecall';
+import useFirecallRecords from '../../hooks/useFirecallRecords';
 import {
   filterDisplayableItems,
-  FIRECALL_COLLECTION_ID,
-  FIRECALL_ITEMS_COLLECTION_ID,
   FirecallItem,
   FirecallLayer,
 } from '../firebase/firestore';
@@ -30,23 +26,11 @@ interface HeatmapLegendEntryProps {
 }
 
 export default function HeatmapLegendEntry({ layer }: HeatmapLegendEntryProps) {
-  const firecallId = useFirecallId();
   const historyPathSegments = useHistoryPathSegments();
   const heatmapConfig = layer.heatmapConfig;
 
-  const queryConstraints = useMemo(
-    () => (layer.id ? [where('layer', '==', layer.id)] : []),
-    [layer]
-  );
-
-  const records = useFirebaseCollection<FirecallItem>({
-    collectionName: FIRECALL_COLLECTION_ID,
-    queryConstraints,
-    pathSegments: [
-      firecallId,
-      ...historyPathSegments,
-      FIRECALL_ITEMS_COLLECTION_ID,
-    ],
+  const records = useFirecallRecords<FirecallItem>('item', {
+    equals: { field: 'layer', value: layer.id },
     filterFn: filterDisplayableItems,
   });
 

@@ -2,6 +2,7 @@
 
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
+import Link from '@mui/material/Link';
 import Portal from '@mui/material/Portal';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -72,6 +73,16 @@ export function WidgetEmpty({ children }: { children: ReactNode }) {
     <Typography variant="body2" color="text.secondary">
       {children}
     </Typography>
+  );
+}
+
+/** Line below a shortened list; a click opens the whole section in place. */
+export function WidgetMore({ children }: { children: ReactNode }) {
+  const { expand } = useWidgetSlot();
+  return (
+    <Link component="button" variant="body2" onClick={expand} sx={{ textAlign: 'left' }}>
+      {children}
+    </Link>
   );
 }
 

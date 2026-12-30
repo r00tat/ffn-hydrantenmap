@@ -3,7 +3,7 @@
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import type { WidgetSize } from '../../common/firecallDashboard';
-import { useTimeOfDay, WidgetEmpty, WidgetList, WidgetRow } from './widgetUi';
+import { useTimeOfDay, WidgetEmpty, WidgetList, WidgetMore, WidgetRow } from './widgetUi';
 
 const ROWS_M = 4;
 
@@ -15,7 +15,7 @@ export interface DocumentEntry {
   an?: string;
 }
 
-/** Newest entries of the diary or business log, newest first. */
+/** Newest entries of the business log, newest first. */
 export default function DocumentEntries({
   size,
   entries,
@@ -44,7 +44,7 @@ export default function DocumentEntries({
           />
         ))}
       </WidgetList>
-      <WidgetEmpty>{t('entries', { count: total })}</WidgetEmpty>
+      <WidgetMore>{t('entries', { count: total })}</WidgetMore>
     </>
   );
 }

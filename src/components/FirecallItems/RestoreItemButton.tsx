@@ -43,7 +43,14 @@ export default function RestoreItemButton({ item }: { item: FirecallItem }) {
     [restoreItem, item, fromHistory, historyId, showSnackbar, name],
   );
 
-  if (!canWrite || !item.id || (!historyModeActive && item.deleted !== true)) {
+  // The replay is rebuilt from the log and not exact enough to write back.
+  const replaying = historyModeActive && !historyId;
+  if (
+    !canWrite ||
+    replaying ||
+    !item.id ||
+    (!historyModeActive && item.deleted !== true)
+  ) {
     return null;
   }
 

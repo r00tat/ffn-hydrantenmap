@@ -56,7 +56,7 @@ export interface MapActionButtonsOptions {
 export interface ThreeDFabPosition {
   editable: boolean;
   canEdit: boolean;
-  historyId?: string;
+  historyModeActive?: boolean;
 }
 
 /**
@@ -71,12 +71,12 @@ export interface ThreeDFabPosition {
 export function threeDFabBottom({
   editable,
   canEdit,
-  historyId,
+  historyModeActive = false,
 }: ThreeDFabPosition): number {
   if (editable) return 224;
   // Die Gruppe ganz unten ist leer, wenn ein Nur-Lese-Gast ohne Verlauf
   // zusieht — dann rückt der Knopf ganz nach unten.
-  const hasPrimaryRow = historyId !== undefined || canEdit;
+  const hasPrimaryRow = historyModeActive || canEdit;
   return hasPrimaryRow ? 120 : 64;
 }
 
@@ -86,7 +86,7 @@ export default function MapActionButtons({ map }: MapActionButtonsOptions) {
   const {
     editable,
     setEditable,
-    historyId,
+    historyModeActive,
     selectHistory,
     openFirecallItemDialog,
   } = useMapEditor();
@@ -183,7 +183,7 @@ export default function MapActionButtons({ map }: MapActionButtonsOptions) {
 
         {/* Ohne Schreibrecht bliebe der Umschalter wirkungslos: der Provider
             erzwingt für Nur-Lese-Gäste `editable: false`. */}
-        {historyId === undefined && canEdit && (
+        {!historyModeActive && canEdit && (
           <Tooltip
             title={withHotkey(
               editable ? t('disableEdit') : t('editMap'),
@@ -206,7 +206,7 @@ export default function MapActionButtons({ map }: MapActionButtonsOptions) {
           </Tooltip>
         )}
 
-        {historyId && (
+        {historyModeActive && (
           <Tooltip title={t('historyLockedEdit')}>
             <Fab
               color="error"
@@ -238,7 +238,7 @@ export default function MapActionButtons({ map }: MapActionButtonsOptions) {
       <Box
         sx={{
           position: 'absolute',
-          bottom: threeDFabBottom({ editable, canEdit, historyId }),
+          bottom: threeDFabBottom({ editable, canEdit, historyModeActive }),
           right: 16,
         }}
       >

@@ -33,6 +33,7 @@ import SidebarAddItemPanel from './SidebarAddItemPanel';
 import SidebarDiaryPreview from './SidebarDiaryPreview';
 import SidebarFirecallSummary from './SidebarFirecallSummary';
 import SidebarLayers from './SidebarLayers';
+import SidebarTimeline from '../timeline/SidebarTimeline';
 
 const SidebarBox = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'isEditable',
@@ -340,14 +341,19 @@ function FirecallItemDisplay({ item }: { item: FirecallItem }) {
 export default function MapSidebar() {
   const t = useTranslations('sidebar');
   const tShare = useTranslations('firecallShare');
-  const { editable, setEditable, selectedFirecallItem, canWrite } =
-    useMapEditor();
+  const {
+    editable,
+    setEditable,
+    selectedFirecallItem,
+    canWrite,
+    historyModeActive,
+  } = useMapEditor();
   const canEdit = useMapEditorCanEdit();
 
   return (
     <SidebarBox className="map-sidebar" isEditable={editable}>
       <Paper elevation={0} sx={{ px: 1.5, py: 1, height: '100%' }}>
-        {!editable && !selectedFirecallItem && (
+        {!editable && !historyModeActive && !selectedFirecallItem && (
           <Box>
             {/* Ein Nur-Lese-Gast soll nicht aufgefordert werden, den
                 Bearbeitungsmodus einzuschalten — der Provider erzwingt für ihn
@@ -374,6 +380,7 @@ export default function MapSidebar() {
         <SidebarLayers />
         <SidebarFirecallSummary />
         <SidebarDiaryPreview />
+        <SidebarTimeline />
       </Paper>
     </SidebarBox>
   );

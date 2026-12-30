@@ -30,6 +30,7 @@ import FitBoundsToItems from './FitBoundsToItems';
 import UpdateMapPosition from './UpdateMapPosition';
 import { DistanceLayer } from './layers/DistanceLayer';
 import FirecallLayer from './layers/FirecallLayer';
+import TimelineHighlight from '../timeline/TimelineHighlight';
 import HoseLineDraftLayer from './layers/HoseLineDraftLayer';
 import CustomMapLayers from './layers/CustomMapLayers';
 import LayerErrorBoundary from './layers/LayerErrorBoundary';
@@ -140,6 +141,7 @@ export default function Map() {
           ))}
           <LayerErrorBoundary name="Einsatz">
             <FirecallLayer />
+            <TimelineHighlight />
           </LayerErrorBoundary>
           <LayersControl.Overlay name="Einsatzorte" checked>
             <LayerErrorBoundary name="Einsatzorte">

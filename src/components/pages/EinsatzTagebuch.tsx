@@ -25,7 +25,7 @@ import {
 } from 'react';
 import { useFirecallAIQueryStream } from '../../app/ai/aiQuery';
 import { formatTimestamp } from '../../common/time-format';
-import { useFirebaseCollectionState } from '../../hooks/useFirebaseCollection';
+import { useFirecallRecordsState } from '../../hooks/useFirecallRecords';
 import useFirecall, {
   FirecallContext,
   useFirecallId,
@@ -77,19 +77,12 @@ export function useDiaries(
     records: firecallItems,
     fromCache,
     loading: collectionLoading,
-  } = useFirebaseCollectionState<FirecallItem>({
-      collectionName: FIRECALL_COLLECTION_ID,
-      pathSegments: [
-        firecallId,
-        ...historyPathSegments,
-        FIRECALL_ITEMS_COLLECTION_ID,
-      ],
-      queryConstraints: [],
-      filterFn: filterActiveItems,
-      // Nur auf der Tagebuchseite selbst (Offline-Hinweis): Metadaten-
-      // Änderungen kosten bei jedem Schreibvorgang einen weiteren Render.
-      includeMetadataChanges: options.trackCache === true,
-    });
+  } = useFirecallRecordsState<FirecallItem>('item', {
+    filterFn: filterActiveItems,
+    // Nur auf der Tagebuchseite selbst (Offline-Hinweis): Metadaten-
+    // Änderungen kosten bei jedem Schreibvorgang einen weiteren Render.
+    includeMetadataChanges: options.trackCache === true,
+  });
 
   useEffect(() => {
     const diaries = buildDiaries(firecallItems, crewAssignments, t, sortAscending);

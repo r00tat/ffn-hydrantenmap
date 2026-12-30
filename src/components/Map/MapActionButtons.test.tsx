@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type L from 'leaflet';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -99,6 +99,15 @@ describe('MapActionButtons', () => {
     expect(screen.getByTestId('HistoryIcon')).toBeVisible();
     expect(screen.queryByTestId('EditIcon')).toBeNull();
   });
+
+  it('leaves the replay, which has no snapshot id, with the same button', () => {
+    const selectHistory = vi.fn();
+    renderButtons({ historyModeActive: true, selectHistory });
+
+    fireEvent.click(screen.getByTestId('HistoryIcon'));
+    expect(selectHistory).toHaveBeenCalledWith();
+    expect(screen.queryByTestId('EditIcon')).toBeNull();
+  });
 });
 
 describe('threeDFabBottom', () => {
@@ -114,7 +123,7 @@ describe('threeDFabBottom', () => {
 
   it('rückt über den Verlauf-Knopf, auch ohne Schreibrecht', () => {
     expect(
-      threeDFabBottom({ editable: false, canEdit: false, historyId: 'h1' })
+      threeDFabBottom({ editable: false, canEdit: false, historyModeActive: true })
     ).toBe(120);
   });
 
