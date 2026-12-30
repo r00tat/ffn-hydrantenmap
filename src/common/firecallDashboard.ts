@@ -18,6 +18,7 @@ export const WIDGET_SIZES = {
   alarm: ['S', 'M', 'L'],
   strength: ['S', 'M', 'L'],
   crew: ['S', 'M', 'L'],
+  dispatch: ['S', 'M', 'L'],
   scba: ['S', 'M', 'L'],
   scbaStaging: ['S', 'M', 'L'],
   weather: ['S', 'M'],
@@ -69,7 +70,7 @@ export const DASHBOARD_TEMPLATES = {
     ...place('L', 'map'),
     ...place('S', 'times', 'strength', 'scba', 'weather'),
     ...place('M', 'diary', 'locations'),
-    ...place('S', 'alarm', 'crew'),
+    ...place('S', 'alarm', 'crew', 'dispatch'),
     ...place('M', 'businessLog'),
   ],
   /** Breathing apparatus. */

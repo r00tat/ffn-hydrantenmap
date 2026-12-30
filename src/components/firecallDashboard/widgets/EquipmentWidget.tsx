@@ -10,7 +10,7 @@ import {
   Metric,
   useTimeOfDay,
   WidgetActions,
-  WidgetEmpty,
+  WidgetMore,
   WidgetList,
   WidgetRow,
 } from '../widgetUi';
@@ -47,7 +47,7 @@ function EquipmentSummary({ size }: WidgetProps) {
         </WidgetList>
       )}
       {size !== 'S' && entries.length > ROWS_M && (
-        <WidgetEmpty>{t('more', { count: entries.length - ROWS_M })}</WidgetEmpty>
+        <WidgetMore>{t('more', { count: entries.length - ROWS_M })}</WidgetMore>
       )}
     </>
   );

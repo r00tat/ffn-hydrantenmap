@@ -72,7 +72,8 @@ You can edit existing operations at any time to add or correct details.
 
 - Click the **title** to open the page behind it
 - The **arrow** expands the widget and shows everything in place
-- Many things can be done right in the widget, for example **Arrived now**, the status of an incident location, a new diary entry or, for breathing apparatus teams, recording a pressure check, the retreat and the end of the deployment
+- Many things can be done right in the widget, for example **Arrived now**, the status of an incident location, a new diary entry, ticking off diary entries (a click on an entry shows the details) or, for breathing apparatus teams, recording a pressure check, the retreat and the end of the deployment
+- **Vehicle assignment** shows who has no vehicle yet. In size M you assign persons directly, expanded you have the whole vehicle assignment including the suggestion
 - **Gas measurement (X-am)** and **Radiation measurement (Radiacode)** connect the detector and start recording on the map. Live values are only visible on the connected device, everyone else sees the last recorded measuring points with their time
 - **AI assistant**: tap and speak, in size M you can also type
 - **Water levels**, **Firefighting water** and **Traffic reports** show what is around the incident. The operation needs a position for that

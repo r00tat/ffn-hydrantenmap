@@ -25,6 +25,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { BlaulichtSmsAlarm } from '../../app/blaulicht-sms/actions';
 import { crewByVehicle } from '../../common/crewByVehicle';
 import { dispatchVehicles, DispatchVehicle } from '../../common/crewDispatch';
 import {
@@ -699,7 +700,14 @@ function VehicleColumn({
  * (`CrewAssignmentBoard`): Zuordnungen in `call/{id}/crew`, Fahrzeuge als
  * Elemente des Einsatzes. Der Monitor liest beides.
  */
-export default function CrewDispatch() {
+export default function CrewDispatch({
+  embedded = false,
+  alarms: givenAlarms,
+}: {
+  /** Part of another page that has the title and loads the alarms. */
+  embedded?: boolean;
+  alarms?: BlaulichtSmsAlarm[];
+}) {
   const t = useTranslations('crewDispatch');
   const firecall = useFirecall();
   const hasFirecall = firecall.id !== 'unknown';
@@ -740,7 +748,10 @@ export default function CrewDispatch() {
   // Kurz nach dem Alarm öfter, danach seltener (`alarmRefreshMs`).
   const alarmTime = firecall.date;
   const refreshMs = useCallback((now: number) => alarmRefreshMs(alarmTime, now), [alarmTime]);
-  const alarms = useFirecallAlarms(hasFirecall ? firecall : undefined, { refreshMs });
+  const loadedAlarms = useFirecallAlarms(hasFirecall && !embedded ? firecall : undefined, {
+    refreshMs,
+  });
+  const alarms = embedded ? givenAlarms : loadedAlarms;
   const { vehicles } = useVehicles();
   const { vehicles: catalogue } = useKostenersatzVehicles();
   const addFirecallItem = useFirecallItemAdd();
@@ -1135,7 +1146,7 @@ export default function CrewDispatch() {
   return (
     <Box
       sx={{
-        p: 2,
+        p: embedded ? 0 : 2,
         display: 'grid',
         gap: 2,
         gridTemplateColumns: { xs: '1fr', md: '1fr 13rem' },
@@ -1147,9 +1158,11 @@ export default function CrewDispatch() {
           direction="row"
           sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}
         >
-          <Typography variant="h5" sx={{ flex: 1 }}>
-            {t('title')}
-          </Typography>
+          {!embedded && (
+            <Typography variant="h5" sx={{ flex: 1 }}>
+              {t('title')}
+            </Typography>
+          )}
           <Typography color="text.secondary">
             {t('summary', { total: persons.length, open: unassignedCount })}
           </Typography>

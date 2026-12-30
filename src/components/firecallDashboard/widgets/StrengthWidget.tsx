@@ -19,6 +19,7 @@ import {
   useTimeOfDay,
   WidgetActions,
   WidgetEmpty,
+  WidgetMore,
   WidgetList,
   WidgetRow,
 } from '../widgetUi';
@@ -116,7 +117,7 @@ export default function StrengthWidget({ size }: WidgetProps) {
           );
         })}
       </WidgetList>
-      {rows.length > ROWS_M && <WidgetEmpty>{t('more', { count: rows.length - ROWS_M })}</WidgetEmpty>}
+      {rows.length > ROWS_M && <WidgetMore>{t('more', { count: rows.length - ROWS_M })}</WidgetMore>}
     </>
   );
 }

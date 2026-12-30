@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl as render } from '../../test-utils/intlRender';
 import type { CrewAssignment, Fzg } from '../firebase/firestore';
@@ -174,6 +174,13 @@ beforeEach(() => {
 });
 
 describe('CrewDispatch', () => {
+  it('uses the alarms of the dashboard and no own title when embedded', () => {
+    render(<CrewDispatch embedded alarms={state.alarms as never} />);
+    expect(alarmsHook.mock.calls.every(([firecall]) => firecall === undefined)).toBe(true);
+    expect(screen.queryByRole('heading', { name: 'Fahrzeugeinteilung' })).toBeNull();
+    expect(screen.getAllByTestId('dispatch-person')).toHaveLength(2);
+  });
+
   it('teilt eine Person per Schaltfläche einem aktiven Fahrzeug zu', () => {
     render(<CrewDispatch />);
     const annaRow = screen.getByText('Anna').closest('.MuiPaper-root')!;
@@ -805,10 +812,14 @@ describe('CrewDispatch', () => {
     expect(refreshMs(Date.now())).toBe(30_000);
   });
 
-  it('übernimmt eine neue Zusage in die Besatzung', () => {
+  it('übernimmt eine neue Zusage in die Besatzung', async () => {
+    // The sync runs in a queue, so it starts a moment after the render.
+    const settle = () => act(async () => {});
     const { rerender } = render(<CrewDispatch />);
+    await settle();
     expect(syncFromAlarms).toHaveBeenCalledTimes(1);
     rerender(<CrewDispatch />);
+    await settle();
     expect(syncFromAlarms).toHaveBeenCalledTimes(1);
 
     state.alarms = [
@@ -818,6 +829,7 @@ describe('CrewDispatch', () => {
       },
     ];
     rerender(<CrewDispatch />);
+    await settle();
     expect(syncFromAlarms).toHaveBeenCalledTimes(2);
   });
 

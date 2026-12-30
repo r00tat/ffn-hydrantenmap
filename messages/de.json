@@ -1238,6 +1238,7 @@
       "alarm": "Alarm und Zusagen",
       "strength": "Einsatzmittel und Stärke",
       "crew": "Besatzung",
+      "dispatch": "Einteilung",
       "scba": "Atemschutzüberwachung",
       "scbaStaging": "Atemschutzsammelplatz",
       "weather": "Wetter",
@@ -1304,6 +1305,12 @@
       "unassigned": "{count} nicht eingeteilt",
       "empty": "Noch niemand eingeteilt",
       "assign": "Fahrzeuge einteilen"
+    },
+    "dispatch": {
+      "open": "ohne Fahrzeug, {total} insgesamt",
+      "noVehicles": "Noch kein eigenes Fahrzeug im Einsatz. Zum Aktivieren das Widget aufklappen.",
+      "assign": "Zuteilen",
+      "assignPerson": "{name} einem Fahrzeug zuteilen"
     },
     "scbaStaging": {
       "ready": "Trupps bereit · {returned} zurück",

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { renderWithIntl as render } from '../../test-utils/intlRender';
 import { CrewAssignment, Fzg } from '../firebase/firestore';
@@ -266,9 +266,11 @@ describe('CrewAssignmentBoard', () => {
     );
   });
 
-  it('calls syncFromAlarms on mount with the alarm list', () => {
+  it('calls syncFromAlarms on mount with the alarm list', async () => {
     render(<CrewAssignmentBoard alarms={[mockAlarm]} />);
-    expect(mockSyncFromAlarms).toHaveBeenCalledWith([mockAlarm], undefined);
+    await waitFor(() =>
+      expect(mockSyncFromAlarms).toHaveBeenCalledWith([mockAlarm], undefined),
+    );
   });
 
   it('renders confirmed person names in table', () => {

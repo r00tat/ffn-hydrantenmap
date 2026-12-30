@@ -3,7 +3,7 @@
 import type { ComponentType } from 'react';
 import type { WidgetId } from '../../common/firecallDashboard';
 import useAtemschutzEinsatzdaten from '../../hooks/useAtemschutzEinsatzdaten';
-import { useFirecallFeature } from '../../hooks/useFeature';
+import { useFirecallFeature, useRouteEnabled } from '../../hooks/useFeature';
 import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
 import { useCan } from '../../hooks/usePermissions';
 import { firecallAlarmIds, type Firecall } from '../firebase/firestore';
@@ -13,6 +13,7 @@ import AlarmWidget from './widgets/AlarmWidget';
 import BusinessLogWidget from './widgets/BusinessLogWidget';
 import CrewWidget from './widgets/CrewWidget';
 import DiaryWidget from './widgets/DiaryWidget';
+import DispatchWidget from './widgets/DispatchWidget';
 import DriveFilesWidget from './widgets/DriveFilesWidget';
 import EquipmentWidget from './widgets/EquipmentWidget';
 import FilesWidget from './widgets/FilesWidget';
@@ -55,6 +56,7 @@ export const WIDGETS: Record<WidgetId, WidgetDefinition> = {
   alarm: { titleKey: 'alarm', Content: AlarmWidget },
   strength: { titleKey: 'strength', Content: StrengthWidget, href: section('einsatzmittel') },
   crew: { titleKey: 'crew', Content: CrewWidget, href: section('einteilung') },
+  dispatch: { titleKey: 'dispatch', Content: DispatchWidget, href: section('einteilung') },
   scba: { titleKey: 'scba', Content: ScbaWidget, href: section('atemschutzueberwachung') },
   scbaStaging: {
     titleKey: 'scbaStaging',
@@ -136,6 +138,7 @@ export function useWidgetAvailability(
   const ai = useFirecallFeature('ki');
   const floods = useFirecallFeature('hochwasser');
   const waterSupply = useFirecallFeature('loeschwasser');
+  const isRouteEnabled = useRouteEnabled();
   const vehicleLookup = useVehicleLookup();
   const canWrite = useFirecallWriteAccess();
   // The rules only let it be read with the permission in the firecall's group.
@@ -147,6 +150,7 @@ export function useWidgetAvailability(
   const hasPosition = typeof firecall.lat === 'number' && typeof firecall.lng === 'number';
   const conditions: Partial<Record<WidgetId, boolean>> = {
     alarm: hasGroup && firecallAlarmIds(firecall).length > 0,
+    dispatch: isRouteEnabled(section('einteilung')(firecall.id)),
     scba: scba || trupps.aktuell.length > 0,
     scbaStaging: scba,
     weather: hasPosition,
