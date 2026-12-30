@@ -309,7 +309,14 @@ export default function EinsatzorteRow({
 
   return (
     <>
-      <TableRow ref={rowRef} onBlur={handleRowBlur} onKeyDown={handleKeyDown}>
+      <TableRow
+        ref={rowRef}
+        onBlur={handleRowBlur}
+        onKeyDown={handleKeyDown}
+        // The input for a new location looks like the one in the other tables.
+        hover={!isNew}
+        sx={isNew ? { backgroundColor: 'action.hover' } : undefined}
+      >
         <TableCell>
           <TextField
             value={local.name || ''}
@@ -321,8 +328,8 @@ export default function EinsatzorteRow({
             slotProps={{ input: { readOnly } }}
           />
         </TableCell>
-        <TableCell sx={{ minWidth: 350 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        <TableCell>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', rowGap: 0.5 }}>
             <TextField
               value={local.street || ''}
               onChange={(e) => handleFieldChange('street', e.target.value)}
@@ -359,7 +366,7 @@ export default function EinsatzorteRow({
             readOnly={readOnly}
           />
         </TableCell>
-        <TableCell sx={{ minWidth: 200 }}>
+        <TableCell>
           <VehicleAutocomplete
             value={(local.vehicles as Record<string, string>) || {}}
             onChange={handleVehiclesChange}

@@ -1462,6 +1462,17 @@
       "in arbeit": "in arbeit",
       "erledigt": "erledigt",
       "kein einsatz": "kein einsatz"
+    },
+    "cols": {
+      "name": "Bezeichnung",
+      "address": "Adresse",
+      "status": "Status",
+      "vehicles": "Fahrzeuge",
+      "description": "Beschreibung",
+      "alarmTime": "Alarm",
+      "startTime": "Start",
+      "doneTime": "Erledigt",
+      "coordinates": "Koordinaten"
     }
   },
   "admin": {
@@ -3622,7 +3633,7 @@
     "restoreFailed": "Element konnte nicht wiederhergestellt werden."
   },
   "einsatzmittel": {
-    "count": "{count} Einsatzmittel",
+    "title": "Einsatzmittel",
     "downloadCsvTooltip": "Einsatzmittel als CSV herunterladen",
     "csvFilename": "Einsatzmittel.csv",
     "unassigned": "Keiner Ebene zugeordnet",
@@ -3698,10 +3709,14 @@
       "locations": "Nach Einsatzort"
     },
     "layerSort": {
-      "label": "Sortierung",
-      "time": "Zeit",
+      "label": "Sortieren nach",
+      "time": "Zeit erfasst",
       "fw": "Feuerwehr",
       "unit": "Einheit"
+    },
+    "allItems": {
+      "title": "Alle Elemente der Karte ({count})",
+      "hint": "Alles, was auf der Lagekarte eingezeichnet ist, nach Ebene geordnet: neben Fahrzeugen und Einheiten auch Marker, Leitungen und Flächen. In die Stärke oben zählen nur Fahrzeuge und Einheiten."
     }
   },
   "einsaetze": {

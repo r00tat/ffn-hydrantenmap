@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FirecallItem } from '../firebase/firestore';
-import { sortEinsatzmittel } from './einsatzmittel-sort';
+import { availableSortModes, sortEinsatzmittel } from './einsatzmittel-sort';
 
 function item(
   id: string,
@@ -13,6 +13,22 @@ function item(
 }
 
 const names = (items: FirecallItem[]) => items.map((i) => i.name);
+
+describe('availableSortModes', () => {
+  const marker = (id: string) => item(id, { type: 'marker' });
+
+  it('offers no choice for a layer of markers or a single item', () => {
+    expect(availableSortModes([marker('a'), marker('b')])).toEqual([]);
+    expect(availableSortModes([item('a', { fw: 'Gols' })])).toEqual([]);
+  });
+
+  it('offers brigade and unit only where items have one', () => {
+    expect(availableSortModes([item('a', { fw: 'Gols' }), marker('b')])).toEqual(['time', 'fw']);
+    expect(
+      availableSortModes([item('a', { tacticalUnitId: 'z' }), item('b', { fw: 'Gols' })]),
+    ).toEqual(['time', 'fw', 'unit']);
+  });
+});
 
 describe('sortEinsatzmittel', () => {
   it('sortiert nach Zeit wie bisher über das Datum', () => {

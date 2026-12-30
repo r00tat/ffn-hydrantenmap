@@ -106,11 +106,18 @@ Bestehende Einheiten hängst du in der Spalte **Einheit** der Tabelle oder im Be
 
 Über der Tabelle schaltest du zwischen **Nach Einsatzort** und **Tabelle** um. Die Übersicht zeigt je Einsatzort die Einheiten mit ihren Fahrzeugen, ob sie alarmiert, eingetroffen oder abgerückt sind, und die Stärke des Einsatzorts. Was noch keinem Einsatzort zugeordnet ist, steht unter **ohne Einsatzort**. Über die Auswahl neben jedem Fahrzeug und jeder Einheit ordnest du sie auch hier einem Einsatzort zu — eine Einheit nimmt ihre Fahrzeuge mit.
 
-### Fahrzeuge nach Ebenen ansehen
+### Alle Elemente der Karte nach Ebene ansehen
 
-1. Fahrzeuge sind nach Ebenen gruppiert
-2. Jede Gruppe ist auf- und zuklappbar
-3. "Keiner Ebene zugeordnet" enthält Fahrzeuge ohne Ebene
+Unter der Stärke steht der Abschnitt **Alle Elemente der Karte**. Er zeigt alles, was auf der Lagekarte eingezeichnet ist, also neben Fahrzeugen und Einheiten auch Marker, Leitungen und Flächen. In die Stärke zählen nur Fahrzeuge und Einheiten.
+
+1. Die Elemente sind nach Ebenen gruppiert, jede Gruppe ist auf- und zuklappbar
+2. "Keiner Ebene zugeordnet" enthält Elemente ohne Ebene
+3. Über **Sortieren nach** wählst du je Ebene die Reihenfolge:
+   - **Zeit erfasst** — in der Reihenfolge, in der die Elemente dazugekommen sind
+   - **Feuerwehr** — alphabetisch nach Feuerwehr, darin nach Bezeichnung
+   - **Einheit** — jede taktische Einheit, direkt darunter ihre Fahrzeuge
+
+Feuerwehr und Einheit stehen nur bei Ebenen zur Wahl, in denen Elemente eine Feuerwehr oder Einheit haben.
 
 ### Fahrzeug bearbeiten
 

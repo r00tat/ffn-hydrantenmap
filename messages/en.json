@@ -1462,6 +1462,17 @@
       "in arbeit": "in progress",
       "erledigt": "done",
       "kein einsatz": "no operation"
+    },
+    "cols": {
+      "name": "Name",
+      "address": "Address",
+      "status": "Status",
+      "vehicles": "Vehicles",
+      "description": "Description",
+      "alarmTime": "Alarm",
+      "startTime": "Start",
+      "doneTime": "Done",
+      "coordinates": "Coordinates"
     }
   },
   "admin": {
@@ -3622,7 +3633,7 @@
     "restoreFailed": "Element could not be restored."
   },
   "einsatzmittel": {
-    "count": "{count} resources",
+    "title": "Resources",
     "downloadCsvTooltip": "Download resources as CSV",
     "csvFilename": "resources.csv",
     "unassigned": "Not assigned to a layer",
@@ -3698,10 +3709,14 @@
       "locations": "By location"
     },
     "layerSort": {
-      "label": "Sort order",
-      "time": "Time",
+      "label": "Sort by",
+      "time": "Time recorded",
       "fw": "Fire brigade",
       "unit": "Unit"
+    },
+    "allItems": {
+      "title": "All items on the map ({count})",
+      "hint": "Everything drawn on the situation map, grouped by layer: besides vehicles and units also markers, lines and areas. Only vehicles and units count towards the strength above."
     }
   },
   "einsaetze": {

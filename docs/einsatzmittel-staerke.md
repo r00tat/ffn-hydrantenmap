@@ -314,11 +314,13 @@ bleibt ohne ihn reine Anzeige.
 
 ## Sortierung je Ebene
 
-Unter der Tabelle stehen die Einsatzmittel nach Ebene gruppiert. Jede Ebene
-hat eine eigene Wahl der Reihenfolge
+Unter der Tabelle stehen unter „Alle Elemente der Karte" **sämtliche** Elemente nach
+Ebene gruppiert, auch Marker, Leitungen und Flächen: Eine andere Seite, die alles
+auflistet, gibt es nicht. Überschrift und Hinweis trennen sie von der Stärke darüber, in
+die nur Fahrzeuge und Einheiten zählen. Jede Ebene hat eine eigene Wahl der Reihenfolge
 ([einsatzmittel-sort.ts](../src/components/pages/einsatzmittel-sort.ts)):
 
-- **Zeit** — nach `datum`, wie vor der Wahl. Bleibt Vorgabe, weil die Liste
+- **Zeit erfasst** — nach `datum`, wie vor der Wahl. Bleibt Vorgabe, weil die Liste
   so in der Reihenfolge des Eintreffens wächst.
 - **Feuerwehr** — nach `fw`, darin nach Name. Ohne Feuerwehr zuletzt.
 - **Einheit** — entlang des Einheitenbaums (`unit-tree.ts`): die Einheit,
@@ -326,6 +328,9 @@ hat eine eigene Wahl der Reihenfolge
   Einheit zuletzt. Den Baum liest die Sortierung aus **allen** Einsatzmitteln,
   nicht nur aus denen der Ebene — die Einheit über einem Fahrzeug darf auf
   einer anderen Ebene liegen und bestimmt trotzdem seinen Platz.
+
+Angeboten wird nur, was etwas ändert (`availableSortModes`): Feuerwehr und Einheit
+brauchen mindestens ein Element, das eine hat. Eine Ebene nur mit Markern hat keine Wahl.
 
 Die Wahl gilt je Ebene und nur, solange die Seite offen ist: Auf einer Ebene
 mit Nachbarwehren hilft die Feuerwehr, auf einer mit KHD-Zügen die Einheit.

@@ -89,6 +89,16 @@ describe('PersonalAdmin', () => {
     );
   });
 
+  it('puts the people with a qualification first when sorted by it', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<PersonalAdmin groupId="ffnd" groupName="FF Neusiedl" />);
+    const order = () =>
+      screen.getAllByText(/^(Beispiel Bernd|Muster Anna)$/).map((e) => e.textContent);
+    expect(order()).toEqual(['Beispiel Bernd', 'Muster Anna']);
+    await user.click(screen.getByRole('button', { name: 'Kraftfahrer' }));
+    expect(order()).toEqual(['Muster Anna', 'Beispiel Bernd']);
+  });
+
   it('zeigt die Zusammenfassung über die aktiven Personen', () => {
     renderWithIntl(<PersonalAdmin groupId="ffnd" groupName="FF Neusiedl" />);
 

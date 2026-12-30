@@ -10,6 +10,22 @@ export const EINSATZMITTEL_SORT_MODES: readonly EinsatzmittelSortMode[] = [
   'unit',
 ];
 
+/**
+ * The orders that change anything for these items: brigade and unit say
+ * nothing about markers and hose lines, so such a layer offers no choice.
+ */
+export function availableSortModes(items: FirecallItem[]): EinsatzmittelSortMode[] {
+  if (items.length < 2) return [];
+  const has = (test: (item: SortableItem) => unknown) => (items as SortableItem[]).some(test);
+  const modes = EINSATZMITTEL_SORT_MODES.filter(
+    (mode) =>
+      mode === 'time' ||
+      (mode === 'fw' && has((i) => i.fw?.trim())) ||
+      (mode === 'unit' && has((i) => i.type === 'tacticalUnit' || i.tacticalUnitId)),
+  );
+  return modes.length > 1 ? modes : [];
+}
+
 type SortableItem = FirecallItem & { fw?: string; tacticalUnitId?: string };
 
 // „FF 2" vor „FF 10", Groß- und Kleinschreibung egal.

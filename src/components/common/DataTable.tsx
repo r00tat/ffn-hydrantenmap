@@ -20,7 +20,7 @@ import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTranslations } from 'next-intl';
-import { ReactNode, useCallback, useState } from 'react';
+import { Fragment, ReactNode, useCallback, useState } from 'react';
 
 export type SortDirection = 'asc' | 'desc';
 
@@ -60,6 +60,11 @@ export interface DataTableColumn<T, F extends string = string> {
   tight?: boolean;
   /** Share of the width, such as '20%'. */
   width?: string;
+  /** For columns of inputs, which have no width of their own. */
+  minWidth?: number;
+  align?: 'center' | 'right';
+  /** Padding of the cells: 'none' when the content fills the whole cell. */
+  padding?: 'none' | 'checkbox';
   /** Input of the first row, for adding an entry in place. */
   input?: ReactNode;
 }
@@ -81,6 +86,16 @@ export interface DataTableProps<T, F extends string> {
   sort?: TableSort<F>;
   /** The row on a narrow screen, where columns no longer fit. */
   renderCard: (row: T) => ReactNode;
+  /**
+   * For rows that hold state across their cells, such as inputs saved
+   * together: returns the whole `TableRow`, the columns only give the
+   * headings. `renderCard` then brings its own frame as well.
+   */
+  renderRow?: (row: T) => ReactNode;
+  /** Shades every other row: for wide tables with little text to follow. */
+  striped?: boolean;
+  /** Scrolls the rows below a fixed heading. */
+  maxHeight?: string;
   /** Shown instead of rows. */
   empty?: ReactNode;
 }
@@ -107,6 +122,9 @@ export default function DataTable<T, F extends string = string>({
   rowState = () => ({}),
   sort,
   renderCard,
+  renderRow,
+  striped = false,
+  maxHeight,
   empty,
 }: DataTableProps<T, F>) {
   const t = useTranslations('dataTable');
@@ -122,7 +140,8 @@ export default function DataTable<T, F extends string = string>({
               select
               size="small"
               label={t('sortBy')}
-              value={sort.field}
+              // The initial order need not be one of the columns.
+              value={sortable.some((c) => c.sortField === sort.field) ? sort.field : ''}
               onChange={(e) => sort.onSort(e.target.value as F)}
               sx={{ minWidth: 160 }}
             >
@@ -144,6 +163,9 @@ export default function DataTable<T, F extends string = string>({
         )}
         {rows.length === 0 && empty}
         {rows.map((row, index) => {
+          if (renderRow) {
+            return <Box key={rowKey(row, index)}>{renderCard(row)}</Box>;
+          }
           const state = rowState(row);
           return (
             <Paper
@@ -163,11 +185,11 @@ export default function DataTable<T, F extends string = string>({
   const cellSx = (column: DataTableColumn<T, F>): SystemStyleObject<Theme> =>
     column.tight
       ? { width: '1%', whiteSpace: 'nowrap' }
-      : { width: column.width, overflowWrap: 'anywhere' };
+      : { width: column.width, minWidth: column.minWidth, overflowWrap: 'anywhere' };
 
   return (
-    <TableContainer component={Paper} variant="outlined">
-      <Table size="small">
+    <TableContainer component={Paper} variant="outlined" sx={{ maxHeight }}>
+      <Table size="small" stickyHeader={!!maxHeight}>
         <TableHead>
           <TableRow>
             {columns.map((column) => {
@@ -175,6 +197,7 @@ export default function DataTable<T, F extends string = string>({
               return (
                 <TableCell
                   key={column.id}
+                  align={column.align}
                   // The heading itself never breaks inside a word.
                   sx={{ ...cellSx(column), overflowWrap: 'normal' }}
                   sortDirection={active ? sort.direction : false}
@@ -211,11 +234,31 @@ export default function DataTable<T, F extends string = string>({
             </TableRow>
           )}
           {rows.map((row, index) => {
+            if (renderRow) {
+              return <Fragment key={rowKey(row, index)}>{renderRow(row)}</Fragment>;
+            }
             const state = rowState(row);
+            const shaded = striped && index % 2 === 1;
             return (
-              <TableRow key={rowKey(row, index)} id={state.domId} sx={stateSx(state)}>
+              <TableRow
+                key={rowKey(row, index)}
+                id={state.domId}
+                data-striped={striped ? shaded : undefined}
+                sx={{
+                  ...(shaded && { backgroundColor: 'action.hover' }),
+                  ...(striped && {
+                    '&.MuiTableRow-hover:hover': { backgroundColor: 'action.focus' },
+                  }),
+                  ...stateSx(state),
+                }}
+              >
                 {columns.map((column) => (
-                  <TableCell key={column.id} sx={cellSx(column)}>
+                  <TableCell
+                    key={column.id}
+                    align={column.align}
+                    padding={column.padding}
+                    sx={cellSx(column)}
+                  >
                     {column.render(row)}
                   </TableCell>
                 ))}

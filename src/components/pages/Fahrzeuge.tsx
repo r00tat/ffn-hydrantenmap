@@ -40,7 +40,7 @@ import EinsatzmittelOverview from './EinsatzmittelOverview';
 import useAssignToLocation from '../Einsatzorte/useAssignToLocation';
 import { calculateStrength } from './fahrzeuge-utils';
 import {
-  EINSATZMITTEL_SORT_MODES,
+  availableSortModes,
   type EinsatzmittelSortMode,
   sortEinsatzmittel,
 } from './einsatzmittel-sort';
@@ -209,9 +209,12 @@ function LayerGroup({
   // Je Ebene eigens wählbar: Auf einer Ebene mit Nachbarwehren hilft die
   // Feuerwehr, auf einer mit KHD-Zügen die Einheit.
   const [sortMode, setSortMode] = useState<EinsatzmittelSortMode>('time');
+  const sortModes = useMemo(() => availableSortModes(items), [items]);
+  // The chosen order can go away with the last item that has a brigade or unit.
+  const activeMode = sortModes.includes(sortMode) ? sortMode : 'time';
   const sortedItems = useMemo(
-    () => sortEinsatzmittel(items, sortMode, allItems),
-    [items, sortMode, allItems],
+    () => sortEinsatzmittel(items, activeMode, allItems),
+    [items, activeMode, allItems],
   );
 
   return (
@@ -238,25 +241,33 @@ function LayerGroup({
         >
           <ExpandMoreIcon />
         </IconButton>
-        <Typography variant="h6" sx={{ flex: 1 }}>
-          {layerName}
+        <Typography variant="h6" component="h3" sx={{ flex: 1 }}>
+          {layerName}{' '}
+          <Chip label={items.length} size="small" />
         </Typography>
-        <ToggleButtonGroup
-          exclusive
-          size="small"
-          value={sortMode}
-          onClick={(e) => e.stopPropagation()}
-          onChange={(_e, value) => value && setSortMode(value)}
-          aria-label={t('layerSort.label')}
-          sx={{ mr: 1 }}
-        >
-          {EINSATZMITTEL_SORT_MODES.map((mode) => (
-            <ToggleButton key={mode} value={mode}>
-              {t(`layerSort.${mode}`)}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-        <Chip label={items.length} size="small" sx={{ mr: 1 }} />
+        {sortModes.length > 0 && (
+          <Box
+            sx={{ display: 'flex', alignItems: 'center', gap: 1, mr: 1, cursor: 'default' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Typography variant="body2" color="text.secondary">
+              {t('layerSort.label')}
+            </Typography>
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              value={activeMode}
+              onChange={(_e, value) => value && setSortMode(value)}
+              aria-label={t('layerSort.label')}
+            >
+              {sortModes.map((mode) => (
+                <ToggleButton key={mode} value={mode} sx={{ py: 0.25 }}>
+                  {t(`layerSort.${mode}`)}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          </Box>
+        )}
       </Box>
       <Collapse in={expanded} timeout={300}>
         <Grid container spacing={1} sx={{ mt: 0.5 }}>
@@ -331,7 +342,7 @@ export default function Fahrzeuge() {
   return (
     <Box sx={{ p: 2, m: 2 }}>
       <Typography variant="h4" gutterBottom>
-        {t('count', { count: totalItems })}{' '}
+        {t('title')}{' '}
         <DownloadButton
           tooltip={t('downloadCsvTooltip')}
           onClick={() =>
@@ -362,6 +373,17 @@ export default function Fahrzeuge() {
         />
       ) : (
         <StrengthTable items={displayItems} editable={canAdd} filterable />
+      )}
+
+      {totalItems > 0 && (
+        <Box sx={{ mt: 4, mb: 1 }}>
+          <Typography variant="h5" component="h2">
+            {t('allItems.title', { count: totalItems })}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {t('allItems.hint')}
+          </Typography>
+        </Box>
       )}
 
       {Object.entries(layers).map(([layerId, layer]) => {

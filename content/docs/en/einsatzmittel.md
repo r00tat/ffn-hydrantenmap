@@ -106,11 +106,18 @@ Move existing units in the **Unit** column of the table or in the edit dialog. T
 
 Above the table, switch between **By location** and **Table**. The overview shows, per location, the units with their vehicles, whether they are alerted, arrived or departed, and the location's strength. Anything not yet assigned to a location is listed under **no location**. Use the selection next to each vehicle and unit to assign it to a location right here — a unit takes its vehicles along.
 
-### View vehicles by layer
+### View all items on the map by layer
 
-1. Vehicles are grouped by layer
-2. Each group can be expanded or collapsed
-3. "Not assigned" contains vehicles without a layer
+Below the strength is the section **All items on the map**. It shows everything drawn on the situation map: besides vehicles and units also markers, lines and areas. Only vehicles and units count towards the strength.
+
+1. The items are grouped by layer, each group can be expanded or collapsed
+2. "Not assigned to a layer" contains items without a layer
+3. **Sort by** sets the order for each layer:
+   - **Time recorded** — in the order in which the items were added
+   - **Fire brigade** — alphabetically by fire brigade, then by name
+   - **Unit** — each tactical unit, directly followed by its vehicles
+
+Fire brigade and unit are only offered for layers with items that have one.
 
 ### Edit a vehicle
 

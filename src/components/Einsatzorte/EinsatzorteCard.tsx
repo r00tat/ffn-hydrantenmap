@@ -256,7 +256,7 @@ export default function EinsatzorteCard({
 
   return (
     <>
-      <Card ref={cardRef} onBlur={handleCardBlur} onKeyDown={handleKeyDown} sx={{ mb: 2, opacity: isNew ? 0.6 : 1 }}>
+      <Card ref={cardRef} onBlur={handleCardBlur} onKeyDown={handleKeyDown} variant="outlined" sx={{ opacity: isNew ? 0.6 : 1 }}>
         <CardContent>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
             <StatusChip

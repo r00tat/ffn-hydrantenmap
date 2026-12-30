@@ -75,6 +75,36 @@ describe('DataTable', () => {
     expect(screen.getByText('Nichts da')).toBeInTheDocument();
   });
 
+  it('shades every other row only when asked to', () => {
+    const columns = [{ id: 'name', label: 'Name', render: (r: Row) => r.name }];
+    const props = { columns, rows: ROWS, rowKey: (r: Row) => r.id, renderCard: () => null };
+    const { unmount } = renderWithIntl(<DataTable {...props} striped />);
+    const striped = () =>
+      screen.getAllByRole('row').slice(1).map((r) => r.getAttribute('data-striped'));
+    expect(striped()).toEqual(['false', 'true']);
+    unmount();
+    renderWithIntl(<DataTable {...props} />);
+    expect(striped()).toEqual([null, null]);
+  });
+
+  it('leaves the whole row to renderRow', () => {
+    renderWithIntl(
+      <DataTable
+        columns={[{ id: 'name', label: 'Name', render: () => 'unused' }]}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        renderCard={() => null}
+        renderRow={(r) => (
+          <tr data-testid="own">
+            <td>{r.name}</td>
+          </tr>
+        )}
+      />,
+    );
+    expect(screen.getAllByTestId('own').map((r) => r.textContent)).toEqual(['Berta', 'Anton']);
+    expect(screen.queryByText('unused')).toBeNull();
+  });
+
   it('shows cards that can be sorted on a narrow screen', async () => {
     vi.stubGlobal('matchMedia', () => ({
       matches: true,
