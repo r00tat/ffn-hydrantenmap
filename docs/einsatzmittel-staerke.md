@@ -217,6 +217,11 @@ kommen sie unter einen Zug „FW <Feuerwehr>". Einen Zug dieses Namens gibt es j
 nur einmal, später eintreffende Fahrzeuge kommen dazu. Der Zug wird danach bewusst
 **nicht** vorausgewählt: Die nächste Eingabe ist oft schon eine andere Feuerwehr.
 
+Dasselbe gilt im Elementdialog hinter dem „+" der Karte und in der Seitenleiste, für neue
+Fahrzeuge. Dort hängen mehrere Fahrzeuge nicht an der Maus, sondern kommen gleich auf die
+Karte, untereinander mit festem Abstand in Pixeln: Auf demselben Punkt wäre nur das
+oberste zu sehen. Zug und Fahrzeuge sind ein gemeinsamer Schritt für „Rückgängig".
+
 Die Vorschläge für die Feuerwehr enthalten die Ortschaften des Burgenlands
 ([burgenlandLocalities.ts](../src/common/burgenlandLocalities.ts), Statistik Austria,
 CC BY 4.0), weil fast jede Ortschaft eine gleichnamige Feuerwehr hat.

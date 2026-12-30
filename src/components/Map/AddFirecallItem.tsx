@@ -3,13 +3,17 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useMap, useMapEvent } from 'react-leaflet';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
 import { newUndoGroup } from '../../hooks/undo/undoStore';
-import FirecallItemDialog from '../FirecallItems/FirecallItemDialog';
+import FirecallItemDialog, {
+  CloseMultipleOptions,
+} from '../FirecallItems/FirecallItemDialog';
 import { fcItemClasses, getItemInstance } from '../FirecallItems/elements';
 import {
   Connection,
   FirecallItem,
   NON_DISPLAYABLE_ITEMS,
+  TacticalUnit,
 } from '../firebase/firestore';
+import { findPlatoon } from '../pages/quick-add-utils';
 import { useLeitungen } from './Leitungen/context';
 import { useDrawing } from './Drawing/DrawingContext';
 import useMapEditor, { useMapEditorCanEdit } from '../../hooks/useMapEditor';
@@ -22,6 +26,12 @@ import {
 } from './Wasserstand/wasserstandAnlegen';
 import { locationCreatedEntry } from '../Einsatzorte/locationDiary';
 import useLocationDiary from '../Einsatzorte/useLocationDiary';
+
+/**
+ * Distance between vehicles added together, in pixels. The icon is 20 px high;
+ * on one spot only the topmost vehicle would be visible.
+ */
+const VEHICLE_SPACING_PX = 26;
 
 export interface MapActionButtonsOptions {
   map: L.Map;
@@ -42,7 +52,7 @@ export function nextMarkerName(
 export default function AddFirecallItem({
   firecallItems = [],
 }: {
-  /** Für den Namen eines per Kürzel gesetzten Markers. */
+  /** Für den Namen eines per Kürzel gesetzten Markers und vorhandene Züge. */
   firecallItems?: FirecallItem[];
 }) {
   const map = useMap();
@@ -152,23 +162,71 @@ export default function AddFirecallItem({
   });
 
   const handleMultipleVehicles = useCallback(
-    (items: FirecallItem[]) => {
+    async (items: FirecallItem[], options?: CloseMultipleOptions) => {
       setEditFirecallItemIsOpen(false);
       if (items.length > 0) {
         setLastSelectedLayer(items[0].layer || '');
       }
       const pos = getDefaultPosition();
       const undoGroup = newUndoGroup();
-      for (const fzg of items) {
-        addFirecallItem({
-          datum: new Date().toISOString(),
-          lat: pos.lat,
-          lng: pos.lng,
-          ...fzg,
-        }, undoGroup);
+      // One below the other, starting at a typed position or the default one.
+      const start = map.latLngToContainerPoint(
+        L.latLng(items[0]?.lat ?? pos.lat, items[0]?.lng ?? pos.lng),
+      );
+      const positionAt = (row: number) => {
+        const { lat, lng } = map.containerPointToLatLng(
+          L.point(start.x, start.y + row * VEHICLE_SPACING_PX),
+        );
+        return { lat, lng };
+      };
+      const datum = new Date().toISOString();
+
+      try {
+        let unitId: string | undefined;
+        if (options?.platoonName) {
+          const units = firecallItems.filter(
+            (item): item is TacticalUnit =>
+              item.type === 'tacticalUnit' && !!item.id && !item.deleted,
+          );
+          unitId = findPlatoon(units, options.platoonName)?.id;
+          if (!unitId) {
+            const unit = {
+              type: 'tacticalUnit',
+              unitType: 'zug',
+              name: options.platoonName,
+              // The unit chosen in the dialog becomes the one above.
+              tacticalUnitId: (items[0] as TacticalUnit).tacticalUnitId,
+              layer: items[0].layer,
+              datum,
+              ...positionAt(-1),
+            } as TacticalUnit;
+            unitId = (await addFirecallItem(unit, undoGroup))?.id;
+          }
+        }
+        // One after the other, so they are listed in the order typed.
+        for (const [index, fzg] of items.entries()) {
+          await addFirecallItem(
+            {
+              datum,
+              ...fzg,
+              ...positionAt(index),
+              ...(unitId ? { tacticalUnitId: unitId } : {}),
+            } as FirecallItem,
+            undoGroup,
+          );
+        }
+      } catch {
+        // `useFirecallItemAdd` shows the message.
       }
     },
-    [addFirecallItem, getDefaultPosition, setEditFirecallItemIsOpen, setLastSelectedLayer],
+    [
+      addFirecallItem,
+      firecallItems,
+      getDefaultPosition,
+      map,
+      setEditFirecallItemIsOpen,
+      setLastSelectedLayer,
+    ],
   );
 
   const fzgDialogClose = useCallback(

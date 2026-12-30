@@ -28,6 +28,8 @@ Manage the vehicles in an operation with crew strength, timestamps and map posit
 6. Enter the number of breathing-apparatus wearers (ATS)
 7. Save the vehicle
 
+**Several vehicles at once:** separate the names with commas, e.g. `RLF, TLF, MTF`. The vehicles are placed on the map one below the other, move them afterwards. Add crew and ATS per vehicle. **As platoon "FW …"** puts them under a platoon of that brigade.
+
 :::info
 Tip: The crew format "1:8" means 1 group leader and 8 crew members. The strength table calculates the total size automatically.
 :::

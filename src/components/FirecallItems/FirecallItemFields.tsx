@@ -37,6 +37,8 @@ export interface FirecallItemFieldsProps {
   showLayerSelect?: boolean;
   autoFocus?: boolean;
   autoFocusField?: string;
+  /** Text fields that cannot be filled right now; shown empty. */
+  disabledFields?: readonly string[];
 }
 
 export default function FirecallItemFields({
@@ -46,6 +48,7 @@ export default function FirecallItemFields({
   showLayerSelect = true,
   autoFocus = false,
   autoFocusField,
+  disabledFields = [],
 }: FirecallItemFieldsProps) {
   const layers = useFirecallLayers();
   const firecallId = useFirecallId();
@@ -326,7 +329,12 @@ export default function FirecallItemFields({
                 fullWidth
                 variant="standard"
                 onChange={onChange(key)}
-                value={((item as any)[key] as string) || ''}
+                disabled={disabledFields.includes(key)}
+                value={
+                  disabledFields.includes(key)
+                    ? ''
+                    : ((item as any)[key] as string) || ''
+                }
                 inputRef={key === firstTextFieldKey ? autoFocusRef : undefined}
               />
             )}

@@ -28,6 +28,8 @@ Verwalte die Fahrzeuge im Einsatz mit Besatzungsstärke, Zeitstempeln und Karten
 6. Gib die Anzahl der Atemschutzträger (ATS) ein
 7. Speichere das Fahrzeug
 
+**Mehrere Fahrzeuge auf einmal:** Trenne die Namen mit Komma, z. B. `RLF, TLF, MTF`. Die Fahrzeuge kommen untereinander auf die Karte, du verschiebst sie danach. Besatzung und ATS ergänzt du je Fahrzeug. Mit **Als Zug „FW …“** kommen sie gleich unter einen Zug dieser Feuerwehr.
+
 :::info
 Tipp: Das Besatzungsformat "1:8" bedeutet 1 Gruppenkommandant und 8 Mann. Die Stärketabelle berechnet daraus automatisch die Gesamtstärke.
 :::
