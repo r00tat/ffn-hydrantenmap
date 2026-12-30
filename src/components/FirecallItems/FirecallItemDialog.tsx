@@ -188,6 +188,26 @@ export default function FirecallItemDialog({
   );
   const multiple = vehicleNames.length > 1;
   const brigade = (item.get<string>('fw') || '').trim();
+  const platoonOption = multiple && (
+    <FormControlLabel
+      control={
+        <Checkbox
+          size="small"
+          checked={asPlatoon && !!brigade}
+          // The platoon is named after the brigade.
+          disabled={!brigade}
+          onChange={(e) => setAsPlatoon(e.target.checked)}
+        />
+      }
+      label={
+        brigade
+          ? t('einsatzmittel.quickAdd.asPlatoon', {
+              name: platoonName(brigade),
+            })
+          : t('einsatzmittel.quickAdd.asPlatoonNeedsFw')
+      }
+    />
+  );
 
   const existingVehicleNames = useMemo(
     () =>
@@ -429,27 +449,8 @@ export default function FirecallItemDialog({
                 setItemField={setItemField}
                 autoFocusField={autoFocusField}
                 disabledFields={multiple ? PER_VEHICLE_FIELDS : undefined}
+                belowField={{ fw: platoonOption }}
               />
-              {multiple && (
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      size="small"
-                      checked={asPlatoon && !!brigade}
-                      // The platoon is named after the brigade.
-                      disabled={!brigade}
-                      onChange={(e) => setAsPlatoon(e.target.checked)}
-                    />
-                  }
-                  label={
-                    brigade
-                      ? t('einsatzmittel.quickAdd.asPlatoon', {
-                          name: platoonName(brigade),
-                        })
-                      : t('einsatzmittel.quickAdd.asPlatoonNeedsFw')
-                  }
-                />
-              )}
               {/* From the saved item: the dialog fills an empty `datum`. */}
               {isExistingItem && itemDefault && (
                 <ItemTimestamps item={itemDefault} />

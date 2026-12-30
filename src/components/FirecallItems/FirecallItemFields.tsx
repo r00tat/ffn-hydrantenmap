@@ -39,6 +39,8 @@ export interface FirecallItemFieldsProps {
   autoFocusField?: string;
   /** Text fields that cannot be filled right now; shown empty. */
   disabledFields?: readonly string[];
+  /** Extra content directly below a field, by field name. */
+  belowField?: Record<string, React.ReactNode>;
 }
 
 export default function FirecallItemFields({
@@ -49,6 +51,7 @@ export default function FirecallItemFields({
   autoFocus = false,
   autoFocusField,
   disabledFields = [],
+  belowField,
 }: FirecallItemFieldsProps) {
   const layers = useFirecallLayers();
   const firecallId = useFirecallId();
@@ -338,6 +341,7 @@ export default function FirecallItemFields({
                 inputRef={key === firstTextFieldKey ? autoFocusRef : undefined}
               />
             )}
+          {belowField?.[key]}
         </React.Fragment>
         );
       })}

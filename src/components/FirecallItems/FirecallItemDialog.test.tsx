@@ -103,7 +103,13 @@ describe('FirecallItemDialog: several vehicles at once', () => {
   it('asks for a platoon of the brigade', () => {
     renderDialog();
     type(/^Bezeichnung/, 'RLF, TLF');
-    expect(screen.getByRole('checkbox', { name: /^Als Zug/ })).toBeDisabled();
+    const option = screen.getByRole('checkbox', { name: /^Als Zug/ });
+    expect(option).toBeDisabled();
+    // Directly below the brigade, before the crew.
+    const follows = (a: Element, b: Element) =>
+      !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(screen.getByLabelText(/^Feuerwehr/), option)).toBe(true);
+    expect(follows(option, screen.getByLabelText(/^Besatzung/))).toBe(true);
     type(/^Feuerwehr/, 'Weiden am See');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Als Zug „FW Weiden am See“' }));
     fireEvent.click(screen.getByRole('button', { name: '2 Fahrzeuge hinzufügen' }));
