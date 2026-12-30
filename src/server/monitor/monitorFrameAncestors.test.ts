@@ -26,15 +26,13 @@ describe('frame-ancestors of the monitor page', () => {
     vi.unstubAllEnvs();
   });
 
-  it('allows the old and the new BlaulichtSMS dashboard', async () => {
+  it('allows every BlaulichtSMS host and nobody else', async () => {
     vi.stubEnv('MONITOR_FRAME_ANCESTORS', '');
-    const sources = (await monitorCsp())?.split(' ') ?? [];
-    expect(sources[0]).toBe('frame-ancestors');
-    expect(sources).toContain("'self'");
-    expect(sources).toContain('https://dashboard.blaulichtsms.net');
-    // v4.dashboard.prod.blaulichtsms.net and later versions
-    expect(sources).toContain('https://*.dashboard.prod.blaulichtsms.net');
-    expect(sources).toContain('https://dashboard.prod.blaulichtsms.net');
+    // A CSP wildcard matches any number of levels, so this includes
+    // dashboard.… as well as v4.dashboard.prod.blaulichtsms.net.
+    expect(await monitorCsp()).toBe(
+      "frame-ancestors 'self' https://*.blaulichtsms.net"
+    );
   });
 
   it('ignores anything but https origins in the override', async () => {
