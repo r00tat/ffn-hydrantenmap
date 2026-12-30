@@ -26,6 +26,7 @@ import DownloadAllButton from '../inputs/DownloadAllButton';
 import AttachmentGallery from '../inputs/AttachmentGallery';
 import FileUploader from '../inputs/FileUploader';
 import CoordinateFields from '../inputs/CoordinateFields';
+import DiaryContactField from '../pages/DiaryContactField';
 import { FirecallItemBase } from './elements/FirecallItemBase';
 import { icons } from './elements/icons';
 
@@ -67,7 +68,7 @@ export default function FirecallItemFields({
       // Text-like fields are those not in the special types list and not date fields
       return (
         !item.dateFields().includes(key) &&
-        !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color'].includes(fieldType)
+        !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color', 'contact'].includes(fieldType)
       );
     });
     return firstTextField?.[0] ?? null;
@@ -302,9 +303,18 @@ export default function FirecallItemFields({
             />
           )}
 
+          {/* Sender and recipient of a diary entry, with suggestions */}
+          {item.fieldTypes()[key] === 'contact' && (
+            <DiaryContactField
+              value={((item as any)[key] as string) || ''}
+              onChange={(value) => setItemField(key, value)}
+              textFieldProps={{ label, margin: 'dense', variant: 'standard' }}
+            />
+          )}
+
           {/* Text/number/textarea fields (default) */}
           {!item.dateFields().includes(key) &&
-            !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color'].includes(
+            !['boolean', 'date', 'TaktischesZeichen', 'attachment', 'select', 'color', 'contact'].includes(
               item.fieldTypes()[key]
             ) && (
               <TextField

@@ -23,6 +23,7 @@ import SingedOutOneTapLogin from '../auth/SingedOutOneTapLogin';
 import ChatMessageDisplay from '../chat/chat-message';
 import FirebaseUserProvider from '../firebase/FirebaseUserProvider';
 import DynamicLogin from '../pages/LoginUi';
+import AlarmStack from '../site/AlarmStack';
 import AppDrawer from '../site/AppDrawer';
 import FeatureGate from '../site/FeatureGate';
 import HeaderBar from '../site/HeaderBar';
@@ -60,6 +61,9 @@ const RecordingLayerSchemaSync = dynamic(
   { ssr: false },
 );
 const GasAlarmWatcher = dynamic(() => import('../Map/GasAlarmWatcher'), {
+  ssr: false,
+});
+const ScbaAlarmWatcher = dynamic(() => import('../Atemschutz/ScbaAlarmWatcher'), {
   ssr: false,
 });
 const DebugLoggingProvider = dynamic(() => import('./DebugLoggingProvider'), {
@@ -182,7 +186,10 @@ function LogedinApp({ children }: AppProps) {
                             <NativeNotificationTaps />
                             <OfflineWarmup />
                             <RecordingLayerSchemaSync />
-                            <GasAlarmWatcher />
+                            <AlarmStack>
+                              <ScbaAlarmWatcher />
+                              <GasAlarmWatcher />
+                            </AlarmStack>
                             <SimulationPanel />
                             <GlobalHotkeys />
                             <LaunchActions />

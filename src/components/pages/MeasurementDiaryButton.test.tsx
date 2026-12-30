@@ -29,6 +29,7 @@ vi.mock('../firebase/firebase', () => ({
 }));
 vi.mock('firebase/storage', () => ({ getStorage: () => ({}), ref: () => ({}) }));
 vi.mock('../../hooks/useFirecall', () => ({
+  default: () => undefined,
   useFirecallId: () => mocks.firecallId,
 }));
 vi.mock('../../hooks/useFirecallWriteAccess', () => ({

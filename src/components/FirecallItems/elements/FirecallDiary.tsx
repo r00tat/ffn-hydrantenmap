@@ -65,6 +65,8 @@ export class FirecallDiary extends FirecallItemBase {
       name: 'textarea',
       beschreibung: 'textarea',
       art: 'select',
+      von: 'contact',
+      an: 'contact',
     };
   }
 

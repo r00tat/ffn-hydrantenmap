@@ -804,7 +804,14 @@
         "hinweis": "Warnings may be delayed by several minutes while the app is not allowed to set exact alarms. You can allow this under “Alarms & reminders”.",
         "erlauben": "Allow exact alarms"
       },
-      "dismissConfirm": "Dismiss {trupp}? The team is then no longer available, not at the staging area either."
+      "dismissConfirm": "Dismiss {trupp}? The team is then no longer available, not at the staging area either.",
+      "alarm": {
+        "title": "Breathing apparatus warning",
+        "acknowledge": "Acknowledge",
+        "acknowledgeTeam": "Acknowledge: {warning}",
+        "more": "{count, plural, one {# more team} other {# more teams}}",
+        "silent": "No sound: tap the page once to turn it on."
+      }
     }
   },
   "common": {
@@ -3665,7 +3672,12 @@
       "fremd": "External",
       "arrived": "Arrived",
       "add": "Add",
-      "added": "{name} added"
+      "added": "{name} added",
+      "namePlaceholder": "RLF, TLF, MTF",
+      "addSeveral": "Add {count} vehicles",
+      "addedSeveral": "{count} vehicles added",
+      "asPlatoon": "As platoon \"{name}\"",
+      "asPlatoonNeedsFw": "As platoon (enter the fire brigade)"
     },
     "unitFor": "Unit of {name}",
     "parentUnit": "Parent unit",
@@ -3851,7 +3863,18 @@
     },
     "editEntry": "Edit {name}",
     "editSource": "Edit {name} (alert, arrival, departure, strength)",
-    "deleteEntry": "Delete {name}"
+    "deleteEntry": "Delete {name}",
+    "search": "Search",
+    "onlyOpen": "Open only",
+    "onlyOpenHint": "Commands and questions not yet marked as done",
+    "noMatch": "No entry matches the filter.",
+    "markDone": "Mark {name} as done",
+    "markOpen": "Reopen {name}",
+    "doneAt": "✓ done {time}",
+    "contacts": {
+      "commander": "Incident commander",
+      "controlCentre": "Control centre"
+    }
   },
   "history": {
     "title": "History",

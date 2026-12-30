@@ -3,8 +3,11 @@ import { FirecallItem, Fzg, TacticalUnit } from '../firebase/firestore';
 import {
   buildQuickAddItem,
   collectFwOptions,
+  findPlatoon,
   parseTotalStrength,
+  platoonName,
   QuickAddInput,
+  splitVehicleNames,
 } from './quick-add-utils';
 
 const NOW = new Date('2026-10-13T10:15:00.000Z');
@@ -54,6 +57,53 @@ describe('collectFwOptions', () => {
       'Rotes Kreuz',
       'Weiden am See',
     ]);
+  });
+});
+
+describe('collectFwOptions with known brigades', () => {
+  it('appends the known names without repeating one', () => {
+    const items = [{ type: 'vehicle', name: 'A', fw: 'Jois' } as Fzg];
+    expect(
+      collectFwOptions(items, 'Neusiedl am See', ['Gols', 'Jois', 'Neusiedl am See']),
+    ).toEqual(['Neusiedl am See', 'Jois', 'Gols']);
+  });
+});
+
+describe('splitVehicleNames', () => {
+  it.each([
+    ['RLF, TLF, MTF', ['RLF', 'TLF', 'MTF']],
+    ['RLF,TLF', ['RLF', 'TLF']],
+    [' RLF , ', ['RLF']],
+    ['TB 23/12', ['TB 23/12']],
+    ['Anhänger 1,5 t, MTF', ['Anhänger 1,5 t', 'MTF']],
+    ['TLFA 4000, 2. MTF', ['TLFA 4000', '2. MTF']],
+    [' , ', []],
+    ['', []],
+  ])('splits "%s"', (raw, expected) => {
+    expect(splitVehicleNames(raw)).toEqual(expected);
+  });
+});
+
+describe('platoonName', () => {
+  it.each([
+    ['Weiden am See', 'FW Weiden am See'],
+    ['FF Weiden am See', 'FF Weiden am See'],
+    ['BTF Musterwerk', 'BTF Musterwerk'],
+    // Starts with the letters of a prefix but is a name.
+    ['Bfeld', 'FW Bfeld'],
+  ])('names the platoon of "%s"', (fw, expected) => {
+    expect(platoonName(fw)).toBe(expected);
+  });
+});
+
+describe('findPlatoon', () => {
+  const units = [
+    { id: 'g', type: 'tacticalUnit', name: 'FW Jois', unitType: 'gruppe' },
+    { id: 'z', type: 'tacticalUnit', name: 'FW Jois ', unitType: 'zug' },
+  ] as TacticalUnit[];
+  it('finds only platoons, whatever the case', () => {
+    expect(findPlatoon(units, 'fw jois')?.id).toBe('z');
+    expect(findPlatoon(units, 'FW Gols')).toBeUndefined();
   });
 });
 

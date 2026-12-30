@@ -3,7 +3,7 @@
 import AddIcon from '@mui/icons-material/Add';
 import GroupsIcon from '@mui/icons-material/Groups';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
-import Autocomplete from '@mui/material/Autocomplete';
+import Autocomplete, { createFilterOptions } from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
@@ -15,6 +15,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { useTranslations } from 'next-intl';
 import { FormEvent, useCallback, useMemo, useRef, useState } from 'react';
+import { BURGENLAND_LOCALITIES } from '../../common/burgenlandLocalities';
 import { catalogueKategorie } from '../../common/vehicle-utils';
 import useFirecall from '../../hooks/useFirecall';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
@@ -30,12 +31,22 @@ import {
   TacticalUnitType,
 } from '../firebase/firestore';
 import { useSnackbar } from '../providers/SnackbarProvider';
-import { buildQuickAddItem, collectFwOptions, QuickAddKind } from './quick-add-utils';
+import {
+  buildQuickAddItem,
+  collectFwOptions,
+  findPlatoon,
+  platoonName,
+  QuickAddKind,
+  splitVehicleNames,
+} from './quick-add-utils';
 
 // Ohne expliziten Hint wählt Chromium unter Android IME_ACTION_NEXT, behandelt
 // die Aktion selbst und schickt kein Tastenereignis — Enter erreichte das
 // Formular dann nie (vgl. #712 im Personal-Board).
 const ENTER_HINT = { enterKeyHint: 'done' } as const;
+
+// Own brigade and those in the firecall come first; the rest is found by typing.
+const filterFwOptions = createFilterOptions<string>({ limit: 30 });
 
 /**
  * Schnelleingabe für weitere Kräfte auf der Seite „Einsatzmittel".
@@ -74,6 +85,16 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
   // Eine eben angelegte Einheit steht erst nach dem Snapshot in `items` —
   // bis dahin hält sie die Auswahl selbst.
   const [pendingUnit, setPendingUnit] = useState<TacticalUnit>();
+  // Several vehicles at once: put them under a platoon of their brigade.
+  const [asPlatoon, setAsPlatoon] = useState(false);
+  // While a list is being written a second Enter would add it twice.
+  const busyRef = useRef(false);
+
+  const vehicleNames = useMemo(
+    () => (kind === 'vehicle' ? splitVehicleNames(name) : []),
+    [kind, name],
+  );
+  const multiple = vehicleNames.length > 1;
 
   // Beim Wechsel auf „Fahrzeug" beginnt die Feuerwehr wieder leer.
   const switchKind = useCallback((value: QuickAddKind) => {
@@ -84,7 +105,10 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
     }
   }, []);
 
-  const fwOptions = useMemo(() => collectFwOptions(items, ownFw), [items, ownFw]);
+  const fwOptions = useMemo(
+    () => collectFwOptions(items, ownFw, BURGENLAND_LOCALITIES),
+    [items, ownFw],
+  );
   const nameOptions = useMemo(
     () => (kind === 'vehicle' ? fleet.map((v) => v.name) : []),
     [fleet, kind],
@@ -108,6 +132,9 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
       fremd?: boolean;
       strength?: string;
       ats?: string;
+      tacticalUnitId?: string;
+      /** The caller reports several vehicles in one message. */
+      silent?: boolean;
     }) => {
       const item = buildQuickAddItem(
         {
@@ -119,7 +146,7 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
           unitType,
           fremd: overrides.fremd ?? fremd,
           arrived,
-          tacticalUnitId,
+          tacticalUnitId: overrides.tacticalUnitId ?? tacticalUnitId,
         },
         {
           now: new Date(),
@@ -139,7 +166,7 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
         // Die Meldung zeigt `useFirecallItemAdd` selbst.
         return false;
       }
-      showSnackbar(t('added', { name: item.name }), 'success');
+      if (!overrides.silent) showSnackbar(t('added', { name: item.name }), 'success');
       // Nach einer Einheit kommen ihre Fahrzeuge: gleich auf „Fahrzeug" unter
       // der neuen Einheit umschalten.
       if (item.type === 'tacticalUnit' && id) {
@@ -167,17 +194,85 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
     ],
   );
 
+  /**
+   * The platoon of the brigade: an existing one of that name, so vehicles
+   * arriving later join it, otherwise a new one under the chosen unit.
+   */
+  const ensurePlatoon = useCallback(async (): Promise<string | undefined> => {
+    const unitName = platoonName(fw);
+    const existing = findPlatoon(units, unitName);
+    if (existing) return existing.id;
+    const item = buildQuickAddItem(
+      {
+        kind: 'tacticalUnit',
+        name: unitName,
+        fw: '',
+        strength: '',
+        ats: '',
+        unitType: 'zug',
+        fremd: false,
+        arrived,
+        tacticalUnitId,
+      },
+      { now: new Date(), lat: firecall?.lat ?? 0, lng: firecall?.lng ?? 0 },
+    );
+    if (!item) return undefined;
+    try {
+      const id = (await addFirecallItem(item))?.id;
+      if (id) setPendingUnit({ ...item, id } as TacticalUnit);
+      return id;
+    } catch {
+      // `useFirecallItemAdd` shows the message.
+      return undefined;
+    }
+  }, [addFirecallItem, arrived, firecall, fw, tacticalUnitId, units]);
+
+  const addSeveral = useCallback(async () => {
+    let platoonId: string | undefined;
+    if (asPlatoon && fw.trim()) {
+      platoonId = await ensurePlatoon();
+      // Nothing written yet: keep the input for another try.
+      if (!platoonId) return;
+    }
+    // One after the other, so the diary lists them in the order typed.
+    for (const [index, vehicleName] of vehicleNames.entries()) {
+      const added = await add({
+        name: vehicleName,
+        strength: '',
+        ats: '',
+        tacticalUnitId: platoonId,
+        silent: true,
+      });
+      if (!added) {
+        setName(vehicleNames.slice(index).join(', '));
+        return;
+      }
+    }
+    showSnackbar(t('addedSeveral', { count: vehicleNames.length }), 'success');
+    setName('');
+    setStrength('');
+    setAts('');
+  }, [add, asPlatoon, ensurePlatoon, fw, showSnackbar, t, vehicleNames]);
+
   const handleSubmit = useCallback(
     async (event: FormEvent) => {
       event.preventDefault();
-      if (await add({ name })) {
-        setName('');
-        setStrength('');
-        setAts('');
+      if (busyRef.current) return;
+      busyRef.current = true;
+      try {
+        if (multiple) {
+          await addSeveral();
+        } else if (await add({ name: vehicleNames[0] ?? name })) {
+          setName('');
+          setStrength('');
+          setAts('');
+        }
+      } finally {
+        busyRef.current = false;
       }
       nameInputRef.current?.focus();
     },
-    [add, name],
+    [add, addSeveral, multiple, name, vehicleNames],
   );
 
   // Die Chips legen die eigenen Fahrzeuge mit einem Klick an — immer als
@@ -233,6 +328,7 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
             <TextField
               {...params}
               label={t('name')}
+              placeholder={kind === 'vehicle' ? t('namePlaceholder') : undefined}
               inputRef={nameInputRef}
               slotProps={{
                 ...params.slotProps,
@@ -290,6 +386,7 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
             freeSolo
             size="small"
             options={fwOptions}
+            filterOptions={filterFwOptions}
             inputValue={fw}
             onInputChange={(_, value) => {
               setFw(value);
@@ -312,7 +409,8 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
           size="small"
           label={kind === 'vehicle' ? t('crew') : t('strength')}
           placeholder={kind === 'vehicle' ? '8' : '1:8'}
-          value={strength}
+          value={multiple ? '' : strength}
+          disabled={multiple}
           onChange={(e) => setStrength(e.target.value)}
           sx={{ flex: '0 1 120px' }}
           slotProps={{ htmlInput: ENTER_HINT }}
@@ -321,7 +419,8 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
         <TextField
           size="small"
           label={t('ats')}
-          value={ats}
+          value={multiple ? '' : ats}
+          disabled={multiple}
           onChange={(e) => setAts(e.target.value)}
           sx={{ flex: '0 1 80px' }}
           slotProps={{ htmlInput: { ...ENTER_HINT, inputMode: 'numeric' } }}
@@ -351,8 +450,32 @@ export default function EinsatzmittelQuickAdd({ items }: { items: FirecallItem[]
           label={t('arrived')}
         />
 
-        <Button type="submit" variant="contained" startIcon={<AddIcon />} disabled={!name.trim()}>
-          {t('add')}
+        {multiple && (
+          <FormControlLabel
+            control={
+              <Checkbox
+                size="small"
+                checked={asPlatoon && !!fw.trim()}
+                // The platoon is named after the brigade.
+                disabled={!fw.trim()}
+                onChange={(e) => setAsPlatoon(e.target.checked)}
+              />
+            }
+            label={
+              fw.trim()
+                ? t('asPlatoon', { name: platoonName(fw) })
+                : t('asPlatoonNeedsFw')
+            }
+          />
+        )}
+
+        <Button
+          type="submit"
+          variant="contained"
+          startIcon={<AddIcon />}
+          disabled={kind === 'vehicle' ? vehicleNames.length === 0 : !name.trim()}
+        >
+          {multiple ? t('addSeveral', { count: vehicleNames.length }) : t('add')}
         </Button>
       </Box>
 

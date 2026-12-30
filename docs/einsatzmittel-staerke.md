@@ -209,6 +209,18 @@ Fremd und „Eingetroffen" bleiben nach dem Anlegen stehen — nachrückende Kr�
 mehrere Fahrzeuge derselben Organisation. Die Chips der eigenen Fahrzeuge legen dagegen
 immer eigene Kräfte ohne Stärkeangabe an, auch wenn im Feld gerade eine Nachbarwehr steht.
 
+**Mehrere Fahrzeuge mit Komma.** „RLF, TLF, MTF" ergibt drei Fahrzeuge
+(`splitVehicleNames()`). Nur das Komma trennt, weil ein Schrägstrich in Namen wie
+„TB 23/12" vorkommt; ein Komma zwischen zwei Ziffern bleibt ein Dezimalkomma. Besatzung
+und ATS sind dann gesperrt, eine Zahl kann nicht zu drei Fahrzeugen gehören. Auf Wunsch
+kommen sie unter einen Zug „FW <Feuerwehr>". Einen Zug dieses Namens gibt es je Einsatz
+nur einmal, später eintreffende Fahrzeuge kommen dazu. Der Zug wird danach bewusst
+**nicht** vorausgewählt: Die nächste Eingabe ist oft schon eine andere Feuerwehr.
+
+Die Vorschläge für die Feuerwehr enthalten die Ortschaften des Burgenlands
+([burgenlandLocalities.ts](../src/common/burgenlandLocalities.ts), Statistik Austria,
+CC BY 4.0), weil fast jede Ortschaft eine gleichnamige Feuerwehr hat.
+
 Ohne „Eingetroffen" setzt die Schnelleingabe die **Alarmierung** auf jetzt. Das
 Einsatztagebuch speichert für Einsatzmittel keine eigenen Einträge, es leitet
 „alarmiert", „eingetroffen" und „abgerückt" aus diesen Zeitfeldern ab

@@ -656,6 +656,40 @@ genau die trägt die Zahlen. Die Dauer gibt der Aufrufer mit und ist nicht an de
 `severity` festgemacht: Der globale `SnackbarProvider` lässt `warning` und
 `error` bewusst stehen, und das soll für seine 23 übrigen Aufrufer so bleiben.
 
+### Das Banner auf jeder Seite
+
+Die Snackbar gibt es nur auf der Überwachungsseite und im Dashboard-Widget. Wer gerade
+auf der Karte arbeitet, sah nichts. [ScbaAlarmWatcher.tsx](../src/components/Atemschutz/ScbaAlarmWatcher.tsx)
+hängt deshalb in `AppProviders` und zeigt fällige Warnungen auf jeder Seite, mit Ton
+(60 s, ab dem Rückzugszeitpunkt 30 s), bis jemand quittiert.
+
+- **Für wen:** die Trupps der eigenen Einheit und die mit der eigenen `uid` in
+  `ueberwachungUids`. Ohne eigene Einheit nur Letztere, also enger als auf der
+  Überwachungsseite: Ein Ton auf jeder Seite ist nichts für alle, die den Einsatz nur
+  ansehen.
+- **Kosten:** eine Abfrage auf `status == 'imEinsatz'`. Uhr und Geräteinventar laufen erst
+  mit einem Trupp im Einsatz. Das Inventar muss sein, sonst nennt das Banner eine andere
+  Rückzugszeit als die Seite.
+- **Quittieren** gilt je Gerät (localStorage) und steht nicht am Dokument, aus demselben
+  Grund wie bei der Snackbar. Die Kennung enthält Warnung, Stufe und Fälligkeit
+  ([scbaAlarm.ts](../src/components/Atemschutz/scbaAlarm.ts)): Die quittierte Vorwarnung
+  darf „Rückzugszeitpunkt erreicht“ nicht verschlucken, und eine Druckmeldung, die den
+  Rückzug verschiebt, ergibt eine neue Warnung.
+- **Nach zwei Stunden** ist eine Warnung keine mehr. Sonst alarmierte ein Trupp, den in
+  einem alten Einsatz niemand abgemeldet hat, bei jedem Öffnen.
+- **Ton** kommt aus Web Audio und braucht im Browser eine Berührung der Seite. Fehlt sie,
+  steht das im Banner, statt still zu bleiben.
+- **Lage:** [AlarmStack.tsx](../src/components/site/AlarmStack.tsx) stapelt Atemschutz- und
+  Gasalarm untereinander, über Dialogen.
+
+### Der Push geht mit hoher Dringlichkeit hinaus
+
+`sendUeberwachungWarnungen` setzt `Urgency: high` (Web Push) und `android.priority: high`.
+Ohne das darf ein ruhendes Telefon die Nachricht bis zum nächsten Wartungsfenster
+zurückhalten, bei einer Minute Vorlauf also zu lang. Die registrierten Token sind
+Web-Push-Token, wirksam ist daher der erste Wert. Eine `TTL` ist bewusst nicht gesetzt:
+Ein Gerät, das erst nach Minuten wieder Netz hat, soll die Warnung noch bekommen.
+
 ### Der Push-Hinweis fragt nicht zweimal
 
 Ob Benachrichtigungen erlaubt sind, steht am **Gerät** und nicht in der Sitzung

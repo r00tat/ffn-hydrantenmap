@@ -33,9 +33,11 @@ Above the strength table there is an input row to record arriving resources with
 
 The cursor then returns to the name; fire brigade, **External** and **Arrived** are kept, so several vehicles of a neighbouring brigade can be typed one after another.
 
+**Several vehicles at once:** separate the names with commas, e.g. `RLF, TLF, MTF`. This adds three vehicles of the same fire brigade. Crew and SCBA are locked meanwhile, add them per vehicle afterwards. **As platoon "FW …"** puts the vehicles under a platoon of that brigade; if it already exists, they join it.
+
 - **Crew 1:?** on a vehicle is the crew without the commander — `8` or `1:8` means nine people
 - **Strength** on a tactical unit is the total strength — `9`, `1:8` or `1/8/9` mean nine people
-- **Fire brigade / organisation** starts empty for vehicles — your own brigade is the first suggestion in the list
+- **Fire brigade / organisation** starts empty for vehicles — your own brigade is the first suggestion in the list, followed by those in the operation and the localities in Burgenland; any other name works too
 - Turn **External** on only for other organisations (ambulance, police …), not for other fire brigades
 - **Arrived** sets the arrival time to now, otherwise the alert time is set to now — so every new vehicle and unit appears as "alerted" or "arrived" in the operational diary
 - Your own vehicles can also be added with one click on their chip

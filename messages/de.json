@@ -804,7 +804,14 @@
         "hinweis": "Warnungen können sich um einige Minuten verspäten, solange die App keine exakten Alarme auslösen darf. Erlauben lässt sich das unter „Alarme & Erinnerungen“.",
         "erlauben": "Exakte Alarme erlauben"
       },
-      "dismissConfirm": "{trupp} abmelden? Der Trupp steht danach nicht mehr zur Verfügung, auch nicht am Sammelplatz."
+      "dismissConfirm": "{trupp} abmelden? Der Trupp steht danach nicht mehr zur Verfügung, auch nicht am Sammelplatz.",
+      "alarm": {
+        "title": "Atemschutzwarnung",
+        "acknowledge": "Quittieren",
+        "acknowledgeTeam": "Quittieren: {warning}",
+        "more": "{count, plural, one {# weiterer Trupp} other {# weitere Trupps}}",
+        "silent": "Kein Ton: einmal auf die Seite tippen, um ihn einzuschalten."
+      }
     }
   },
   "common": {
@@ -3665,7 +3672,12 @@
       "fremd": "Fremd",
       "arrived": "Eingetroffen",
       "add": "Hinzufügen",
-      "added": "{name} hinzugefügt"
+      "added": "{name} hinzugefügt",
+      "namePlaceholder": "RLF, TLF, MTF",
+      "addSeveral": "{count} Fahrzeuge hinzufügen",
+      "addedSeveral": "{count} Fahrzeuge hinzugefügt",
+      "asPlatoon": "Als Zug „{name}“",
+      "asPlatoonNeedsFw": "Als Zug (Feuerwehr angeben)"
     },
     "unitFor": "Einheit von {name}",
     "parentUnit": "Übergeordnete Einheit",
@@ -3851,7 +3863,18 @@
     },
     "editEntry": "{name} bearbeiten",
     "editSource": "{name} bearbeiten (Alarmierung, Eintreffen, Abrücken, Stärke)",
-    "deleteEntry": "{name} löschen"
+    "deleteEntry": "{name} löschen",
+    "search": "Suchen",
+    "onlyOpen": "Nur offene",
+    "onlyOpenHint": "Befehle und Fragen, die noch nicht als erledigt markiert sind",
+    "noMatch": "Kein Eintrag passt zum Filter.",
+    "markDone": "{name} als erledigt markieren",
+    "markOpen": "{name} wieder öffnen",
+    "doneAt": "✓ erledigt {time}",
+    "contacts": {
+      "commander": "Einsatzleiter",
+      "controlCentre": "LSZ"
+    }
   },
   "history": {
     "title": "Historie",

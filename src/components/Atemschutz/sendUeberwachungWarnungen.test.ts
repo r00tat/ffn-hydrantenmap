@@ -138,6 +138,9 @@ describe('sendUeberwachungWarnungen', () => {
     expect(result.results[0].warnung).toBe('rueckzug');
     expect(sendMock).toHaveBeenCalledTimes(1);
     expect(sendMock.mock.calls[0][0].tokens).toEqual(['tok-1', 'tok-2']);
+    // Without the urgency a dozing phone holds the message back.
+    expect(sendMock.mock.calls[0][0].webpush.headers.Urgency).toBe('high');
+    expect(sendMock.mock.calls[0][0].android.priority).toBe('high');
     // Die überholten Erinnerungen sind mit der dringlicheren Meldung erledigt.
     expect(Object.keys(state.updates[0].patch).sort()).toEqual([
       'warnungen.drittel',

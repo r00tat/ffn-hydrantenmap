@@ -5,9 +5,11 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
 import CircularProgress from '@mui/material/CircularProgress';
 import Fab from '@mui/material/Fab';
 import FormControl from '@mui/material/FormControl';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import MenuItem from '@mui/material/MenuItem';
@@ -47,6 +49,9 @@ import {
 import { DownloadButton } from '../inputs/DownloadButton';
 import { buildDiaries } from './diary-entries';
 import DiaryButtons from './DiaryButtons';
+import { DiaryContactInput, useDiaryContacts } from './DiaryContactField';
+import DiaryDoneButton from './DiaryDoneButton';
+import { filterDiaries } from './diaryFilter';
 import McpOriginChip from '../mcp/McpOriginChip';
 import { useHotkey } from '../hotkeys/HotkeyProvider';
 import useHighlightedEntry from '../hotkeys/useHighlightedEntry';
@@ -219,7 +224,14 @@ export function EinsatzTagebuch({
   const entryDialog = useDocumentEntryDialog('diary', diaryCounter);
   // Auf der Seite selbst öffnet `T` deren Dialog statt des globalen.
   useHotkey('documents.diary', entryDialog.open, showEditButton);
-  const highlightedId = useHighlightedEntry('diary', diaries.length > 0);
+  const [search, setSearch] = useState('');
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const highlightedId = useHighlightedEntry('diary', diaries.length > 0, () => {
+    // The entry asked for must not be hidden by a filter.
+    setSearch('');
+    setOnlyOpen(false);
+  });
+  const contacts = useDiaryContacts();
   // Einträge, die erst auf dem Gerät liegen — im Verlauf gibt es keine.
   const pendingIds = usePendingDocIds(
     historyPathSegments.length === 0
@@ -245,10 +257,10 @@ export function EinsatzTagebuch({
 
   const sortedDiaries = useMemo(
     () =>
-      [...diaries].sort((a, b) =>
+      [...filterDiaries(diaries, { search, onlyOpen })].sort((a, b) =>
         compareDiaryField(a, b, sortField, sortDirection)
       ),
-    [diaries, sortField, sortDirection]
+    [diaries, onlyOpen, search, sortField, sortDirection]
   );
   const { query, resultHtml, isQuerying } = useFirecallAIQueryStream();
 
@@ -370,6 +382,38 @@ export function EinsatzTagebuch({
           </Typography>
         )}
 
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 2,
+            mb: 1,
+            displayPrint: 'none',
+          }}
+        >
+          <TextField
+            size="small"
+            type="search"
+            label={t('search')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            sx={{ flex: '0 1 300px' }}
+          />
+          <Tooltip title={t('onlyOpenHint')} describeChild>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  size="small"
+                  checked={onlyOpen}
+                  onChange={(e) => setOnlyOpen(e.target.checked)}
+                />
+              }
+              label={t('onlyOpen')}
+            />
+          </Tooltip>
+        </Box>
+
         <OfflineListHint fromCache={fromCache} empty={diaries.length === 0} />
 
         <Grid container>
@@ -423,19 +467,19 @@ export function EinsatzTagebuch({
                     <MenuItem value="F">F</MenuItem>
                   </Select>
                 </FormControl>
-                <TextField
-                  size="small"
-                  placeholder={t('placeholder.from')}
+                <DiaryContactInput
+                  options={contacts}
                   value={inlineVon}
-                  onChange={(e) => setInlineVon(e.target.value)}
+                  onChange={setInlineVon}
                   sx={{ flex: 1, minWidth: 60 }}
+                  textFieldProps={{ size: 'small', placeholder: t('placeholder.from') }}
                 />
-                <TextField
-                  size="small"
-                  placeholder={t('placeholder.to')}
+                <DiaryContactInput
+                  options={contacts}
                   value={inlineAn}
-                  onChange={(e) => setInlineAn(e.target.value)}
+                  onChange={setInlineAn}
                   sx={{ flex: 1, minWidth: 60 }}
+                  textFieldProps={{ size: 'small', placeholder: t('placeholder.to') }}
                 />
               </Grid>
               <Grid
@@ -499,6 +543,12 @@ export function EinsatzTagebuch({
             </>
           )}
 
+          {sortedDiaries.length === 0 && diaries.length > 0 && (
+            <Grid size={12} sx={{ py: 2 }}>
+              <Typography color="text.secondary">{t('noMatch')}</Typography>
+            </Grid>
+          )}
+
           {sortedDiaries.map((e, index) => (
             <React.Fragment
               key={`tagebuch-${e.id || index}-${e.nummer}`}
@@ -509,6 +559,7 @@ export function EinsatzTagebuch({
                 id={e.id ? `diary-${e.id}` : undefined}
               >
                 {e.nummer}
+                {showEditButton && <DiaryDoneButton diary={e} />}
               </Grid>
               <Grid
                 size={{ xs: 6, md: 5, lg: 2 }}
@@ -547,6 +598,11 @@ export function EinsatzTagebuch({
                     <br />
                   </React.Fragment>
                 ))}
+                {e.erledigt && (
+                  <Typography variant="caption" color="text.secondary">
+                    {t('doneAt', { time: e.erledigt })}
+                  </Typography>
+                )}
               </Grid>
               <Grid
                 size={{ xs: 12, md: 2, lg: 1 }}

@@ -29,6 +29,17 @@ import {
 } from './ueberwachungPushModel';
 
 /**
+ * Delivered at once instead of with the next maintenance window: with normal
+ * urgency a dozing phone holds a message back for minutes, and the lead time of
+ * the retreat warning is one minute. The registered tokens are web push tokens,
+ * so `Urgency` is what counts; `android` covers a native token.
+ */
+const PUSH_PRIORITY = {
+  webpush: { headers: { Urgency: 'high' } },
+  android: { priority: 'high' as const },
+};
+
+/**
  * Der Lauf der Atemschutzüberwachung: verschicken, was fällig ist, und den
  * nächsten Termin planen.
  *
@@ -268,6 +279,7 @@ export async function sendUeberwachungWarnungen({
       const antwort = await getMessaging().sendEachForMulticast({
         tokens,
         data: push.data as unknown as Record<string, string>,
+        ...PUSH_PRIORITY,
       });
       // `sendEachForMulticast` wirft **nicht**, wenn einzelne oder alle Token
       // abgelehnt werden — es meldet das in `successCount`. Ohne diese Prüfung

@@ -13,6 +13,8 @@ Das Einsatztagebuch dokumentiert alle wichtigen Ereignisse während eines Einsat
 - **Chronologische Timeline mit Sortierung** Sortierbar nach Nummer, Datum, Art, Name und Beschreibung
 - **Automatische Einträge für Fahrzeuge und Einheiten** Alarmierung, Eintreffen und Abrücken werden automatisch aus den Daten der Fahrzeuge und taktischen Einheiten generiert, samt Stärke bzw. Besatzung und ATS
 - **KI-gestützte Zusammenfassung** Automatische Zusammenfassung des gesamten Einsatzes basierend auf allen Tagebucheinträgen
+- **Suchen und „Nur offene“** Findet Einträge nach Text und zeigt Befehle und Fragen, die noch nicht erledigt sind
+- **Mit einem Klick erledigt** Der Kreis neben der Nummer setzt die Uhrzeit
 - CSV-Export des Tagebuchs
 - Einträge bearbeiten und löschen
 
@@ -24,7 +26,7 @@ Am Desktop steht ein Inline-Formular direkt in der Tabelle zur Verfügung. Auf M
 
 1. Die Nummer wird automatisch vergeben und muss nicht eingegeben werden
 2. Wähle die Art des Eintrags: **M** (Meldung), **B** (Befehl) oder **F** (Frage)
-3. Fülle die Felder **Von** und **An** aus (Absender und Empfänger)
+3. Fülle die Felder **Von** und **An** aus (Absender und Empfänger). Beim Antippen erscheinen Vorschläge: Einsatzleiter, LSZ, zuletzt Genannte sowie Einheiten und Fahrzeuge des Einsatzes. Freier Text geht ebenso
 4. Gib den **Namen** ein - das ist der Haupttext des Eintrags
 5. Optional: Ergänze eine **Beschreibung** mit zusätzlichen Details
 6. Klicke auf den Button, um den Eintrag zu speichern
@@ -34,6 +36,14 @@ Messwerte von Radiacode und Dräger X-am übernimmst du auf den Seiten "Strahlen
 :::info
 Tipp: Die Eintragsarten folgen dem Stabsarbeits-Schema: M = Meldung (Information), B = Befehl (Anweisung), F = Frage (Rückfrage).
 :::
+
+### Suchen, filtern und erledigen
+
+1. Gib oben unter **Suchen** ein oder mehrere Wörter ein. Gesucht wird in Nummer, Datum, Von, An, Eintrag und Beschreibung
+2. **Nur offene** zeigt Befehle und Fragen ohne Erledigt-Vermerk. Meldungen zählen nicht dazu
+3. Klicke auf den Kreis neben der Nummer, um einen Eintrag als erledigt zu markieren. Ein weiterer Klick nimmt den Vermerk zurück
+
+Der CSV-Export enthält immer alle Einträge, auch wenn ein Filter gesetzt ist.
 
 ### Einträge sortieren
 

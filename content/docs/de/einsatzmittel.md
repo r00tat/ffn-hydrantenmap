@@ -33,9 +33,11 @@ Oberhalb der Stärketabelle steht eine Eingabezeile, mit der nachrückende Kräf
 
 Danach steht der Cursor wieder in der Bezeichnung; Feuerwehr, **Fremd** und **Eingetroffen** bleiben stehen. So lassen sich mehrere Fahrzeuge einer Nachbarwehr hintereinander eintippen.
 
+**Mehrere Fahrzeuge auf einmal:** Trenne die Bezeichnungen mit Komma, z. B. `RLF, TLF, MTF`. Es entstehen drei Fahrzeuge derselben Feuerwehr. Besatzung und ATS sind dabei gesperrt, du ergänzt sie danach je Fahrzeug. Mit **Als Zug „FW …“** kommen die Fahrzeuge gleich unter einen Zug dieser Feuerwehr; gibt es ihn schon, werden sie dort dazugehängt.
+
 - **Besatzung 1:?** am Fahrzeug ist die Mannschaft ohne Kommandant — `8` oder `1:8` ergibt neun Personen
 - **Stärke** an der taktischen Einheit ist die Gesamtstärke — `9`, `1:8` oder `1/8/9` ergeben neun Personen
-- **Feuerwehr / Organisation** ist beim Fahrzeug leer — die eigene Feuerwehr steht als erster Vorschlag in der Liste
+- **Feuerwehr / Organisation** ist beim Fahrzeug leer — die eigene Feuerwehr steht als erster Vorschlag in der Liste, danach die im Einsatz und die Orte im Burgenland; jeder andere Name geht ebenso
 - **Fremd** schaltest du nur für Fremdorganisationen ein (Rettung, Polizei …), nicht für andere Feuerwehren
 - **Eingetroffen** setzt die Eintreffzeit auf jetzt, sonst wird die Alarmierungszeit auf jetzt gesetzt — so steht jedes neue Fahrzeug und jede neue Einheit als „alarmiert" bzw. „eingetroffen" im Einsatztagebuch
 - Die eigenen Fahrzeuge lassen sich zusätzlich mit einem Klick auf ihren Chip anlegen
