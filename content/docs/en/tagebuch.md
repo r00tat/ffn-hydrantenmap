@@ -41,7 +41,7 @@ Tip: The entry types follow the command staff scheme: M = message (information),
 
 1. Enter one or more words under **Search**. The number, date, from, to, entry and description are searched
 2. **Open only** shows commands and questions without a done mark. Messages do not count
-3. Click the checkbox at the end of the row to mark an entry as done. Another click takes the mark back
+3. Click the checkbox at the end of the row to mark an entry as done. Another click takes the mark back. On a computer this also works in the diary in the map sidebar
 
 The CSV export always contains all entries, even with a filter set.
 

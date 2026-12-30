@@ -25,6 +25,7 @@ import DeleteFirecallItemDialog from '../FirecallItems/DeleteFirecallItemDialog'
 import FirecallItemUpdateDialog from '../FirecallItems/FirecallItemUpdateDialog';
 import { useDiaryEntries } from '../../hooks/useDiaryEntries';
 import { useMapEditorCanEdit } from '../../hooks/useMapEditor';
+import DiaryDoneButton from '../pages/DiaryDoneButton';
 import { useDocumentEntryDialog } from '../pages/useDocumentEntryDialog';
 
 const STORAGE_KEY = 'sidebar-diary-collapsed';
@@ -111,6 +112,12 @@ function DiaryEntryRow({ diary, isExpanded, onClick, canEdit }: DiaryEntryRowPro
           >
             {diary.name}
           </Typography>
+          {canEdit && (
+            // Ticking an entry off does not open it.
+            <Box onClick={(e) => e.stopPropagation()} sx={{ my: -0.5, flexShrink: 0 }}>
+              <DiaryDoneButton diary={diary} />
+            </Box>
+          )}
         </Box>
 
         {/* Von -> An row */}

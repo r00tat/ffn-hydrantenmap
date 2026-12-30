@@ -41,7 +41,7 @@ Tipp: Die Eintragsarten folgen dem Stabsarbeits-Schema: M = Meldung (Information
 
 1. Gib oben unter **Suchen** ein oder mehrere Wörter ein. Gesucht wird in Nummer, Datum, Von, An, Eintrag und Beschreibung
 2. **Nur offene** zeigt Befehle und Fragen ohne Erledigt-Vermerk. Meldungen zählen nicht dazu
-3. Klicke auf das Kästchen am Ende der Zeile, um einen Eintrag als erledigt zu markieren. Ein weiterer Klick nimmt den Vermerk zurück
+3. Klicke auf das Kästchen am Ende der Zeile, um einen Eintrag als erledigt zu markieren. Ein weiterer Klick nimmt den Vermerk zurück. Am Computer geht das auch im Tagebuch in der Seitenleiste der Karte
 
 Der CSV-Export enthält immer alle Einträge, auch wenn ein Filter gesetzt ist.
 
