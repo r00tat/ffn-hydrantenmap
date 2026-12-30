@@ -219,8 +219,9 @@ nur einmal, später eintreffende Fahrzeuge kommen dazu. Der Zug wird danach bewu
 
 Dasselbe gilt im Elementdialog hinter dem „+" der Karte und in der Seitenleiste, für neue
 Fahrzeuge. Dort hängen mehrere Fahrzeuge nicht an der Maus, sondern kommen gleich auf die
-Karte, untereinander mit festem Abstand in Pixeln: Auf demselben Punkt wäre nur das
-oberste zu sehen. Zug und Fahrzeuge sind ein gemeinsamer Schritt für „Rückgängig".
+Karte, untereinander: Auf demselben Punkt wäre nur das oberste zu sehen. Der Abstand sind
+26 Pixel, höchstens aber 10 m. Nur in Pixeln gerechnet lägen sie herausgezoomt hunderte
+Meter auseinander. Zug und Fahrzeuge sind ein gemeinsamer Schritt für „Rückgängig".
 
 Die Vorschläge für die Feuerwehr enthalten die Ortschaften des Burgenlands
 ([burgenlandLocalities.ts](../src/common/burgenlandLocalities.ts), Statistik Austria,

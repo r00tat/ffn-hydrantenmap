@@ -33,6 +33,13 @@ import useLocationDiary from '../Einsatzorte/useLocationDiary';
  */
 const VEHICLE_SPACING_PX = 26;
 
+/**
+ * Upper limit on the ground: zoomed out, a few pixels are hundreds of metres
+ * and the vehicles of one brigade would end up in different streets.
+ */
+const MAX_VEHICLE_SPACING_M = 10;
+const METRES_PER_DEGREE_LAT = 111_320;
+
 export interface MapActionButtonsOptions {
   map: L.Map;
 }
@@ -170,15 +177,19 @@ export default function AddFirecallItem({
       const pos = getDefaultPosition();
       const undoGroup = newUndoGroup();
       // One below the other, starting at a typed position or the default one.
-      const start = map.latLngToContainerPoint(
-        L.latLng(items[0]?.lat ?? pos.lat, items[0]?.lng ?? pos.lng),
+      const start = L.latLng(items[0]?.lat ?? pos.lat, items[0]?.lng ?? pos.lng);
+      const startPoint = map.latLngToContainerPoint(start);
+      const below = map.containerPointToLatLng(
+        L.point(startPoint.x, startPoint.y + VEHICLE_SPACING_PX),
       );
-      const positionAt = (row: number) => {
-        const { lat, lng } = map.containerPointToLatLng(
-          L.point(start.x, start.y + row * VEHICLE_SPACING_PX),
-        );
-        return { lat, lng };
-      };
+      const latStep = Math.min(
+        start.lat - below.lat,
+        MAX_VEHICLE_SPACING_M / METRES_PER_DEGREE_LAT,
+      );
+      const positionAt = (row: number) => ({
+        lat: start.lat - row * latStep,
+        lng: start.lng,
+      });
       const datum = new Date().toISOString();
 
       try {

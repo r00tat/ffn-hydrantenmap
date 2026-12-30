@@ -15,12 +15,19 @@ vi.mock('leaflet', () => {
   };
   return { default: L, ...L };
 });
-// One pixel is one unit, y grows to the south.
+// y grows to the south.
+let pixelsPerDegree = 1;
 const map = {
   getPane: () => undefined,
   getCenter: () => ({ lat: 100, lng: 50 }),
-  latLngToContainerPoint: ({ lat, lng }: { lat: number; lng: number }) => ({ x: lng, y: -lat }),
-  containerPointToLatLng: ({ x, y }: { x: number; y: number }) => ({ lat: -y, lng: x }),
+  latLngToContainerPoint: ({ lat, lng }: { lat: number; lng: number }) => ({
+    x: lng * pixelsPerDegree,
+    y: -lat * pixelsPerDegree,
+  }),
+  containerPointToLatLng: ({ x, y }: { x: number; y: number }) => ({
+    lat: -y / pixelsPerDegree,
+    lng: x / pixelsPerDegree,
+  }),
 };
 vi.mock('react-leaflet', () => ({ useMap: () => map, useMapEvent: vi.fn() }));
 vi.mock('../../hooks/useFirecallItemAdd', () => ({ default: () => addItem }));
@@ -59,16 +66,30 @@ const added = () => addItem.mock.calls.map(([item]) => item);
 describe('AddFirecallItem: several vehicles', () => {
   beforeEach(() => {
     addItem.mockReset();
+    pixelsPerDegree = 1;
     addItem.mockResolvedValue({ id: 'new-unit' });
   });
 
-  it('places them side by side instead of on top of each other', async () => {
+  const spacingInMetres = () => (added()[0].lat - added()[1].lat) * 111_320;
+
+  it('keeps them within 10 m of each other when zoomed out', async () => {
+    // About zoom level 13: 26 pixels are more than 300 m.
+    pixelsPerDegree = 8_700;
+    render(<AddFirecallItem />);
+    await act(async () => dialog.onCloseMultiple?.(vehicles));
+    expect(spacingInMetres()).toBeCloseTo(10, 1);
+  });
+
+  it('places them one below the other without overlap when zoomed in', async () => {
+    // About zoom level 20.
+    pixelsPerDegree = 1_100_000;
     render(<AddFirecallItem />);
     await act(async () => dialog.onCloseMultiple?.(vehicles));
     expect(added().map((i) => i.name)).toEqual(['RLF', 'TLF']);
     expect(added()[0]).toMatchObject({ lat: 100, lng: 50 });
-    // At least the height of the vehicle icon (20 px).
-    expect(added()[0].lat - added()[1].lat).toBeGreaterThan(20);
+    // More than the height of the vehicle icon (20 px), but not the full 10 m.
+    expect((added()[0].lat - added()[1].lat) * pixelsPerDegree).toBeGreaterThan(20);
+    expect(spacingInMetres()).toBeLessThan(10);
   });
 
   it('creates the platoon first and undoes everything in one step', async () => {
