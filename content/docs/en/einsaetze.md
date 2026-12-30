@@ -66,6 +66,24 @@ You can edit existing operations at any time to add or correct details.
 3. Change the relevant fields (name, address, times, description, etc.)
 4. Click "Save" to apply the changes
 
+### Operation dashboard
+
+**Details** shows the operation as a dashboard of widgets: times, alarm and responses, resources, crew, breathing apparatus, diary, weather and more.
+
+- Click the **title** to open the page behind it
+- The **arrow** expands the widget and shows everything in place
+- Many things can be done right in the widget, for example **Arrived now**, the status of an incident location, a new diary entry or, for breathing apparatus teams, recording a pressure check, the retreat and the end of the deployment
+- **More sections** contains everything that is not on your dashboard
+
+To customize the dashboard:
+
+1. Click **Customize** at the top
+2. Choose a **template** if you like: Standard, Incident command, Breathing apparatus or Follow-up
+3. Move widgets by the handle or with the arrows, choose the size (S, M, L), remove them or add more at the bottom
+4. Click **Done**
+
+The arrangement applies to all operations and all devices you are signed in on. Clicking a template resets it.
+
 ### Share an operation
 
 You can share an operation with other people via link. The link grants access without a login.

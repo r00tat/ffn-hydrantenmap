@@ -1172,11 +1172,9 @@
   },
   "einsatzDetails": {
     "notFound": "Einsatz nicht gefunden",
-    "openMap": "Karte öffnen",
     "openMapButton": "Karte",
     "createShareLink": "Link für anonymen Zugriff erstellen",
     "jumpToKostenersatz": "Zu Kostenersatz springen",
-    "blaulichtSmsTitle": "Alarm SMS",
     "blaulichtSmsLoadError": "Alarm SMS konnte nicht geladen werden (Alarm-ID: {id}). Möglicherweise sind die Alarm-SMS-Zugangsdaten nicht konfiguriert oder der Alarm ist nicht mehr verfügbar.",
     "attachments": "Anhänge",
     "attachmentsExplanation": "In diesem Einsatz gespeichert, nur in der App sichtbar.",
@@ -1187,17 +1185,138 @@
       "alarmierung": "Alarmierung",
       "eintreffen": "Eintreffen",
       "abruecken": "Abrücken",
-      "description": "Beschreibung",
-      "einsatzmittel": "Einsatzmittel"
+      "description": "Beschreibung"
+    }
+  },
+  "firecallDashboard": {
+    "customize": "Anpassen",
+    "moreSections": "Weitere Bereiche",
+    "expand": "{widget} aufklappen",
+    "collapse": "{widget} zuklappen",
+    "more": "+ {count} weitere",
+    "noDescription": "Keine Beschreibung",
+    "noEntries": "Noch keine Einträge",
+    "entries": "{count, plural, one {# Eintrag} other {# Einträge}}",
+    "noPosition": "Der Einsatz hat keine Position.",
+    "widgetError": "Dieses Widget konnte nicht angezeigt werden.",
+    "retry": "Erneut versuchen",
+    "deleteTitle": "Einsatz {name} löschen",
+    "deleteText": "Einsatz {name} wirklich löschen?",
+    "sizes": {
+      "S": "Klein",
+      "M": "Mittel",
+      "L": "Groß"
     },
-    "sections": {
+    "edit": {
+      "hint": "Dashboard anpassen: Die Anordnung gilt für alle Einsätze und alle deine Geräte.",
+      "done": "Fertig",
+      "cancel": "Abbrechen",
+      "templates": "Vorlage",
+      "add": "Widget hinzufügen",
+      "drag": "{widget} verschieben",
+      "remove": "{widget} entfernen",
+      "back": "{widget} nach vorne",
+      "forward": "{widget} nach hinten",
+      "size": "Größe von {widget}"
+    },
+    "templates": {
+      "standard": "Standard",
+      "command": "Einsatzleitung",
+      "scba": "Atemschutz",
+      "followUp": "Nachbearbeitung"
+    },
+    "widgets": {
+      "times": "Einsatzzeiten",
       "overview": "Übersicht",
+      "alarm": "Alarm und Zusagen",
+      "strength": "Einsatzmittel und Stärke",
+      "crew": "Besatzung",
+      "scba": "Atemschutzüberwachung",
+      "scbaStaging": "Atemschutzsammelplatz",
+      "weather": "Wetter",
+      "diary": "Einsatztagebuch",
+      "businessLog": "Geschäftsbuch",
+      "locations": "Einsatzorte",
       "files": "Anhänge und Fotos",
-      "einsatzorte": "Einsatzorte",
-      "besatzung": "Besatzung",
-      "tagebuch": "Einsatztagebuch",
+      "equipment": "Geräte und Material",
+      "tripLog": "Fahrtenbuch",
       "kostenersatz": "Kostenersatz",
+      "map": "Lagekarte",
+      "quickLinks": "Seiten zum Einsatz",
       "offline": "Offline-Karte"
+    },
+    "times": {
+      "hours": "{duration} h",
+      "since": "seit {time}",
+      "duration": "Einsatzdauer",
+      "eintreffenNow": "Eintreffen jetzt",
+      "abrueckenNow": "Abrücken jetzt",
+      "eintreffenSaved": "Eintreffen gespeichert",
+      "abrueckenSaved": "Abrücken gespeichert",
+      "undo": "Rückgängig"
+    },
+    "alarm": {
+      "unavailable": "Alarm SMS nicht verfügbar",
+      "confirmed": "Zusagen · {declined} Absagen"
+    },
+    "weather": {
+      "none": "Keine aktuellen Wetterdaten",
+      "kmh": "{value} km/h",
+      "windFrom": "aus {direction} · {temperature} °C",
+      "gusts": "Böen",
+      "humidity": "Luftfeuchtigkeit",
+      "station": "Messstation"
+    },
+    "strength": {
+      "empty": "Noch keine Einsatzmittel",
+      "add": "Einsatzmittel hinzufügen",
+      "summary": "{units, plural, one {# Einheit} other {# Einheiten}} · {scba} ATS",
+      "men": "{count} Mann",
+      "status": {
+        "alerted": "alarmiert {time}",
+        "arrived": "eingetroffen {time}",
+        "departed": "abgerückt {time}"
+      },
+      "eintreffenNow": "Eingetroffen",
+      "abrueckenNow": "Abgerückt",
+      "more": "+ {count} weitere"
+    },
+    "crew": {
+      "unassigned": "{count} nicht eingeteilt",
+      "empty": "Noch niemand eingeteilt",
+      "assign": "Fahrzeuge einteilen"
+    },
+    "scbaStaging": {
+      "ready": "Trupps bereit · {returned} zurück",
+      "leader": "Leiter: {name}",
+      "empty": "Keine Trupps am Sammelplatz",
+      "returnedAt": "zurück seit {time}",
+      "readySince": "bereit seit {time}"
+    },
+    "diary": {
+      "add": "Tagebucheintrag hinzufügen"
+    },
+    "businessLog": {
+      "add": "Geschäftsbucheintrag hinzufügen"
+    },
+    "locations": {
+      "add": "Einsatzort hinzufügen",
+      "open": "offen · {total} gesamt",
+      "more": "+ {count} weitere"
+    },
+    "equipment": {
+      "add": "Gerät oder Material erfassen",
+      "used": "im Einsatz · {consumed} verbraucht",
+      "more": "+ {count} weitere"
+    },
+    "tripLog": {
+      "record": "Fahrten erfassen",
+      "trips": "erfasste Fahrten"
+    },
+    "kostenersatz": {
+      "add": "Neue Berechnung",
+      "calculations": "{count, plural, one {# Berechnung} other {# Berechnungen}}",
+      "noRecipient": "Ohne Empfänger"
     }
   },
   "crew": {

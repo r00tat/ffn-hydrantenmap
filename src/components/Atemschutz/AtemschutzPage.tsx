@@ -10,21 +10,11 @@ import { doc } from 'firebase/firestore';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
-  canTransition,
   geraetLabel,
-  handoverPatch,
-  newTruppKey,
-  nextBereitstellung,
-  truppBasis,
-  truppDetailsPatch,
   truppLabel,
-  withTruppName,
   type AtemschutzFuellung,
   type AtemschutzGeraet,
-  type AtemschutzTrupp,
   type FuellungInput,
-  type TruppInput,
-  type TruppPatch,
 } from '../../common/atemschutz';
 import { isFirecallGuest } from '../../common/firecallGuest';
 import useAtemschutzEinsatzdaten from '../../hooks/useAtemschutzEinsatzdaten';
@@ -39,9 +29,6 @@ import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import useGroupFeuerwehrName from '../../hooks/useGroupFeuerwehrName';
 import useFirecall, { useFirecallId } from '../../hooks/useFirecall';
 import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
-import useOwnFleet from '../../hooks/useOwnFleet';
-import { sortVehiclesOwnFirst } from '../../common/vehicleGroups';
-import useVehicles from '../../hooks/useVehicles';
 import { updateDocLocal } from '../../lib/firestoreClient';
 import { firestore } from '../firebase/firebase';
 import { FIRECALL_COLLECTION_ID } from '../firebase/firestore';
@@ -54,12 +41,9 @@ import {
 import {
   addAusgabe,
   addFuellung,
-  addTrupp,
   deleteFuellung,
-  deleteTrupp,
   updateAusgabe,
   updateFuellung,
-  updateTrupp,
   type AtemschutzActor,
 } from './atemschutzStore';
 import type { AusgabePatch } from './AusgabeDialog';
@@ -67,15 +51,13 @@ import { buildFuellungDocument } from './fuellungErfassung';
 import AusruestungTab from './AusruestungTab';
 import FuellprotokollTab from './FuellprotokollTab';
 import TruppsTab from './TruppsTab';
-import { planWarningOrQueue } from './ueberwachungWarnungQueue';
-import useTruppTagebuch from './useTruppTagebuch';
+import useStagingTeamActions from './useStagingTeamActions';
 import { useFirecallFeature } from '../../hooks/useFeature';
 
 export default function AtemschutzPage() {
   const t = useTranslations('atemschutz');
   const firecallId = useFirecallId();
   const firecall = useFirecall();
-  const fleet = useOwnFleet();
   const canWrite = useFirecallWriteAccess();
   const featureOn = useFirecallFeature('atemschutz');
   const {
@@ -135,37 +117,11 @@ export default function AtemschutzPage() {
     return [...namen].sort((a, b) => a.localeCompare(b, 'de'));
   }, [trupps.protokoll, feuerwehren]);
 
-  const { vehicles, tacticalUnits } = useVehicles();
-
   const suggestions = useAtemschutzPersonSuggestions(groupId, {
     trupps: trupps.protokoll,
     asspLeiter: firecall?.asspLeiter,
     asspFuellpersonal: firecall?.asspFuellpersonal,
   });
-
-  /**
-   * Wohin ein Trupp entsendet wird: an ein Fahrzeug oder an eine taktische
-   * Einheit des Einsatzes.
-   *
-   * Bewusst **keine Personen**. Ein Trupp wird einer Einheit unterstellt, nicht
-   * einem Menschen — wer die Einheit gerade führt, steht an der Einheit und
-   * kann wechseln, während der Trupp draußen ist. Ein Personenname im
-   * Protokoll wäre dann falsch, ohne dass es jemandem auffällt.
-   */
-  const entsendetAnVorschlaege = useMemo(() => {
-    const namen: string[] = [];
-    const gesehen = new Set<string>();
-    const add = (value?: string) => {
-      const v = value?.trim();
-      if (!v || gesehen.has(v.toLowerCase())) return;
-      gesehen.add(v.toLowerCase());
-      namen.push(v);
-    };
-    // Die eigenen Fahrzeuge zuerst, die fremden nach Feuerwehr.
-    for (const fzg of sortVehiclesOwnFirst(vehicles, fleet)) add(fzg.name);
-    for (const einheit of tacticalUnits) add(einheit.name);
-    return namen;
-  }, [vehicles, tacticalUnits, fleet]);
 
   const actor: AtemschutzActor = useMemo(
     () => ({ userId: uid ?? '', now: new Date().toISOString() }),
@@ -174,7 +130,7 @@ export default function AtemschutzPage() {
 
   const benutzerName = displayName ?? email ?? '';
 
-  const schreibeTagebuch = useTruppTagebuch();
+  const stagingTeamActions = useStagingTeamActions(firecallId, trupps.protokoll);
 
   const handleSaveLeitung = useCallback(
     async (leiter: string, fuellpersonal: string[]) => {
@@ -210,89 +166,6 @@ export default function AtemschutzPage() {
     (fuellung: AtemschutzFuellung) =>
       deleteFuellung(groupId ?? '', fuellung.id ?? ''),
     [groupId],
-  );
-
-  const handleSaveTrupp = useCallback(
-    async (input: TruppInput, trupp?: AtemschutzTrupp) => {
-      const now = new Date().toISOString();
-      const stamp: AtemschutzActor = { userId: actor.userId, now };
-      if (trupp?.id) {
-        await updateTrupp(firecallId, trupp.id, truppDetailsPatch(trupp, input), stamp);
-        return;
-      }
-      await addTrupp(
-        firecallId,
-        {
-          ...truppBasis(withTruppName(input, trupps.protokoll)),
-          truppKey: newTruppKey(),
-          laufendeNummer: 1,
-          status: 'bereit',
-          bereitSeit: now,
-        },
-        stamp,
-      );
-    },
-    [actor.userId, firecallId, trupps.protokoll],
-  );
-
-  const handlePatchTrupp = useCallback(
-    async (trupp: AtemschutzTrupp, patch: TruppPatch) => {
-      // Die Schranke hier und nicht nur in der Oberfläche: Zwei Leute am
-      // Sammelplatz sehen dieselbe Karte, und wer sie eine Sekunde später
-      // drückt, arbeitet auf einem überholten Zustand.
-      if (!trupp.id || !canTransition(trupp.status, patch.status)) return;
-      // Vor dem Schreiben gemerkt: Danach steht am Objekt der neue Zustand.
-      const warImEinsatz = trupp.status === 'imEinsatz';
-      await updateTrupp(firecallId, trupp.id, patch, {
-        userId: actor.userId,
-        now: new Date().toISOString(),
-      });
-      // Die Rückkehr **aus dem Einsatz** ist ein Einsatzereignis, egal wo sie
-      // erfasst wird. Die Rückkehr eines nur zugeteilten Trupps ist keines: Er
-      // war nie unter Atemschutz.
-      if (warImEinsatz && patch.status === 'zurueck') {
-        await schreibeTagebuch({ ...trupp, ...patch }, 'rueckkehr');
-      }
-      // Auch ein am Sammelplatz zugeteilter Trupp braucht die Terminplanung —
-      // sie stellt fest, dass für ihn (noch) nichts fällig ist. Nicht
-      // abgewartet: Eine Server Action hängt offline, der Dialog soll es nicht.
-      // Offline reiht `planWarningOrQueue` die Planung zum Nachholen ein.
-      void planWarningOrQueue(firecallId, trupp.id).catch((err) => {
-        console.warn('Terminplanung der Atemschutzwarnung fehlgeschlagen', err);
-      });
-    },
-    [actor.userId, firecallId, schreibeTagebuch],
-  );
-
-  /** The team never went in: it is available at the staging area again. */
-  const handleHandover = useCallback(
-    async (trupp: AtemschutzTrupp) => {
-      const now = new Date().toISOString();
-      const patch = handoverPatch(trupp, now);
-      if (!trupp.id || !patch) return;
-      await updateTrupp(firecallId, trupp.id, patch, { userId: actor.userId, now });
-      void planWarningOrQueue(firecallId, trupp.id).catch((err) => {
-        console.warn('Terminplanung der Atemschutzwarnung fehlgeschlagen', err);
-      });
-    },
-    [actor.userId, firecallId],
-  );
-
-  const handleWiederBereit = useCallback(
-    async (trupp: AtemschutzTrupp) => {
-      const now = new Date().toISOString();
-      // Eine *neue* Zeile: Die alte bleibt als Nachweis unverändert stehen.
-      await addTrupp(firecallId, nextBereitstellung(trupp, now), {
-        userId: actor.userId,
-        now,
-      });
-    },
-    [actor.userId, firecallId],
-  );
-
-  const handleDeleteTrupp = useCallback(
-    (id: string) => deleteTrupp(firecallId, id),
-    [firecallId],
   );
 
   const handleAusgabePatch = useCallback(
@@ -423,14 +296,9 @@ export default function AtemschutzPage() {
           trupps={trupps}
           feuerwehren={feuerwehren}
           personSuggestions={suggestions}
-          entsendetAnVorschlaege={entsendetAnVorschlaege}
           canWrite={canWrite}
           canAdd={canWrite && featureOn}
-          onSave={handleSaveTrupp}
-          onPatch={handlePatchTrupp}
-          onHandover={handleHandover}
-          onWiederBereit={handleWiederBereit}
-          onDelete={handleDeleteTrupp}
+          {...stagingTeamActions}
         />
       )}
       {tab === 'ausruestung' && (

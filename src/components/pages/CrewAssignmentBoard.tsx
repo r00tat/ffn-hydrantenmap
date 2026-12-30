@@ -54,6 +54,7 @@ import {
   visibleCrewAssignments,
 } from '../../common/crewMerge';
 import useFahrtenbuchPersons from '../../hooks/useFahrtenbuchPersons';
+import useCrewAlarmSync from '../../hooks/useCrewAlarmSync';
 import useCrewAssignments from '../../hooks/useCrewAssignments';
 import { useFirecall, useFirecallId } from '../../hooks/useFirecall';
 import useFirecallItemAdd from '../../hooks/useFirecallItemAdd';
@@ -318,24 +319,7 @@ export default function CrewAssignmentBoard({
   });
   const sensors = useSensors(mouseSensor, touchSensor);
 
-  // Only sync once per alarm-set to prevent duplicate creation.
-  // The key is a stable join of all alarm ids so that adding/removing an
-  // alarm re-triggers the sync.
-  const alarmKey = useMemo(
-    () =>
-      (alarms ?? [])
-        .map((a) => a.alarmId)
-        .sort()
-        .join(','),
-    [alarms],
-  );
-  const syncedKeyRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!alarms || alarms.length === 0) return;
-    if (syncedKeyRef.current === alarmKey) return;
-    syncedKeyRef.current = alarmKey;
-    syncFromAlarms(alarms);
-  }, [alarms, alarmKey, syncFromAlarms]);
+  useCrewAlarmSync(alarms, syncFromAlarms, canWrite);
 
   // Von Hand angelegte Einträge immer, aus Alarmen übernommene nur, solange
   // die Person in einem der Alarme zugesagt hat — unter welcher ID auch immer,

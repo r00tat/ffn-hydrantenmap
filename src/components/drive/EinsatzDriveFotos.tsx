@@ -19,7 +19,7 @@ import { getFirecallDriveState } from './driveFileActions';
 /**
  * Zweiter Ablageort neben den Anhängen: Dateien landen in voller Größe im
  * Google Drive der Feuerwehr. Eigene Komponente statt weiterer Code in
- * `EinsatzDetails.tsx` — die Datei ist bereits groß genug.
+ * `FilesWidget.tsx`.
  */
 interface DriveStateResult {
   state?: FirecallDriveState;
