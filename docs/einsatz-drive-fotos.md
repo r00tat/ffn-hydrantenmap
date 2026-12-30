@@ -2,7 +2,8 @@
 
 Neben den Anhängen (Firebase Storage, `firecall.attachments`) gibt es auf der
 Einsatz-Detailseite einen zweiten Ablageort: ein Google Shared Drive der
-Feuerwehr, Struktur `<Basisordner>/YYYY/YYYY-MM-DD_Einsatzname`.
+Feuerwehr, Struktur `<Basisordner>/YYYY/YYYY-MM-DD_Einsatzname`. Angezeigt wird er im
+Widget „Fotos im Google Drive" ([einsatz-dashboard.md](einsatz-dashboard.md)).
 
 - **Die Bytes gehen nie über Cloud Run.** Der Server legt nur den Ordner an und
   eröffnet eine resumable Upload-Session

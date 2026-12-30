@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react';
 import type { PlanObjekt } from '../../common/objektplan/objektArt';
 import {
   matchRisikoObjekte,
+  type RisikoObjektMatch,
   type RisikoObjektMatchQuery,
 } from '../../common/objektplan/risikoobjektMatch';
 import useFirecallLocations from '../../hooks/useFirecallLocations';
@@ -41,24 +42,20 @@ export function buildMatchQuery(
   return { positions, texts, addresses, placeNames };
 }
 
-/**
- * Mögliche Risikoobjekte und gefährdete Objekte zum Einsatz, gefunden über
- * Lage, Adresse und Name. Gelesen wie auf der Seite /risikoobjekte
- * (`usePlanObjekte`); der Firestore-Cache hält die Liste auch offline. Ohne
- * Treffer zeigt die Komponente nichts. Hintergrund: docs/objektplaene.md.
- */
-export default function RisikoobjektMatches({ firecall }: { firecall: Firecall }) {
-  const t = useTranslations('risikoobjektMatch');
+/** Objects that may belong to the firecall, best match first. */
+export function useRisikoobjektMatches(firecall: Firecall): RisikoObjektMatch<PlanObjekt>[] {
   const { records } = usePlanObjekte();
   const { locations } = useFirecallLocations();
-  const [selected, setSelected] = useState<PlanObjekt | null>(null);
-
-  const matches = useMemo(
+  return useMemo(
     () => matchRisikoObjekte(records, buildMatchQuery(firecall, locations)),
     [records, firecall, locations],
   );
+}
 
-  if (matches.length === 0) return null;
+/** The matches with their reasons; a click opens the plans. */
+export function RisikoobjektMatchList({ matches }: { matches: RisikoObjektMatch<PlanObjekt>[] }) {
+  const t = useTranslations('risikoobjektMatch');
+  const [selected, setSelected] = useState<PlanObjekt | null>(null);
 
   const distanceLabel = (m: number) =>
     m < 50
@@ -68,13 +65,7 @@ export default function RisikoobjektMatches({ firecall }: { firecall: Firecall }
         : t('distanceKm', { km: (m / 1000).toFixed(1).replace('.', ',') });
 
   return (
-    <Box sx={{ mb: 3 }}>
-      <Typography variant="h6" component="h2">
-        {t('title')}
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {t('hint')}
-      </Typography>
+    <>
       <List dense>
         {matches.map((m) => (
           <ListItemButton key={`${m.objekt.art}/${m.objekt.id}`} divider onClick={() => setSelected(m.objekt)}>
@@ -102,6 +93,29 @@ export default function RisikoobjektMatches({ firecall }: { firecall: Firecall }
       {selected && (
         <ObjektplanDialog open onClose={() => setSelected(null)} objekt={selected} />
       )}
+    </>
+  );
+}
+
+/**
+ * Mögliche Risikoobjekte und gefährdete Objekte zum Einsatz, gefunden über
+ * Lage, Adresse und Name. Gelesen wie auf der Seite /risikoobjekte
+ * (`usePlanObjekte`); der Firestore-Cache hält die Liste auch offline. Ohne
+ * Treffer zeigt die Komponente nichts. Hintergrund: docs/objektplaene.md.
+ */
+export default function RisikoobjektMatches({ firecall }: { firecall: Firecall }) {
+  const t = useTranslations('risikoobjektMatch');
+  const matches = useRisikoobjektMatches(firecall);
+  if (matches.length === 0) return null;
+  return (
+    <Box sx={{ mb: 3 }}>
+      <Typography variant="h6" component="h2">
+        {t('title')}
+      </Typography>
+      <Typography variant="body2" color="text.secondary">
+        {t('hint')}
+      </Typography>
+      <RisikoobjektMatchList matches={matches} />
     </Box>
   );
 }

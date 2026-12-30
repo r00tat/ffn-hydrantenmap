@@ -62,6 +62,7 @@ import { proposeCrew, type OpenSlot } from '../../common/crewProposal/proposeCre
 import { catalogueKategorie, nimmtBesatzung } from '../../common/vehicle-utils';
 import { isOwnVehicle } from '../../common/vehicleGroups';
 import { withAppQualifications } from '../../common/crewProposal/appQualifications';
+import useCrewAlarmSync from '../../hooks/useCrewAlarmSync';
 import useCrewAssignments from '../../hooks/useCrewAssignments';
 import useCrewFunktionen from '../../hooks/useCrewFunktionen';
 import useEinteilungRules from '../../hooks/useEinteilungRules';
@@ -762,16 +763,7 @@ export default function CrewDispatch() {
   // Zusagen aus BlaulichtSMS in die Besatzung übernehmen, wie im
   // Besatzungs-Board der Einsatzübersicht — erneut, sobald beim Nachladen
   // jemand neu zugesagt hat.
-  const alarmKey = `${(alarms ?? [])
-    .map((a) => a.alarmId)
-    .sort()
-    .join(',')}|${confirmedRecipientsKey(alarms)}`;
-  const syncedKey = useRef<string | null>(null);
-  useEffect(() => {
-    if (!canWrite || !alarms?.length || syncedKey.current === alarmKey) return;
-    syncedKey.current = alarmKey;
-    void syncFromAlarms(alarms, hiddenNames);
-  }, [alarms, alarmKey, canWrite, syncFromAlarms, hiddenNames]);
+  useCrewAlarmSync(alarms, syncFromAlarms, canWrite, hiddenNames);
 
   // Zusagen aus BlaulichtSMS und wer hier oder im Besatzungs-Board von Hand
   // nachgetragen wurde; Absagen und zurückgezogene Zusagen nicht.

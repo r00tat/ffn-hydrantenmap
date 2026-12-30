@@ -30,6 +30,7 @@ import { formatTimestamp } from '../../common/time-format';
 import { countCrewByVehicle } from '../../common/vehicle-utils';
 import useFirecall, { FirecallContext } from '../../hooks/useFirecall';
 import app from '../firebase/firebase';
+import useFirecallReportDownload from '../../hooks/useFirecallReportDownload';
 import useFirecallLocations from '../../hooks/useFirecallLocations';
 import { useFirecallLayers } from '../../hooks/useFirecallLayers';
 import useVehicles from '../../hooks/useVehicles';
@@ -136,36 +137,11 @@ export default function PrintPage() {
     [firecall, firecallItems]
   );
 
-  const [pdfLoading, setPdfLoading] = useState(false);
-
-  const [pdfError, setPdfError] = useState(false);
-
-  // Derselbe Bericht wie im Drive-Archiv, am Server erzeugt: ein PDF-Export
-  // statt zweier verschiedener (docs/einsatz-archiv.md, „PDF-Export").
-  const handleDownloadPdf = useCallback(async () => {
-    setPdfLoading(true);
-    setPdfError(false);
-    try {
-      const res = await fetch(
-        `/api/einsatz/${encodeURIComponent(firecall.id ?? '')}/bericht`
-      );
-      if (!res.ok) throw new Error(`report ${res.status}`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${t('pdfFilenamePrefix')}_${firecall.name || t('pdfFilenameFallback')}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error('firecall report download failed', err);
-      setPdfError(true);
-    } finally {
-      setPdfLoading(false);
-    }
-  }, [firecall.id, firecall.name, t]);
+  const {
+    loading: pdfLoading,
+    failed: pdfError,
+    download: handleDownloadPdf,
+  } = useFirecallReportDownload(firecall);
 
   const [hiddenSpectra, setHiddenSpectra] = useState<Set<string>>(new Set());
 

@@ -18,7 +18,7 @@ von `deleted`:
 | gelöscht | nicht gelöscht | `restore` |
 | sonst | | `update` |
 
-Dieselbe Regel gilt für Einsätze (`Einsaetze.tsx`, `EinsatzDetails.tsx`) und
+Dieselbe Regel gilt für Einsätze (`Einsaetze.tsx`, `useDashboardFirecall.ts`) und
 für den MCP-Server. Dort liefert ein Tool-Call nur geänderte Felder; fehlt
 `deleted`, bleibt es beim bisherigen Wert.
 

@@ -1172,11 +1172,9 @@
   },
   "einsatzDetails": {
     "notFound": "Einsatz nicht gefunden",
-    "openMap": "Karte öffnen",
     "openMapButton": "Karte",
     "createShareLink": "Link für anonymen Zugriff erstellen",
     "jumpToKostenersatz": "Zu Kostenersatz springen",
-    "blaulichtSmsTitle": "Alarm SMS",
     "blaulichtSmsLoadError": "Alarm SMS konnte nicht geladen werden (Alarm-ID: {id}). Möglicherweise sind die Alarm-SMS-Zugangsdaten nicht konfiguriert oder der Alarm ist nicht mehr verfügbar.",
     "attachments": "Anhänge",
     "attachmentsExplanation": "In diesem Einsatz gespeichert, nur in der App sichtbar.",
@@ -1187,17 +1185,224 @@
       "alarmierung": "Alarmierung",
       "eintreffen": "Eintreffen",
       "abruecken": "Abrücken",
-      "description": "Beschreibung",
-      "einsatzmittel": "Einsatzmittel"
+      "description": "Beschreibung"
+    }
+  },
+  "firecallDashboard": {
+    "customize": "Anpassen",
+    "moreSections": "Weitere Bereiche",
+    "expand": "{widget} aufklappen",
+    "collapse": "{widget} zuklappen",
+    "more": "+ {count} weitere",
+    "noDescription": "Keine Beschreibung",
+    "noEntries": "Noch keine Einträge",
+    "entries": "{count, plural, one {# Eintrag} other {# Einträge}}",
+    "noPosition": "Der Einsatz hat keine Position.",
+    "widgetError": "Dieses Widget konnte nicht angezeigt werden.",
+    "retry": "Erneut versuchen",
+    "deleteTitle": "Einsatz {name} löschen",
+    "deleteText": "Einsatz {name} wirklich löschen?",
+    "sizes": {
+      "S": "Klein",
+      "M": "Mittel",
+      "L": "Groß"
     },
-    "sections": {
+    "edit": {
+      "hint": "Dashboard anpassen: Die Anordnung gilt für alle Einsätze und alle deine Geräte.",
+      "done": "Fertig",
+      "cancel": "Abbrechen",
+      "templates": "Vorlage",
+      "add": "Widget hinzufügen",
+      "drag": "{widget} verschieben",
+      "remove": "{widget} entfernen",
+      "back": "{widget} nach vorne",
+      "forward": "{widget} nach hinten",
+      "size": "Größe von {widget}"
+    },
+    "templates": {
+      "standard": "Standard",
+      "command": "Einsatzleitung",
+      "scba": "Atemschutz",
+      "followUp": "Nachbearbeitung"
+    },
+    "widgets": {
+      "times": "Einsatzzeiten",
       "overview": "Übersicht",
+      "alarm": "Alarm und Zusagen",
+      "strength": "Einsatzmittel und Stärke",
+      "crew": "Besatzung",
+      "scba": "Atemschutzüberwachung",
+      "scbaStaging": "Atemschutzsammelplatz",
+      "weather": "Wetter",
+      "diary": "Einsatztagebuch",
+      "businessLog": "Geschäftsbuch",
+      "locations": "Einsatzorte",
       "files": "Anhänge und Fotos",
-      "einsatzorte": "Einsatzorte",
-      "besatzung": "Besatzung",
-      "tagebuch": "Einsatztagebuch",
+      "equipment": "Geräte und Material",
+      "tripLog": "Fahrtenbuch",
       "kostenersatz": "Kostenersatz",
-      "offline": "Offline-Karte"
+      "map": "Lagekarte",
+      "quickLinks": "Seiten zum Einsatz",
+      "offline": "Offline-Karte",
+      "driveFiles": "Fotos im Google Drive",
+      "gasMeasurement": "Gasmessung (X-am)",
+      "radiationMeasurement": "Strahlenmessung (Radiacode)",
+      "riskObjects": "Risikoobjekte",
+      "aiAssistant": "KI-Assistent",
+      "waterLevels": "Pegelstände",
+      "waterSupply": "Löschwasser",
+      "traffic": "Verkehrsmeldungen",
+      "hazmatSearch": "Gefahrgut-Suche",
+      "vehicleLookup": "Kennzeichen und Rettungskarte",
+      "liveLocations": "Live-Standorte",
+      "report": "Bericht und Sybos"
+    },
+    "times": {
+      "hours": "{duration} h",
+      "since": "seit {time}",
+      "duration": "Einsatzdauer",
+      "eintreffenNow": "Eintreffen jetzt",
+      "abrueckenNow": "Abrücken jetzt",
+      "eintreffenSaved": "Eintreffen gespeichert",
+      "abrueckenSaved": "Abrücken gespeichert",
+      "undo": "Rückgängig"
+    },
+    "alarm": {
+      "unavailable": "Alarm SMS nicht verfügbar",
+      "confirmed": "Zusagen · {declined} Absagen"
+    },
+    "weather": {
+      "none": "Keine aktuellen Wetterdaten",
+      "kmh": "{value} km/h",
+      "windFrom": "aus {direction} · {temperature} °C",
+      "gusts": "Böen",
+      "humidity": "Luftfeuchtigkeit",
+      "station": "Messstation"
+    },
+    "strength": {
+      "empty": "Noch keine Einsatzmittel",
+      "add": "Einsatzmittel hinzufügen",
+      "summary": "{units, plural, one {# Einheit} other {# Einheiten}} · {scba} ATS",
+      "men": "{count} Mann",
+      "status": {
+        "alerted": "alarmiert {time}",
+        "arrived": "eingetroffen {time}",
+        "departed": "abgerückt {time}"
+      },
+      "eintreffenNow": "Eingetroffen",
+      "abrueckenNow": "Abgerückt",
+      "more": "+ {count} weitere"
+    },
+    "crew": {
+      "unassigned": "{count} nicht eingeteilt",
+      "empty": "Noch niemand eingeteilt",
+      "assign": "Fahrzeuge einteilen"
+    },
+    "scbaStaging": {
+      "ready": "Trupps bereit · {returned} zurück",
+      "leader": "Leiter: {name}",
+      "empty": "Keine Trupps am Sammelplatz",
+      "returnedAt": "zurück seit {time}",
+      "readySince": "bereit seit {time}"
+    },
+    "diary": {
+      "add": "Tagebucheintrag hinzufügen"
+    },
+    "businessLog": {
+      "add": "Geschäftsbucheintrag hinzufügen"
+    },
+    "locations": {
+      "add": "Einsatzort hinzufügen",
+      "open": "offen · {total} gesamt",
+      "more": "+ {count} weitere"
+    },
+    "equipment": {
+      "add": "Gerät oder Material erfassen",
+      "used": "im Einsatz · {consumed} verbraucht",
+      "more": "+ {count} weitere"
+    },
+    "tripLog": {
+      "record": "Fahrten erfassen",
+      "trips": "erfasste Fahrten"
+    },
+    "kostenersatz": {
+      "add": "Neue Berechnung",
+      "calculations": "{count, plural, one {# Berechnung} other {# Berechnungen}}",
+      "noRecipient": "Ohne Empfänger"
+    },
+    "measurement": {
+      "start": "Aufzeichnung auf der Karte starten",
+      "stop": "Laufende Aufzeichnung stoppen",
+      "waitingForPosition": "Position wird ermittelt …",
+      "recording": "Aufzeichnung",
+      "paused": "Pausiert",
+      "lastRecorded": "Zuletzt aufgezeichnet",
+      "noneRecorded": "Noch keine Messpunkte aufgezeichnet"
+    },
+    "riskObjects": {
+      "none": "Keine passenden Objekte gefunden",
+      "more": "+ {count} weitere"
+    },
+    "aiAssistant": {
+      "hint": "Antippen und sprechen: fragen, eintragen, zeichnen"
+    },
+    "nearby": {
+      "loading": "Wird geladen …",
+      "metres": "{value} m",
+      "kilometres": "{value} km"
+    },
+    "waterLevels": {
+      "none": "Kein Pegel im Umkreis von {radius} km",
+      "failed": "Pegelstände konnten nicht geladen werden.",
+      "asOf": "Stand {time}",
+      "discharge": "{value} m³/s",
+      "source": "Quellen: Wasserportal Burgenland, Land Niederösterreich, Land Steiermark"
+    },
+    "waterSupply": {
+      "none": "Keine Entnahmestelle im Umkreis von {radius} km",
+      "failed": "Entnahmestellen konnten nicht geladen werden.",
+      "kinds": {
+        "hydrant": "Hydrant",
+        "saugstelle": "Saugstelle",
+        "loeschteich": "Löschteich"
+      },
+      "dimension": "DN {value}",
+      "pressure": "{value} bar statisch",
+      "flow": "{value} l/min",
+      "volume": "{value} m³",
+      "beeline": "Entfernungen in Luftlinie"
+    },
+    "traffic": {
+      "none": "Keine Meldungen im Umkreis von {radius} km",
+      "summary": "{count, plural, one {Meldung} other {Meldungen}} im Umkreis von {radius} km",
+      "closures": "{count, plural, one {# Sperre} other {# Sperren}}",
+      "distance": "{distance} vom Einsatzort"
+    },
+    "hazmatSearch": {
+      "label": "UN-Nummer oder Stoffname",
+      "none": "Kein Stoff gefunden",
+      "resistance": "Schutzanzug: Klasse {value}",
+      "resistanceTime": "Resistenz {value}",
+      "damage": "Beschädigung {value}",
+      "ericards": "{name} in den Ericards öffnen"
+    },
+    "vehicleLookup": {
+      "licensePlate": "Kennzeichen",
+      "rescueSheet": "Rettungskarte",
+      "openPage": "Seite öffnen"
+    },
+    "liveLocations": {
+      "others": "{count, plural, one {Gerät teilt} other {Geräte teilen}} den Standort",
+      "none": "Niemand sonst teilt gerade den Standort",
+      "share": "Standort teilen",
+      "stop": "Teilen beenden",
+      "waiting": "Position wird ermittelt …",
+      "sharing": "Dein Standort wird geteilt"
+    },
+    "report": {
+      "sybos": "Sybos-Übertrag",
+      "print": "Druckansicht",
+      "hint": "Das PDF enthält Einsatzdaten, Karte, Einsatzmittel, Tagebuch und Geschäftsbuch."
     }
   },
   "crew": {
@@ -1289,7 +1494,6 @@
     }
   },
   "einsatzDrive": {
-    "title": "Fotos im Google Drive",
     "explanation": "Werden im Drive der Feuerwehr im Ordner „{folder}\" in voller Größe abgelegt.",
     "uploadButton": "Ins Drive hochladen",
     "uploading": "Wird hochgeladen …",
@@ -1298,7 +1502,8 @@
     "noFiles": "Noch keine Dateien im Drive.",
     "loadFailed": "Drive-Ordner konnte nicht geladen werden: {message}",
     "notConfigured": "Für diese Gruppe ist kein Google Drive hinterlegt.",
-    "notConfiguredLink": "In der Administration einrichten"
+    "notConfiguredLink": "In der Administration einrichten",
+    "offline": "Nur mit Internetverbindung verfügbar"
   },
   "adminDrive": {
     "title": "Google Drive",
@@ -2290,7 +2495,8 @@
     "resistanceClass": "Resistenzgrad: Klasse {value}",
     "resistanceTime": "Zeitliche Resistenz: {value}",
     "damage": "Beschädigung: {value}",
-    "ericards": "Ericards"
+    "ericards": "Ericards",
+    "failed": "Die Suche ist fehlgeschlagen. Bitte versuche es noch einmal."
   },
   "schadstoff": {
     "title": "Strahlenschutz Berechnungen",

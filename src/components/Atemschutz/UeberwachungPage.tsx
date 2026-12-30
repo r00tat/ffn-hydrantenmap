@@ -20,46 +20,13 @@ import Tabs from '@mui/material/Tabs';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useTranslations } from 'next-intl';
-import {
-  ATEMSCHUTZ_TRUPP_COLLECTION_ID,
-  editDruckabfrage,
-  entsendePatch,
-  mitUeberwachungsUid,
-  nextTruppName,
-  ownFeuerwehr,
-  withTruppName,
-  sanitizeTruppGeraete,
-  uebernahmePatch,
-  truppLabel,
-  type AtemschutzTrupp,
-  type Druckabfrage,
-  type DruckabfrageInput,
-  type TruppEvent,
-  type TruppEventInput,
-  type TruppGeraet,
-  type TruppInput,
-} from '../../common/atemschutz';
-import {
-  berechneStand,
-  sortierteAbfragen,
-  vorgabeGeraetesatz,
-} from '../../common/atemschutzUeberwachung';
+import { mitUeberwachungsUid, type AtemschutzTrupp } from '../../common/atemschutz';
 import useAtemschutzEinsatzdaten from '../../hooks/useAtemschutzEinsatzdaten';
 import OfflineListHint from '../site/OfflineListHint';
-import useAtemschutzGeraete, {
-  useAtemschutzSearchGroupIds,
-} from '../../hooks/useAtemschutzGeraete';
-import { dedupePersonNames } from '../../common/personNameMatch';
-import useAtemschutzPersonSuggestions from '../../hooks/useAtemschutzPersonSuggestions';
 import useFirebaseLogin from '../../hooks/useFirebaseLogin';
-import useGroupFeuerwehrName from '../../hooks/useGroupFeuerwehrName';
 import useFirecall, { useFirecallId } from '../../hooks/useFirecall';
 import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
-import useOwnFleet from '../../hooks/useOwnFleet';
-import { sortVehiclesOwnFirst } from '../../common/vehicleGroups';
-import usePendingDocIds from '../../hooks/usePendingDocIds';
 import ExactAlarmHint from './ExactAlarmHint';
-import { FIRECALL_COLLECTION_ID } from '../firebase/firestore';
 import useNotificationPermission, {
   pruefeNotificationErlaubnis,
   type NotificationErlaubnis,
@@ -67,39 +34,20 @@ import useNotificationPermission, {
 import useRegisterMessaging from '../../hooks/useRegisterMessaging';
 import { requestPermission } from '../firebase/messaging';
 import useTicker from '../../hooks/useTicker';
-import useVehicles from '../../hooks/useVehicles';
-import {
-  deleteDruckabfrage,
-  replaceDruckabfrage,
-  updateTruppEvent,
-  updateUeberwachung,
-} from './atemschutzStore';
-import TruppDialog from './TruppDialog';
-import TruppEventDialog from './TruppEventDialog';
-import TruppZeitDialog from './TruppZeitDialog';
-import TruppGeraeteDialog from './TruppGeraeteDialog';
-import ConfirmDialog from '../dialogs/ConfirmDialog';
-import DruckabfrageDialog, { type DruckabfrageEreignis } from './DruckabfrageDialog';
-import EinsatzauftragDialog, {
-  type EinsatzauftragEingabe,
-} from './EinsatzauftragDialog';
+import { updateUeberwachung } from './atemschutzStore';
 import UeberwachungCard from './UeberwachungCard';
-import UeberwachungDialog, {
-  type UeberwachungEingabe,
-} from './UeberwachungDialog';
 import {
   ALLE_EINHEITEN as ALLE,
   EINHEIT_STORAGE_KEY,
   leseEinheit,
   ASSP_EINHEIT,
-  einheitOptionen,
   einheitTabs,
   istEinheitName,
   truppPasstZuEinheit,
+  truppsToWatch,
   type EinheitTab,
 } from './einheiten';
-import useTruppActions, { ignoreTransition } from './useTruppActions';
-import useTruppTagebuch from './useTruppTagebuch';
+import useTruppDialogs from './useTruppDialogs';
 import AiAssistantButton from '../Map/AiAssistantButton';
 import { useFirecallFeature } from '../../hooks/useFeature';
 import { useFirecallItems } from '../firebase/firestoreHooks';
@@ -136,22 +84,6 @@ const PUSH_HINWEIS: Record<
   nichtMoeglich: 'nichtMoeglich',
 };
 
-type Dialog =
-  | { art: 'trupp' }
-  | { art: 'ueberwachung'; trupp: AtemschutzTrupp }
-  | { art: 'druckabfrage'; trupp: AtemschutzTrupp; ereignis?: DruckabfrageEreignis }
-  | { art: 'geraete'; trupp: AtemschutzTrupp }
-  | {
-      art: 'einsatzauftrag';
-      trupp: AtemschutzTrupp;
-      /** Opened right after creating the team. */
-      justCreated?: boolean;
-    }
-  | { art: 'rueckkehr'; trupp: AtemschutzTrupp }
-  | { art: 'dismiss'; trupp: AtemschutzTrupp }
-  | { art: 'abfrageBearbeiten'; trupp: AtemschutzTrupp; abfrage: Druckabfrage }
-  | { art: 'ereignisBearbeiten'; trupp: AtemschutzTrupp; event: TruppEvent };
-
 /**
  * Atemschutzüberwachung — die Einsatzzeitkontrolle des Gruppenkommandanten.
  *
@@ -172,46 +104,21 @@ export default function UeberwachungPage() {
   const tCommon = useTranslations('common');
   const firecallId = useFirecallId();
   const firecall = useFirecall();
-  const fleet = useOwnFleet();
   const hatEinsatz = !!firecallId && firecallId !== 'unknown';
   // Ohne Einsatz kein Schreiben: `firecallId` ist dann die Platzhalter-ID
   // `unknown`, und jeder Schreibvorgang darauf endet in permission-denied.
   const canWrite = useFirecallWriteAccess() && hatEinsatz;
   // Switched off: running teams can be finished, new ones cannot be added.
   const canAddTeam = useFirecallFeature('atemschutz') && canWrite;
-  // Trupps, deren letzte Änderung (etwa eine Druckabfrage) erst auf dem Gerät
-  // liegt — für das Synchronisations-Symbol an der Karte.
-  const pendingTruppIds = usePendingDocIds(
-    hatEinsatz
-      ? [FIRECALL_COLLECTION_ID, firecallId, ATEMSCHUTZ_TRUPP_COLLECTION_ID]
-      : null,
-  );
-  const { uid, displayName, email } = useFirebaseLogin();
+  const { uid } = useFirebaseLogin();
   const jetzt = useTicker();
   const registerMessaging = useRegisterMessaging();
 
-  const groupId = firecall?.group;
-  const { flaschen, activeGeraete, feuerwehren } =
-    useAtemschutzGeraete(useAtemschutzSearchGroupIds(groupId));
   const { trupps, fromCache, truppsSettled } =
     useAtemschutzEinsatzdaten(firecallId);
   // Für den Sprach-Assistenten: Ohne die Elemente liefen dort `updateItem`,
   // `deleteItem` und `answerQuestion` stillschweigend ins Leere.
   const firecallItems = useFirecallItems();
-  const { vehicles, tacticalUnits } = useVehicles();
-
-  const suggestions = useAtemschutzPersonSuggestions(groupId, {
-    trupps: trupps.protokoll,
-    asspLeiter: firecall?.asspLeiter,
-    asspFuellpersonal: firecall?.asspFuellpersonal,
-  });
-
-  const defaultFeuerwehr = ownFeuerwehr(useGroupFeuerwehrName(groupId), feuerwehren);
-
-  // Der Gerätesatz, mit dem gerechnet wird, solange am Trupp keiner steht —
-  // abgelesen aus dem eigenen Flaschenbestand.
-  const vorgabe = useMemo(() => vorgabeGeraetesatz(flaschen), [flaschen]);
-
   const [meineEinheit, setMeineEinheit] = useState<string>(leseEinheit);
   // Der Reiter startet auf der eigenen Einheit: Der Fokus gehört auf die
   // eigenen Trupps, nicht auf die Gesamtlage.
@@ -230,37 +137,6 @@ export default function UeberwachungPage() {
       // s.o. — die Wahl gilt dann nur für diese Sitzung.
     }
   }, []);
-
-  /** Fahrzeuge und taktische Einheiten des Einsatzes. */
-  const bekannteEinheiten = useMemo(() => {
-    const namen: string[] = [];
-    const gesehen = new Set<string>();
-    const add = (value?: string) => {
-      const v = value?.trim();
-      if (!v || gesehen.has(v.toLowerCase())) return;
-      gesehen.add(v.toLowerCase());
-      namen.push(v);
-    };
-    // Die eigenen Fahrzeuge zuerst, die fremden nach Feuerwehr.
-    for (const fzg of sortVehiclesOwnFirst(vehicles, fleet)) add(fzg.name);
-    for (const e of tacticalUnits) add(e.name);
-    return namen;
-  }, [vehicles, tacticalUnits, fleet]);
-
-  /**
-   * Die Einheiten zur Wahl und als Vorschlag: die am Trupp vergebenen *und* die
-   * Fahrzeuge des Einsatzes. Nur die vergebenen wären beim ersten Trupp eine
-   * leere Liste — genau dann, wenn die Einheit zu wählen ist.
-   */
-  const einheiten = useMemo(
-    () =>
-      einheitOptionen({
-        trupps: trupps.protokoll,
-        bekannt: bekannteEinheiten,
-        gewaehlt: meineEinheit,
-      }),
-    [bekannteEinheiten, meineEinheit, trupps.protokoll],
-  );
 
   /** Die Reiter: eigene Einheit zuerst, dann die anderen, dann die Gesamtlage. */
   const tabs = useMemo(
@@ -295,6 +171,22 @@ export default function UeberwachungPage() {
     : istEinheitName(meineEinheit)
       ? meineEinheit
       : undefined;
+
+  // Dieselben Dialoge und Schreibwege wie im Widget des Einsatz-Dashboards.
+  const {
+    openDialog,
+    dialogs,
+    cardHandlers,
+    einheiten,
+    vorgabe,
+    truppActions: { actorNow },
+  } = useTruppDialogs({
+    firecallId,
+    trupps: trupps.protokoll,
+    jetzt,
+    meineEinheit,
+    zielEinheit,
+  });
 
   // Gemerkt und nicht bei jedem Render neu: Die Liste hängt am Effekt der
   // Warnhinweise, und ein neues Array je Render ließe ihn jedes Mal laufen.
@@ -337,16 +229,10 @@ export default function UeberwachungPage() {
    * Ohne eigene Einheit bleibt es bei allen Trupps im Einsatz: Wer die
    * Gesamtlage offen hat, soll nicht weniger sehen als vorher.
    */
-  const zuUeberwachen = useMemo(() => {
-    if (!istEinheitName(meineEinheit)) return trupps.imEinsatz;
-    return trupps.imEinsatz.filter(
-      (t) =>
-        truppPasstZuEinheit(t, meineEinheit) ||
-        (!!uid && !!t.ueberwachungUids?.includes(uid)),
-    );
-  }, [meineEinheit, trupps.imEinsatz, uid]);
-
-  const schreibeTagebuch = useTruppTagebuch();
+  const zuUeberwachen = useMemo(
+    () => truppsToWatch(trupps.imEinsatz, meineEinheit, uid),
+    [meineEinheit, trupps.imEinsatz, uid],
+  );
 
   /**
    * Trupps, die dieses Gerät schon einmal eingetragen hat — je Sitzung.
@@ -384,7 +270,6 @@ export default function UeberwachungPage() {
     activeTruppIds,
   );
 
-  const [dialog, setDialog] = useState<Dialog>();
   // Nur die einmalige Bestätigung nach dem Einschalten — kein Dauerzustand.
   const [pushBestaetigung, setPushBestaetigung] = useState(false);
 
@@ -436,17 +321,6 @@ export default function UeberwachungPage() {
   const braucheHinweis =
     pushErlaubnis !== 'granted' && pushErlaubnis !== 'unbekannt';
 
-  // Erst nach dem Einsatzauftrag den Push-Token holen: Der Browser fragt dabei
-  // nach der Erlaubnis, und die Frage soll zu einer Handlung gehören, die sie
-  // erklärt.
-  const onEntsendet = useCallback(() => {
-    void registerMessaging().catch((err) => {
-      console.warn('Push-Registrierung fehlgeschlagen', err);
-    });
-  }, [registerMessaging]);
-  const truppActions = useTruppActions(firecallId, { onEntsendet });
-  const { actorNow, planeWarnung } = truppActions;
-
   /**
    * Wer „meine Einheit" gesetzt hat, ist für deren Trupps zuständig — ohne
    * dass jemand „übernehmen" drückt.
@@ -479,136 +353,6 @@ export default function UeberwachungPage() {
   }, [actorNow, canWrite, firecallId, meineEinheit, trupps.aktuell, uid]);
 
 
-  const createTeam = useCallback(
-    (input: TruppInput) => truppActions.anlegen(withTruppName(input, trupps.protokoll)),
-    [truppActions, trupps.protokoll],
-  );
-
-  const handleCreate = useCallback(
-    async (input: TruppInput) => {
-      await createTeam(input);
-      // Whoever creates a team here monitors it from now on and needs the
-      // warnings; without a takeover nothing else would register the push token.
-      void registerMessaging().catch((err) => {
-        console.warn('Push-Registrierung fehlgeschlagen', err);
-      });
-    },
-    [createTeam, registerMessaging],
-  );
-
-  /**
-   * Goes on with the team as it was written, not with the one from the
-   * listener. The clock starts only when the start dialog is confirmed; if it
-   * is cancelled, the team stays ready. The push token follows with the start.
-   */
-  const handleCreateAndStart = useCallback(
-    async (input: TruppInput) => {
-      const trupp = await createTeam(input);
-      setDialog(
-        trupp && {
-          art: 'einsatzauftrag',
-          // A unit cleared in the first dialog must not be preselected again.
-          trupp: { ...trupp, entsendetAn: trupp.entsendetAn ?? '' },
-          justCreated: true,
-        },
-      );
-    },
-    [createTeam],
-  );
-
-  const handleUebernahme = useCallback(
-    async (trupp: AtemschutzTrupp, input: UeberwachungEingabe) => {
-      if (!trupp.id) return;
-      const stamp = actorNow();
-      await updateUeberwachung(
-        firecallId,
-        trupp.id,
-        uebernahmePatch({
-          trupp,
-          jetzt: stamp.now,
-          uid: stamp.userId,
-          ueberwachtVon: input.ueberwachtVon,
-          einsatzziel: input.einsatzziel,
-          auftrag: input.auftrag,
-          entsendetAn: input.entsendetAn,
-          feuerwehr: input.feuerwehr,
-          truppName: input.truppName,
-          mitglieder: input.mitglieder,
-          umbenennungen: input.umbenennungen,
-          paTyp: input.paTyp,
-          satz: input.satz,
-        }),
-        stamp,
-      );
-      // Erst hier den Push-Token holen und nicht beim Laden der Seite: Der
-      // Browser fragt dabei nach der Erlaubnis für Benachrichtigungen, und
-      // diese Frage soll zu einer Handlung gehören, die sie erklärt.
-      void registerMessaging().catch((err) => {
-        console.warn('Push-Registrierung fehlgeschlagen', err);
-      });
-      // Ein anderer Gerätesatz heißt eine andere rechnerische Einsatzdauer und
-      // damit andere Fristen.
-      await planeWarnung(trupp.id);
-    },
-    [actorNow, firecallId, planeWarnung, registerMessaging],
-  );
-
-
-  /*
-   * Korrekturen am Druckverlauf. Kein Tagebucheintrag — was dort steht, ist
-   * geschrieben und wird nicht nachgezogen. Aber neu planen: Ein berichtigter
-   * Druck oder eine berichtigte Zeit verschiebt Prognose und Fristen genauso
-   * wie eine neue Meldung.
-   */
-  const handleEditAbfrage = useCallback(
-    async (trupp: AtemschutzTrupp, previous: Druckabfrage, input: DruckabfrageInput) => {
-      if (!trupp.id) return;
-      const stamp = actorNow();
-      const next = editDruckabfrage(previous, input, {
-        uid: stamp.userId,
-        jetzt: stamp.now,
-      });
-      await replaceDruckabfrage(firecallId, trupp.id, previous, next, stamp);
-      await planeWarnung(trupp.id);
-    },
-    [actorNow, firecallId, planeWarnung],
-  );
-
-  const handleDeleteAbfrage = useCallback(
-    async (trupp: AtemschutzTrupp, abfrage: Druckabfrage) => {
-      if (!trupp.id) return;
-      await deleteDruckabfrage(firecallId, trupp.id, abfrage, actorNow());
-      await planeWarnung(trupp.id);
-    },
-    [actorNow, firecallId, planeWarnung],
-  );
-
-  const handleEditEvent = useCallback(
-    async (trupp: AtemschutzTrupp, event: TruppEvent, input: TruppEventInput) => {
-      if (!trupp.id) return;
-      await updateTruppEvent(firecallId, trupp.id, event, input, actorNow());
-      await planeWarnung(trupp.id);
-    },
-    [actorNow, firecallId, planeWarnung],
-  );
-
-  const handleGeraete = useCallback(
-    async (trupp: AtemschutzTrupp, truppGeraete: TruppGeraet[]) => {
-      if (!trupp.id) return;
-      await updateUeberwachung(
-        firecallId,
-        trupp.id,
-        // Bereinigt, weil Firestore `undefined` auch innerhalb der Objekte
-        // eines Arrays ablehnt — ein geleertes Namensfeld im Dialog ließe sonst
-        // den ganzen Schreibvorgang scheitern.
-        { truppGeraete: sanitizeTruppGeraete(truppGeraete) },
-        actorNow(),
-      );
-    },
-    [actorNow, firecallId],
-  );
-
-
   const karte = (trupp: AtemschutzTrupp) => (
     <UeberwachungCard
       key={trupp.id}
@@ -617,27 +361,7 @@ export default function UeberwachungPage() {
       vorgabe={vorgabe}
       canWrite={canWrite}
       istAktuell={aktuellIds.has(trupp.id)}
-      onUebernehmen={() => setDialog({ art: 'ueberwachung', trupp })}
-      onBearbeiten={() => setDialog({ art: 'ueberwachung', trupp })}
-      onDruckabfrage={() => setDialog({ art: 'druckabfrage', trupp })}
-      onGeraete={() => setDialog({ art: 'geraete', trupp })}
-      onEinsatzauftrag={() => setDialog({ art: 'einsatzauftrag', trupp })}
-      onRueckkehr={() => setDialog({ art: 'rueckkehr', trupp })}
-      onDismiss={() => setDialog({ art: 'dismiss', trupp })}
-      onEreignis={(ereignis) => setDialog({ art: 'druckabfrage', trupp, ereignis })}
-      onBereitZumAbmarsch={() =>
-        void truppActions.bereitZumAbmarsch(trupp).catch(ignoreTransition)
-      }
-      onAnSammelplatz={() =>
-        void truppActions.anSammelplatz(trupp).catch(ignoreTransition)
-      }
-      onEditAbfrage={(abfrage) =>
-        setDialog({ art: 'abfrageBearbeiten', trupp, abfrage })
-      }
-      onEditEvent={(event) =>
-        setDialog({ art: 'ereignisBearbeiten', trupp, event })
-      }
-      pendingSync={!!trupp.id && pendingTruppIds.has(trupp.id)}
+      {...cardHandlers(trupp)}
     />
   );
 
@@ -784,7 +508,7 @@ export default function UeberwachungPage() {
           <Button
             variant="contained"
             startIcon={<AddIcon />}
-            onClick={() => setDialog({ art: 'trupp' })}
+            onClick={() => openDialog({ art: 'trupp' })}
           >
             {t('ueberwachung.actions.truppErfassen')}
           </Button>
@@ -862,155 +586,13 @@ export default function UeberwachungPage() {
           color="primary"
           sx={{ position: 'fixed', bottom: 24, right: 24 }}
           aria-label={t('ueberwachung.actions.truppErfassen')}
-          onClick={() => setDialog({ art: 'trupp' })}
+          onClick={() => openDialog({ art: 'trupp' })}
         >
           <AddIcon />
         </Fab>
       )}
 
-      {dialog?.art === 'trupp' && (
-        <TruppDialog
-          open
-          feuerwehren={feuerwehren}
-          defaultName={nextTruppName(trupps.protokoll)}
-          defaultFeuerwehr={defaultFeuerwehr}
-          personSuggestions={suggestions}
-          // Anders als am Sammelplatz: Wer den Trupp bei seiner eigenen Einheit
-          // erfasst, weiß in derselben Sekunde, zu welcher er gehört.
-          einheitVorschlaege={einheiten}
-          einheitVorgabe={zielEinheit}
-          onClose={() => setDialog(undefined)}
-          onSave={handleCreate}
-          onSaveAndStart={handleCreateAndStart}
-        />
-      )}
-
-      {dialog?.art === 'ueberwachung' && (
-        <UeberwachungDialog
-          key={dialog.trupp.id}
-          open
-          trupp={dialog.trupp}
-          vorgabe={vorgabe}
-          personSuggestions={dedupePersonNames([
-            ...dialog.trupp.mitglieder,
-            displayName ?? email ?? '',
-            ...suggestions,
-          ])}
-          feuerwehren={feuerwehren}
-          einheitVorschlaege={einheiten}
-          istUebernahme={!dialog.trupp.ueberwachungSeit}
-          onClose={() => setDialog(undefined)}
-          onSave={(input) => handleUebernahme(dialog.trupp, input)}
-        />
-      )}
-
-      {dialog?.art === 'druckabfrage' && (
-        <DruckabfrageDialog
-          key={dialog.trupp.id}
-          open
-          trupp={dialog.trupp}
-          ereignis={dialog.ereignis}
-          vermuteterDruck={berechneStand(dialog.trupp, jetzt, { vorgabe })?.vermuteterDruck}
-          zielMeldungFehlt={
-            !sortierteAbfragen(dialog.trupp).some((a) => a.amZiel)
-          }
-          rueckzugGemeldet={sortierteAbfragen(dialog.trupp).some(
-            (a) => a.rueckzug,
-          )}
-          onClose={() => setDialog(undefined)}
-          onSave={(input) =>
-            truppActions
-              .druckabfrage(dialog.trupp, input)
-              .catch(ignoreTransition)
-          }
-        />
-      )}
-
-      {dialog?.art === 'geraete' && (
-        <TruppGeraeteDialog
-          key={dialog.trupp.id}
-          open
-          trupp={dialog.trupp}
-          geraete={activeGeraete}
-          onClose={() => setDialog(undefined)}
-          onSave={(geraete) => handleGeraete(dialog.trupp, geraete)}
-        />
-      )}
-
-      {dialog?.art === 'einsatzauftrag' && (
-        <EinsatzauftragDialog
-          key={`${dialog.trupp.id}-auftrag`}
-          open
-          trupp={dialog.trupp}
-          einheitVorschlaege={einheiten}
-          personSuggestions={dedupePersonNames([
-            ...dialog.trupp.mitglieder,
-            displayName ?? email ?? '',
-            ...suggestions,
-          ])}
-          einheitVorgabe={zielEinheit}
-          focusPressure={dialog.justCreated}
-          onClose={() => setDialog(undefined)}
-          onSave={(eingabe) =>
-            truppActions.einsatzauftrag(dialog.trupp, eingabe).catch(ignoreTransition)
-          }
-        />
-      )}
-
-      {dialog?.art === 'dismiss' && (
-        <ConfirmDialog
-          title={t('ueberwachung.actions.dismiss')}
-          text={t('ueberwachung.dismissConfirm', { trupp: truppLabel(dialog.trupp) })}
-          yes={tCommon('yes')}
-          no={tCommon('no')}
-          onConfirm={(confirmed) => {
-            if (confirmed) void truppActions.dismiss(dialog.trupp).catch(ignoreTransition);
-            setDialog(undefined);
-          }}
-        />
-      )}
-
-      {dialog?.art === 'rueckkehr' && (
-        <TruppZeitDialog
-          key={`${dialog.trupp.id}-rueckkehr`}
-          open
-          onClose={() => setDialog(undefined)}
-          onConfirm={(patch) =>
-            truppActions.rueckkehr(dialog.trupp, patch).catch(ignoreTransition)
-          }
-        />
-      )}
-
-      {dialog?.art === 'abfrageBearbeiten' && (
-        <DruckabfrageDialog
-          key={`${dialog.trupp.id}-${dialog.abfrage.zeitpunkt}-bearbeiten`}
-          open
-          trupp={dialog.trupp}
-          abfrage={dialog.abfrage}
-          zielMeldungFehlt={
-            !sortierteAbfragen(dialog.trupp).some((a) => a.amZiel)
-          }
-          rueckzugGemeldet={sortierteAbfragen(dialog.trupp).some(
-            (a) => a.rueckzug,
-          )}
-          onClose={() => setDialog(undefined)}
-          onSave={(input) =>
-            handleEditAbfrage(dialog.trupp, dialog.abfrage, input)
-          }
-          onDelete={() => handleDeleteAbfrage(dialog.trupp, dialog.abfrage)}
-        />
-      )}
-
-      {dialog?.art === 'ereignisBearbeiten' && (
-        <TruppEventDialog
-          key={`${dialog.trupp.id}-${dialog.event}-bearbeiten`}
-          open
-          trupp={dialog.trupp}
-          event={dialog.event}
-          onClose={() => setDialog(undefined)}
-          onSave={(input) => handleEditEvent(dialog.trupp, dialog.event, input)}
-        />
-      )}
+      {dialogs}
     </Container>
   );
 }

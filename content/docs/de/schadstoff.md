@@ -63,7 +63,7 @@ Eine detaillierte Anleitung zur Peak-Erkennung, Nuklid-Identifikation und Bedien
 1. Am Messgerät Bluetooth einschalten
 2. Im Menü "Gasmessung" öffnen und **Verbinden** drücken
 3. Beim ersten Mal den Zahlencode auf beiden Geräten vergleichen und bestätigen
-4. Zum Aufzeichnen auf der Karte den Aufnahme-Knopf drücken und "Gasmessung (Dräger X-am)" wählen. Mit "Strahlen- und Gasmessung (Radiacode und X-am)" zeichnen beide Geräte gleichzeitig auf, jedes in seine eigene Ebene
+4. Zum Aufzeichnen auf der Karte den Aufnahme-Knopf drücken (auch im Widget "Gasmessung" unter **Details** des Einsatzes) und "Gasmessung (Dräger X-am)" wählen. Mit "Strahlen- und Gasmessung (Radiacode und X-am)" zeichnen beide Geräte gleichzeitig auf, jedes in seine eigene Ebene
 5. Mit **Ins Einsatztagebuch** die aktuellen Messwerte samt Standort in einen neuen Tagebucheintrag übernehmen, prüfen und speichern. Fehlt der Standort, etwa im Gebäude, trägst du den Messort selbst ein. Der Knopf ist gesperrt, solange kein aktueller Messwert vorliegt. Auf der Seite "Strahlenmessung" (Radiacode) gibt es ihn ebenso
 
 In der App läuft die Aufzeichnung bei gesperrtem Bildschirm weiter. Am Computer brauchst du Chrome oder Edge, und die Seite muss offen bleiben. Im Browser auf iPhone und iPad geht es nicht.

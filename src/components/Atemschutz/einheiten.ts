@@ -207,3 +207,21 @@ export function truppPasstZuEinheit(
   const key = zuordnungKey(trupp);
   return key.toLowerCase() === einheit.trim().toLowerCase();
 }
+
+/**
+ * Die Trupps, für die eine **offene Seite** dieses Geräts selbst warnt: die der
+ * eigenen Einheit und die, an denen das Konto schon gearbeitet hat. Ohne eigene
+ * Einheit alle — wer die Gesamtlage offen hat, soll nicht weniger hören.
+ */
+export function truppsToWatch(
+  imEinsatz: AtemschutzTrupp[],
+  meineEinheit: string,
+  uid?: string,
+): AtemschutzTrupp[] {
+  if (!istEinheitName(meineEinheit)) return imEinsatz;
+  return imEinsatz.filter(
+    (t) =>
+      truppPasstZuEinheit(t, meineEinheit) ||
+      (!!uid && !!t.ueberwachungUids?.includes(uid)),
+  );
+}

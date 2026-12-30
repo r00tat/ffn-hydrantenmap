@@ -9,8 +9,7 @@ import { Firecall, firecallAlarmIds } from '../components/firebase/firestore';
 
 /**
  * Die BlaulichtSMS-Alarme eines Einsatzes. `undefined` solange geladen wird
- * oder der Einsatz keinen Alarm hat — wie in der Einsatzübersicht
- * (`EinsatzDetails`), aus der die Logik stammt.
+ * oder der Einsatz keinen Alarm hat.
  *
  * Mit `refreshMs` werden die Alarme in diesem Abstand neu geladen, damit
  * spätere Zusagen erscheinen (Einteilung am Tablet). Als Funktion bestimmt sie

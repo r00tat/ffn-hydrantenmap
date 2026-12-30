@@ -268,7 +268,7 @@ describe('CrewAssignmentBoard', () => {
 
   it('calls syncFromAlarms on mount with the alarm list', () => {
     render(<CrewAssignmentBoard alarms={[mockAlarm]} />);
-    expect(mockSyncFromAlarms).toHaveBeenCalledWith([mockAlarm]);
+    expect(mockSyncFromAlarms).toHaveBeenCalledWith([mockAlarm], undefined);
   });
 
   it('renders confirmed person names in table', () => {

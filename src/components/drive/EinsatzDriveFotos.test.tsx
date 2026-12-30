@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '../../test-utils/intlRender';
 
@@ -31,14 +31,15 @@ beforeEach(() => {
 });
 
 describe('EinsatzDriveFotos', () => {
-  it('stays invisible for non-admins when no drive is configured', async () => {
+  it('tells non-admins that no drive is configured, without the link', async () => {
     getFirecallDriveState.mockResolvedValue({
       configured: false,
       folderName: '2026-08-16_Test',
       files: [],
     });
-    const { container } = renderWithIntl(<EinsatzDriveFotos firecallId="fc1" />);
-    await waitFor(() => expect(container.textContent).toBe(''));
+    renderWithIntl(<EinsatzDriveFotos firecallId="fc1" />);
+    expect(await screen.findByText(/kein Google Drive hinterlegt/)).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('points admins at the configuration', async () => {
@@ -97,5 +98,25 @@ describe('EinsatzDriveFotos', () => {
     renderWithIntl(<EinsatzDriveFotos firecallId="fc1" />);
     await screen.findByText(/2026-08-16_Test/);
     expect(screen.queryByRole('button', { name: 'upload' })).toBeNull();
+  });
+
+  it('shows only the latest files in the medium size and the number in the small one', async () => {
+    getFirecallDriveState.mockResolvedValue({
+      configured: true,
+      folderName: '2026-08-16_Test',
+      files: Array.from({ length: 8 }, (_, i) => ({
+        id: `f${i}`,
+        name: `IMG_${i}.jpg`,
+        mimeType: 'image/jpeg',
+        createdTime: `2026-08-16T10:0${i}:00Z`,
+      })),
+    });
+    const { unmount } = renderWithIntl(<EinsatzDriveFotos firecallId="fc1" size="M" />);
+    expect(await screen.findByAltText('IMG_7.jpg')).toBeInTheDocument();
+    expect(screen.queryByAltText('IMG_1.jpg')).toBeNull();
+    unmount();
+    renderWithIntl(<EinsatzDriveFotos firecallId="fc1" size="S" />);
+    expect(await screen.findByText('8')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
   });
 });

@@ -144,7 +144,8 @@ Alarm alle 10 Sekunden**, danach alle 30 (`alarmRefreshMs`, gemessen ab
   den Namen aus dem aktuellen BlaulichtSMS-Stand der Gruppe dazu — dieselbe
   Quelle, aus der die Einteilung sie nur anzeigt (`recipientQualifications.ts`).
   Der Monitor fragt BlaulichtSMS nicht selbst und sähe sonst keine.
-- **Besatzung in den Einsatzdetails:** lädt einmal beim Öffnen.
+- **Einsatz-Dashboard:** derselbe Takt, aber nur bis drei Stunden nach der Alarmierung
+  (siehe [einsatz-dashboard.md](einsatz-dashboard.md)).
 
 Viele offene Monitore und Tablets dürfen die Abfragen bei BlaulichtSMS nicht
 vervielfachen. Zwei Sperren halten sie zusammen:

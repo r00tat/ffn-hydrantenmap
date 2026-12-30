@@ -66,6 +66,31 @@ Bestehende Einsätze kannst du jederzeit bearbeiten, um Details zu ergänzen ode
 3. Ändere die gewünschten Felder (Name, Adresse, Zeiten, Beschreibung etc.)
 4. Klicke auf "Speichern", um die Änderungen zu übernehmen
 
+### Einsatz-Dashboard
+
+Unter **Details** siehst du den Einsatz als Dashboard aus Widgets: Einsatzzeiten, Alarm und Zusagen, Einsatzmittel, Besatzung, Atemschutz, Tagebuch, Wetter und mehr.
+
+- Ein Klick auf den **Titel** öffnet die Seite dazu
+- Der **Pfeil** klappt das Widget auf und zeigt alles an Ort und Stelle
+- Vieles erledigst du direkt im Widget, zum Beispiel **Eintreffen jetzt**, den Status eines Einsatzorts, einen neuen Tagebucheintrag oder in der Atemschutzüberwachung **Druckabfrage / Status**, **Rückmarsch** und **Einsatz beenden**
+- **Gasmessung (X-am)** und **Strahlenmessung (Radiacode)** verbinden das Messgerät und starten die Aufzeichnung auf der Karte. Live-Werte sieht nur, wer das Gerät verbunden hat, alle anderen sehen die zuletzt aufgezeichneten Messpunkte mit Uhrzeit
+- **KI-Assistent**: antippen und sprechen, in Größe M auch tippen
+- **Pegelstände**, **Löschwasser** und **Verkehrsmeldungen** zeigen, was rund um den Einsatzort liegt. Der Einsatz braucht dafür eine Position
+- **Gefahrgut-Suche**: UN-Nummer oder Stoffname eintippen, die Treffer erscheinen darunter
+- **Kennzeichen und Rettungskarte**: Rettungskarten suchen und, mit der passenden Berechtigung, Kennzeichen abfragen. Jede Abfrage wird ins Einsatztagebuch eingetragen
+- **Live-Standorte**: sehen, wer den Standort teilt, und den eigenen teilen
+- **Bericht und Sybos**: den Einsatzbericht als PDF herunterladen und zum Sybos-Übertrag wechseln
+- Unter **Weitere Bereiche** findest du alles, was nicht auf deinem Dashboard liegt
+
+So passt du das Dashboard an:
+
+1. Klicke oben auf **Anpassen**
+2. Wähle bei Bedarf eine **Vorlage**: Standard, Einsatzleitung, Atemschutz oder Nachbearbeitung
+3. Verschiebe Widgets am Griff oder mit den Pfeilen, wähle die Größe (S, M, L), entferne sie oder füge unten weitere hinzu
+4. Klicke auf **Fertig**
+
+Die Anordnung gilt für alle Einsätze und alle Geräte, auf denen du angemeldet bist. Ein Klick auf eine Vorlage setzt sie zurück.
+
 ### Einsatz teilen
 
 Du kannst einen Einsatz per Link mit anderen Personen teilen. Der Link ermöglicht den Zugriff ohne Login.

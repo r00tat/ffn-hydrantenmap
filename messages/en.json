@@ -1172,11 +1172,9 @@
   },
   "einsatzDetails": {
     "notFound": "Operation not found",
-    "openMap": "Open map",
     "openMapButton": "Map",
     "createShareLink": "Create anonymous-access link",
     "jumpToKostenersatz": "Jump to cost recovery",
-    "blaulichtSmsTitle": "Alarm SMS",
     "blaulichtSmsLoadError": "Alarm SMS could not be loaded (alarm id: {id}). The Alarm SMS credentials may not be configured or the alarm may no longer be available.",
     "attachments": "Attachments",
     "attachmentsExplanation": "Stored with this operation, visible only inside the app.",
@@ -1187,17 +1185,224 @@
       "alarmierung": "Alerted at",
       "eintreffen": "Arrived at",
       "abruecken": "Departed at",
-      "description": "Description",
-      "einsatzmittel": "Resources"
+      "description": "Description"
+    }
+  },
+  "firecallDashboard": {
+    "customize": "Customize",
+    "moreSections": "More sections",
+    "expand": "Expand {widget}",
+    "collapse": "Collapse {widget}",
+    "more": "+ {count} more",
+    "noDescription": "No description",
+    "noEntries": "No entries yet",
+    "entries": "{count, plural, one {# entry} other {# entries}}",
+    "noPosition": "The operation has no position.",
+    "widgetError": "This widget could not be displayed.",
+    "retry": "Try again",
+    "deleteTitle": "Delete operation {name}",
+    "deleteText": "Really delete operation {name}?",
+    "sizes": {
+      "S": "Small",
+      "M": "Medium",
+      "L": "Large"
     },
-    "sections": {
+    "edit": {
+      "hint": "Customize the dashboard: the arrangement applies to all operations and all your devices.",
+      "done": "Done",
+      "cancel": "Cancel",
+      "templates": "Template",
+      "add": "Add widget",
+      "drag": "Drag {widget}",
+      "remove": "Remove {widget}",
+      "back": "Move {widget} forward",
+      "forward": "Move {widget} back",
+      "size": "Size of {widget}"
+    },
+    "templates": {
+      "standard": "Standard",
+      "command": "Incident command",
+      "scba": "Breathing apparatus",
+      "followUp": "Follow-up"
+    },
+    "widgets": {
+      "times": "Times",
       "overview": "Overview",
+      "alarm": "Alarm and responses",
+      "strength": "Resources and strength",
+      "crew": "Crew",
+      "scba": "Breathing apparatus monitoring",
+      "scbaStaging": "Breathing apparatus staging area",
+      "weather": "Weather",
+      "diary": "Operational diary",
+      "businessLog": "Business log",
+      "locations": "Incident locations",
       "files": "Attachments and photos",
-      "einsatzorte": "Operation sites",
-      "besatzung": "Crew",
-      "tagebuch": "Operation log",
+      "equipment": "Equipment and material",
+      "tripLog": "Trip log",
       "kostenersatz": "Cost recovery",
-      "offline": "Offline map"
+      "map": "Situation map",
+      "quickLinks": "Pages of the operation",
+      "offline": "Offline map",
+      "driveFiles": "Photos in Google Drive",
+      "gasMeasurement": "Gas measurement (X-am)",
+      "radiationMeasurement": "Radiation measurement (Radiacode)",
+      "riskObjects": "Risk objects",
+      "aiAssistant": "AI assistant",
+      "waterLevels": "Water levels",
+      "waterSupply": "Firefighting water",
+      "traffic": "Traffic reports",
+      "hazmatSearch": "Hazmat search",
+      "vehicleLookup": "License plate and rescue sheet",
+      "liveLocations": "Live locations",
+      "report": "Report and Sybos"
+    },
+    "times": {
+      "hours": "{duration} h",
+      "since": "since {time}",
+      "duration": "Duration",
+      "eintreffenNow": "Arrived now",
+      "abrueckenNow": "Departed now",
+      "eintreffenSaved": "Arrival saved",
+      "abrueckenSaved": "Departure saved",
+      "undo": "Undo"
+    },
+    "alarm": {
+      "unavailable": "Alarm SMS not available",
+      "confirmed": "confirmed · {declined} declined"
+    },
+    "weather": {
+      "none": "No current weather data",
+      "kmh": "{value} km/h",
+      "windFrom": "from {direction} · {temperature} °C",
+      "gusts": "Gusts",
+      "humidity": "Humidity",
+      "station": "Station"
+    },
+    "strength": {
+      "empty": "No resources yet",
+      "add": "Add resource",
+      "summary": "{units, plural, one {# unit} other {# units}} · {scba} BA wearers",
+      "men": "{count} persons",
+      "status": {
+        "alerted": "alerted {time}",
+        "arrived": "arrived {time}",
+        "departed": "departed {time}"
+      },
+      "eintreffenNow": "Arrived",
+      "abrueckenNow": "Departed",
+      "more": "+ {count} more"
+    },
+    "crew": {
+      "unassigned": "{count} unassigned",
+      "empty": "Nobody assigned yet",
+      "assign": "Assign vehicles"
+    },
+    "scbaStaging": {
+      "ready": "teams ready · {returned} returned",
+      "leader": "Leader: {name}",
+      "empty": "No teams at the staging area",
+      "returnedAt": "returned at {time}",
+      "readySince": "ready since {time}"
+    },
+    "diary": {
+      "add": "Add diary entry"
+    },
+    "businessLog": {
+      "add": "Add business log entry"
+    },
+    "locations": {
+      "add": "Add incident location",
+      "open": "open · {total} in total",
+      "more": "+ {count} more"
+    },
+    "equipment": {
+      "add": "Record equipment or material",
+      "used": "in use · {consumed} consumed",
+      "more": "+ {count} more"
+    },
+    "tripLog": {
+      "record": "Record trips",
+      "trips": "recorded trips"
+    },
+    "kostenersatz": {
+      "add": "New calculation",
+      "calculations": "{count, plural, one {# calculation} other {# calculations}}",
+      "noRecipient": "No recipient"
+    },
+    "measurement": {
+      "start": "Start recording on the map",
+      "stop": "Stop the running recording",
+      "waitingForPosition": "Determining position …",
+      "recording": "Recording",
+      "paused": "Paused",
+      "lastRecorded": "Last recorded",
+      "noneRecorded": "No measuring points recorded yet"
+    },
+    "riskObjects": {
+      "none": "No matching objects found",
+      "more": "+ {count} more"
+    },
+    "aiAssistant": {
+      "hint": "Tap and speak: ask, record, draw"
+    },
+    "nearby": {
+      "loading": "Loading …",
+      "metres": "{value} m",
+      "kilometres": "{value} km"
+    },
+    "waterLevels": {
+      "none": "No gauge within {radius} km",
+      "failed": "Water levels could not be loaded.",
+      "asOf": "as of {time}",
+      "discharge": "{value} m³/s",
+      "source": "Sources: Wasserportal Burgenland, Land Niederösterreich, Land Steiermark"
+    },
+    "waterSupply": {
+      "none": "No water source within {radius} km",
+      "failed": "Water sources could not be loaded.",
+      "kinds": {
+        "hydrant": "Hydrant",
+        "saugstelle": "Suction point",
+        "loeschteich": "Fire pond"
+      },
+      "dimension": "DN {value}",
+      "pressure": "{value} bar static",
+      "flow": "{value} l/min",
+      "volume": "{value} m³",
+      "beeline": "Distances as the crow flies"
+    },
+    "traffic": {
+      "none": "No reports within {radius} km",
+      "summary": "{count, plural, one {report} other {reports}} within {radius} km",
+      "closures": "{count, plural, one {# closure} other {# closures}}",
+      "distance": "{distance} from the incident"
+    },
+    "hazmatSearch": {
+      "label": "UN number or substance",
+      "none": "No substance found",
+      "resistance": "Protective suit: class {value}",
+      "resistanceTime": "Resistance {value}",
+      "damage": "Damage {value}",
+      "ericards": "Open {name} in the ERICards"
+    },
+    "vehicleLookup": {
+      "licensePlate": "License plate",
+      "rescueSheet": "Rescue sheet",
+      "openPage": "Open page"
+    },
+    "liveLocations": {
+      "others": "{count, plural, one {device shares} other {devices share}} the location",
+      "none": "Nobody else is sharing a location",
+      "share": "Share location",
+      "stop": "Stop sharing",
+      "waiting": "Getting position …",
+      "sharing": "Your location is shared"
+    },
+    "report": {
+      "sybos": "Sybos transfer",
+      "print": "Print view",
+      "hint": "The PDF contains the operation data, map, resources, diary and business log."
     }
   },
   "crew": {
@@ -1289,7 +1494,6 @@
     }
   },
   "einsatzDrive": {
-    "title": "Photos in Google Drive",
     "explanation": "Stored at full size in the brigade's Drive, in folder \"{folder}\".",
     "uploadButton": "Upload to Drive",
     "uploading": "Uploading …",
@@ -1298,7 +1502,8 @@
     "noFiles": "No files in Drive yet.",
     "loadFailed": "Could not load the Drive folder: {message}",
     "notConfigured": "No Google Drive is configured for this group.",
-    "notConfiguredLink": "Set it up in the administration"
+    "notConfiguredLink": "Set it up in the administration",
+    "offline": "Only available with an internet connection"
   },
   "adminDrive": {
     "title": "Google Drive",
@@ -2290,7 +2495,8 @@
     "resistanceClass": "Resistance class: {value}",
     "resistanceTime": "Resistance time: {value}",
     "damage": "Damage: {value}",
-    "ericards": "Ericards"
+    "ericards": "Ericards",
+    "failed": "The search failed. Please try again."
   },
   "schadstoff": {
     "title": "Radiation protection calculations",

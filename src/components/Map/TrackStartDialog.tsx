@@ -50,6 +50,8 @@ export interface TrackStartConfig {
 
 export interface TrackStartDialogProps {
   open: boolean;
+  /** Preselected, e.g. the device of the widget the dialog is opened from. */
+  initialMode?: TrackMode;
   onClose: () => void;
   onStart: (config: TrackStartConfig) => void;
   existingRadiacodeLayers?: FirecallLayer[];
@@ -170,6 +172,7 @@ type RateKind = SampleRate | 'custom';
 
 export default function TrackStartDialog({
   open,
+  initialMode = 'gps',
   onClose,
   onStart,
   existingRadiacodeLayers = [],
@@ -179,7 +182,7 @@ export default function TrackStartDialog({
   gas = NO_GAS,
 }: TrackStartDialogProps) {
   const t = useTranslations('gasmessung');
-  const [mode, setMode] = useState<TrackMode>('gps');
+  const [mode, setMode] = useState<TrackMode>(initialMode);
   const withRadiacode = mode === 'radiacode' || mode === 'both';
   const withGas = mode === 'gas' || mode === 'both';
 

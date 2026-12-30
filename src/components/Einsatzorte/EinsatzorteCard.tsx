@@ -21,6 +21,7 @@ import {
 import StatusChip from './StatusChip';
 import LocationMapPicker from './LocationMapPicker';
 import VehicleAutocomplete from './VehicleAutocomplete';
+import { locationStatusPatch } from './locationStatus';
 import { geocodeAddress, geocodeTargetForChange } from './geocode';
 
 interface EinsatzorteCardProps {
@@ -139,14 +140,7 @@ export default function EinsatzorteCard({
 
       // Auto-set time fields based on status changes
       if (field === 'status') {
-        const now = new Date();
-        const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-
-        if (value === 'in arbeit' && !local.startTime) {
-          updated.startTime = currentTime;
-        } else if ((value === 'erledigt' || value === 'kein einsatz') && !local.doneTime) {
-          updated.doneTime = currentTime;
-        }
+        Object.assign(updated, locationStatusPatch(local, value as LocationStatus));
       }
 
       setLocal(updated);
