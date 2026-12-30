@@ -132,7 +132,7 @@ Geräte können gleichzeitig verbunden sein, und ein Fehler im neuen Teil kann d
 Strahlenmessung nicht mitreißen. Beide können
 auch gleichzeitig aufzeichnen („Strahlen- und Gasmessung" im Dialog), jedes in seine
 eigene Ebene, weil Felder und Heatmap verschieden sind. Die Abtastrate gilt für beide,
-Pause und Stopp auf der Karte auch. „Beenden" in einer Benachrichtigung beendet nur die
+Pause und Stopp auf der Karte und im Einsatz-Dashboard auch. „Beenden" in einer Benachrichtigung beendet nur die
 Aufzeichnung dieses Service. Eine GPS-Spur läuft nur allein.
 
 - Reißt die Verbindung ab, verbindet der Service nach 1,5/5/15/30 s neu, bis

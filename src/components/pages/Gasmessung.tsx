@@ -31,8 +31,7 @@ import { degreesToCompass } from '../../common/compass';
 import { isWeatherCurrent } from '../../common/stationWeather';
 import { GasSample, useGasDetector } from '../providers/GasDetectorProvider';
 import { useGpsProvider } from '../providers/GpsProvider';
-import MeasurementDiaryButton from './MeasurementDiaryButton';
-import { buildGasDiaryEntry } from './measurementDiaryEntry';
+import GasDiaryButton from './GasDiaryButton';
 
 const STATUS_COLOR: Record<
   GasDetectorStatus,
@@ -123,10 +122,14 @@ function ChannelTile({
   );
 }
 
-export default function Gasmessung() {
+export default function Gasmessung({
+  embedded = false,
+}: {
+  /** Inside a widget that has its own title. */
+  embedded?: boolean;
+}) {
   const t = useTranslations('gasmessung');
   const tSimulation = useTranslations('simulation');
-  const tDiary = useTranslations('measurementDiary');
   const {
     support,
     status,
@@ -147,8 +150,8 @@ export default function Gasmessung() {
   const busy = status !== 'idle' && status !== 'error';
 
   return (
-    <Stack spacing={2} sx={{ p: 2 }}>
-      <Typography variant="h5">{t('title')}</Typography>
+    <Stack spacing={2} sx={{ p: embedded ? 0 : 2 }}>
+      {!embedded && <Typography variant="h5">{t('title')}</Typography>}
       <Alert severity="warning">{t('safetyNotice')}</Alert>
       {support === 'unsupported' && (
         <Alert severity="info">{t('unsupported')}</Alert>
@@ -189,17 +192,7 @@ export default function Gasmessung() {
             {tSimulation('start')}
           </Button>
         )}
-        <MeasurementDiaryButton
-          connected={status === 'connected'}
-          buildEntry={(at) =>
-            buildGasDiaryEntry(
-              reading,
-              device?.name || reading?.model || 'X-am',
-              at,
-              tDiary,
-            )
-          }
-        />
+        <GasDiaryButton />
         {current?.batteryPct !== undefined && (
           <Chip
             size="small"

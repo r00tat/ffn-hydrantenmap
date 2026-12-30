@@ -40,7 +40,7 @@ const STATUS_CHIP_COLOR: Record<
   error: 'error',
 };
 
-function useStatusLabel() {
+export function useRadiacodeStatusLabel() {
   const t = useTranslations('radiacode');
   return (
     status: RadiacodeStatus,
@@ -71,7 +71,7 @@ export default function RadiacodeConnectionControls() {
   const t = useTranslations('radiacode');
   const tSimulation = useTranslations('simulation');
   const { enabled: simulated } = useRadiacodeDemo();
-  const statusLabel = useStatusLabel();
+  const statusLabel = useRadiacodeStatusLabel();
   const {
     status,
     device,

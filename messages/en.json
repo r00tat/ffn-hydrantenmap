@@ -1243,7 +1243,12 @@
       "kostenersatz": "Cost recovery",
       "map": "Situation map",
       "quickLinks": "Pages of the operation",
-      "offline": "Offline map"
+      "offline": "Offline map",
+      "driveFiles": "Photos in Google Drive",
+      "gasMeasurement": "Gas measurement (X-am)",
+      "radiationMeasurement": "Radiation measurement (Radiacode)",
+      "riskObjects": "Risk objects",
+      "aiAssistant": "AI assistant"
     },
     "times": {
       "hours": "{duration} h",
@@ -1317,6 +1322,22 @@
       "add": "New calculation",
       "calculations": "{count, plural, one {# calculation} other {# calculations}}",
       "noRecipient": "No recipient"
+    },
+    "measurement": {
+      "start": "Start recording on the map",
+      "stop": "Stop the running recording",
+      "waitingForPosition": "Determining position …",
+      "recording": "Recording",
+      "paused": "Paused",
+      "lastRecorded": "Last recorded",
+      "noneRecorded": "No measuring points recorded yet"
+    },
+    "riskObjects": {
+      "none": "No matching objects found",
+      "more": "+ {count} more"
+    },
+    "aiAssistant": {
+      "hint": "Tap and speak: ask, record, draw"
     }
   },
   "crew": {
@@ -1408,7 +1429,6 @@
     }
   },
   "einsatzDrive": {
-    "title": "Photos in Google Drive",
     "explanation": "Stored at full size in the brigade's Drive, in folder \"{folder}\".",
     "uploadButton": "Upload to Drive",
     "uploading": "Uploading …",
@@ -1417,7 +1437,8 @@
     "noFiles": "No files in Drive yet.",
     "loadFailed": "Could not load the Drive folder: {message}",
     "notConfigured": "No Google Drive is configured for this group.",
-    "notConfiguredLink": "Set it up in the administration"
+    "notConfiguredLink": "Set it up in the administration",
+    "offline": "Only available with an internet connection"
   },
   "adminDrive": {
     "title": "Google Drive",

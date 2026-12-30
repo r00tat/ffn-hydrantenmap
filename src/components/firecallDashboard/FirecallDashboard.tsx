@@ -66,6 +66,9 @@ function Dashboard({ firecall }: { firecall: Firecall & { id: string } }) {
     setExpanded((prev) => ({ ...prev, [id]: value }));
 
   const ready = !!layout;
+  // Nobody may miss a plan because the widget is not on the own dashboard.
+  const showRiskObjects =
+    !!layout && !(isAvailable('riskObjects') && layout.widgets.some((w) => w.id === 'riskObjects'));
   useEffect(() => {
     if (ready && linked) scrollToWidget(linked);
   }, [linked, ready]);
@@ -93,7 +96,13 @@ function Dashboard({ firecall }: { firecall: Firecall & { id: string } }) {
     const placed = layout.widgets.filter(
       (w): w is PlacedWidget & { id: WidgetId } => isWidgetId(w.id) && isAvailable(w.id),
     );
-    const others = WIDGET_IDS.filter((id) => isAvailable(id) && !placed.some((w) => w.id === id));
+    const others = WIDGET_IDS.filter(
+      (id) =>
+        isAvailable(id) &&
+        !placed.some((w) => w.id === id) &&
+        // Its matches are above the widgets.
+        id !== 'riskObjects',
+    );
     return (
       <>
         <DashboardGrid>
@@ -150,7 +159,7 @@ function Dashboard({ firecall }: { firecall: Firecall & { id: string } }) {
           }
           onCustomize={editable && layout && !editing ? () => setEditing(true) : undefined}
         />
-        <RisikoobjektMatches firecall={firecall} />
+        {showRiskObjects && <RisikoobjektMatches firecall={firecall} />}
         {content()}
       </Box>
     </DashboardProvider>

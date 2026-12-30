@@ -377,8 +377,9 @@ noch den alten Stand — der Drive-Abgleich holt sie erst bei einer neuen md5.
 
 ## Risikoobjekte zum Einsatz
 
-Die Einsatzseite (Abschnitt „Details“) zeigt unter der Übersicht „Mögliche
-Risikoobjekte und gefährdete Objekte“, ein Klick öffnet die Pläne. Ohne Treffer bleibt der Block weg.
+Die Einsatzseite „Details“ zeigt über den Widgets „Mögliche Risikoobjekte und gefährdete
+Objekte“, ein Klick öffnet die Pläne. Ohne Treffer bleibt der Block weg. Wer das Widget
+„Risikoobjekte“ auf sein Dashboard legt, sieht die Treffer stattdessen dort.
 Das Matching liegt in
 [risikoobjektMatch.ts](../src/common/objektplan/risikoobjektMatch.ts), die
 Anzeige in

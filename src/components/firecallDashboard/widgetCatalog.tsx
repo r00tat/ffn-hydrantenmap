@@ -4,21 +4,27 @@ import type { ComponentType } from 'react';
 import type { WidgetId } from '../../common/firecallDashboard';
 import useAtemschutzEinsatzdaten from '../../hooks/useAtemschutzEinsatzdaten';
 import { useFirecallFeature } from '../../hooks/useFeature';
+import useFirecallWriteAccess from '../../hooks/useFirecallWriteAccess';
 import { useCan } from '../../hooks/usePermissions';
 import { firecallAlarmIds, type Firecall } from '../firebase/firestore';
 import type { WidgetProps } from './dashboardContext';
+import AiAssistantWidget from './widgets/AiAssistantWidget';
 import AlarmWidget from './widgets/AlarmWidget';
 import BusinessLogWidget from './widgets/BusinessLogWidget';
 import CrewWidget from './widgets/CrewWidget';
 import DiaryWidget from './widgets/DiaryWidget';
+import DriveFilesWidget from './widgets/DriveFilesWidget';
 import EquipmentWidget from './widgets/EquipmentWidget';
 import FilesWidget from './widgets/FilesWidget';
+import GasMeasurementWidget from './widgets/GasMeasurementWidget';
 import KostenersatzWidget from './widgets/KostenersatzWidget';
 import LocationsWidget from './widgets/LocationsWidget';
 import MapWidget from './widgets/MapWidget';
 import OfflineWidget from './widgets/OfflineWidget';
 import OverviewWidget from './widgets/OverviewWidget';
 import QuickLinksWidget from './widgets/QuickLinksWidget';
+import RadiationMeasurementWidget from './widgets/RadiationMeasurementWidget';
+import RiskObjectsWidget from './widgets/RiskObjectsWidget';
 import ScbaStagingWidget from './widgets/ScbaStagingWidget';
 import ScbaWidget from './widgets/ScbaWidget';
 import StrengthWidget from './widgets/StrengthWidget';
@@ -67,6 +73,23 @@ export const WIDGETS: Record<WidgetId, WidgetDefinition> = {
   map: { titleKey: 'map', Content: MapWidget, href: (firecallId) => `/einsatz/${firecallId}` },
   quickLinks: { titleKey: 'quickLinks', Content: QuickLinksWidget },
   offline: { titleKey: 'offline', Content: OfflineWidget },
+  driveFiles: { titleKey: 'driveFiles', Content: DriveFilesWidget },
+  gasMeasurement: {
+    titleKey: 'gasMeasurement',
+    Content: GasMeasurementWidget,
+    href: section('schadstoff/gasmessung'),
+  },
+  radiationMeasurement: {
+    titleKey: 'radiationMeasurement',
+    Content: RadiationMeasurementWidget,
+    href: section('schadstoff/dosimetrie'),
+  },
+  riskObjects: {
+    titleKey: 'riskObjects',
+    Content: RiskObjectsWidget,
+    href: () => '/risikoobjekte',
+  },
+  aiAssistant: { titleKey: 'aiAssistant', Content: AiAssistantWidget, href: () => '/ai' },
 };
 
 /**
@@ -81,6 +104,10 @@ export function useWidgetAvailability(
   const equipment = useFirecallFeature('geraete');
   const tripLog = useFirecallFeature('fahrtenbuch');
   const kostenersatz = useFirecallFeature('kostenersatz');
+  const hazmat = useFirecallFeature('schadstoff');
+  const riskObjects = useFirecallFeature('risikoobjekte');
+  const ai = useFirecallFeature('ki');
+  const canWrite = useFirecallWriteAccess();
   // The rules only let it be read with the permission in the firecall's group.
   const canKostenersatz = useCan(firecall.group, 'kostenersatz.use');
   // Module switched off with teams on the way: they have to be finished.
@@ -96,6 +123,13 @@ export function useWidgetAvailability(
     equipment: hasGroup && equipment,
     tripLog: hasGroup && tripLog,
     'kostenersatz-section': canKostenersatz && kostenersatz,
+    // The Drive folder belongs to the group.
+    driveFiles: hasGroup,
+    gasMeasurement: hazmat,
+    radiationMeasurement: hazmat,
+    riskObjects,
+    // It creates and changes elements.
+    aiAssistant: ai && canWrite,
   };
   return (id) => conditions[id] ?? true;
 }

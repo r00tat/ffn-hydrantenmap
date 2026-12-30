@@ -90,6 +90,30 @@ bis drei Stunden nach der Alarmierung. Jede Abfrage kostet einen Serveraufruf, u
 sagt niemand mehr zu. Die Besatzung wird auch im kompakten Widget mit den Zusagen
 abgeglichen (`useCrewAlarmSync`), sonst bliebe sie leer, bis jemand die Einteilung öffnet.
 
+## Messgeräte
+
+Die Widgets „Gasmessung (X-am)" und „Strahlenmessung (Radiacode)" verwenden dieselbe
+Verbindung wie die Messseiten, sie liegt in den Providern der App und überlebt den
+Seitenwechsel.
+
+- **Live-Werte** hat nur das Gerät, das per Bluetooth verbunden ist. Alle anderen sehen den
+  letzten aufgezeichneten Messpunkt je Messgerät und Ebene (`latestMeasurements`), immer mit
+  Datum und Uhrzeit, damit ein alter Wert nicht wie ein aktueller aussieht.
+- Ein Live-Wert, der älter als 15 Sekunden ist, wird zu „–" (`STALE_AFTER_MS`).
+- **Aufzeichnen** läuft über `useRecordingControl`, denselben Hook wie der Aufnahme-Knopf der
+  Karte. Stoppen und Pausieren gelten deshalb auch hier für alle laufenden Aufzeichnungen.
+
+## Risikoobjekte, Drive und KI-Assistent
+
+- **Risikoobjekte:** Liegt das Widget nicht auf dem Dashboard, stehen Treffer wie früher über
+  den Widgets. Niemand soll einen Plan übersehen, weil er das Widget nicht kennt. Unter
+  „Weitere Bereiche" fehlt es deshalb.
+- **Fotos im Google Drive** sind ein eigenes Widget und nicht mehr Teil der Anhänge. In der
+  Standard-Vorlage liegt es nicht, denn jedes Anzeigen fragt den Server und das Drive.
+- **KI-Assistent:** derselbe Knopf und dieselbe Texteingabe wie auf Karte und `/ai`, nur mit
+  Schreibrecht. Aufklappen unterbricht ein Gespräch nicht, „Anpassen" und das Verlassen der
+  Seite beenden es.
+
 ## Neues Widget
 
 1. ID und Größen in `WIDGET_SIZES`, die erste Größe gilt beim Hinzufügen.

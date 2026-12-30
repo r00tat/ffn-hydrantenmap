@@ -1243,7 +1243,12 @@
       "kostenersatz": "Kostenersatz",
       "map": "Lagekarte",
       "quickLinks": "Seiten zum Einsatz",
-      "offline": "Offline-Karte"
+      "offline": "Offline-Karte",
+      "driveFiles": "Fotos im Google Drive",
+      "gasMeasurement": "Gasmessung (X-am)",
+      "radiationMeasurement": "Strahlenmessung (Radiacode)",
+      "riskObjects": "Risikoobjekte",
+      "aiAssistant": "KI-Assistent"
     },
     "times": {
       "hours": "{duration} h",
@@ -1317,6 +1322,22 @@
       "add": "Neue Berechnung",
       "calculations": "{count, plural, one {# Berechnung} other {# Berechnungen}}",
       "noRecipient": "Ohne Empfänger"
+    },
+    "measurement": {
+      "start": "Aufzeichnung auf der Karte starten",
+      "stop": "Laufende Aufzeichnung stoppen",
+      "waitingForPosition": "Position wird ermittelt …",
+      "recording": "Aufzeichnung",
+      "paused": "Pausiert",
+      "lastRecorded": "Zuletzt aufgezeichnet",
+      "noneRecorded": "Noch keine Messpunkte aufgezeichnet"
+    },
+    "riskObjects": {
+      "none": "Keine passenden Objekte gefunden",
+      "more": "+ {count} weitere"
+    },
+    "aiAssistant": {
+      "hint": "Antippen und sprechen: fragen, eintragen, zeichnen"
     }
   },
   "crew": {
@@ -1408,7 +1429,6 @@
     }
   },
   "einsatzDrive": {
-    "title": "Fotos im Google Drive",
     "explanation": "Werden im Drive der Feuerwehr im Ordner „{folder}\" in voller Größe abgelegt.",
     "uploadButton": "Ins Drive hochladen",
     "uploading": "Wird hochgeladen …",
@@ -1417,7 +1437,8 @@
     "noFiles": "Noch keine Dateien im Drive.",
     "loadFailed": "Drive-Ordner konnte nicht geladen werden: {message}",
     "notConfigured": "Für diese Gruppe ist kein Google Drive hinterlegt.",
-    "notConfiguredLink": "In der Administration einrichten"
+    "notConfiguredLink": "In der Administration einrichten",
+    "offline": "Nur mit Internetverbindung verfügbar"
   },
   "adminDrive": {
     "title": "Google Drive",

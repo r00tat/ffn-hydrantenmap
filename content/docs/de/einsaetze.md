@@ -73,6 +73,8 @@ Unter **Details** siehst du den Einsatz als Dashboard aus Widgets: Einsatzzeiten
 - Ein Klick auf den **Titel** öffnet die Seite dazu
 - Der **Pfeil** klappt das Widget auf und zeigt alles an Ort und Stelle
 - Vieles erledigst du direkt im Widget, zum Beispiel **Eintreffen jetzt**, den Status eines Einsatzorts, einen neuen Tagebucheintrag oder in der Atemschutzüberwachung **Druckabfrage / Status**, **Rückmarsch** und **Einsatz beenden**
+- **Gasmessung (X-am)** und **Strahlenmessung (Radiacode)** verbinden das Messgerät und starten die Aufzeichnung auf der Karte. Live-Werte sieht nur, wer das Gerät verbunden hat, alle anderen sehen die zuletzt aufgezeichneten Messpunkte mit Uhrzeit
+- **KI-Assistent**: antippen und sprechen, in Größe M auch tippen
 - Unter **Weitere Bereiche** findest du alles, was nicht auf deinem Dashboard liegt
 
 So passt du das Dashboard an:

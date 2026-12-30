@@ -40,7 +40,7 @@ vi.mock('../../hooks/useFirecallAlarms', () => ({ default: () => undefined }));
 vi.mock('../../hooks/useFirecallWriteAccess', () => ({ default: () => true }));
 vi.mock('../../hooks/useFirecall', () => ({ useFirecallSelect: () => undefined }));
 vi.mock('../../hooks/usePermissions', () => ({ useCan: () => false }));
-vi.mock('../Objektplan/RisikoobjektMatches', () => ({ default: () => null }));
+vi.mock('../Objektplan/RisikoobjektMatches', () => ({ default: () => <p>object matches</p> }));
 vi.mock('../FirecallItems/EinsatzDialog', () => ({ default: () => null }));
 vi.mock('../firecallShare/FirecallShareDialog', () => ({ default: () => null }));
 vi.mock('../firebase/FirecallExport', () => ({ default: () => null }));
@@ -103,6 +103,17 @@ describe('FirecallDashboard', () => {
     renderWithIntl(<FirecallDashboard />);
     expect(screen.queryByText(/^scba:/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Wetter' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the object matches on top unless they are a widget', () => {
+    const { unmount } = renderWithIntl(<FirecallDashboard />);
+    expect(screen.getByText('object matches')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Risikoobjekte' })).not.toBeInTheDocument();
+    unmount();
+    mocks.layout = normalizeDashboard({ widgets: [{ id: 'riskObjects', size: 'S' }] });
+    renderWithIntl(<FirecallDashboard />);
+    expect(screen.getByText('riskObjects:S')).toBeInTheDocument();
+    expect(screen.queryByText('object matches')).not.toBeInTheDocument();
   });
 
   it('opens the widget of the address', () => {

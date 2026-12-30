@@ -18,9 +18,8 @@ import {
   LEVEL_COLOR,
 } from '../../common/doseFormat';
 import { useRadiacode } from '../providers/RadiacodeProvider';
-import MeasurementDiaryButton from './MeasurementDiaryButton';
-import { buildRadiationDiaryEntry } from './measurementDiaryEntry';
 import RadiacodeConnectionControls from './RadiacodeConnectionControls';
+import RadiationDiaryButton from './RadiationDiaryButton';
 
 function MetricTile({
   label,
@@ -73,11 +72,14 @@ function MetricTile({
   );
 }
 
-export default function Dosimetrie() {
+export default function Dosimetrie({
+  embedded = false,
+}: {
+  /** Inside a widget that has its own title. */
+  embedded?: boolean;
+}) {
   const t = useTranslations('dosimetrie');
-  const tDiary = useTranslations('measurementDiary');
-  const { status, device, deviceInfo, measurement, history, error } =
-    useRadiacode();
+  const { deviceInfo, measurement, history, error } = useRadiacode();
   const [logScale, setLogScale] = useState(false);
 
   const rateLevel = measurement
@@ -109,8 +111,8 @@ export default function Dosimetrie() {
   }, [history]);
 
   return (
-    <Stack spacing={2} sx={{ p: 2 }}>
-      <Typography variant="h5">{t('title')}</Typography>
+    <Stack spacing={2} sx={{ p: embedded ? 0 : 2 }}>
+      {!embedded && <Typography variant="h5">{t('title')}</Typography>}
 
       <Stack
         direction="row"
@@ -119,23 +121,7 @@ export default function Dosimetrie() {
         sx={{ alignItems: 'center', flexWrap: 'wrap' }}
       >
         <RadiacodeConnectionControls />
-        <MeasurementDiaryButton
-          connected={status === 'connected'}
-          buildEntry={(at) =>
-            buildRadiationDiaryEntry(
-              // While reconnecting the last measurement stays on the page.
-              status === 'connected' ? measurement : null,
-              [
-                device?.name || 'Radiacode',
-                device?.serial && `(${device.serial})`,
-              ]
-                .filter(Boolean)
-                .join(' '),
-              at,
-              tDiary,
-            )
-          }
-        />
+        <RadiationDiaryButton />
       </Stack>
 
       {error && <Alert severity="error">{error}</Alert>}

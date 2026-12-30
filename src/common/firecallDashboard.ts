@@ -31,6 +31,11 @@ export const WIDGET_SIZES = {
   map: ['M', 'L'],
   quickLinks: ['M'],
   offline: ['L'],
+  driveFiles: ['S', 'M', 'L'],
+  gasMeasurement: ['S', 'M', 'L'],
+  radiationMeasurement: ['S', 'M', 'L'],
+  riskObjects: ['S', 'M'],
+  aiAssistant: ['S', 'M'],
 } as const satisfies Record<string, readonly WidgetSize[]>;
 
 export type WidgetId = keyof typeof WIDGET_SIZES;
@@ -69,7 +74,7 @@ export const DASHBOARD_TEMPLATES = {
   /** Paperwork after the firecall. */
   followUp: [
     ...place('S', 'times', 'alarm', 'diary', 'locations'),
-    ...place('M', 'overview', 'tripLog', 'kostenersatz-section', 'equipment', 'files', 'quickLinks'),
+    ...place('M', 'overview', 'tripLog', 'kostenersatz-section', 'equipment', 'files', 'driveFiles', 'quickLinks'),
   ],
 } as const satisfies Record<string, readonly PlacedWidget[]>;
 

@@ -6,7 +6,6 @@ import { arrayRemove, arrayUnion, doc } from 'firebase/firestore';
 import type { StorageReference } from 'firebase/storage';
 import { useTranslations } from 'next-intl';
 import { setDocLocal } from '../../../lib/firestoreClient';
-import EinsatzDriveFotos from '../../drive/EinsatzDriveFotos';
 import { firestore } from '../../firebase/firebase';
 import { FIRECALL_COLLECTION_ID } from '../../firebase/firestore';
 import AttachmentGallery from '../../inputs/AttachmentGallery';
@@ -17,11 +16,7 @@ import { Metric, WidgetEmpty } from '../widgetUi';
 
 const TILES_M = 6;
 
-/**
- * Attachments, and expanded also the photos in the Drive: two places for the
- * same thing, side by side the difference is visible while uploading. The
- * Drive is only asked when expanded, that is a call to the server.
- */
+/** Attachments of the firecall; the photos in the Drive are a widget of their own. */
 export default function FilesWidget({ size }: WidgetProps) {
   const t = useTranslations('einsatzDetails');
   const { firecall, canWrite } = useDashboard();
@@ -90,7 +85,6 @@ export default function FilesWidget({ size }: WidgetProps) {
           <WidgetEmpty>{t('noAttachments')}</WidgetEmpty>
         )}
       </Box>
-      {size === 'L' && <EinsatzDriveFotos firecallId={firecall.id} />}
     </>
   );
 }
