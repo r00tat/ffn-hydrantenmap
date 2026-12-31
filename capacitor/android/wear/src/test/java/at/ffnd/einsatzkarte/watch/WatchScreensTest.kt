@@ -11,9 +11,12 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetTrupp
 import at.ffnd.einsatzkarte.homescreen.TruppStatus
 import at.ffnd.einsatzkarte.wearlink.RecordingMode
@@ -93,11 +96,13 @@ class WatchScreensTest {
         compose.mainClock.autoAdvance = true
         compose.onNodeWithText("300 bar").assertIsDisplayed()
         compose.onNodeWithText("−").performClick()
-        compose.onNodeWithText("Start deployment").assertIsDisplayed()
-        // Below the start, reached by swiping: the crown sets the pressure.
-        compose.onNodeWithText("Dismiss team").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Hand over to staging area").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Start deployment").performScrollTo().performClick()
+        compose.onNodeWithText("Start").assertIsDisplayed()
+        // On the page below, reached by swiping: the crown sets the pressure.
+        compose.onRoot().performTouchInput { swipeUp() }
+        compose.onNodeWithText("Dismiss team").assertIsDisplayed()
+        compose.onNodeWithText("Hand over to staging area").assertIsDisplayed()
+        compose.onRoot().performTouchInput { swipeDown() }
+        compose.onNodeWithText("Start").performClick()
         assertEquals("START 290", called.last())
 
         state = state.copy(phone = teams("""{"id":"t1","name":"Trupp 1","status":"imEinsatz","abmarschAt":${System.currentTimeMillis() - 65_000},"vermutet":280}"""))
@@ -106,7 +111,8 @@ class WatchScreensTest {
         tap("At target")
         compose.onNodeWithText("280 bar").assertIsDisplayed()
         compose.onNodeWithText("Save").assertIsDisplayed()
-        compose.onNodeWithText("Without pressure").performScrollTo().performClick()
+        compose.onRoot().performTouchInput { swipeUp() }
+        compose.onNodeWithText("Without pressure").performClick()
         assertEquals("AT_TARGET null", called.last())
     }
 
@@ -125,7 +131,8 @@ class WatchScreensTest {
         tap("Trupp 1")
         tap("Pressure check")
         compose.onNodeWithText("210 bar").assertIsDisplayed()
-        compose.onNodeWithText("Trupp 1 · estimated").assertIsDisplayed()
+        compose.onNodeWithText("Trupp 1").assertIsDisplayed()
+        compose.onNodeWithText("estimated").assertIsDisplayed()
         compose.onNodeWithText("Save").performClick()
         assertEquals("REPORT 210", called.last())
     }

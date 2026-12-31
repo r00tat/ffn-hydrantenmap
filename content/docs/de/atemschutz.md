@@ -46,8 +46,8 @@ Ist eine Warnung fällig, erscheint sie oben auf **jeder** Seite der Einsatzkart
 
 1. In der Uhr-App **Atemschutz** öffnen
 2. **Neuer Trupp** antippen. Namen sind nicht nötig, der Trupp heißt „Trupp 1“, „Trupp 2“ und so weiter
-3. Druck mit − und + oder der Krone einstellen und **Einsatz starten**
-4. Jede Meldung wird vor dem Speichern bestätigt. Vorgeschlagen ist der geschätzte Druck: mit dem gemeldeten vergleichen, bei Bedarf ändern und **Speichern**. Hat der Trupp keinen Druck gemeldet, **Ohne Druck** antippen (nicht bei der Druckabfrage)
+3. Druck mit − und + oder der Krone einstellen und **Starten** antippen. Nach oben wischen zeigt **An den ASSP übergeben** und **Trupp abmelden**
+4. Jede Meldung wird vor dem Speichern bestätigt. Vorgeschlagen ist der geschätzte Druck: mit dem gemeldeten vergleichen, bei Bedarf ändern und **Speichern**. Hat der Trupp keinen Druck gemeldet, nach oben wischen und **Ohne Druck** antippen (nicht bei der Druckabfrage)
 
 „Stand“ zeigt, von wann die Daten sind. Er springt nur weiter, wenn sich bei den Trupps etwas ändert. **Aktualisieren** holt den Stand neu vom Server; dafür braucht das Handy Netz.
 

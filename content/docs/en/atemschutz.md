@@ -46,8 +46,8 @@ When a warning is due, it appears at the top of **every** page of the app, with 
 
 1. Open **Breathing apparatus** in the watch app
 2. Tap **New team**. No names are needed, the team is called "Trupp 1", "Trupp 2" and so on
-3. Set the pressure with − and + or the crown and tap **Start deployment**
-4. Every report is confirmed before it is saved. The estimated pressure is suggested: compare it with the reported one, change it if needed and tap **Save**. If the team has not reported a pressure, tap **Without pressure** (not for a pressure check)
+3. Set the pressure with − and + or the crown and tap **Start**. Swipe up for **Hand over to staging area** and **Dismiss team**
+4. Every report is confirmed before it is saved. The estimated pressure is suggested: compare it with the reported one, change it if needed and tap **Save**. If the team has not reported a pressure, swipe up and tap **Without pressure** (not for a pressure check)
 
 "As of" shows how old the data is. It only moves on when something changes for the teams. **Refresh** fetches the current state from the server; the phone needs a network connection for that.
 
