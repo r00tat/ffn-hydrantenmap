@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumnDefaults
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.AppScaffold
@@ -151,6 +152,16 @@ fun WatchScreens(
 }
 
 /**
+ * Shrinks items earlier and further than the default. With that one, buttons
+ * over the full width still reach beyond a round edge (RoundDisplayTest).
+ */
+private val roundEdge = ScalingLazyColumnDefaults.scalingParams(
+    edgeScale = 0.35f,
+    minTransitionArea = 0.5f,
+    maxTransitionArea = 0.7f,
+)
+
+/**
  * Scrolling list with the edge handling of a round display.
  *
  * @param center item in the middle at first; the ones before it must fit above
@@ -162,6 +173,7 @@ fun WatchList(center: Int = 0, content: ScalingLazyListScope.() -> Unit) {
         ScalingLazyColumn(
             state = listState,
             contentPadding = padding,
+            scalingParams = roundEdge,
             modifier = Modifier.fillMaxSize(),
             content = content,
         )

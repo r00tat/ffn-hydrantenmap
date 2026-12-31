@@ -6,14 +6,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -21,6 +23,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,15 +33,24 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
+import androidx.wear.compose.foundation.pager.VerticalPager
+import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.material3.AnimatedPage
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
@@ -46,6 +58,8 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.VerticalPageIndicator
+import androidx.wear.compose.material3.VerticalPagerScaffold
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetModel
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetState
 import at.ffnd.einsatzkarte.homescreen.AtemschutzWidgetTrupp
@@ -147,6 +161,7 @@ fun TeamScreen(state: WatchUiState, teamId: String, actions: WatchActions, onSte
                 Text(
                     stringResource(R.string.pressure_estimated, it),
                     style = MaterialTheme.typography.displaySmall,
+                    textAlign = TextAlign.Center,
                     color = colorOf(team, now),
                 )
             }
@@ -186,16 +201,18 @@ private fun StartScreen(
     onStep: (TeamStep) -> Unit,
 ) {
     var pressure by rememberSaveable { mutableIntStateOf(team.druck ?: START_PRESSURE) }
-    PressureScreen(onStep = { pressure = stepPressure(pressure, pressure, it) }) { dial ->
-        TeamTitle(team)
-        dial(pressure)
-        IconTextButton(R.drawable.ic_play, R.string.action_start) {
-            actions.runTeamStep(team.id, TeamStep.START, System.currentTimeMillis(), pressure)
-        }
-        (steps - TeamStep.START).forEach { step ->
-            IconTextButton(iconOf(step), textOf(step), isPrimary = false) { onStep(step) }
-        }
+    val change = { up: Boolean -> pressure = stepPressure(pressure, pressure, up) }
+    val others: List<@Composable () -> Unit> = (steps - TeamStep.START).map { step ->
+        { IconTextButton(iconOf(step), textOf(step), isPrimary = false) { onStep(step) } }
     }
+    PressureScreen(
+        change,
+        title = { TeamTitle(team) },
+        dial = { PressureInput(pressure, note = null, change) },
+        button = R.string.start_short,
+        onConfirm = { actions.runTeamStep(team.id, TeamStep.START, System.currentTimeMillis(), pressure) },
+        others = others,
+    )
 }
 
 /** Confirms one step, with the pressure if it was reported along. */
@@ -225,52 +242,78 @@ fun TeamStepScreen(state: WatchUiState, teamId: String, step: TeamStep?, actions
             isEstimate = false
         }
     }
-    PressureScreen(change) { dial ->
-        Text(
-            stringResource(textOf(step)),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Hint(if (isEstimate) stringResource(R.string.estimate_of, nameOf(team)) else nameOf(team))
-        if (step.takesPressure) dial(pressure)
-        WideButton(
-            stringResource(
-                when {
-                    !step.takesPressure -> R.string.confirm
-                    pressure == null && step != TeamStep.REPORT -> R.string.save_without_pressure
-                    else -> R.string.save
-                },
-            ),
-            enabled = step != TeamStep.REPORT || pressure != null,
-        ) { actions.runTeamStep(teamId, step, openedAt, pressure) }
-        if (step.takesPressure && step != TeamStep.REPORT && pressure != null) {
-            FilledTonalButton(
-                onClick = { actions.runTeamStep(teamId, step, openedAt, null) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.save_without_pressure)) },
-            )
-        }
+    val note = when {
+        isEstimate -> R.string.estimated
+        pressure == null && step != TeamStep.REPORT -> R.string.optional
+        else -> null
     }
+    val withoutPressure: @Composable () -> Unit = {
+        FilledTonalButton(
+            onClick = { actions.runTeamStep(teamId, step, openedAt, null) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.save_without_pressure)) },
+        )
+    }
+    PressureScreen(
+        change,
+        title = {
+            Text(
+                stringResource(textOf(step)),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                nameOf(team),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        dial = if (step.takesPressure) ({ PressureInput(pressure, note, change) }) else null,
+        button = if (step.takesPressure) R.string.save else R.string.confirm,
+        enabled = step != TeamStep.REPORT || pressure != null,
+        onConfirm = { actions.runTeamStep(teamId, step, openedAt, pressure) },
+        others = if (step.takesPressure && step != TeamStep.REPORT && pressure != null) listOf(withoutPressure) else emptyList(),
+    )
 }
 
-/** The pressure and the main button fit on the display, so the crown is free for the pressure; swiping shows the rest. */
+/**
+ * Title, pressure and main button on one page without scrolling, so the crown
+ * is free for the pressure; the other buttons are one swipe away on a page of
+ * their own. Google Play rejects anything the round edge cuts off at rest, see
+ * docs/wear-os.md and RoundDisplayTest.
+ */
 @Composable
 private fun PressureScreen(
     onStep: (up: Boolean) -> Unit,
-    content: @Composable ColumnScope.(dial: @Composable (Int?) -> Unit) -> Unit,
+    title: @Composable ColumnScope.() -> Unit,
+    dial: (@Composable () -> Unit)?,
+    button: Int,
+    onConfirm: () -> Unit,
+    others: List<@Composable () -> Unit>,
+    enabled: Boolean = true,
 ) {
-    val scrollState = rememberScrollState()
+    val pageCount by rememberUpdatedState(if (others.isEmpty()) 1 else 2)
+    val pages = rememberPagerState { pageCount }
     val focus = remember { FocusRequester() }
     val haptics = LocalHapticFeedback.current
     var rest by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    ScreenScaffold(scrollState = scrollState) { padding ->
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+    VerticalPagerScaffold(
+        pages,
+        pageIndicator = if (others.isEmpty()) null else ({ VerticalPageIndicator(pages) }),
+    ) {
+        VerticalPager(
+            pages,
+            // The crown sets the pressure instead of turning pages.
+            rotaryScrollableBehavior = null,
             modifier = Modifier
                 .fillMaxSize()
                 .onRotaryScrollEvent { event ->
+                    if (pages.currentPage != 0) return@onRotaryScrollEvent true
                     val turn = turnCrown(rest, event.verticalScrollPixels)
                     rest = turn.rest
                     repeat(abs(turn.steps)) { onStep(turn.steps > 0) }
@@ -278,11 +321,60 @@ private fun PressureScreen(
                     true
                 }
                 .focusRequester(focus)
-                .focusable()
-                .verticalScroll(scrollState)
-                .padding(padding),
-        ) { content { PressureInput(it, onStep) } }
+                .focusable(),
+        ) { page ->
+            AnimatedPage(page, pages) {
+                FittingText {
+                    ScreenScaffold { padding ->
+                        if (page == 0) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.SpaceEvenly,
+                                    modifier = Modifier.weight(1f).padding(padding.withoutBottom()),
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        // The display is narrower up here.
+                                        modifier = Modifier.fillMaxWidth(TITLE_WIDTH),
+                                        content = title,
+                                    )
+                                    dial?.invoke()
+                                }
+                                EdgeButton(onConfirm, enabled = enabled, buttonSize = EdgeButtonSize.Small) {
+                                    Text(stringResource(button), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        } else {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                                modifier = Modifier.fillMaxSize().padding(padding),
+                            ) { others.forEach { it() } }
+                        }
+                    }
+                }
+            }
+        }
     }
+}
+
+private const val TITLE_WIDTH = 0.72f
+
+/** Smallest display in dp; the page is full there with text of the default size. */
+private const val SMALLEST_DISPLAY = 192f
+
+/** Larger text only as far as the display has room for it: these pages do not scroll. */
+@Composable
+private fun FittingText(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val limit = (LocalConfiguration.current.screenWidthDp / SMALLEST_DISPLAY).coerceAtLeast(1f)
+    CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, limit)), content)
+}
+
+@Composable
+private fun PaddingValues.withoutBottom(): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(calculateStartPadding(direction), calculateTopPadding(), calculateEndPadding(direction), 0.dp)
 }
 
 @Composable
@@ -294,13 +386,22 @@ private fun IconTextButton(icon: Int, text: Int, isPrimary: Boolean = true, onCl
 }
 
 @Composable
-private fun PressureInput(pressure: Int?, onStep: (up: Boolean) -> Unit) = Row(
+private fun PressureInput(pressure: Int?, note: Int?, onStep: (up: Boolean) -> Unit) = Row(
     horizontalArrangement = Arrangement.SpaceEvenly,
     verticalAlignment = Alignment.CenterVertically,
     modifier = Modifier.fillMaxWidth(),
 ) {
     FilledTonalIconButton(onClick = { onStep(false) }) { Text("−") }
-    Text(stringResource(R.string.pressure, pressure?.toString() ?: "–"), style = MaterialTheme.typography.titleLarge)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+        Text(stringResource(R.string.pressure, pressure?.toString() ?: "–"), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+        note?.let {
+            Text(
+                stringResource(it),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
     FilledTonalIconButton(onClick = { onStep(true) }) { Text("+") }
 }
 

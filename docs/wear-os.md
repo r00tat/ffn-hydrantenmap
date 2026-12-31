@@ -26,6 +26,25 @@ Werte, die ein Bildschirm zeigt, gehen deshalb über `rememberUpdatedState` hine
 Als einfache Parameter bleiben sie auf dem Stand beim Start, und die Uhr zeigt
 dauerhaft „Verbinde mit dem Handy …“. `WatchScreensTest` prüft das.
 
+### Rundes Display
+
+Google Play lehnt die Uhr-App ab, wenn der runde Rand Text oder Knöpfe abschneidet
+([Wear App Quality](https://developer.android.com/docs/quality-guidelines/wear-app-quality)).
+Das ist im Dezember 2026 mit der Druckeingabe passiert, einer einfachen Spalte mit
+Knöpfen über die ganze Breite. Deshalb gilt:
+
+- **Druckeingabe** (`PressureScreen`): feste Seite ohne Scrollen, der Hauptknopf ist
+  ein `EdgeButton`. Weitere Knöpfe („Ohne Druck", „Trupp abmelden") stehen auf einer
+  zweiten Seite darunter. Die Krone bleibt so frei für den Druck. Größere
+  Systemschrift wächst hier nur so weit, wie das Display Platz hat.
+- **Listen** immer über `WatchList`: Sie verkleinert Einträge zum Rand hin früher und
+  stärker als die Vorgabe der Bibliothek, mit der volle Knöpfe noch überstehen.
+
+`RoundDisplayTest` misst beides auf 192, 227 und 240 dp, auf Deutsch und Englisch, die
+Druckeingabe auch mit größerer Schrift. Was er sieht, legt er als Bilder ab:
+`WEAR_SCREENSHOTS=/tmp/uhr ./gradlew :wear:testDebugUnitTest --tests '*RoundDisplayTest*'`.
+Ein neuer Bildschirm gehört in diesen Test. Kachel und Komplikationen prüft er nicht.
+
 ## Verbindung
 
 Die Uhr fragt (`MessageClient.sendRequest`), das Handy antwortet
@@ -133,7 +152,7 @@ Ablauf, auch **ohne Namen**:
    höchsten Nummer im Einsatz (`nextTruppName`). Feuerwehr und Mitglieder bleiben leer
    und lassen sich auf der Seite nachtragen („Überwachung bearbeiten"); ohne Feuerwehr lautet auch dort und im
    Tagebuch der Name nur „Trupp 1".
-2. **Bereit**: Druck mit − und + oder der Krone, dann „Einsatz starten". Hier stehen
+2. **Bereit**: Druck mit − und + oder der Krone, dann „Starten". Hier stehen
    300 bar vor und werden so gespeichert, wie sie angezeigt sind.
 3. **Im Einsatz**: geschätzter Druck, Zeit im Einsatz, Restzeit; Knöpfe für
    Druckabfrage, Ziel erreicht, Rückmarsch, Pause und „Einsatz beenden" (`stepsFor`). Jeder öffnet
@@ -158,9 +177,10 @@ Dazu gilt:
   ein zweites Mal gedrückt. Die Zeit bis zum Rückmarsch kommt erst vom Handy.
 - **Jede Meldung mit Druck beginnt mit dem geschätzten Druck** (`suggestedDruck`, auf 10 bar
   abgerundet, als „geschätzt" beschriftet); „Speichern" bestätigt ihn.
-  Bei Ziel erreicht, Pause, Fortsetzen, Rückmarsch und Einsatz beenden gibt es darunter
+  Bei Ziel erreicht, Pause, Fortsetzen, Rückmarsch und Einsatz beenden gibt es einen Wisch weiter unten
   „Ohne Druck", sonst würde die Schätzung als Messung gespeichert, wenn der Trupp keinen
-  Druck nennt. Ohne Schätzung ist das Feld leer.
+  Druck nennt. Ohne Schätzung ist das Feld leer und mit
+  „optional" beschriftet.
 - **Zeitpunkt** einer Meldung ist das Öffnen der Eingabe, wie beim Widget; beim Start der
   Tipp auf den Knopf.
 - **Am Rückmarsch** gibt es keine Pause: Der Stand des Widgets sagt dann nicht, ob eine
@@ -263,7 +283,7 @@ Mit einer echten Uhr zu prüfen:
 - Start der Gasmessung bei gesperrtem Handy
 - GPS der Uhr mit ausgeschaltetem Display, Genauigkeit und Akkuverbrauch
 - Installationsknopf und erster Upload über die Formfaktor-Kanäle
-- Bildschirme, Kachel und Komplikationen auf runden Displays
+- Kachel und Komplikationen auf runden Displays (Bildschirme: `RoundDisplayTest`)
 - Spracheingabe und Vorlesen, der Assistent mit echtem Modell
 - Krone für den Druck, Kachel „Atemschutzüberwachung"
 - Trupp anlegen und führen bei offener, schlafender und geschlossener Handy-App
