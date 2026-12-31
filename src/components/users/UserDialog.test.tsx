@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { NextIntlClientProvider } from 'next-intl';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import deMessages from '../../../messages/de.json';
 import type { UserRecordExtended } from '../../common/users';
+import { renderWithIntl } from '../../test-utils/intlRender';
 
 vi.mock('../../app/users/action', () => ({
   sendPasswordResetEmailAction: vi.fn(),
@@ -16,14 +15,12 @@ import UserRecordExtendedDialog from './UserDialog';
 const GROUPS = { allUsers: 'Alle', ffnd: 'FF Neusiedl', ffxy: 'FF Anderswo', ffzz: 'FF Dritte' };
 
 function renderDialog(user: Partial<UserRecordExtended>, onClose = vi.fn()) {
-  render(
-    <NextIntlClientProvider locale="de" messages={deMessages}>
-      <UserRecordExtendedDialog
-        user={{ uid: 'u1', email: 'muster@example.org', ...user } as UserRecordExtended}
-        groups={GROUPS}
-        onClose={onClose}
-      />
-    </NextIntlClientProvider>,
+  renderWithIntl(
+    <UserRecordExtendedDialog
+      user={{ uid: 'u1', email: 'muster@example.org', ...user } as UserRecordExtended}
+      groups={GROUPS}
+      onClose={onClose}
+    />,
   );
   return onClose;
 }
@@ -31,6 +28,20 @@ function renderDialog(user: Partial<UserRecordExtended>, onClose = vi.fn()) {
 function homeGroupSelect() {
   return screen.getByRole('combobox', { name: 'Heimatgruppe' });
 }
+
+describe('UserRecordExtendedDialog — test user', () => {
+  it('sends the mark set by the admin', async () => {
+    const onClose = renderDialog({ displayName: 'Testbenutzer' });
+    const mark = screen.getByRole('switch', { name: 'Testbenutzer' });
+    expect(mark).toBeChecked();
+    await userEvent.click(mark);
+    await userEvent.click(screen.getByRole('button', { name: 'Aktualisieren' }));
+    expect(onClose).toHaveBeenCalledWith(
+      expect.objectContaining({ testUser: false }),
+      expect.anything(),
+    );
+  });
+});
 
 describe('UserRecordExtendedDialog — Heimatgruppe', () => {
   it('bietet nur Gruppen an, in denen der Benutzer Mitglied ist', async () => {

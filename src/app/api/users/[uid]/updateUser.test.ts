@@ -120,6 +120,15 @@ describe('updateUser', () => {
     );
   });
 
+  it('stores the test mark only when it was set', async () => {
+    const plain = { displayName: 'Muster', authorized: true } as UserRecordExtended;
+    await updateUser('member-uid', plain);
+    expect(userDocSetMock.mock.calls[0][0]).not.toHaveProperty('testUser');
+
+    await updateUser('member-uid', { ...plain, testUser: false } as UserRecordExtended);
+    expect(userDocSetMock.mock.calls[1][0]).toHaveProperty('testUser', false);
+  });
+
   it('schreibt das alte Feld groups nicht mehr', async () => {
     await updateUser('member-uid', {
       displayName: 'Muster',

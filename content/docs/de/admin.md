@@ -24,7 +24,10 @@ Der Admin-Bereich bietet erweiterte Verwaltungsfunktionen für Administratoren. 
 ### Benutzer verwalten
 
 1. Im Menü auf "Users" klicken
-2. Liste aller registrierten Benutzer
+2. Liste aller registrierten Benutzer; das Suchfeld sucht in Name, E-Mail,
+   Feuerwehr und Zusatzinfo. Benutzer aus Share- und Monitor-Links sowie
+   Testbenutzer sind ausgeblendet, bis du sie über die Kästchen einblendest.
+   Ob ein Benutzer ein Testbenutzer ist, legst du im Bearbeiten-Dialog fest.
 3. Berechtigungen (isAuthorized, isAdmin) setzen
 4. Custom Claims für spezielle Zugriffsrechte vergeben
 

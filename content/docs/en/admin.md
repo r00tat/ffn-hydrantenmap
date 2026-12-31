@@ -24,7 +24,10 @@ The admin area offers advanced management features for administrators. Here you 
 ### Manage users
 
 1. Click "Users" in the menu
-2. List of all registered users
+2. List of all registered users; the search field covers name, email, fire
+   brigade and additional info. Users from share and monitor links and test
+   users stay hidden until you tick their boxes. The edit dialog sets whether a
+   user is a test user.
 3. Set permissions (isAuthorized, isAdmin)
 4. Assign custom claims for special access rights
 
