@@ -49,7 +49,8 @@ import { buildDiaries } from './diary-entries';
 import DiaryButtons from './DiaryButtons';
 import { DiaryContactInput, useDiaryContacts } from './DiaryContactField';
 import DiaryDoneButton from './DiaryDoneButton';
-import { filterDiaries, isOpenDiary } from './diaryFilter';
+import { filterDiaries } from './diaryFilter';
+import { diaryAccent } from './diaryRow';
 import DataTable, { DataTableColumn, useTableSort } from '../common/DataTable';
 import { LogContacts, LogText, LogTime } from './LogEntryCells';
 import McpOriginChip from '../mcp/McpOriginChip';
@@ -283,7 +284,8 @@ export function EinsatzTagebuch({
         </>
       }
     >
-      {e.erledigt && (
+      {/* With write access the done button shows the time. */}
+      {e.erledigt && !showEditButton && (
         <Typography variant="caption" sx={{ color: 'success.dark' }}>
           {t('doneAt', { time: e.erledigt })}
         </Typography>
@@ -292,7 +294,7 @@ export function EinsatzTagebuch({
   );
   const entryButtons = (e: Diary) =>
     showEditButton && (
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
         <DiaryDoneButton diary={e} />
         <DiaryButtons diary={e} />
       </Box>
@@ -521,7 +523,7 @@ export function EinsatzTagebuch({
           rowState={(e) => ({
             domId: e.id ? `diary-${e.id}` : undefined,
             highlighted: !!e.id && e.id === highlightedId,
-            accent: isOpenDiary(e),
+            accent: diaryAccent(e),
           })}
           sort={sort}
           empty={

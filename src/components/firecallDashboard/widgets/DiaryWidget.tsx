@@ -3,10 +3,9 @@
 import AddIcon from '@mui/icons-material/Add';
 import Box from '@mui/material/Box';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { useDiaryEntries } from '../../../hooks/useDiaryEntries';
 import { useMapEditorCanEdit } from '../../../hooks/useMapEditor';
-import DiaryEntryRow from '../../pages/DiaryEntryRow';
+import DiaryEntryList from '../../pages/DiaryEntryList';
 import EinsatzTagebuchWrapper from '../../pages/EinsatzTagebuchWrapper';
 import { useDocumentEntryDialog } from '../../pages/useDocumentEntryDialog';
 import { useDashboard, type WidgetProps } from '../dashboardContext';
@@ -20,7 +19,6 @@ export default function DiaryWidget({ size }: WidgetProps) {
   const tDashboard = useTranslations('firecallDashboard');
   const { canWrite } = useDashboard();
   const canEdit = useMapEditorCanEdit();
-  const [openId, setOpenId] = useState<string>();
   const { entries, totalCount, diaryCounter } = useDiaryEntries(ROWS_M);
   const dialog = useDocumentEntryDialog('diary', diaryCounter, { autoFocusField: 'von' });
 
@@ -37,15 +35,10 @@ export default function DiaryWidget({ size }: WidgetProps) {
       )}
       {entries.length > 0 && (
         <Box sx={{ mx: -1 }}>
-          {entries.slice(0, size === 'S' ? 1 : ROWS_M).map((diary) => (
-            <DiaryEntryRow
-              key={diary.id}
-              diary={diary}
-              isExpanded={openId === diary.id}
-              onClick={() => setOpenId(openId === diary.id ? undefined : diary.id)}
-              canEdit={canEdit}
-            />
-          ))}
+          <DiaryEntryList
+            diaries={entries.slice(0, size === 'S' ? 1 : ROWS_M)}
+            canEdit={canEdit}
+          />
         </Box>
       )}
       {entries.length > 0 ? (

@@ -43,10 +43,10 @@ describe('DiaryDoneButton', () => {
 
   it('takes the mark back', async () => {
     const done = { ...stored, erledigt: '2026-12-30T10:05:00.000Z' };
-    renderWithIntl(<DiaryDoneButton diary={shown(done)} />);
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Wasser marsch wieder öffnen' }),
-    );
+    renderWithIntl(<DiaryDoneButton diary={shown(done, { erledigt: '30.12.2026 11:05:00' })} />);
+    const button = screen.getByRole('button', { name: 'Wasser marsch wieder öffnen' });
+    expect(button).toHaveTextContent('11:05');
+    await userEvent.click(button);
     expect(update.mock.calls[0][0].erledigt).toBe('');
   });
 

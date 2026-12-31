@@ -74,8 +74,8 @@ export interface DataTableRowState {
   domId?: string;
   /** Asked for by the search: coloured for a moment. */
   highlighted?: boolean;
-  /** Coloured edge for a row that waits for something. */
-  accent?: boolean;
+  /** Coloured edge: orange while a row waits for something, green when done. */
+  accent?: 'open' | 'done';
 }
 
 export interface DataTableProps<T, F extends string> {
@@ -104,7 +104,8 @@ const stateSx = ({ highlighted, accent }: DataTableRowState) => ({
   transition: 'background-color 0.6s',
   ...(highlighted && { backgroundColor: 'warning.light' }),
   ...(accent && {
-    boxShadow: (theme: Theme) => `inset 4px 0 0 ${theme.palette.warning.main}`,
+    boxShadow: (theme: Theme) =>
+      `inset 4px 0 0 ${theme.palette[accent === 'done' ? 'success' : 'warning'].main}`,
   }),
 });
 

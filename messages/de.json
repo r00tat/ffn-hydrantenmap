@@ -3911,6 +3911,8 @@
     "noMatch": "Kein Eintrag passt zum Filter.",
     "markDone": "{name} als erledigt markieren",
     "markOpen": "{name} wieder öffnen",
+    "today": "Heute",
+    "yesterday": "Gestern",
     "doneAt": "✓ erledigt {time}",
     "contacts": {
       "commander": "Einsatzleiter",

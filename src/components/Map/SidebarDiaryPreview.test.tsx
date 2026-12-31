@@ -16,8 +16,9 @@ vi.mock('../../hooks/useDiaryEntries', () => ({
 vi.mock('../pages/useDocumentEntryDialog', () => ({
   useDocumentEntryDialog: () => ({ open: vi.fn(), dialog: null }),
 }));
-vi.mock('../FirecallItems/DeleteFirecallItemDialog', () => ({ default: () => null }));
-vi.mock('../FirecallItems/FirecallItemUpdateDialog', () => ({ default: () => null }));
+vi.mock('../FirecallItems/FirecallItemUpdateDialog', () => ({
+  default: () => <div role="dialog" />,
+}));
 
 const { default: SidebarDiaryPreview } = await import('./SidebarDiaryPreview');
 
@@ -46,7 +47,7 @@ describe('SidebarDiaryPreview', () => {
       expect.objectContaining({ id: 'd1', erledigt: expect.stringMatching(/^\d{4}-/) }),
       stored,
     );
-    expect(screen.queryByText('Rohr 1')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('has no done button without write access', () => {

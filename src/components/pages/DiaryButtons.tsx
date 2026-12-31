@@ -10,6 +10,7 @@ import { useState } from 'react';
 import DeleteFirecallItemDialog from '../FirecallItems/DeleteFirecallItemDialog';
 import FirecallItemUpdateDialog from '../FirecallItems/FirecallItemUpdateDialog';
 import { Diary } from '../firebase/firestore';
+import { diaryForEdit } from './diaryRow';
 
 /**
  * Bearbeiten und Löschen eines Tagebucheintrags.
@@ -66,7 +67,7 @@ export default function DiaryButtons({ diary }: { diary: Diary }) {
       {displayUpdateDialog && (
         <FirecallItemUpdateDialog
           allowTypeChange={false}
-          item={source ?? diary}
+          item={source ?? diaryForEdit(diary)}
           callback={() => {
             setDisplayUpdateDialog(false);
           }}

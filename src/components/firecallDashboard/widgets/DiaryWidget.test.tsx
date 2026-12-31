@@ -18,8 +18,9 @@ vi.mock('../../pages/useDocumentEntryDialog', () => ({
   useDocumentEntryDialog: () => ({ open: vi.fn(), dialog: null }),
 }));
 vi.mock('../../pages/EinsatzTagebuchWrapper', () => ({ default: () => null }));
-vi.mock('../../FirecallItems/DeleteFirecallItemDialog', () => ({ default: () => null }));
-vi.mock('../../FirecallItems/FirecallItemUpdateDialog', () => ({ default: () => null }));
+vi.mock('../../FirecallItems/FirecallItemUpdateDialog', () => ({
+  default: () => <div role="dialog" />,
+}));
 
 const { default: DiaryWidget } = await import('./DiaryWidget');
 
@@ -47,13 +48,11 @@ describe('DiaryWidget', () => {
     entries = [{ ...stored, datum: '30.12.2026 11:00:00', editable: true, original: stored }];
   });
 
-  it('opens and closes the details of an entry', () => {
+  it('opens the edit dialog of an entry', () => {
     show();
-    expect(screen.queryByText('Rohr 1')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByText('Wasser marsch'));
-    expect(screen.getByText('Rohr 1')).toBeVisible();
-    fireEvent.click(screen.getByText('Wasser marsch'));
-    expect(screen.queryByText('Rohr 1')).toBeNull();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('marks an entry as done without opening it', () => {
@@ -63,7 +62,7 @@ describe('DiaryWidget', () => {
       expect.objectContaining({ id: 'd1', erledigt: expect.stringMatching(/^\d{4}-/) }),
       stored,
     );
-    expect(screen.queryByText('Rohr 1')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('opens the whole diary from the number of entries', () => {
@@ -77,6 +76,7 @@ describe('DiaryWidget', () => {
     show();
     fireEvent.click(screen.getByText('Wasser marsch'));
     expect(screen.getByText('Rohr 1')).toBeVisible();
-    expect(screen.queryByRole('button', { name: /erledigt|Bearbeiten|Löschen/i })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: /erledigt/i })).toBeNull();
   });
 });
