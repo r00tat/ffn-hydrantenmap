@@ -27,7 +27,8 @@ Verwendet wird sie im **Einsatztagebuch** und im **Geschäftsbuch**. Beide waren
 versetzt um. Titel und Text teilen sich wie im Druck eine Spalte
 ([LogEntryCells.tsx](../src/components/pages/LogEntryCells.tsx)).
 
-Ebenso in der **Mängelliste**, unter **Personal** und bei den **Einsatzorten**. Was sie
+Ebenso in der **Mängelliste**, in der **Benutzerverwaltung**, unter **Personal** und bei
+den **Einsatzorten**. Was sie
 dafür zusätzlich kann:
 
 - `striped` hinterlegt jede zweite Zeile. Nur für Personal: breite Tabelle, wenig Text,

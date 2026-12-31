@@ -72,6 +72,8 @@ export async function updateUser(
     firecallExpiresAt: isFirecallGuest(user)
       ? user.firecallExpiresAt
       : undefined,
+    // Only an explicit choice; without one the list keeps guessing.
+    testUser: typeof user.testUser === 'boolean' ? user.testUser : undefined,
   };
 
   const filteredData = Object.fromEntries(

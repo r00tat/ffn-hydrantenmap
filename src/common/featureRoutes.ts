@@ -56,6 +56,7 @@ export const ALWAYS_ON_ROUTES: Readonly<Record<string, string>> = {
   '/einsaetze': 'Firecall core',
   '/einsatzmittel': 'Firecall core',
   '/einsatzorte': 'Firecall core',
+  '/einladung': 'Account; joining a group',
   '/fahrzeuge': 'Firecall core',
   '/tagebuch': 'Firecall core',
   '/print': 'Firecall core',

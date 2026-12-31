@@ -106,6 +106,7 @@ const ALWAYS_ON: Record<string, string> = {
   'src/app/groups/GroupAction.ts': GROUP,
   'src/app/groups/crewFunktionenActions.ts': GROUP,
   'src/app/groups/featureActions.ts': 'the switch itself',
+  'src/app/groups/invitationActions.ts': GROUP,
   'src/app/groups/memberRolesActions.ts': GROUP,
   'src/app/groups/serviceAreaActions.ts': GROUP,
   'src/app/groups/stammdatenActions.ts': GROUP,
