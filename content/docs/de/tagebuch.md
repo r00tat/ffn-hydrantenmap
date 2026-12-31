@@ -14,7 +14,7 @@ Das Einsatztagebuch dokumentiert alle wichtigen Ereignisse während eines Einsat
 - **Automatische Einträge für Fahrzeuge und Einheiten** Alarmierung, Eintreffen und Abrücken werden automatisch aus den Daten der Fahrzeuge und taktischen Einheiten generiert, samt Stärke bzw. Besatzung und ATS
 - **KI-gestützte Zusammenfassung** Automatische Zusammenfassung des gesamten Einsatzes basierend auf allen Tagebucheinträgen
 - **Suchen und „Nur offene“** Findet Einträge nach Text und zeigt Befehle und Fragen, die noch nicht erledigt sind
-- **Mit einem Klick erledigt** Das Kästchen am Ende der Zeile setzt die Uhrzeit. Offene Befehle und Fragen haben links eine orange Kante
+- **Mit einem Klick erledigt** Der Haken am Ende der Zeile setzt die Uhrzeit. Offene Befehle und Fragen haben links eine orange Kante, Erledigtes eine grüne
 - CSV-Export des Tagebuchs
 - Einträge bearbeiten und löschen
 
@@ -41,7 +41,7 @@ Tipp: Die Eintragsarten folgen dem Stabsarbeits-Schema: M = Meldung (Information
 
 1. Gib oben unter **Suchen** ein oder mehrere Wörter ein. Gesucht wird in Nummer, Datum, Von, An, Eintrag und Beschreibung
 2. **Nur offene** zeigt Befehle und Fragen ohne Erledigt-Vermerk. Meldungen zählen nicht dazu
-3. Klicke auf das Kästchen am Ende der Zeile, um einen Eintrag als erledigt zu markieren. Ein weiterer Klick nimmt den Vermerk zurück. Das geht auch im Tagebuch-Widget auf der Seite **Details** und am Computer in der Seitenleiste der Karte
+3. Klicke auf den Haken am Ende der Zeile, um einen Eintrag als erledigt zu markieren. Daneben steht dann die Uhrzeit in Grün; ein Klick darauf nimmt den Vermerk zurück. Das geht auch im Tagebuch-Widget auf der Seite **Details** und am Computer in der Seitenleiste der Karte. Ein Klick auf den Eintrag selbst öffnet ihn dort zum Bearbeiten
 
 Der CSV-Export enthält immer alle Einträge, auch wenn ein Filter gesetzt ist.
 

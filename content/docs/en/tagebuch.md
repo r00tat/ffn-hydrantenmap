@@ -14,7 +14,7 @@ The operation log documents all important events during an operation in chronolo
 - **Automatic entries for vehicles and units** Alert, arrival and departure are generated automatically from the data of vehicles and tactical units, including strength or crew and breathing apparatus wearers
 - **AI-assisted summary** Automatic summary of the whole operation based on all log entries
 - **Search and "Open only"** Finds entries by text and shows commands and questions not yet done
-- **Done with one click** The checkbox at the end of the row sets the time. Open commands and questions have an orange edge on the left
+- **Done with one click** The check mark at the end of the row sets the time. Open commands and questions have an orange edge on the left, finished entries a green one
 - CSV export of the log
 - Edit and delete entries
 
@@ -41,7 +41,7 @@ Tip: The entry types follow the command staff scheme: M = message (information),
 
 1. Enter one or more words under **Search**. The number, date, from, to, entry and description are searched
 2. **Open only** shows commands and questions without a done mark. Messages do not count
-3. Click the checkbox at the end of the row to mark an entry as done. Another click takes the mark back. This also works in the diary widget on the **Details** page and, on a computer, in the map sidebar
+3. Click the check mark at the end of the row to mark an entry as done. The time then shows next to it in green; click it to take the mark back. This also works in the diary widget on the **Details** page and, on a computer, in the map sidebar. Clicking the entry itself opens it for editing there
 
 The CSV export always contains all entries, even with a filter set.
 

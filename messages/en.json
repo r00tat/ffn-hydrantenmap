@@ -3911,6 +3911,8 @@
     "noMatch": "No entry matches the filter.",
     "markDone": "Mark {name} as done",
     "markOpen": "Reopen {name}",
+    "today": "Today",
+    "yesterday": "Yesterday",
     "doneAt": "✓ done {time}",
     "contacts": {
       "commander": "Incident commander",

@@ -18,7 +18,7 @@ Mindestbreite, und der Browser drückt schmale Spalten dann auf einzelne Buchsta
 [DataTable.tsx](../src/components/common/DataTable.tsx) vereint, was vorher je Seite anders
 gelöst war: Sortieren über die Spaltenköpfe (`useTableSort`), schmale Spalten für Nummer,
 Zeit und Knöpfe (`tight`), eine Eingabezeile (`input`), Anker und Hervorhebung für die
-Suche, eine farbige Kante für Offenes (`rowState`). Unter `md` wird aus jeder Zeile eine
+Suche, eine farbige Kante für Offenes (orange) und Erledigtes (grün) (`rowState`). Unter `md` wird aus jeder Zeile eine
 Karte (`renderCard`), weil eine Tabelle am Handy waagrechtes Scrollen erzwingt; sortiert
 wird dort über ein Auswahlfeld.
 
