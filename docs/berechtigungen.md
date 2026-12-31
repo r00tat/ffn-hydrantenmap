@@ -117,7 +117,8 @@ sieht deshalb keinen Kostenersatz, selbst wenn er den Einsatz bearbeiten darf.
 
 | Änderung | globaler Admin | Gruppen-Admin der Gruppe |
 | --- | --- | --- |
-| Benutzer freischalten, in eine Gruppe aufnehmen oder entfernen | ja | nein |
+| Benutzer direkt freischalten, in eine Gruppe aufnehmen oder entfernen | ja | nein |
+| Benutzer in die Gruppe [einladen](#einladungen) | ja | ja; Mitglied wird, wer selbst annimmt |
 | Rolle `gruppenadmin` | ja | nein |
 | übrige Rollen in der eigenen Gruppe | ja | ja, sofern er alle Rechte der Rolle selbst hat |
 
@@ -136,7 +137,8 @@ diese Stellen verlinken dorthin.
 
 ### Was der Gruppen-Admin bewusst nicht darf
 
-- **Benutzer freischalten oder in Gruppen aufnehmen.** Ein Benutzerdokument
+- **Benutzer direkt freischalten oder in Gruppen aufnehmen.** Er kann nur
+  [einladen](#einladungen). Ein Benutzerdokument
   ist gruppenübergreifend: Wer die Mitgliedschaft schreiben darf, trägt sich
   selbst in jede Gruppe ein. Das bleibt beim globalen Admin. Aus demselben
   Grund lehnt `writeUserRoles` mit `setGroupRoles` einen Benutzer ab, der noch
@@ -148,6 +150,45 @@ diese Stellen verlinken dorthin.
 - **`/admin/*` betreten.** Die Seiten dort — Datenpflege, Cluster, MCP,
   Bug-Reports, gelöschte Elemente, die Migration der Berechtigungen — sind
   nicht auf eine Gruppe begrenzt.
+
+### Einladungen
+
+Wer `rollen.assign` in einer Gruppe hat, lädt auf ihrer Detailseite ein. Es
+gibt zwei Wege, dahinter steht ein Dokument `groupInvitation/{token}`:
+
+| | per E-Mail-Adresse | per Link |
+| --- | --- | --- |
+| Gültig für | nur ein Konto mit dieser Adresse | jeden, der den Link hat |
+| Dauer | 30 Tage | 1, 7 (Vorgabe) oder 30 Tage |
+| Verwendung | einmal | einmal, auf Wunsch mehrfach |
+| Zustellung | Mail; außerdem fragt die App nach der Anmeldung (`InvitationPrompt`) | gibt der Gruppen-Admin selbst weiter |
+
+- **Volle Adresse statt Suche.** Eine Suche zeigte dem Gruppen-Admin Benutzer
+  fremder Gruppen. Aus demselben Grund antwortet `inviteByEmailAction` immer
+  gleich, egal ob es zu der Adresse ein Konto gibt.
+- **Mitglied wird nur, wer zustimmt.** Die Seite `/einladung/{token}` nennt
+  Gruppe, Einladenden und die übergeordneten Gruppen und fragt dann. Ohne
+  Anmeldung zeigt sie die Anmeldung gleich mit, damit nach dem Registrieren
+  dieselbe Adresse und damit die Frage wieder da ist.
+- **Annehmen schaltet ein neues Konto frei.** Sonst müsste der globale Admin
+  jedes eingeladene Konto noch einmal bestätigen. Hat er ein Konto gesperrt
+  (`authorized: false`), hebt eine Einladung das nicht auf (`blocked`).
+  Link-Benutzer (Einsatz-Gäste, Monitore) werden abgelehnt (`guest`).
+- **Keine Rollen.** Die Einladung bringt nur die Mitgliedschaft, auch in allen
+  übergeordneten Gruppen. Rollen vergibt der Gruppen-Admin danach.
+- **Wer entfernt wurde, kommt mit demselben Link nicht zurück**
+  (`acceptedUids`).
+- **ID-Token statt Sitzung.** Ein noch nicht freigeschaltetes Konto hat keine
+  NextAuth-Sitzung. Die Actions für den Eingeladenen prüfen deshalb das
+  Firebase-ID-Token.
+- **Zwei Schritte beim Annehmen.** Eine Transaktion verbraucht die Einladung,
+  danach schreibt `writeUserRoles()` in seiner eigenen. Bricht der zweite
+  Schritt ab, steht die uid in `pendingUids` und darf es noch einmal versuchen.
+- **Die Abfrage in der App braucht eine bestätigte Adresse**, denn registrieren
+  kann sich jeder mit jeder. Beim persönlichen Link genügt die passende
+  Adresse, weil schon der Link geheim ist.
+- Abgelaufene Einladungen löscht `listInvitations` nach 30 Tagen, weil sie
+  E-Mail-Adressen enthalten.
 
 ## Gruppenhierarchie
 
@@ -168,6 +209,7 @@ Hierarchie muss an jedem Schreibweg nachgezogen werden.
 | Gruppendialog (`updateGroupAction`) | neue Mitglieder bekommen die Elterngruppen dazu; Mitglieder einer Untergruppe bleiben Mitglied und sind gesperrt. Wird eine Gruppe unter eine andere gehängt, bekommen alle ihre Mitglieder die neuen Elterngruppen |
 | Ziehen in der Gruppenübersicht (`setGroupParentAction`) | ändert nur `parentId`, mit derselben Prüfung (`isValidParent`); die Mitglieder der Gruppe und ihrer Untergruppen bekommen die neuen Elterngruppen. Die Zielprüfung im Browser (`dropTargetParent`) hebt nur gültige Ziele hervor |
 | „Mitglieder und Rollen" (`addMemberAction`, `removeMemberAction`) | Aufnehmen ergänzt die Elterngruppen; Entfernen lehnt ab (`memberOfSubgroup`), solange der Benutzer in einer Untergruppe ist |
+| Einladung annehmen (`acceptInvitationAction`) | wie Aufnehmen, beide über `addGroupMember()` |
 
 **Entfernen kaskadiert bewusst nicht.** Wer aus einer Elterngruppe genommen
 werden soll, aber noch in einer Untergruppe ist, wird zuerst dort entfernt —

@@ -52,6 +52,9 @@ vi.mock('../../app/groups/memberRolesActions', () => ({
 vi.mock('../../app/actions/homeGroup', () => ({
   setHomeGroupForAllMembers: (groupId: string) => assignHomeGroupMock(groupId),
 }));
+vi.mock('./GroupInvitations', () => ({
+  default: ({ groupId }: { groupId: string }) => <div>invitations of {groupId}</div>,
+}));
 
 import GroupDetailPage from './GroupDetailPage';
 
@@ -92,6 +95,11 @@ beforeEach(() => {
 });
 
 describe('GroupDetailPage', () => {
+  it('lets a group admin invite into the group', async () => {
+    renderWithIntl(<GroupDetailPage groupId="ffnd" />);
+    expect(await screen.findByText('invitations of ffnd')).toBeInTheDocument();
+  });
+
   it('zeigt die Matrix und sperrt Rollen, die der Gruppen-Admin nicht vergeben darf', async () => {
     renderWithIntl(<GroupDetailPage groupId="ffnd" />);
 

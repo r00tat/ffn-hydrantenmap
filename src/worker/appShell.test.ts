@@ -102,6 +102,7 @@ describe('isAppShellNavigation', () => {
     expect(check('/oauth/consent')).toBe(false);
     expect(check('/fahrtenbuch/teilen/token')).toBe(false);
     expect(check('/monitor/token')).toBe(false);
+    expect(check('/einladung/token')).toBe(false);
     expect(check('/serwist/sw.js')).toBe(false);
   });
 

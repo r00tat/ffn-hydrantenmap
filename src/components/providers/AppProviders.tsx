@@ -10,7 +10,11 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import React, { Suspense } from 'react';
 import About from '../../app/about/page';
-import { isPublicRoute, isReadableSignedOut } from '../../common/publicRoutes';
+import {
+  isInvitationPage,
+  isPublicRoute,
+  isReadableSignedOut,
+} from '../../common/publicRoutes';
 import useAppShellWarmup from '../../hooks/useAppShellWarmup';
 import useFirestoreWarmup from '../../hooks/useFirestoreWarmup';
 import useFirebaseAppCheck from '../../hooks/useFirebaseAppCheck';
@@ -22,6 +26,7 @@ import styles from '../../styles/Home.module.css';
 import SingedOutOneTapLogin from '../auth/SingedOutOneTapLogin';
 import ChatMessageDisplay from '../chat/chat-message';
 import FirebaseUserProvider from '../firebase/FirebaseUserProvider';
+import InvitationPrompt from '../invitation/InvitationPrompt';
 import DynamicLogin from '../pages/LoginUi';
 import AlarmStack from '../site/AlarmStack';
 import AppDrawer from '../site/AppDrawer';
@@ -239,11 +244,20 @@ function AuthorizationApp({ children }: AppProps) {
     return <>{children}</>;
   }
 
+  // Also for accounts that are not approved yet: accepting approves them.
+  const invitationPrompt = !isInvitationPage(pathname) && <InvitationPrompt />;
+
   if (isAuthorized) {
-    return <LogedinApp>{children}</LogedinApp>;
+    return (
+      <>
+        {invitationPrompt}
+        <LogedinApp>{children}</LogedinApp>
+      </>
+    );
   }
   return (
     <>
+      {invitationPrompt}
       <HeaderBar isDrawerOpen={isDrawerOpen} setIsDrawerOpen={setIsDrawerOpen} />
       {isReadableSignedOut(pathname) ? (
         children

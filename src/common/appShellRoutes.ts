@@ -155,6 +155,7 @@ export const APP_SHELL_EXCLUDED_ROUTES: Readonly<Record<string, string>> = {
   '/groups/[groupId]': 'Dynamische ID; „Mitglieder und Rollen“ schreibt nur über Server Actions, also nur mit Netz.',
   '/fahrtenbuch/teilen': 'Gastseite mit Token, NetworkOnly-Regel im Worker.',
   '/monitor': 'Monitor-Seite mit Token für das BlaulichtSMS-Dashboard, NetworkOnly-Regel im Worker.',
+  '/einladung': 'Einladung in eine Gruppe mit Token, NetworkOnly-Regel im Worker.',
   '/wetter': 'Dynamische Station, die Messwerte kommen ohnehin nur online.',
   '/einsatz/[firecallId]/kostenersatz/[calculationId]':
     'Dynamische ID einer Berechnung, beim Vorwärmen unbekannt.',

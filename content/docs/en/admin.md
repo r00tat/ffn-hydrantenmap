@@ -74,6 +74,22 @@ Administrators assign every role and add users to brigades. Group admins
 assign the other roles within their brigade — but only roles whose
 permissions they hold themselves, and never the group admin role.
 
+### Invite users to a group
+
+Group admins invite people in the "Invite" box on the detail page of their
+group:
+
+- **By email:** Enter the complete email address. There is no search, so nobody
+  sees users of other groups. The invitation is sent by email and is valid for
+  30 days; if the person is already registered, the app also asks after signing
+  in.
+- **By link:** Choose how long the link is valid and whether several people may
+  use it, then pass it on.
+
+Invited people sign in or register and are then asked whether they want to join.
+Joining approves a new account and makes it a member of the group and all parent
+groups. The list shows open and accepted invitations and lets you delete them.
+
 ### Migrate permissions
 
 The **Permissions** page (`/admin/berechtigungen`) converts the former role

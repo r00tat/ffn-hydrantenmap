@@ -53,6 +53,7 @@ import useFirebaseLogin from '../../hooks/useFirebaseLogin';
 import { useCan } from '../../hooks/usePermissions';
 import GroupSwitcher from './GroupSwitcher';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
+import GroupInvitations from './GroupInvitations';
 import type { MemberCandidate, MemberRow } from './memberRoles';
 import useGroupEditor from './useGroupEditor';
 
@@ -67,6 +68,8 @@ type Feedback = { severity: 'success' | 'error'; text: string };
  * (`canAssignRole`); er prüft beim Speichern ohnehin erneut. Mitglieder
  * aufnehmen und entfernen sowie die Gruppe bearbeiten darf nur der globale
  * Admin.
+ *
+ * Group admins invite instead (`GroupInvitations`).
  */
 export default function GroupDetailPage({ groupId }: { groupId: string }) {
   const t = useTranslations('groupRoles');
@@ -469,6 +472,8 @@ export default function GroupDetailPage({ groupId }: { groupId: string }) {
               </Button>
             </Stack>
           )}
+
+          {isTenantGroupId(groupId) && <GroupInvitations groupId={groupId} />}
 
           {data.members.length === 0 ? (
             <Typography color="text.secondary" sx={{ mb: 2 }}>

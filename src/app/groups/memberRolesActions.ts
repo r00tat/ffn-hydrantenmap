@@ -2,10 +2,7 @@
 import 'server-only';
 
 import { isFirecallGuest } from '../../common/firecallGuest';
-import {
-  ancestorGroupIds,
-  descendantGroupIds,
-} from '../../common/groupHierarchy';
+import { descendantGroupIds } from '../../common/groupHierarchy';
 import {
   canAssignRole,
   isRoleId,
@@ -29,6 +26,7 @@ import {
   type MemberRow,
   type MemberSource,
 } from '../../components/groups/memberRoles';
+import { addGroupMember } from '../../server/auth/addGroupMember';
 import { changeUserRoles } from '../../server/auth/changeUserRoles';
 import { firestore } from '../../server/firebase/admin';
 import { ApiException } from '../api/errors';
@@ -165,14 +163,7 @@ export async function addMemberAction(
     return { success: false, error: 'notMigrated' };
   }
 
-  await changeUserRoles(uid, { kind: 'addMember', groupId }, user);
-  // Wer Mitglied einer Gruppe ist, ist auch Mitglied aller Elterngruppen.
-  // Frisch gelesen, weil das Dokument von oben die Änderung nicht kennt.
-  const memberOf = effectiveGroupRoles(user);
-  for (const ancestorId of ancestorGroupIds(groupId, await getGroups())) {
-    if (Object.prototype.hasOwnProperty.call(memberOf, ancestorId)) continue;
-    await changeUserRoles(uid, { kind: 'addMember', groupId: ancestorId });
-  }
+  await addGroupMember(uid, groupId, user, await getGroups());
   return { success: true };
 }
 
