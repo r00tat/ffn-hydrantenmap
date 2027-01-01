@@ -527,6 +527,16 @@ unter gleichrangigen das mit den meisten freien Plätzen.
 
 „Einmal je Einsatz" (EL) behält seinen eigenen Vorzug je Stufe.
 
+**Zusätzliche Fahrzeuge** (aktiv, aber nicht in der Ausrückeordnung) nehmen
+niemanden, der einen noch offenen Sitzplatz mit Anforderung auf einem Fahrzeug
+der Ordnung bekäme (`reservedForSeats`, `RESERVED_WEIGHT`). Sitzplätze kommen
+erst nach allen Funktionen dran; ein zusätzliches MTFA holte sich seinen
+Maschinisten deshalb ausgerechnet aus der Mannschaft der TMB. Der Personenrang
+verstärkte das: Darf jede Maschinisten-Qualifikation das MTFA fahren, gewann
+dort, wer an `TMB` einen guten Rang hat. Findet sich sonst niemand, fährt die
+Person trotzdem. Zwischen den Fahrzeugen der Ordnung gilt das nicht: Dort geht
+eine Funktion weiter vor einem Sitzplatz.
+
 #### Zu wenig Personal
 
 Die Stufen laufen über alle Fahrzeuge zugleich. Bei zehn Zusagen und vier

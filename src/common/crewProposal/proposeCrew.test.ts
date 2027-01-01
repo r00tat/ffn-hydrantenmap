@@ -531,3 +531,57 @@ describe('proposeCrew — Anforderung ohne Funktion', () => {
     ]);
   });
 });
+
+describe('proposeCrew — vehicles outside the dispatch order', () => {
+  const MTFA: ProposalVehicle = { id: 'v-mtfa', name: 'MTFA', seats: 9 };
+  const extraRules: EinteilungRules = {
+    stages: [
+      {
+        funktion: MA,
+        qualifications: [
+          { shortForm: 'TMB', rank: 1 },
+          { shortForm: 'KRF', rank: 1 },
+        ],
+      },
+    ],
+    vehicles: [
+      ...rules.vehicles.filter((v) => v.vehicleName === 'TMB'),
+      { vehicleName: 'MTFA', positions: [{ funktion: MA }] },
+    ],
+    vehicleOrder: ['TMB'],
+  };
+  const driver = person('driver', ['TMB'], { vehicleId: 'v-tmb', funktion: MA });
+  // Best personal rank of all, but it is the rank for the TMB.
+  const preferred = person('preferred', ['TMB', 'KRF'], { personRanks: { TMB: 40 } });
+
+  it('leave people to the open qualified seats of the order', () => {
+    const persons = [driver, preferred, person('other', ['KRF'])];
+    const first = proposeCrew({ vehicles: [TMB, MTFA], persons, rules: extraRules });
+    expect(placeOf(first, 'other')).toBe(`MTFA/${MA}`);
+    expect(placeOf(first, 'preferred')).toBeUndefined();
+
+    const seated = persons.map((p) =>
+      p.id === 'other' ? { ...p, vehicleId: 'v-mtfa', funktion: MA } : p,
+    );
+    const second = proposeCrew({ vehicles: [TMB, MTFA], persons: seated, rules: extraRules });
+    expect(placeOf(second, 'preferred')).toBe(`TMB/${FM}`);
+  });
+
+  it('still take them when nobody else can do it', () => {
+    const result = proposeCrew({
+      vehicles: [TMB, MTFA],
+      persons: [driver, preferred, person('other', [])],
+      rules: extraRules,
+    });
+    expect(placeOf(result, 'preferred')).toBe(`MTFA/${MA}`);
+  });
+
+  it('take them freely once the qualified seats are full', () => {
+    const result = proposeCrew({
+      vehicles: [{ ...TMB, seats: 1 }, MTFA],
+      persons: [driver, preferred, person('other', ['KRF'])],
+      rules: extraRules,
+    });
+    expect(placeOf(result, 'preferred')).toBe(`MTFA/${MA}`);
+  });
+});
