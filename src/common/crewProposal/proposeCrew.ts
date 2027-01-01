@@ -83,6 +83,12 @@ export interface ProposalInput {
   persons: ProposalPerson[];
   rules: EinteilungRules;
   /**
+   * Places per vehicle ID when people are short (`planVehicles`): functions
+   * stop there, and seats beyond it are only filled once every vehicle has
+   * reached its limit. Without an entry only the seats count.
+   */
+  limits?: Record<string, number>;
+  /**
    * Zufall für den Gleichstand: Ist nichts sonst entscheidend (gleicher Rang
    * der Qualifikation und der Person, gleiche Knappheit), mischt er die
    * Reihenfolge, in der die Personen in die Zuordnung gehen. Sonst kämen bei
@@ -192,7 +198,7 @@ function matchSlots(
   );
 }
 
-export function proposeCrew({ vehicles, persons, rules, random }: ProposalInput): CrewProposal {
+export function proposeCrew({ vehicles, persons, rules, limits, random }: ProposalInput): CrewProposal {
   const vehicleIndex = new Map(vehicles.map((v, i) => [v.id, i]));
   const isFixed = (p: ProposalPerson) => p.vehicleId !== null && vehicleIndex.has(p.vehicleId);
   const fixed = persons.filter(isFixed);
@@ -292,7 +298,11 @@ export function proposeCrew({ vehicles, persons, rules, random }: ProposalInput)
         }
       });
     }
-    const stageSlots = slots.filter((s) => s.stageIndex === stageIndex && open(s));
+    // Leave the places free that other vehicles need for their minimum crew.
+    const room = vehicles.map((v, index) => (limits?.[v.id] ?? Infinity) - onVehicle(index).length);
+    const stageSlots = slots.filter(
+      (s) => s.stageIndex === stageIndex && open(s) && room[s.vehicleIndex]-- > 0,
+    );
     const candidates = [...free].filter((p) =>
       stageSlots.some((s) => rankFor(p, s.qualifications)),
     );
@@ -414,21 +424,27 @@ export function proposeCrew({ vehicles, persons, rules, random }: ProposalInput)
     // Vorgabe; bei Gleichstand bleibt die (gemischte) Reihenfolge.
     const seatRank = (p: ProposalPerson) =>
       p.personRanks[SEAT_RANK_KEY] ?? DEFAULT_QUALIFICATION_RANK;
-    for (const person of [...free].sort((a, b) => seatRank(a) - seatRank(b))) {
-      let target: number | undefined;
-      for (const index of unrestricted) {
-        if (freeSeats[index] <= 0) continue;
-        if (
-          target === undefined ||
-          priorityOf(index) < priorityOf(target) ||
-          (priorityOf(index) === priorityOf(target) && freeSeats[index] > freeSeats[target])
-        ) {
-          target = index;
+    const fillSeats = (hasRoom: (index: number) => boolean) => {
+      for (const person of [...free].sort((a, b) => seatRank(a) - seatRank(b))) {
+        let target: number | undefined;
+        for (const index of unrestricted) {
+          if (freeSeats[index] <= 0 || !hasRoom(index)) continue;
+          if (
+            target === undefined ||
+            priorityOf(index) < priorityOf(target) ||
+            (priorityOf(index) === priorityOf(target) && freeSeats[index] > freeSeats[target])
+          ) {
+            target = index;
+          }
         }
+        if (target === undefined) break;
+        seatTo(target, person);
       }
-      if (target === undefined) break;
-      seatTo(target, person);
+    };
+    if (limits) {
+      fillSeats((index) => onVehicle(index).length < (limits[vehicles[index].id] ?? Infinity));
     }
+    fillSeats(() => true);
   }
 
   openSlots.sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1]);

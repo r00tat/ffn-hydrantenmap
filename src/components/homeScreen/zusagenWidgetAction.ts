@@ -19,7 +19,8 @@ import {
   EINTEILUNG_DOC_ID,
   sanitizeEinteilungRules,
 } from '../../common/crewProposal/einteilungRules';
-import { proposeCrew, type CrewProposal } from '../../common/crewProposal/proposeCrew';
+import type { CrewProposal } from '../../common/crewProposal/proposeCrew';
+import { proposeStaffedCrew } from '../../common/crewProposal/vehiclePlan';
 import { FAHRTENBUCH_PERSON_COLLECTION_ID, type FahrtenbuchPerson } from '../../common/fahrtenbuch';
 import { GROUP_CONFIG_COLLECTION_ID } from '../../common/groupStammdaten';
 import type { WidgetActionRequest } from '../../common/widgetAction';
@@ -86,7 +87,7 @@ async function loadCrewFunktionen(groupId: string): Promise<CrewFunktionDef[]> {
  * (den jüngsten Alarm), und der muss nicht der in der App gewählte sein. Der
  * Handler liest deshalb Besatzung, Fahrzeuge und Regeln dieses Einsatzes
  * einmal (offline aus dem lokalen Cache) und schreibt über dieselben Wege wie
- * die Einteilung (`crewWrites.ts`, `proposeCrew`).
+ * die Einteilung (`crewWrites.ts`, `proposeStaffedCrew`).
  *
  * Geprüft wird: Der Einsatz gehört zu einer Gruppe des Benutzers (Gäste sehen
  * das Widget nicht), Person und Fahrzeug gibt es, und für den Vorschlag sind
@@ -205,7 +206,7 @@ export default function useZusagenWidgetAction() {
         if (!input?.vehicles.length) throw new Error(tw('zusagen.noVehicles'));
         // Gleichstand per Zufall wie in der Einteilung: Sonst kämen immer
         // dieselben zum Zug.
-        const proposal = proposeCrew({ ...input, random: Math.random });
+        const proposal = proposeStaffedCrew({ ...input, random: Math.random });
         writes = proposal.assignments.map((a) => ({
           id: a.personId,
           change: { vehicleId: a.vehicleId, vehicleName: a.vehicleName, funktion: a.funktion },

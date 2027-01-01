@@ -59,7 +59,8 @@ import {
   overfilledVehicles,
   vehicleSeats,
 } from '../../common/crewProposal/proposalInput';
-import { proposeCrew, type OpenSlot } from '../../common/crewProposal/proposeCrew';
+import type { OpenSlot } from '../../common/crewProposal/proposeCrew';
+import { planVehicles, proposeStaffedCrew } from '../../common/crewProposal/vehiclePlan';
 import { catalogueKategorie, nimmtBesatzung } from '../../common/vehicle-utils';
 import { isOwnVehicle } from '../../common/vehicleGroups';
 import { withAppQualifications } from '../../common/crewProposal/appQualifications';
@@ -91,6 +92,7 @@ import { RulesFlow } from '../Personal/einteilung/EinteilungPreview';
 import { useSnackbar } from '../providers/SnackbarProvider';
 import DispatchOrderBar, { NO_DISPATCH_ORDER } from './DispatchOrderBar';
 import useProposeWithDispatch from './useProposeWithDispatch';
+import { skippedText } from './skippedVehicleText';
 import usePersistDispatchOrder from './usePersistDispatchOrder';
 import {
   CrewAssignment,
@@ -99,6 +101,10 @@ import {
   firecallAlarmIds,
   Fzg,
 } from '../firebase/firestore';
+
+/** ID prefix of dispatch order vehicles that are only planned, not active. */
+const PLANNED_PREFIX = 'planned:';
+const NO_NAMES: readonly string[] = [];
 
 /**
  * Größe einer Schaltfläche: deutlich über dem Mindestmaß von 48 px, weil am
@@ -887,8 +893,10 @@ export default function CrewDispatch({
     () => sortByDispatchOrder(entries, (e) => e.name, dispatchOrder),
     [entries, dispatchOrder],
   );
-  const missingVehicles = (dispatchOrder?.vehicles ?? []).filter(
-    (name) => !ownVehicles.some((v) => v.name === name),
+  const missingVehicles = useMemo(
+    () =>
+      (dispatchOrder?.vehicles ?? []).filter((name) => !ownVehicles.some((v) => v.name === name)),
+    [dispatchOrder, ownVehicles],
   );
 
   const proposalInput = useMemo(
@@ -903,18 +911,51 @@ export default function CrewDispatch({
         : undefined,
     [rules, dispatchOrder, persons, crewVehicles, activePersons],
   );
+  const takesCrew = useCallback(
+    (name: string) => nimmtBesatzung({ name, ...catalogueKategorie(catalogue, name) }),
+    [catalogue],
+  );
+  // Which vehicles the people are enough for, including those of the dispatch
+  // order that are not active yet (docs/einteilung-vorschlag.md, „Zu wenig Personal").
+  const vehiclePlan = useMemo(() => {
+    if (!rules?.stages.length) return undefined;
+    const planned = missingVehicles.filter(takesCrew).map(
+      (name) => ({ id: `${PLANNED_PREFIX}${name}`, name, type: 'vehicle' }) as Fzg,
+    );
+    const plan = planVehicles(
+      buildProposalInput({
+        persons,
+        vehicles: [...crewVehicles, ...planned],
+        personal: activePersons,
+        rules: withDispatchOrder(rules, dispatchOrder),
+      }),
+    );
+    return {
+      skipped: plan.skipped,
+      toActivate: plan.vehicles.filter((v) => v.id.startsWith(PLANNED_PREFIX)).map((v) => v.name),
+    };
+  }, [rules, missingVehicles, takesCrew, persons, crewVehicles, activePersons, dispatchOrder]);
+  const staffable = vehiclePlan?.toActivate ?? NO_NAMES;
+  const accompanying = useMemo(
+    () => missingVehicles.filter((name) => !takesCrew(name)),
+    [missingVehicles, takesCrew],
+  );
   // Was der nächste Druck täte: Sind die Funktionen besetzt (oder für keine
   // mehr jemand da), füllt er die Sitzplätze — der Knopf sagt das dann auch.
-  // Ohne aktives Fahrzeug rückt er erst aus und schlägt danach vor.
+  // Kommt ein Fahrzeug dazu, rückt er erst aus und schlägt danach vor.
   const fillsSeats = useMemo(
-    () => !!proposalInput && crewVehicles.length > 0 && proposeCrew(proposalInput).mode === 'seats',
-    [proposalInput, crewVehicles.length],
+    () =>
+      !!proposalInput &&
+      crewVehicles.length > 0 &&
+      !staffable.length &&
+      proposeStaffedCrew(proposalInput).mode === 'seats',
+    [proposalInput, crewVehicles.length, staffable],
   );
 
   const propose = useCallback(() => {
     if (!proposalInput) return;
     // Gleichstand per Zufall: Sonst kämen immer dieselben zum Zug.
-    const proposal = proposeCrew({ ...proposalInput, random: Math.random });
+    const proposal = proposeStaffedCrew({ ...proposalInput, random: Math.random });
     setOpenSlots(proposal.open);
     if (!proposal.assignments.length) {
       showSnackbar(t('proposalNothing'), 'info');
@@ -980,26 +1021,22 @@ export default function CrewDispatch({
     [addFirecallItem, catalogue, firecall.lat, firecall.lng],
   );
 
-  // „Vorschlag" ohne aktives Fahrzeug: erst die der Ausrückeordnung
-  // aktivieren, dann vorschlagen (docs/einteilung-vorschlag.md).
+  // „Vorschlag" aktiviert erst die besetzbaren Fahrzeuge der Ausrückeordnung
+  // und schlägt dann vor (docs/einteilung-vorschlag.md).
   const crewVehicleNames = useMemo(() => crewVehicles.map((v) => v.name), [crewVehicles]);
-  const takesCrew = useCallback(
-    (name: string) => nimmtBesatzung({ name, ...catalogueKategorie(catalogue, name) }),
-    [catalogue],
-  );
+  const dispatchOrderName = dispatchOrder?.name;
   const onAutoActivated = useCallback(
-    (order: { name: string; vehicles: string[] }) =>
+    (count: number) =>
       showSnackbar(
-        t('autoDispatch', { count: order.vehicles.length, name: order.name || t('dispatchOrder') }),
+        t('autoDispatch', { count, name: dispatchOrderName || t('dispatchOrder') }),
         'info',
       ),
-    [showSnackbar, t],
+    [showSnackbar, t, dispatchOrderName],
   );
   const proposeOrDispatch = useProposeWithDispatch({
     crewVehicleNames,
-    order: dispatchOrder,
-    takesCrew,
-    personCount: persons.length,
+    staffable,
+    accompanying,
     activate,
     propose,
     onActivated: onAutoActivated,
@@ -1234,6 +1271,13 @@ export default function CrewDispatch({
                     : `${slotLabel(slot.funktion)} ${slot.vehicleName}`,
                 )
                 .join(', '),
+            })}
+          </Alert>
+        )}
+        {canWrite && persons.length > 0 && !!vehiclePlan?.skipped.length && (
+          <Alert severity="info">
+            {t('notStaffed', {
+              list: vehiclePlan.skipped.map((v) => skippedText(v, t)).join(', '),
             })}
           </Alert>
         )}

@@ -349,3 +349,14 @@ describe('Anforderungen ohne Funktion', () => {
     expect(isRequirement('Maschinist')).toBe(false);
   });
 });
+
+describe('minCrew', () => {
+  it('keeps a valid minimum crew and drops anything else', () => {
+    const minCrewOf = (minCrew: unknown) =>
+      sanitizeEinteilungRules({ stages: [], vehicles: [{ vehicleName: 'TLF', minCrew }] })
+        .vehicles[0].minCrew;
+    expect(minCrewOf(3)).toBe(3);
+    expect(minCrewOf(0)).toBeUndefined();
+    expect(minCrewOf('viele')).toBeUndefined();
+  });
+});

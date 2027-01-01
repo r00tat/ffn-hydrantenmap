@@ -276,7 +276,8 @@ an `groups/{groupId}/person/{id}`. Beides wird bereinigt gespeichert
   Vorzugsliste von Fahrzeugen, optional „ersetzt" mit einer oder mehreren
   Funktionen in Vorrangreihenfolge.
 - **Fahrzeug:** Positionen (Funktion, Anzahl, optional eigene Rangliste),
-  Sitzzahl, optional eine Rangliste für die übrigen Sitzplätze.
+  Sitzzahl, optional die Mindestbesatzung (`minCrew`, siehe „Zu wenig
+  Personal“) und eine Rangliste für die übrigen Sitzplätze.
 
 Eine Position zählt nur, wenn ihre Funktion eine Stufe ist — sonst wüsste der
 Vorschlag nicht, wann sie dran ist. Am Fahrzeug ist trotzdem **jede** Funktion
@@ -494,12 +495,13 @@ es zwei Wege, beide nur mit Schreibrecht:
 - Der Knopf **„Fahrzeuge laut Ausrückeordnung zuweisen"** über der
   Fahrzeugspalte legt die Fahrzeuge der gewählten Regel an, die im Einsatz
   noch fehlen (Tooltip: welche). Er fehlt, wenn alle schon aktiv sind.
-- Der Knopf **„Vorschlag"** (`useProposeWithDispatch`) geht denselben Weg,
-  wenn noch kein Fahrzeug aktiv ist, das Personen aufnimmt — sonst hätte der
-  Vorschlag keinen Platz und meldete nur „nichts einzuteilen". Er aktiviert
-  die Fahrzeuge der Regel und schlägt vor, sobald alle angekommen sind, die
-  Personen aufnehmen. Hat noch niemand zugesagt, aktiviert er nur; spätere
-  Zusagen teilt der nächste Druck ein, keine Automatik im Hintergrund. Nimmt
+- Der Knopf **„Vorschlag"** (`useProposeWithDispatch`) aktiviert nur die
+  fehlenden Fahrzeuge der Regel, für die das Personal reicht („Zu wenig
+  Personal“), und schlägt vor, sobald sie angekommen sind. Anhänger und
+  Aufbauten der Regel kommen beim ersten Ausrücken mit. Hat noch niemand
+  zugesagt, aktiviert er nichts. Reichen spätere Zusagen für ein weiteres
+  Fahrzeug, nimmt es der nächste Druck dazu — auch eines, das jemand vorher
+  herausgenommen hat; eine Automatik im Hintergrund gibt es nicht. Nimmt
   jemand vor dem Vorschlag eines der Fahrzeuge heraus, teilt er selbst ein.
 
 Der Testlauf zeigt dasselbe: Die Schaltflächen der Fahrzeuge zeigen nur die
@@ -524,6 +526,45 @@ Ordnung genauso, die freien Sitzplätze füllen zuerst das vordere Fahrzeug,
 unter gleichrangigen das mit den meisten freien Plätzen.
 
 „Einmal je Einsatz" (EL) behält seinen eigenen Vorzug je Stufe.
+
+#### Zu wenig Personal
+
+Die Stufen laufen über alle Fahrzeuge zugleich. Bei zehn Zusagen und vier
+Fahrzeugen bekäme so jedes einen MA und einen GK, aber keines eine
+Mannschaft. Deshalb wählt `planVehicles`
+([vehiclePlan.ts](../src/common/crewProposal/vehiclePlan.ts)) vorher aus, und
+`proposeCrew` sieht nur die besetzbaren Fahrzeuge (`proposeStaffedCrew`):
+
+1. Ein Fahrzeug, auf dem schon jemand sitzt, ist immer dabei.
+2. Dann der Ausrückeordnung nach: Ein Fahrzeug kommt dazu, wenn auf den
+   gewählten jemand ohne Platz bliebe **und** alle zusammen für die
+   Mindestbesatzung aller reichen. Die vorderen geben dafür Plätze ab, aber
+   nie unter ihre Mindestbesatzung und nie jemanden, der schon eingeteilt ist.
+3. Ein Probelauf prüft die Qualifikation: Hat es eine Position Maschinist,
+   muss sie besetzbar sein, und mit eigener Rangliste der Sitzplätze (TMB)
+   müssen genug Passende da sein. Ein fehlender GK oder ATS hält das Fahrzeug
+   nicht auf, die Position bleibt offen.
+4. Passt eines nicht, wird das nächste geprüft.
+
+Beispiel mit KDTF (2 Plätze), RLFA (8, mindestens 6) und TLF (mindestens 3):
+10 Zusagen ergeben 2 + 8, 11 ergeben 2 + 6 + 3, 12 ergeben 2 + 7 + 3. Bei 10
+fährt das TLF nicht, obwohl das RLFA auf 6 sinken könnte: Lieber ein volles
+Fahrzeug als zwei knappe, solange niemand übrig bleibt.
+
+Die **Mindestbesatzung** steht am Fahrzeug in den Regeln (`minCrew`). Ohne
+Angabe zählt die Zahl seiner Positionen in den Stufen, die bei dieser
+Ausrückeordnung gelten (ohne Anforderungen), mindestens 1. Reicht es nicht
+einmal für die Mindestbesatzung eines Fahrzeugs, teilt der Vorschlag niemanden
+ein und nennt nur, was fehlt.
+
+Wie viele Plätze jedes Fahrzeug bekommt, gibt `limits` an `proposeCrew`
+weiter: Funktionen hören dort auf, Sitzplätze darüber füllt es erst, wenn alle
+ihr Limit erreicht haben. Warum ein Fahrzeug leer bleibt („TLF: 1 Person
+fehlt“, „TMB: kein Maschinist“), steht als Hinweis über der Einteilung und im
+Testlauf. Das Widget rechnet gleich, aber nur mit den aktiven Fahrzeugen.
+
+Ohne Ausrückeordnung gibt es keine Reihenfolge, dann bleibt es bei allen
+aktiven Fahrzeugen.
 
 #### Stufen nur bei bestimmten Ausrückeordnungen
 
