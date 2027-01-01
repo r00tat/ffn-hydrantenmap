@@ -6270,7 +6270,7 @@
     "flowDispatchAnyLevel": "jede Stufe",
     "testAutoVehicles": "Kein Fahrzeug gewählt – wie am Tablet die Fahrzeuge der Ausrückeordnung „{name}“.",
     "sortByQualification": "Nach {qualification} sortieren",
-    "flowSeatsOrder": "Wer zuerst einen Platz bekommt: kleinerer Rang FM zuerst (ohne Rang 50), bei Gleichstand Zufall."
+    "flowSeatsOrder": "Wer zuerst einen Platz bekommt: kleinerer Rang FM zuerst (ohne Rang 50), bei Gleichstand wer im jeweiligen Fahrzeug mehr Funktionen übernehmen könnte, dann wer insgesamt mehr kann, sonst Zufall."
   },
   "groupLocation": {
     "manageLink": "Standort & Einsatzgebiet",

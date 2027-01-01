@@ -461,8 +461,24 @@ export function proposeCrew({ vehicles, persons, rules, limits, random }: Propos
     // Vorgabe; bei Gleichstand bleibt die (gemischte) Reihenfolge.
     const seatRank = (p: ProposalPerson) =>
       p.personRanks[SEAT_RANK_KEY] ?? DEFAULT_QUALIFICATION_RANK;
+    // Equal FM rank: the front vehicle gets the better qualified people first —
+    // who could take most of its own functions, then most functions at all.
+    const fits = (p: ProposalPerson, lists: readonly QualificationRank[][]) =>
+      lists.filter((list) => rankFor(p, list)).length;
+    const stageLists = rules.stages.map((stage) => stage.qualifications);
+    const seatKey = (p: ProposalPerson, index: number): number[] => {
+      const own = (rulesOf(index)?.positions ?? []).flatMap((position) => {
+        const stage = rules.stages.find((s) => s.funktion === position.funktion);
+        return stage ? [position.qualifications ?? stage.qualifications] : [];
+      });
+      return [seatRank(p), -fits(p, own), -fits(p, stageLists)];
+    };
+    const comesBefore = (a: number[], b: number[]) => {
+      const at = a.findIndex((value, i) => value !== b[i]);
+      return at >= 0 && a[at] < b[at];
+    };
     const fillSeats = (hasRoom: (index: number) => boolean) => {
-      for (const person of [...free].sort((a, b) => seatRank(a) - seatRank(b))) {
+      while (free.size) {
         let target: number | undefined;
         for (const index of unrestricted) {
           if (freeSeats[index] <= 0 || !hasRoom(index)) continue;
@@ -475,7 +491,12 @@ export function proposeCrew({ vehicles, persons, rules, limits, random }: Propos
           }
         }
         if (target === undefined) break;
-        seatTo(target, person);
+        let best: { person: ProposalPerson; key: number[] } | undefined;
+        for (const person of free) {
+          const key = seatKey(person, target);
+          if (!best || comesBefore(key, best.key)) best = { person, key };
+        }
+        seatTo(target, best!.person);
       }
     };
     if (limits) {

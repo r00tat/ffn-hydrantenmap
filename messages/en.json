@@ -6270,7 +6270,7 @@
     "flowDispatchAnyLevel": "any level",
     "testAutoVehicles": "No vehicle selected – as on the tablet, the vehicles of dispatch order “{name}”.",
     "sortByQualification": "Sort by {qualification}",
-    "flowSeatsOrder": "Who gets a seat first: lower FM rank first (no rank means 50), ties are random."
+    "flowSeatsOrder": "Who gets a seat first: lower FM rank first (no rank means 50); on a tie whoever could take more functions in that vehicle, then whoever can take more functions overall, otherwise random."
   },
   "groupLocation": {
     "manageLink": "Location & service area",

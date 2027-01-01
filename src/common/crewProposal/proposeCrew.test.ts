@@ -585,3 +585,63 @@ describe('proposeCrew — vehicles outside the dispatch order', () => {
     expect(placeOf(result, 'preferred')).toBe(`MTFA/${MA}`);
   });
 });
+
+describe('proposeCrew — qualified people on the front seats', () => {
+  const ATS = 'Atemschutzträger';
+  const PUMPER: ProposalVehicle = { id: 'v-rlfa', name: 'RLFA', seats: 3 };
+  const BUS: ProposalVehicle = { id: 'v-mtfa', name: 'MTFA', seats: 9 };
+  const seatRules: EinteilungRules = {
+    stages: [
+      {
+        funktion: MA,
+        qualifications: [
+          { shortForm: 'RLF', rank: 1 },
+          { shortForm: 'KRF', rank: 1 },
+        ],
+      },
+      { funktion: ATS, qualifications: [{ shortForm: 'ATS', rank: 1 }] },
+    ],
+    vehicles: [
+      {
+        vehicleName: 'RLFA',
+        positions: [
+          { funktion: MA, qualifications: [{ shortForm: 'RLF', rank: 1 }] },
+          { funktion: ATS },
+        ],
+      },
+    ],
+    vehicleOrder: ['RLFA', 'MTFA'],
+  };
+  const aboard = [
+    person('ma', ['RLF'], { vehicleId: 'v-rlfa', funktion: MA }),
+    person('ats', ['ATS'], { vehicleId: 'v-rlfa', funktion: ATS }),
+  ];
+  const seatedOnPumper = (...free: ProposalPerson[]) =>
+    proposeCrew({
+      vehicles: [BUS, PUMPER],
+      persons: [...aboard, ...free],
+      rules: seatRules,
+    })
+      .assignments.filter((a) => a.vehicleName === 'RLFA')
+      .map((a) => a.personId);
+
+  it('prefer who could take most functions of that vehicle', () => {
+    expect(
+      seatedOnPumper(person('a', []), person('b', ['KRF']), person('c', ['ATS']), person('d', ['ATS', 'RLF'])),
+    ).toEqual(['d']);
+  });
+
+  it('then who could take any function at all', () => {
+    expect(seatedOnPumper(person('a', []), person('b', ['KRF']))).toEqual(['b']);
+  });
+
+  it('ignore qualifications without a function in the rules', () => {
+    expect(seatedOnPumper(person('a', []), person('b', ['BOT', 'XYZ']))).toEqual(['a']);
+  });
+
+  it('but the own FM rank decides first', () => {
+    expect(
+      seatedOnPumper(person('a', [], { personRanks: { FM: 10 } }), person('b', ['ATS', 'RLF'])),
+    ).toEqual(['a']);
+  });
+});

@@ -366,7 +366,13 @@ einzige freie GK zum Maschinisten.
 zweite Druck in der Reihenfolge des Personenrangs unter dem Schlüssel `FM`
 (`SEAT_RANK_KEY`, abgelegt wie ein Kürzel in `qualifikationRang`): kleiner
 zuerst, ohne Rang 50. Weil die Fahrzeuge vorne in der Ausrückeordnung zuerst
-gefüllt werden, kommen so erfahrene FM ins erste Fahrzeug. Ein eigener Schlüssel
+gefüllt werden, kommen so erfahrene FM ins erste Fahrzeug. Bei gleichem Rang —
+ohne Pflege also bei allen — kommt zuerst, wer die meisten Funktionen **dieses**
+Fahrzeugs übernehmen könnte (am RLFA etwa GK, MA mit `RLF`, ATS), dann, wer
+überhaupt mehr Funktionen aus den Regeln kann, und erst dann der Zufall. Sonst
+saßen auf dem ersten Fahrzeug Leute ohne Qualifikation, während Atemschutzträger
+im MTFA landeten. Kürzel ohne Funktion in den Regeln (`BOT`) zählen dabei nicht.
+Ein eigener Schlüssel
 statt eines Kürzels aus BlaulichtSMS, weil jede Person FM sein kann; in der
 Tabelle „Rang je Qualifikation" ist die Spalte FM deshalb immer da und vorne,
 mit Vorgabe 50 für alle, zählt aber nicht als „laut Alarm" (sonst stünden mit
