@@ -91,6 +91,30 @@ deren Farben, sonst ein neutrales Grau hinter den Kürzeln aus BlaulichtSMS.
 Der **Monitor** zeigt die eigenen Kürzel nicht: Er darf den Personalstand der
 Gruppe nicht lesen und bekommt mit seiner Sitzung nur die Anzeigeregeln.
 
+### Ränge als CSV
+
+Der Reiter „Rang je Qualifikation" exportiert und importiert seine Tabelle als
+CSV ([personRanksCsv.ts](../src/common/crewProposal/personRanksCsv.ts)) — zum
+Ändern in einer Tabellenkalkulation und um den Stand von prod nach dev zu
+übernehmen. Spalten: `Name`, `BlaulichtSMS-ID`, `Nur Einsatzkarte`
+(`zusatzQualifikationen`, mit Komma getrennt) und je Kürzel `Rang <Kürzel>`.
+
+- **Der Import speichert nicht.** Er trägt die Unterschiede als ungespeicherte
+  Änderungen in die Tabelle ein und listet sie auf; geschrieben wird erst mit
+  „Ränge speichern", über denselben Weg wie von Hand.
+- **Leere Zelle = Rang entfernen, fehlende Spalte = unverändert.** So lässt
+  sich auch eine Datei mit nur einer Rangspalte einspielen.
+- **Keine Dokument-IDs in der Datei:** Sie sind in dev und prod verschieden.
+  Zugeordnet wird über die BlaulichtSMS-ID, sonst über den eindeutigen Namen
+  (`findPersonForRecipient`), nur unter den Personen der Tabelle (aktiv, nicht
+  Reserve, nicht extern). Wer nicht gefunden wird, steht mit Zeile in der
+  Meldung; angelegt wird niemand.
+- **Vorsilbe `Rang `:** Eine eigene Notizspalte wird so nie zum Kürzel.
+- Die Kopfzeile ist immer deutsch, damit eine Datei unabhängig von der Sprache
+  der Oberfläche passt. Gelesen werden UTF-8 und die Windows-Kodierung, in der
+  Excel einfaches „CSV" speichert.
+- Kürzel aus BlaulichtSMS stehen nicht in der Datei: Quelle bleibt der Alarm.
+
 ### Ausgeblendete Empfänger (Tablets)
 
 In BlaulichtSMS stehen auch Geräte als Empfänger, etwa die Tablets in den

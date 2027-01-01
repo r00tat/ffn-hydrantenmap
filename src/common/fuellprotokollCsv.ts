@@ -372,7 +372,7 @@ export function fuellungDublettenSchluessel(f: {
 }
 
 /** Eine Zeile für den CSV-Text: Anführungszeichen nur, wo sie nötig sind. */
-function csvFeld(value: string): string {
+export function csvFeld(value: string): string {
   return /[";\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
