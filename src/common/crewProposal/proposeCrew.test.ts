@@ -645,3 +645,111 @@ describe('proposeCrew — qualified people on the front seats', () => {
     ).toEqual(['a']);
   });
 });
+
+describe('proposeCrew — people on board as FM', () => {
+  const ATS = 'Atemschutzträger';
+  const car: ProposalVehicle = { id: 'v-car', name: 'KDTF', seats: 2 };
+  const carRules: EinteilungRules = {
+    stages: [
+      {
+        funktion: EL,
+        qualifications: [{ shortForm: 'EL', rank: 1 }],
+        oncePerFirecall: true,
+        vehiclePreference: ['KDTF'],
+        replaces: [GK],
+      },
+      { funktion: GK, qualifications: [{ shortForm: 'GK', rank: 1 }] },
+      { funktion: MA, qualifications: [{ shortForm: 'RLF', rank: 1 }] },
+      { funktion: ATS, qualifications: [{ shortForm: 'ATS', rank: 1 }] },
+    ],
+    vehicles: [
+      {
+        vehicleName: 'KDTF',
+        positions: [
+          { funktion: GK },
+          { funktion: MA, qualifications: [{ shortForm: 'EL', rank: 1 }] },
+        ],
+      },
+      {
+        vehicleName: 'RLFA',
+        positions: [{ funktion: GK }, { funktion: MA }, { funktion: ATS, count: 2 }],
+      },
+    ],
+  };
+  const leader = person('el', ['EL'], { vehicleId: car.id, funktion: EL });
+
+  it('take over the open function of a full vehicle', () => {
+    const result = proposeCrew({
+      vehicles: [car],
+      persons: [leader, person('fm', ['EL'], { vehicleId: car.id })],
+      rules: carRules,
+      limits: { [car.id]: 2 },
+    });
+    expect(result.mode).toBe('positions');
+    expect(result.assignments).toHaveLength(1);
+    expect(placeOf(result, 'fm')).toBe(`KDTF/${MA}`);
+    expect(result.open).toEqual([]);
+  });
+
+  it.each([
+    [GK, 'GK'],
+    [MA, 'RLF'],
+    [ATS, 'ATS'],
+  ])('can become %s', (funktion, shortForm) => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [leader, person('fm', [shortForm], { vehicleId: RLFA.id })],
+      rules: { ...carRules, stages: carRules.stages.slice(1) },
+    });
+    expect(placeOf(result, 'fm')).toBe(`RLFA/${funktion}`);
+  });
+
+  it('come before people without a vehicle, even with a worse rank', () => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [
+        person('fm', ['RLF'], { vehicleId: RLFA.id, personRanks: { RLF: 90 } }),
+        person('free', ['RLF'], { personRanks: { RLF: 1 } }),
+      ],
+      rules: carRules,
+    });
+    expect(placeOf(result, 'fm')).toBe(`RLFA/${MA}`);
+    expect(placeOf(result, 'free')).toBeUndefined();
+  });
+
+  it('become incident commander only with the better rank', () => {
+    const persons = (rank: number) => [
+      person('fm', ['EL'], { vehicleId: car.id, personRanks: { EL: rank } }),
+      person('free', ['EL'], { personRanks: { EL: 2 } }),
+    ];
+    const worse = proposeCrew({ vehicles: [car], persons: persons(3), rules: carRules });
+    expect(placeOf(worse, 'free')).toBe(`KDTF/${EL}`);
+    expect(placeOf(worse, 'fm')).toBe(`KDTF/${MA}`);
+    const better = proposeCrew({ vehicles: [car], persons: persons(1), rules: carRules });
+    expect(placeOf(better, 'fm')).toBe(`KDTF/${EL}`);
+  });
+
+  it('never change the vehicle and never lose another function', () => {
+    const result = proposeCrew({
+      vehicles: [car, RLFA],
+      persons: [
+        leader,
+        person('other', ['RLF'], { vehicleId: car.id }),
+        person('ats', ['RLF', 'ATS'], { vehicleId: RLFA.id, funktion: ATS }),
+      ],
+      rules: carRules,
+    });
+    expect(result.assignments).toEqual([]);
+  });
+
+  it('do not take a second place when they change the function', () => {
+    const result = proposeCrew({
+      vehicles: [RLFA],
+      persons: [person('fm', ['GK'], { vehicleId: RLFA.id }), person('free', ['RLF'])],
+      rules: carRules,
+      limits: { [RLFA.id]: 2 },
+    });
+    expect(placeOf(result, 'fm')).toBe(`RLFA/${GK}`);
+    expect(placeOf(result, 'free')).toBe(`RLFA/${MA}`);
+  });
+});

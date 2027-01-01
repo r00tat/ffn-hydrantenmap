@@ -116,6 +116,11 @@ const VEHICLE_WEIGHT = 1e9;
  * outside of it: above every rank, below a place in the dispatch order.
  */
 const RESERVED_WEIGHT = 1e8;
+/**
+ * Bringing somebody in although a person already on board as FM could take the
+ * function: above every rank and the reserve, below a place in the dispatch order.
+ */
+const NOT_ABOARD_WEIGHT = 3e8;
 const QUALIFICATION_WEIGHT = 100_000;
 const PERSON_WEIGHT = 1_000;
 const MAX_SCARCITY = 999;
@@ -181,8 +186,8 @@ function matchSlots(
   slots: readonly {
     qualifications: QualificationRank[];
     priority?: number;
-    /** People another vehicle needs more; taken only if nobody else fits. */
-    reserved?: ReadonlySet<ProposalPerson>;
+    /** Extra cost of a person on this slot; `Infinity` rules the person out. */
+    penalty?: (person: ProposalPerson) => number;
   }[],
   candidates: readonly ProposalPerson[],
   extraCost: (person: ProposalPerson) => number = () => 0,
@@ -191,11 +196,12 @@ function matchSlots(
   const matrix = slots.map((slot, slotIndex) => [
     ...candidates.map((person) => {
       const rank = rankFor(person, slot.qualifications);
-      return rank
+      const penalty = slot.penalty?.(person) ?? 0;
+      return rank && Number.isFinite(penalty)
         ? (slot.priority ?? 0) * VEHICLE_WEIGHT +
             rank[0] * QUALIFICATION_WEIGHT +
             rank[1] * PERSON_WEIGHT +
-            (slot.reserved?.has(person) ? RESERVED_WEIGHT : 0) +
+            penalty +
             extraCost(person)
         : FORBIDDEN_COST;
     }),
@@ -217,6 +223,12 @@ export function proposeCrew({ vehicles, persons, rules, limits, random }: Propos
   // (`solveAssignment` nimmt dann die erste Person).
   const ordered = persons.filter((p) => !isFixed(p)).sort(byName);
   const free = new Set(random ? shuffle(ordered, random) : ordered);
+  // On a vehicle, but only as FM: may take over an open function there.
+  const aboard = fixed
+    .filter((p) => (p.funktion || DEFAULT_CREW_FUNKTION) === DEFAULT_CREW_FUNKTION)
+    .sort(byName);
+  const seated = new Set(random ? shuffle(aboard, random) : aboard);
+  const promoted = new Set<ProposalPerson>();
   const assignments: ProposalAssignment[] = [];
   const replaced: ReplacedSlot[] = [];
   const rulesOf = (index: number) =>
@@ -287,11 +299,20 @@ export function proposeCrew({ vehicles, persons, rules, limits, random }: Propos
   const byId = new Map(persons.map((p) => [p.id, p]));
   // Wer auf einem Fahrzeug sitzt: schon eingeteilt oder von diesem Vorschlag.
   const onVehicle = (index: number): ProposalPerson[] => [
-    ...fixed.filter((p) => vehicleIndex.get(p.vehicleId!) === index),
+    ...fixed.filter((p) => !promoted.has(p) && vehicleIndex.get(p.vehicleId!) === index),
     ...assignments
       .filter((a) => vehicleIndex.get(a.vehicleId) === index)
       .map((a) => byId.get(a.personId)!),
   ];
+
+  /** On board of the slot's vehicle as FM and free to take its function. */
+  const isAboard = (p: ProposalPerson, s: Slot) =>
+    seated.has(p) &&
+    vehicleIndex.get(p.vehicleId!) === s.vehicleIndex &&
+    !isRequirement(s.funktion) &&
+    s.funktion !== DEFAULT_CREW_FUNKTION;
+  const canTake = (p: ProposalPerson, s: Slot) =>
+    (free.has(p) || isAboard(p, s)) && !!rankFor(p, s.qualifications);
 
   /**
    * Who would get the open qualified seats (TMB) on vehicles of the dispatch
@@ -331,20 +352,24 @@ export function proposeCrew({ vehicles, persons, rules, limits, random }: Propos
     }
     // Leave the places free that other vehicles need for their minimum crew.
     const room = vehicles.map((v, index) => (limits?.[v.id] ?? Infinity) - onVehicle(index).length);
-    const stageSlots = slots.filter(
-      (s) => s.stageIndex === stageIndex && open(s) && room[s.vehicleIndex]-- > 0,
-    );
-    const candidates = [...free].filter((p) =>
-      stageSlots.some((s) => rankFor(p, s.qualifications)),
+    // Without room a slot can still go to somebody who is on board already.
+    const noRoom = new Set<Slot>();
+    const stageSlots = slots.filter((s) => {
+      if (s.stageIndex !== stageIndex || !open(s)) return false;
+      if (room[s.vehicleIndex]-- > 0) return true;
+      noRoom.add(s);
+      return [...seated].some((p) => isAboard(p, s));
+    });
+    const available = [...free, ...seated];
+    const candidates = available.filter((p) =>
+      stageSlots.some((s) => canTake(p, s) && !(noRoom.has(s) && free.has(p))),
     );
     const later = slots.filter((s) => s.stageIndex > stageIndex && open(s));
-    const eligibleCount = later.map(
-      (s) => [...free].filter((p) => rankFor(p, s.qualifications)).length,
-    );
+    const eligibleCount = later.map((s) => available.filter((p) => canTake(p, s)).length);
     const scarcity = (person: ProposalPerson) => {
       let sum = 0;
       later.forEach((s, i) => {
-        if (eligibleCount[i] > 0 && rankFor(person, s.qualifications)) sum += 1 / eligibleCount[i];
+        if (eligibleCount[i] > 0 && canTake(person, s)) sum += 1 / eligibleCount[i];
       });
       return Math.min(MAX_SCARCITY, Math.round(sum * 100));
     };
@@ -354,13 +379,22 @@ export function proposeCrew({ vehicles, persons, rules, limits, random }: Propos
     const weighted = stageSlots.map((s) => ({
       ...s,
       priority: priorityOf(s.vehicleIndex),
-      reserved: outsideOrder(s) ? reserved : undefined,
+      penalty: (p: ProposalPerson) => {
+        if (!free.has(p)) return isAboard(p, s) ? 0 : Infinity;
+        if (noRoom.has(s)) return Infinity;
+        // The incident commander is chosen by rank alone, wherever they sit.
+        return (
+          (stage.oncePerFirecall ? 0 : NOT_ABOARD_WEIGHT) +
+          (outsideOrder(s) && reserved?.has(p) ? RESERVED_WEIGHT : 0)
+        );
+      },
     }));
     matchSlots(weighted, candidates, scarcity).forEach((person, i) => {
       if (!person) return;
       const slot = stageSlots[i];
       slot.filledBy = person.id;
       free.delete(person);
+      if (seated.delete(person)) promoted.add(person);
       const vehicle = vehicles[slot.vehicleIndex];
       assignments.push({
         personId: person.id,

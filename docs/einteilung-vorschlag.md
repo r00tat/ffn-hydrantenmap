@@ -424,6 +424,15 @@ Bereits Eingeteilte **bleiben**, wo sie sind, und belegen ihre Position. Der
 Vorschlag ergänzt, er räumt nicht um — am Tablet wird oft schon von Hand
 eingeteilt, bevor jemand den Knopf drückt.
 
+**Ausnahme FM:** Wer nur als FM auf einem Fahrzeug sitzt, übernimmt dort eine
+offene Funktion (GK, MA, ATS …), wenn er die Qualifikation dafür hat. Das
+Fahrzeug wechselt er nie, und wer schon eine andere Funktion hat, behält sie.
+Die Person an Bord kommt vor Personen ohne Fahrzeug, auch mit schlechterem
+Rang: Jemand hat sie bewusst dorthin gesetzt, und sie braucht keinen weiteren
+Platz — ein volles KDTF bliebe sonst ohne Maschinist. Nur beim Einsatzleiter
+(„einmal je Einsatz") entscheidet allein der Rang, sonst würde EL, wer zufällig
+schon im KDTF sitzt.
+
 **Sitzplätze.** Hat ein Druck keine Funktion mehr besetzt, füllt der nächste
 die Sitzplätze mit Feuerwehrmännern auf: zuerst die Plätze mit Anforderung
 (TMB), dann die übrigen, jeweils auf das Fahrzeug mit den meisten freien
