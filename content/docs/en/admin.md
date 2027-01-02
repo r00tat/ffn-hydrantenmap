@@ -24,7 +24,10 @@ The admin area offers advanced management features for administrators. Here you 
 ### Manage users
 
 1. Click "Users" in the menu
-2. List of all registered users
+2. List of all registered users; the search field covers name, email, fire
+   brigade and additional info. Users from share and monitor links and test
+   users stay hidden until you tick their boxes. The edit dialog sets whether a
+   user is a test user.
 3. Set permissions (isAuthorized, isAdmin)
 4. Assign custom claims for special access rights
 
@@ -70,6 +73,22 @@ Roles always apply **within one fire brigade**. They are assigned in the
 Administrators assign every role and add users to brigades. Group admins
 assign the other roles within their brigade — but only roles whose
 permissions they hold themselves, and never the group admin role.
+
+### Invite users to a group
+
+Group admins invite people in the "Invite" box on the detail page of their
+group:
+
+- **By email:** Enter the complete email address. There is no search, so nobody
+  sees users of other groups. The invitation is sent by email and is valid for
+  30 days; if the person is already registered, the app also asks after signing
+  in.
+- **By link:** Choose how long the link is valid and whether several people may
+  use it, then pass it on.
+
+Invited people sign in or register and are then asked whether they want to join.
+Joining approves a new account and makes it a member of the group and all parent
+groups. The list shows open and accepted invitations and lets you delete them.
 
 ### Migrate permissions
 

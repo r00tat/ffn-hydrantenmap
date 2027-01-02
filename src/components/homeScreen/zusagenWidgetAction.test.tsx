@@ -220,6 +220,8 @@ describe('useZusagenWidgetAction', () => {
     collections['call/call2/crew'] = [
       crewEntry('p1', 'Max Muster', { qualifications: [qual('GK')] }),
       crewEntry('p2', 'Anna Beispiel', { qualifications: [qual('MA')] }),
+      // One more than the RLF needs, so the TLF is staffed as well.
+      crewEntry('p3', 'Otto Probe'),
     ];
     // Die am Einsatz gespeicherte Ausrückeordnung: RLF zuerst besetzt.
     docs['call/call2'] = { ...docs['call/call2'], dispatchOrder: { name: 'B1', vehicles: ['RLF', 'TLF'] } };

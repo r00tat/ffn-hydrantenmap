@@ -18,7 +18,7 @@ Mindestbreite, und der Browser drückt schmale Spalten dann auf einzelne Buchsta
 [DataTable.tsx](../src/components/common/DataTable.tsx) vereint, was vorher je Seite anders
 gelöst war: Sortieren über die Spaltenköpfe (`useTableSort`), schmale Spalten für Nummer,
 Zeit und Knöpfe (`tight`), eine Eingabezeile (`input`), Anker und Hervorhebung für die
-Suche, eine farbige Kante für Offenes (`rowState`). Unter `md` wird aus jeder Zeile eine
+Suche, eine farbige Kante für Offenes (orange) und Erledigtes (grün) (`rowState`). Unter `md` wird aus jeder Zeile eine
 Karte (`renderCard`), weil eine Tabelle am Handy waagrechtes Scrollen erzwingt; sortiert
 wird dort über ein Auswahlfeld.
 
@@ -27,7 +27,8 @@ Verwendet wird sie im **Einsatztagebuch** und im **Geschäftsbuch**. Beide waren
 versetzt um. Titel und Text teilen sich wie im Druck eine Spalte
 ([LogEntryCells.tsx](../src/components/pages/LogEntryCells.tsx)).
 
-Ebenso in der **Mängelliste**, unter **Personal** und bei den **Einsatzorten**. Was sie
+Ebenso in der **Mängelliste**, in der **Benutzerverwaltung**, unter **Personal** und bei
+den **Einsatzorten**. Was sie
 dafür zusätzlich kann:
 
 - `striped` hinterlegt jede zweite Zeile. Nur für Personal: breite Tabelle, wenig Text,

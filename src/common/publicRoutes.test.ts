@@ -28,13 +28,16 @@ describe('isPublicRoute', () => {
 });
 
 describe('isReadableSignedOut', () => {
-  it('covers the privacy policy only', () => {
+  it('covers the privacy policy and invitations only', () => {
     expect(isReadableSignedOut('/datenschutz')).toBe(true);
+    expect(isReadableSignedOut('/einladung/abc123')).toBe(true);
+    expect(isReadableSignedOut('/einladung')).toBe(false);
     expect(isReadableSignedOut('/map')).toBe(false);
     expect(isReadableSignedOut(null)).toBe(false);
   });
 
   it('keeps the policy inside the app for signed-in users', () => {
     expect(isPublicRoute('/datenschutz')).toBe(false);
+    expect(isPublicRoute('/einladung/abc123')).toBe(false);
   });
 });

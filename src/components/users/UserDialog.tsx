@@ -19,6 +19,8 @@ import Select, { SelectChangeEvent } from '@mui/material/Select';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import type { Theme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTranslations } from 'next-intl';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -36,6 +38,7 @@ import {
 } from '../../common/groupHierarchy';
 import { isTenantGroupId } from '../../common/tenantGroups';
 import { userMemberGroupIds } from '../../common/userGroupRoles';
+import { isLinkUser, isTestUser } from '../../common/userKind';
 import { UserRecordExtended, userTextFields } from '../../common/users';
 
 export interface UserRecordExtendedDialogOptions {
@@ -214,6 +217,7 @@ export default function UserRecordExtendedDialog({
 }: UserRecordExtendedDialogOptions) {
   const t = useTranslations('userDialog');
   const [open, setOpen] = useState(true);
+  const fullScreen = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
   const [user, setUserRecordExtended] =
     useState<UserRecordExtended>(userDefault);
   const [memberGroups, setMemberGroups] = useState<string[]>(() =>
@@ -284,7 +288,22 @@ export default function UserRecordExtendedDialog({
     };
 
   return (
-    <Dialog open={open} onClose={() => onClose()}>
+    <Dialog
+      open={open}
+      fullScreen={fullScreen}
+      onClose={() => onClose()}
+      // Capacitor sets the variables where `env()` is wrong (app/layout.tsx).
+      slotProps={{
+        paper: {
+          sx: fullScreen
+            ? {
+                pt: 'var(--safe-area-inset-top, env(safe-area-inset-top, 0px))',
+                pb: 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))',
+              }
+            : undefined,
+        },
+      }}
+    >
       <DialogTitle>{t('title', { name: user.displayName ?? '' })}</DialogTitle>
       <DialogContent>
         <DialogContentText>
@@ -385,6 +404,22 @@ export default function UserRecordExtendedDialog({
             }
             label={t('admin')}
           />
+          {!isLinkUser(user) && (
+            <>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={isTestUser(user)}
+                    onChange={onChangeSwitch('testUser')}
+                  />
+                }
+                label={t('testUser')}
+              />
+              <Typography variant="caption" color="text.secondary">
+                {t('testUserHint')}
+              </Typography>
+            </>
+          )}
         </FormGroup>
 
         {/* Einsatz-Gäste sind über einen Share-Link angelegt und auf einen

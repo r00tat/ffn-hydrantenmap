@@ -327,6 +327,13 @@ export const cachePatterns: RuntimeCaching[] = [
     handler: new NetworkOnly(),
   },
 
+  // The token of an invitation is a secret and must not stay in a cache.
+  {
+    matcher: ({ sameOrigin, url }) =>
+      sameOrigin && url.pathname.startsWith('/einladung/'),
+    handler: new NetworkOnly(),
+  },
+
   // Funktions-Matcher auf den Pfad statt Regex: als `/icons\//` erfasste die
   // Regel jede URL der eigenen Origin, die `icons/` irgendwo enthält — etwa
   // `/_next/static/media/icons/…`, das damit im Icon-Cache statt unter den

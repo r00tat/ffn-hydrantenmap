@@ -24,7 +24,10 @@ Der Admin-Bereich bietet erweiterte Verwaltungsfunktionen für Administratoren. 
 ### Benutzer verwalten
 
 1. Im Menü auf "Users" klicken
-2. Liste aller registrierten Benutzer
+2. Liste aller registrierten Benutzer; das Suchfeld sucht in Name, E-Mail,
+   Feuerwehr und Zusatzinfo. Benutzer aus Share- und Monitor-Links sowie
+   Testbenutzer sind ausgeblendet, bis du sie über die Kästchen einblendest.
+   Ob ein Benutzer ein Testbenutzer ist, legst du im Bearbeiten-Dialog fest.
 3. Berechtigungen (isAuthorized, isAdmin) setzen
 4. Custom Claims für spezielle Zugriffsrechte vergeben
 
@@ -72,6 +75,22 @@ Rollen gelten immer **in einer Feuerwehr**. Vergeben werden sie im Abschnitt
 Administratoren vergeben alle Rollen und nehmen Benutzer in Feuerwehren auf.
 Gruppen-Admins vergeben in ihrer Feuerwehr die übrigen Rollen — aber nur
 solche, deren Rechte sie selbst haben, und nie die Rolle Gruppen-Admin.
+
+### Benutzer in eine Gruppe einladen
+
+Gruppen-Admins laden auf der Detailseite ihrer Gruppe im Kasten „Einladen" ein:
+
+- **Per E-Mail:** Gib die vollständige E-Mail-Adresse ein. Eine Suche gibt es
+  nicht, damit niemand Benutzer anderer Gruppen sieht. Die Einladung kommt per
+  E-Mail und gilt 30 Tage; ist die Person schon registriert, fragt auch die App
+  nach der Anmeldung.
+- **Per Link:** Wähle, wie lange der Link gilt und ob ihn mehrere Personen
+  verwenden dürfen, und schicke ihn weiter.
+
+Wer eingeladen ist, meldet sich an oder registriert sich und wird dann gefragt,
+ob er beitreten möchte. Mit dem Beitritt ist ein neues Konto freigeschaltet und
+Mitglied der Gruppe und aller übergeordneten Gruppen. In der Liste siehst du
+offene und angenommene Einladungen und kannst sie löschen.
 
 ### Berechtigungen migrieren
 

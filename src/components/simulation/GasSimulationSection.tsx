@@ -37,7 +37,7 @@ export default function GasSimulationSection() {
   const t = useTranslations('simulation');
   const tGas = useTranslations('gasmessung');
   const demo = useGasDemo();
-  const { status, connect, disconnect } = useGasDetector();
+  const { support, status, connect, disconnect } = useGasDetector();
   const { channels } = demoReading(demo, 0);
   const active = status !== 'idle' && status !== 'error';
 
@@ -50,6 +50,8 @@ export default function GasSimulationSection() {
         <Button
           size="small"
           variant={active ? 'outlined' : 'contained'}
+          // Until the adapter is loaded a click would do nothing.
+          disabled={support === null}
           onClick={() => void (active ? disconnect() : connect())}
         >
           {tGas(active ? 'disconnect' : 'connect')}

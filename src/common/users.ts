@@ -59,6 +59,13 @@ export interface FirebaseUserInfo {
   firecallCreatedBy?: string;
   /** Anzeigename des Erstellers, damit die Liste ohne zweiten Lookup auskommt. */
   firecallCreatedByName?: string;
+  /** Set on the account of a monitor link (src/app/actions/monitorLinks.ts). */
+  monitorLinkId?: string;
+  /**
+   * Set by an admin: is this a test account? Missing means the user
+   * administration guesses from name and mail address (`isTestUser`).
+   */
+  testUser?: boolean;
 }
 
 export interface UserRecordExtended extends UserRecord, FirebaseUserInfo {

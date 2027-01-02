@@ -17,7 +17,7 @@ import Link from 'next/link';
 import React, { useState } from 'react';
 import { useDiaryEntries } from '../../hooks/useDiaryEntries';
 import { useMapEditorCanEdit } from '../../hooks/useMapEditor';
-import DiaryEntryRow from '../pages/DiaryEntryRow';
+import DiaryEntryList from '../pages/DiaryEntryList';
 import { useDocumentEntryDialog } from '../pages/useDocumentEntryDialog';
 
 const STORAGE_KEY = 'sidebar-diary-collapsed';
@@ -34,7 +34,6 @@ export default function SidebarDiaryPreview() {
   const t = useTranslations('sidebar');
   const { entries, totalCount, diaryCounter } = useDiaryEntries(DISPLAY_LIMIT);
   const canEdit = useMapEditorCanEdit();
-  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [accordionExpanded, setAccordionExpanded] = useState(getInitialAccordionState);
   const entryDialog = useDocumentEntryDialog('diary', diaryCounter, {
     autoFocusField: 'von',
@@ -43,10 +42,6 @@ export default function SidebarDiaryPreview() {
   const handleAccordionChange = (_: React.SyntheticEvent, expanded: boolean) => {
     setAccordionExpanded(expanded);
     localStorage.setItem(STORAGE_KEY, expanded ? 'false' : 'true');
-  };
-
-  const handleEntryClick = (id: string) => {
-    setExpandedId(expandedId === id ? null : id);
   };
 
   return (
@@ -109,17 +104,7 @@ export default function SidebarDiaryPreview() {
               Keine Einträge
             </Typography>
           ) : (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-              {entries.map((diary) => (
-                <DiaryEntryRow
-                  key={diary.id}
-                  diary={diary}
-                  isExpanded={expandedId === diary.id}
-                  onClick={() => handleEntryClick(diary.id!)}
-                  canEdit={canEdit}
-                />
-              ))}
-            </Box>
+            <DiaryEntryList diaries={entries} canEdit={canEdit} />
           )}
 
           <Box sx={{ mt: 1, textAlign: 'center' }}>

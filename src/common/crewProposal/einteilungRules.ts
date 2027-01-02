@@ -101,6 +101,11 @@ export interface VehicleRules {
    * tragen keine Besatzung, deshalb steht die Zahl hier.
    */
   seats?: number;
+  /**
+   * Fewest people the vehicle leaves with when people are short; without it
+   * the sum of its positions (`minimumCrew` in `vehiclePlan.ts`).
+   */
+  minCrew?: number;
   /** Anforderung an alle übrigen Sitzplätze; ohne Liste darf jeder sitzen. */
   seatQualifications?: QualificationRank[];
 }
@@ -349,6 +354,8 @@ function sanitizeVehicle(raw: unknown, stageFunktionen: ReadonlySet<string>): Ve
   };
   const seats = boundedInt(raw.seats, 1, MAX_SEATS);
   if (seats !== undefined) vehicle.seats = seats;
+  const minCrew = boundedInt(raw.minCrew, 1, MAX_SEATS);
+  if (minCrew !== undefined) vehicle.minCrew = minCrew;
   const seatQualifications = sanitizeRankList(raw.seatQualifications);
   if (seatQualifications.length) vehicle.seatQualifications = seatQualifications;
   return vehicle;

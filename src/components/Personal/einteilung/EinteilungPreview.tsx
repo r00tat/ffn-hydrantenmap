@@ -31,6 +31,7 @@ import {
   type EinteilungRules,
   type QualificationRank,
 } from '../../../common/crewProposal/einteilungRules';
+import { skippedText } from '../../pages/skippedVehicleText';
 import type { ProposalAssignment } from '../../../common/crewProposal/proposeCrew';
 import type {
   AlarmSample,
@@ -341,6 +342,7 @@ export function RulesTestRun({
   serviceArea,
 }: PreviewProps) {
   const t = useTranslations('einteilungRules');
+  const tDispatch = useTranslations('crewDispatch');
   const funktionen = withRequirementFunktionen(groupFunktionen, rules);
   const format = useFormatter();
   const [alarmId, setAlarmId] = useState<string>();
@@ -588,6 +590,13 @@ export function RulesTestRun({
             );
           })}
 
+          {result.skipped.length > 0 && (
+            <Typography variant="body2" color="text.secondary">
+              {tDispatch('notStaffed', {
+                list: result.skipped.map((v) => skippedText(v, tDispatch)).join(', '),
+              })}
+            </Typography>
+          )}
           {result.unassigned.length > 0 && (
             <Box>
               <Typography variant="subtitle2">
