@@ -6,7 +6,8 @@ import { replacedByFunktion } from './crewProposal/crewDisplay';
 import { sortByDispatchOrder } from './crewProposal/dispatchOrder';
 import { withDispatchOrder, type EinteilungRules } from './crewProposal/einteilungRules';
 import { buildProposalInput, vehicleSeats } from './crewProposal/proposalInput';
-import { proposeCrew, type ProposalInput } from './crewProposal/proposeCrew';
+import type { ProposalInput } from './crewProposal/proposeCrew';
+import { proposeStaffedCrew } from './crewProposal/vehiclePlan';
 import type { FahrtenbuchPerson } from './fahrtenbuch';
 import { nimmtBesatzung } from './vehicle-utils';
 import { WIDGET_PUSH_MAX_BYTES, widgetPushBytes } from './widgetPush';
@@ -247,7 +248,7 @@ export function buildZusagenWidgetState({
   const input = zusagenProposalInput({ crew, vehicles, personal, rules, dispatchOrder });
   if (input) {
     proposeLabel =
-      input.vehicles.length > 0 && proposeCrew(input).mode === 'seats' ? 'auffuellen' : 'vorschlag';
+      input.vehicles.length > 0 && proposeStaffedCrew(input).mode === 'seats' ? 'auffuellen' : 'vorschlag';
   }
 
   const state: ZusagenWidgetState = {

@@ -220,7 +220,10 @@ describe('EinteilungPreview', () => {
             title: 'T1 Testeinsatz',
             source: 'firecall',
             vehicleNames: [],
-            participants: [{ recipientId: 'r9', name: 'Otto Beispiel', shortForms: ['TLF'] }],
+            participants: [
+              { recipientId: 'r9', name: 'Otto Beispiel', shortForms: ['TLF'] },
+              { recipientId: 'r10', name: 'Eva Probe', shortForms: [] },
+            ],
           },
         ]}
         personal={[]}

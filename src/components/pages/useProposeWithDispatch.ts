@@ -1,60 +1,49 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
-import type { DispatchOrder } from '../../common/crewProposal/dispatchOrder';
 
 /**
- * Der Knopf „Vorschlag" (docs/einteilung-vorschlag.md, „Fahrzeuge laut
- * Ausrückeordnung"): Ist noch kein Fahrzeug aktiv, das Personen aufnimmt,
- * hätte der Vorschlag keinen Platz. Dann aktiviert er erst die Fahrzeuge der
- * gewählten Ausrückeordnung und schlägt vor, sobald sie da sind. Von selbst,
- * etwa beim Öffnen der Seite, rückt nichts aus.
+ * The button „Vorschlag" (docs/einteilung-vorschlag.md, „Fahrzeuge laut
+ * Ausrückeordnung"): first activates the vehicles of the dispatch order that
+ * the people can staff and that are not active yet, and proposes as soon as
+ * they have arrived. Nothing is dispatched on its own, e.g. on opening.
  */
 export default function useProposeWithDispatch({
   crewVehicleNames,
-  order,
-  takesCrew,
-  personCount,
+  staffable,
+  accompanying,
   activate,
   propose,
   onActivated,
 }: {
-  /** Aktive Fahrzeuge, die Personen aufnehmen. */
+  /** Active vehicles that take people. */
   crewVehicleNames: readonly string[];
-  order: DispatchOrder | undefined;
-  /** Nimmt das Fahrzeug Personen auf? Nur auf diese wartet der Vorschlag. */
-  takesCrew: (name: string) => boolean;
-  personCount: number;
+  /** Missing vehicles the available people can staff (`planVehicles`). */
+  staffable: readonly string[];
+  /** Missing vehicles without a crew (trailers), only on the first dispatch. */
+  accompanying: readonly string[];
   activate: (name: string) => void;
   propose: () => void;
-  onActivated: (order: DispatchOrder) => void;
+  onActivated: (count: number) => void;
 }) {
-  // Fahrzeuge, auf die der Vorschlag nach dem Ausrücken noch wartet.
-  const pending = useRef<string[] | null>(null);
+  // Vehicles the proposal still waits for after dispatching.
+  const pending = useRef<readonly string[] | null>(null);
 
   const proposeOrDispatch = useCallback(() => {
-    if (crewVehicleNames.length > 0 || !order?.vehicles.length) {
+    if (!staffable.length) {
       propose();
       return;
     }
-    const waiting = order.vehicles.filter(takesCrew);
-    order.vehicles.forEach(activate);
-    onActivated(order);
-    // Ohne Zusage gibt es nichts einzuteilen; spätere Zusagen teilt der
-    // nächste Druck ein, nicht eine Automatik im Hintergrund.
-    if (personCount === 0) return;
-    // Nimmt keines Personen auf, gibt es nichts abzuwarten.
-    if (!waiting.length) {
-      propose();
-      return;
-    }
-    pending.current = waiting;
-  }, [crewVehicleNames, order, takesCrew, personCount, activate, onActivated, propose]);
+    const names = crewVehicleNames.length ? staffable : [...staffable, ...accompanying];
+    pending.current = staffable;
+    names.forEach(activate);
+    onActivated(names.length);
+  }, [crewVehicleNames, staffable, accompanying, activate, onActivated, propose]);
 
   useEffect(() => {
     const waiting = pending.current;
     if (!waiting?.length) return;
-    // Erst wenn alle da sind; wer inzwischen eines herausnimmt, teilt selbst ein.
+    // Only once all are there; whoever removes one meanwhile assigns by hand.
     if (!waiting.every((name) => crewVehicleNames.includes(name))) return;
     pending.current = null;
     propose();

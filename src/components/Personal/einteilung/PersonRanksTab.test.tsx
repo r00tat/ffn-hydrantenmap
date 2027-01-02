@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_CREW_FUNKTIONEN } from '../../../common/crewFunktionen';
 import { renderWithIntl } from '../../../test-utils/intlRender';
 
-const { saveEinteilungRules, savePersonQualificationRanks, showSnackbar, state } = vi.hoisted(() => ({
+const { saveEinteilungRules, savePersonQualificationRanks, showSnackbar, downloadText, state } = vi.hoisted(() => ({
+  downloadText: vi.fn(async (_text: string, _filename: string, _mimeType: string) => {}),
   saveEinteilungRules: vi.fn(async (_input: unknown) => ({ success: true })),
   savePersonQualificationRanks: vi.fn(async (_input: unknown) => ({ success: true })),
   showSnackbar: vi.fn(),
@@ -62,6 +63,8 @@ vi.mock('../../../hooks/useFahrtenbuchPersons', () => ({
   }),
 }));
 vi.mock('../../providers/SnackbarProvider', () => ({ useSnackbar: () => showSnackbar }));
+
+vi.mock('../../firebase/download', () => ({ downloadText }));
 
 import PersonRanksTab from './PersonRanksTab';
 
@@ -212,6 +215,80 @@ describe('PersonRanksTab', () => {
         ranks: [{ personId: 'p2', qualifikationRang: {} }],
       }),
     );
+  });
+
+  describe('CSV export and import', () => {
+    function importFile(...lines: string[]) {
+      const bytes = new TextEncoder().encode(lines.join('\n'));
+      const file = new File([bytes], 'ranks.csv', { type: 'text/csv' });
+      // jsdom has no File.arrayBuffer().
+      file.arrayBuffer = async () => bytes.buffer as ArrayBuffer;
+      fireEvent.change(screen.getByLabelText('CSV importieren'), { target: { files: [file] } });
+    }
+
+    it('exports the people of the table, unsaved edits included', async () => {
+      renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+      fireEvent.change(await screen.findByLabelText('Rang von Max Muster in KDT'), {
+        target: { value: '7' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'CSV exportieren' }));
+
+      const [text, filename] = downloadText.mock.calls[0];
+      expect(filename).toBe('raenge-ffnd.csv');
+      const lines = text.slice(1).split('\r\n');
+      expect(lines[0]).toBe('Name;BlaulichtSMS-ID;Nur Einsatzkarte;Rang FM;Rang KDT;Rang TLF;Rang TEC');
+      expect(lines).toContain('Max Muster;r1;;;7;;');
+      expect(lines).toContain('Anton Zeller;;TEC;;;1;');
+      expect(text).not.toContain('Rita Reserve');
+    });
+
+    it('enters an import in the table and saves only on the button', async () => {
+      renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+      await screen.findByLabelText('Rang von Max Muster in KDT');
+      importFile(
+        'Name;Nur Einsatzkarte;Rang KDT;Rang NEU',
+        'Muster Max;TEC;5;9',
+        'Erika Beispiel;;;',
+        'Niemand Da;;1;',
+      );
+
+      expect(await screen.findByLabelText('Rang von Max Muster in NEU')).toHaveValue(9);
+      expect(screen.getByLabelText('Rang von Max Muster in KDT')).toHaveValue(5);
+      expect(screen.getByText(/2 Personen werden geändert/)).toBeInTheDocument();
+      expect(screen.getByText(/Zeile 4: Niemand Da nicht gefunden/)).toBeInTheDocument();
+      expect(savePersonQualificationRanks).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ränge speichern' }));
+      await waitFor(() =>
+        expect(savePersonQualificationRanks).toHaveBeenCalledWith({
+          groupId: 'ffnd',
+          ranks: [
+            {
+              personId: 'p1',
+              qualifikationRang: { KDT: 5, NEU: 9 },
+              zusatzQualifikationen: ['TEC'],
+            },
+            { personId: 'p2', qualifikationRang: {} },
+          ],
+        }),
+      );
+    });
+
+    it('discards an import', async () => {
+      renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+      await screen.findByLabelText('Rang von Max Muster in KDT');
+      importFile('Name;Rang KDT', 'Max Muster;5');
+      fireEvent.click(await screen.findByRole('button', { name: 'Verwerfen' }));
+      expect(screen.getByLabelText('Rang von Max Muster in KDT')).toHaveValue(null);
+      expect(screen.getByRole('button', { name: 'Ränge speichern' })).toBeDisabled();
+    });
+
+    it('explains a file that does not fit', async () => {
+      renderWithIntl(<PersonRanksTab groupId="ffnd" />);
+      await screen.findByLabelText('Rang von Max Muster in KDT');
+      importFile('Name;Telefon', 'Max Muster;1');
+      expect(await screen.findByText(/Die Datei passt nicht/)).toBeInTheDocument();
+    });
   });
 
   describe('Qualifikationen nur in der Einsatzkarte', () => {

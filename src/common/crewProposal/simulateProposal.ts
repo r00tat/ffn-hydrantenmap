@@ -1,8 +1,9 @@
 import { findPersonForRecipient, type FahrtenbuchPerson } from '../fahrtenbuch';
 import { isReserve } from '../personal';
 import { sanitizePersonRanks, type EinteilungRules } from './einteilungRules';
-import { proposeCrew, type CrewProposal, type OpenSlot, type ProposalPerson } from './proposeCrew';
+import { type CrewProposal, type OpenSlot, type ProposalPerson } from './proposeCrew';
 import type { AlarmSample } from './qualificationCatalog';
+import { planVehicles, proposeStaffedCrew, type SkippedVehicle } from './vehiclePlan';
 
 export interface ProposalSimulation {
   /** Erster Druck: die Positionen der Stufen. */
@@ -15,6 +16,8 @@ export interface ProposalSimulation {
    * deshalb nur seine Liste, nicht beide zusammen.
    */
   open: OpenSlot[];
+  /** Vehicles the people are not enough for (`planVehicles`). */
+  skipped: SkippedVehicle[];
   /** Zugesagt, aber im Personal als Reserve — nie eingeteilt. */
   reserve: string[];
   /** Zugesagt und eingeteilt werden könnten, aber ohne Platz geblieben. */
@@ -66,17 +69,18 @@ export function simulateProposal({
     seats: rules.vehicles.find((v) => v.vehicleName === name)?.seats,
   }));
 
-  const positions = proposeCrew({ vehicles, persons, rules });
+  const positions = proposeStaffedCrew({ vehicles, persons, rules });
   const afterPositions = persons.map((p) => {
     const a = positions.assignments.find((x) => x.personId === p.id);
     return a ? { ...p, vehicleId: a.vehicleId, funktion: a.funktion } : p;
   });
-  const seats = proposeCrew({ vehicles, persons: afterPositions, rules });
+  const seats = proposeStaffedCrew({ vehicles, persons: afterPositions, rules });
 
   const placed = new Set([...positions.assignments, ...seats.assignments].map((a) => a.personId));
   const unassigned = persons
     .filter((p) => !placed.has(p.id))
     .map((p) => ({ id: p.id, name: p.name, shortForms: p.qualifications }));
 
-  return { positions, seats, open: seats.open, reserve, unassigned, names };
+  const { skipped } = planVehicles({ vehicles, persons, rules });
+  return { positions, seats, open: seats.open, skipped, reserve, unassigned, names };
 }
