@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_PRESETS, getDemoState, updateDemo } from '../../hooks/gasdetector/demoDevice';
 import {
@@ -49,8 +49,11 @@ describe('SimulationPanel', () => {
 
   it('feeds the detector and drops the reading when it is closed', async () => {
     render(app);
-    await act(async () => {}); // adapter loads asynchronously
-    fireEvent.click(await screen.findByRole('button', { name: 'Verbinden' }));
+    // The adapter loads asynchronously; a click before that would be lost.
+    const connect = screen.getByRole('button', { name: 'Verbinden' });
+    expect(connect).toBeDisabled();
+    await waitFor(() => expect(connect).toBeEnabled(), { timeout: 10_000 });
+    fireEvent.click(connect);
     fireEvent.click(screen.getByText('Methan'));
     await vi.waitFor(
       () => expect(screen.getByRole('status')).toHaveTextContent('connected 28'),

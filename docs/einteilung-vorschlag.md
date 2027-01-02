@@ -91,6 +91,30 @@ deren Farben, sonst ein neutrales Grau hinter den Kürzeln aus BlaulichtSMS.
 Der **Monitor** zeigt die eigenen Kürzel nicht: Er darf den Personalstand der
 Gruppe nicht lesen und bekommt mit seiner Sitzung nur die Anzeigeregeln.
 
+### Ränge als CSV
+
+Der Reiter „Rang je Qualifikation" exportiert und importiert seine Tabelle als
+CSV ([personRanksCsv.ts](../src/common/crewProposal/personRanksCsv.ts)) — zum
+Ändern in einer Tabellenkalkulation und um den Stand von prod nach dev zu
+übernehmen. Spalten: `Name`, `BlaulichtSMS-ID`, `Nur Einsatzkarte`
+(`zusatzQualifikationen`, mit Komma getrennt) und je Kürzel `Rang <Kürzel>`.
+
+- **Der Import speichert nicht.** Er trägt die Unterschiede als ungespeicherte
+  Änderungen in die Tabelle ein und listet sie auf; geschrieben wird erst mit
+  „Ränge speichern", über denselben Weg wie von Hand.
+- **Leere Zelle = Rang entfernen, fehlende Spalte = unverändert.** So lässt
+  sich auch eine Datei mit nur einer Rangspalte einspielen.
+- **Keine Dokument-IDs in der Datei:** Sie sind in dev und prod verschieden.
+  Zugeordnet wird über die BlaulichtSMS-ID, sonst über den eindeutigen Namen
+  (`findPersonForRecipient`), nur unter den Personen der Tabelle (aktiv, nicht
+  Reserve, nicht extern). Wer nicht gefunden wird, steht mit Zeile in der
+  Meldung; angelegt wird niemand.
+- **Vorsilbe `Rang `:** Eine eigene Notizspalte wird so nie zum Kürzel.
+- Die Kopfzeile ist immer deutsch, damit eine Datei unabhängig von der Sprache
+  der Oberfläche passt. Gelesen werden UTF-8 und die Windows-Kodierung, in der
+  Excel einfaches „CSV" speichert.
+- Kürzel aus BlaulichtSMS stehen nicht in der Datei: Quelle bleibt der Alarm.
+
 ### Ausgeblendete Empfänger (Tablets)
 
 In BlaulichtSMS stehen auch Geräte als Empfänger, etwa die Tablets in den
@@ -276,7 +300,8 @@ an `groups/{groupId}/person/{id}`. Beides wird bereinigt gespeichert
   Vorzugsliste von Fahrzeugen, optional „ersetzt" mit einer oder mehreren
   Funktionen in Vorrangreihenfolge.
 - **Fahrzeug:** Positionen (Funktion, Anzahl, optional eigene Rangliste),
-  Sitzzahl, optional eine Rangliste für die übrigen Sitzplätze.
+  Sitzzahl, optional die Mindestbesatzung (`minCrew`, siehe „Zu wenig
+  Personal“) und eine Rangliste für die übrigen Sitzplätze.
 
 Eine Position zählt nur, wenn ihre Funktion eine Stufe ist — sonst wüsste der
 Vorschlag nicht, wann sie dran ist. Am Fahrzeug ist trotzdem **jede** Funktion
@@ -365,7 +390,13 @@ einzige freie GK zum Maschinisten.
 zweite Druck in der Reihenfolge des Personenrangs unter dem Schlüssel `FM`
 (`SEAT_RANK_KEY`, abgelegt wie ein Kürzel in `qualifikationRang`): kleiner
 zuerst, ohne Rang 50. Weil die Fahrzeuge vorne in der Ausrückeordnung zuerst
-gefüllt werden, kommen so erfahrene FM ins erste Fahrzeug. Ein eigener Schlüssel
+gefüllt werden, kommen so erfahrene FM ins erste Fahrzeug. Bei gleichem Rang —
+ohne Pflege also bei allen — kommt zuerst, wer die meisten Funktionen **dieses**
+Fahrzeugs übernehmen könnte (am RLFA etwa GK, MA mit `RLF`, ATS), dann, wer
+überhaupt mehr Funktionen aus den Regeln kann, und erst dann der Zufall. Sonst
+saßen auf dem ersten Fahrzeug Leute ohne Qualifikation, während Atemschutzträger
+im MTFA landeten. Kürzel ohne Funktion in den Regeln (`BOT`) zählen dabei nicht.
+Ein eigener Schlüssel
 statt eines Kürzels aus BlaulichtSMS, weil jede Person FM sein kann; in der
 Tabelle „Rang je Qualifikation" ist die Spalte FM deshalb immer da und vorne,
 mit Vorgabe 50 für alle, zählt aber nicht als „laut Alarm" (sonst stünden mit
@@ -392,6 +423,15 @@ belegt seinen Platz.
 Bereits Eingeteilte **bleiben**, wo sie sind, und belegen ihre Position. Der
 Vorschlag ergänzt, er räumt nicht um — am Tablet wird oft schon von Hand
 eingeteilt, bevor jemand den Knopf drückt.
+
+**Ausnahme FM:** Wer nur als FM auf einem Fahrzeug sitzt, übernimmt dort eine
+offene Funktion (GK, MA, ATS …), wenn er die Qualifikation dafür hat. Das
+Fahrzeug wechselt er nie, und wer schon eine andere Funktion hat, behält sie.
+Die Person an Bord kommt vor Personen ohne Fahrzeug, auch mit schlechterem
+Rang: Jemand hat sie bewusst dorthin gesetzt, und sie braucht keinen weiteren
+Platz — ein volles KDTF bliebe sonst ohne Maschinist. Nur beim Einsatzleiter
+(„einmal je Einsatz") entscheidet allein der Rang, sonst würde EL, wer zufällig
+schon im KDTF sitzt.
 
 **Sitzplätze.** Hat ein Druck keine Funktion mehr besetzt, füllt der nächste
 die Sitzplätze mit Feuerwehrmännern auf: zuerst die Plätze mit Anforderung
@@ -494,12 +534,13 @@ es zwei Wege, beide nur mit Schreibrecht:
 - Der Knopf **„Fahrzeuge laut Ausrückeordnung zuweisen"** über der
   Fahrzeugspalte legt die Fahrzeuge der gewählten Regel an, die im Einsatz
   noch fehlen (Tooltip: welche). Er fehlt, wenn alle schon aktiv sind.
-- Der Knopf **„Vorschlag"** (`useProposeWithDispatch`) geht denselben Weg,
-  wenn noch kein Fahrzeug aktiv ist, das Personen aufnimmt — sonst hätte der
-  Vorschlag keinen Platz und meldete nur „nichts einzuteilen". Er aktiviert
-  die Fahrzeuge der Regel und schlägt vor, sobald alle angekommen sind, die
-  Personen aufnehmen. Hat noch niemand zugesagt, aktiviert er nur; spätere
-  Zusagen teilt der nächste Druck ein, keine Automatik im Hintergrund. Nimmt
+- Der Knopf **„Vorschlag"** (`useProposeWithDispatch`) aktiviert nur die
+  fehlenden Fahrzeuge der Regel, für die das Personal reicht („Zu wenig
+  Personal“), und schlägt vor, sobald sie angekommen sind. Anhänger und
+  Aufbauten der Regel kommen beim ersten Ausrücken mit. Hat noch niemand
+  zugesagt, aktiviert er nichts. Reichen spätere Zusagen für ein weiteres
+  Fahrzeug, nimmt es der nächste Druck dazu — auch eines, das jemand vorher
+  herausgenommen hat; eine Automatik im Hintergrund gibt es nicht. Nimmt
   jemand vor dem Vorschlag eines der Fahrzeuge heraus, teilt er selbst ein.
 
 Der Testlauf zeigt dasselbe: Die Schaltflächen der Fahrzeuge zeigen nur die
@@ -524,6 +565,55 @@ Ordnung genauso, die freien Sitzplätze füllen zuerst das vordere Fahrzeug,
 unter gleichrangigen das mit den meisten freien Plätzen.
 
 „Einmal je Einsatz" (EL) behält seinen eigenen Vorzug je Stufe.
+
+**Zusätzliche Fahrzeuge** (aktiv, aber nicht in der Ausrückeordnung) nehmen
+niemanden, der einen noch offenen Sitzplatz mit Anforderung auf einem Fahrzeug
+der Ordnung bekäme (`reservedForSeats`, `RESERVED_WEIGHT`). Sitzplätze kommen
+erst nach allen Funktionen dran; ein zusätzliches MTFA holte sich seinen
+Maschinisten deshalb ausgerechnet aus der Mannschaft der TMB. Der Personenrang
+verstärkte das: Darf jede Maschinisten-Qualifikation das MTFA fahren, gewann
+dort, wer an `TMB` einen guten Rang hat. Findet sich sonst niemand, fährt die
+Person trotzdem. Zwischen den Fahrzeugen der Ordnung gilt das nicht: Dort geht
+eine Funktion weiter vor einem Sitzplatz.
+
+#### Zu wenig Personal
+
+Die Stufen laufen über alle Fahrzeuge zugleich. Bei zehn Zusagen und vier
+Fahrzeugen bekäme so jedes einen MA und einen GK, aber keines eine
+Mannschaft. Deshalb wählt `planVehicles`
+([vehiclePlan.ts](../src/common/crewProposal/vehiclePlan.ts)) vorher aus, und
+`proposeCrew` sieht nur die besetzbaren Fahrzeuge (`proposeStaffedCrew`):
+
+1. Ein Fahrzeug, auf dem schon jemand sitzt, ist immer dabei.
+2. Dann der Ausrückeordnung nach: Ein Fahrzeug kommt dazu, wenn auf den
+   gewählten jemand ohne Platz bliebe **und** alle zusammen für die
+   Mindestbesatzung aller reichen. Die vorderen geben dafür Plätze ab, aber
+   nie unter ihre Mindestbesatzung und nie jemanden, der schon eingeteilt ist.
+3. Ein Probelauf prüft die Qualifikation: Hat es eine Position Maschinist,
+   muss sie besetzbar sein, und mit eigener Rangliste der Sitzplätze (TMB)
+   müssen genug Passende da sein. Ein fehlender GK oder ATS hält das Fahrzeug
+   nicht auf, die Position bleibt offen.
+4. Passt eines nicht, wird das nächste geprüft.
+
+Beispiel mit KDTF (2 Plätze), RLFA (8, mindestens 6) und TLF (mindestens 3):
+10 Zusagen ergeben 2 + 8, 11 ergeben 2 + 6 + 3, 12 ergeben 2 + 7 + 3. Bei 10
+fährt das TLF nicht, obwohl das RLFA auf 6 sinken könnte: Lieber ein volles
+Fahrzeug als zwei knappe, solange niemand übrig bleibt.
+
+Die **Mindestbesatzung** steht am Fahrzeug in den Regeln (`minCrew`). Ohne
+Angabe zählt die Zahl seiner Positionen in den Stufen, die bei dieser
+Ausrückeordnung gelten (ohne Anforderungen), mindestens 1. Reicht es nicht
+einmal für die Mindestbesatzung eines Fahrzeugs, teilt der Vorschlag niemanden
+ein und nennt nur, was fehlt.
+
+Wie viele Plätze jedes Fahrzeug bekommt, gibt `limits` an `proposeCrew`
+weiter: Funktionen hören dort auf, Sitzplätze darüber füllt es erst, wenn alle
+ihr Limit erreicht haben. Warum ein Fahrzeug leer bleibt („TLF: 1 Person
+fehlt“, „TMB: kein Maschinist“), steht als Hinweis über der Einteilung und im
+Testlauf. Das Widget rechnet gleich, aber nur mit den aktiven Fahrzeugen.
+
+Ohne Ausrückeordnung gibt es keine Reihenfolge, dann bleibt es bei allen
+aktiven Fahrzeugen.
 
 #### Stufen nur bei bestimmten Ausrückeordnungen
 

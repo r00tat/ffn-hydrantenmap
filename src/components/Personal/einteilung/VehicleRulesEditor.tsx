@@ -99,6 +99,18 @@ export default function VehicleRulesEditor({
             slotProps={{ htmlInput: { min: 1, max: MAX_SEATS } }}
             sx={{ maxWidth: 260 }}
           />
+          <TextField
+            size="small"
+            type="number"
+            label={t('minCrew')}
+            helperText={t('minCrewHint')}
+            value={rules.minCrew ?? ''}
+            onChange={(event) =>
+              onChange({ ...rules, minCrew: numberOrUndefined(event.target.value) })
+            }
+            slotProps={{ htmlInput: { min: 1, max: MAX_SEATS } }}
+            sx={{ maxWidth: 420 }}
+          />
 
           <Typography variant="subtitle2">{t('positions')}</Typography>
           <Typography variant="body2" color="text.secondary">

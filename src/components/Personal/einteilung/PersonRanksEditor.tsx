@@ -32,13 +32,22 @@ import {
   SEAT_RANK_KEY,
   sanitizePersonRanks,
 } from '../../../common/crewProposal/einteilungRules';
+import {
+  buildPersonRanksCsv,
+  decodeCsv,
+  parseRank,
+  planPersonRanksImport,
+  type PersonRanksImport,
+} from '../../../common/crewProposal/personRanksCsv';
 import type {
   CatalogQualification,
   RecipientQualifications,
 } from '../../../common/crewProposal/qualificationCatalog';
 import { findPersonForRecipient, type FahrtenbuchPerson } from '../../../common/fahrtenbuch';
 import { isExtern, onDutyPersons } from '../../../common/personal';
+import { downloadText } from '../../firebase/download';
 import { useSnackbar } from '../../providers/SnackbarProvider';
+import PersonRanksImportResult from './PersonRanksImportResult';
 import { QualificationChip } from './RankListEditor';
 
 type Person = FahrtenbuchPerson & { id: string };
@@ -67,13 +76,6 @@ export function lastNameKey(name: string, blaulichtSmsName?: string): string {
   if (blaulichtSmsName) return blaulichtSmsName;
   const words = name.trim().split(/\s+/);
   return words.length > 1 ? [words.at(-1), ...words.slice(0, -1)].join(' ') : name.trim();
-}
-
-function parseRank(raw: string): number | undefined {
-  const value = Number(raw);
-  return raw.trim() && Number.isInteger(value) && value >= 1 && value <= MAX_QUALIFICATION_RANK
-    ? value
-    : undefined;
 }
 
 /**
@@ -123,6 +125,7 @@ export default function PersonRanksEditor({
   const [search, setSearch] = useState('');
   /** Kürzel, nach dessen Rang sortiert wird; sonst nach Nachnamen. */
   const [sortBy, setSortBy] = useState<string>();
+  const [imported, setImported] = useState<PersonRanksImport>();
 
   // Wer ausrückt: aktiv, nicht in der Reserve, nicht extern.
   const active = useMemo(
@@ -202,6 +205,7 @@ export default function PersonRanksEditor({
     // Mit Suche immer alle Treffer — so lässt sich auch jemand ohne bekannte
     // Qualifikation ergänzen.
     if (!onlyQualified || words.length > 0) return true;
+    if (person.id in appEdits) return true;
     return columns.some(
       (sf) =>
         hasInAlarm(person, sf) ||
@@ -237,6 +241,66 @@ export default function PersonRanksEditor({
       [person.id]: { ...current[person.id], [shortForm]: parseRank(raw) },
     }));
 
+  /** The persons as the table shows them, unsaved edits included. */
+  const editedPersons = () =>
+    sortedActive.map((person) => {
+      const ranks = sanitizePersonRanks(person.qualifikationRang);
+      for (const [shortForm, rank] of Object.entries(edits[person.id] ?? {})) {
+        if (rank === undefined) delete ranks[shortForm];
+        else ranks[shortForm] = rank;
+      }
+      return {
+        ...person,
+        qualifikationRang: ranks,
+        zusatzQualifikationen: appQualifications(person),
+      };
+    });
+
+  const exportCsv = () =>
+    downloadText(
+      buildPersonRanksCsv(editedPersons(), [...new Set([...columns, ...allShortForms])]),
+      `raenge-${groupId}.csv`,
+      'text/csv;charset=utf-8',
+    );
+
+  // The file only fills the table: the changes are marked like typed ones and
+  // saved with the same button, so nothing is overwritten unseen.
+  const importCsv = async (file: File) => {
+    const result = planPersonRanksImport(decodeCsv(await file.arrayBuffer()), editedPersons());
+    setImported(result);
+    setEdits((current) => {
+      const next = { ...current };
+      for (const { personId, ranks } of result.changes) {
+        if (ranks.length === 0) continue;
+        next[personId] = {
+          ...next[personId],
+          ...Object.fromEntries(ranks.map((r) => [r.shortForm, r.to])),
+        };
+      }
+      return next;
+    });
+    setAppEdits((current) => {
+      const next = { ...current };
+      for (const { personId, appQualifications: app } of result.changes) {
+        if (app) next[personId] = app.to;
+      }
+      return next;
+    });
+    // Short forms the table does not show otherwise, so every change is visible.
+    const touched = result.changes.flatMap((c) => [
+      ...c.ranks.map((r) => r.shortForm),
+      ...(c.appQualifications?.to ?? []),
+      ...(c.appQualifications?.from ?? []),
+    ]);
+    setAddedColumns((current) => [...new Set([...current, ...touched])]);
+  };
+
+  const discardEdits = () => {
+    setEdits({});
+    setAppEdits({});
+    setImported(undefined);
+  };
+
   const save = async () => {
     setSaving(true);
     const result = await savePersonQualificationRanks({
@@ -261,6 +325,7 @@ export default function PersonRanksEditor({
     if (result.success) {
       setEdits({});
       setAppEdits({});
+      setImported(undefined);
       showSnackbar(t('ranksSaved'), 'success');
     } else {
       showSnackbar(t('saveFailed'), 'error');
@@ -308,15 +373,34 @@ export default function PersonRanksEditor({
           slotProps={{ htmlInput: { maxLength: APP_QUALIFICATION_MAX_LENGTH } }}
           sx={{ width: 160 }}
         />
-        <Button
-          variant="contained"
-          onClick={save}
-          disabled={!changedIds.length || saving}
-          sx={{ ml: 'auto' }}
-        >
+        <Button onClick={exportCsv} disabled={!sortedActive.length} sx={{ ml: 'auto' }}>
+          {t('ranksImport.export')}
+        </Button>
+        <Button component="label" disabled={!sortedActive.length || saving}>
+          {t('ranksImport.import')}
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              // Reset, otherwise picking the same file again fires no change.
+              event.target.value = '';
+              if (file) void importCsv(file);
+            }}
+          />
+        </Button>
+        <Button variant="contained" onClick={save} disabled={!changedIds.length || saving}>
           {t('saveRanks')}
         </Button>
       </Stack>
+      {imported && (
+        <PersonRanksImportResult
+          result={imported}
+          onDiscard={discardEdits}
+          onClose={() => setImported(undefined)}
+        />
+      )}
 
       {columns.length === 0 ? (
         <Typography color="text.secondary">{t('noQualificationColumns')}</Typography>

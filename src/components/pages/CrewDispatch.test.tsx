@@ -1190,28 +1190,46 @@ describe('CrewDispatch — Vorschlag', () => {
         expect(addFirecallItem).not.toHaveBeenCalled();
 
         fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
+        // One person is not enough for the TLFA as well.
         expect(addFirecallItem.mock.calls.map(([item]) => (item as Fzg).name)).toEqual([
           'RLFA 3000/100',
-          'TLFA 4000',
         ]);
+        expect(screen.getByText('Nicht besetzt: TLFA 4000: 1 Person fehlt')).toBeInTheDocument();
         expect(showSnackbar).toHaveBeenCalledWith(
-          'Ausrückeordnung „Brand groß“: 2 Fahrzeuge aktiviert',
+          'Ausrückeordnung „Brand groß“: 1 Fahrzeug aktiviert',
           'info',
         );
         expect(updateAssignment).not.toHaveBeenCalled();
 
-        // Die Fahrzeuge sind angekommen: Anna kommt als MA aufs RLFA.
-        state.vehicles = [
-          { id: 'v3', name: 'RLFA 3000/100', type: 'vehicle' },
-          { id: 'v2', name: 'TLFA 4000', type: 'vehicle' },
-        ] as Fzg[];
+        // Das Fahrzeug ist angekommen: Anna kommt als MA aufs RLFA.
+        state.vehicles = [{ id: 'v3', name: 'RLFA 3000/100', type: 'vehicle' }] as Fzg[];
         rerender(<CrewDispatch />);
         expect(updateAssignment).toHaveBeenCalledWith('p1', {
           vehicleId: 'v3',
           vehicleName: 'RLFA 3000/100',
           funktion: 'Maschinist',
         });
-        expect(addFirecallItem).toHaveBeenCalledTimes(2);
+        expect(addFirecallItem).toHaveBeenCalledTimes(1);
+      });
+
+      it('aktiviert mit dem nächsten Druck ein weiteres Fahrzeug, sobald genug zugesagt haben', () => {
+        rulesState.rules = dispatchRules;
+        state.vehicles = [{ id: 'v3', name: 'RLFA 3000/100', type: 'vehicle' }] as Fzg[];
+        state.crew = [
+          {
+            ...withQualification(person('p1', 'Anna', 'v3'), 'TLF'),
+            vehicleName: 'RLFA 3000/100',
+            funktion: 'Maschinist',
+          },
+          withQualification(person('p2', 'Bert'), 'TLF'),
+        ];
+        alarmWith(b3);
+        render(<CrewDispatch />);
+        expect(screen.queryByText(/^Nicht besetzt/)).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Vorschlag' }));
+        expect(addFirecallItem.mock.calls.map(([item]) => (item as Fzg).name)).toEqual([
+          'TLFA 4000',
+        ]);
       });
 
       it('schlägt nach dem Ausrücken nichts von selbst vor, wenn niemand zugesagt hat', () => {
