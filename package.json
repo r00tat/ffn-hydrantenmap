@@ -162,7 +162,7 @@
   },
   "overrides": {
     "browserslist": "^4.28.7",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.4.1",
     "firebase": "13.5.1",
     "postcss": "^8.5.10",
     "@types/react": "19.3.4",
